@@ -1,6 +1,6 @@
 {
   "name": "researchspec",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Agent-neutral spec-driven framework for ARSU-facing academic writing workflows.",
   "repository": {
     "type": "git",

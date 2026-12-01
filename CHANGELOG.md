@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- Added a ResearchSpec-hosted backup for the pinned hybrid search model. Setup switches download sources during a failed transfer and verifies every new file by size and SHA-256.
+- Improved setup diagnostics to identify the affected file and failed download sources.
+
 ## 0.1.0 (release candidate)
 
 - Added the schema `"2"` file-contract workspace and the sixteen-command public CLI.
