@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
 import { cliHelpTarget } from "../src/cli/command-catalog.js";
@@ -12,10 +13,11 @@ void test("graph CLI still exposes the complete public command registry", () => 
   }
 });
 
-void test("graph CLI reports its package version without a workspace", () => {
+void test("graph CLI reports its package version without a workspace", async () => {
+  const packageJson = JSON.parse(await readFile("package.json", "utf8")) as { version: string };
   const version = runCli(["--version"]);
   assert.equal(version.status, 0);
-  assert.match(version.stdout, /0\.1\.0/);
+  assert.equal(version.stdout.trim(), packageJson.version);
 });
 
 void test("static help target resolution remains catalog-backed", () => {
