@@ -30,13 +30,18 @@ export const SEMANTIC_PREPARE_TIMEOUT_MS = 600_000;
 export const SEMANTIC_INDEX_VERSION = 1;
 export const SEMANTIC_SELF_TEST_QUERY = "organize existing literature into a review";
 
+const MODEL_DOWNLOAD_IDLE_MS = 30_000;
+const MODEL_RELEASE_URL = `https://github.com/leike0813/ResearchSpec/releases/download/semantic-model-e5-small-${SEMANTIC_MODEL_REVISION}`;
+const MODEL_SOURCES = ["Hugging Face", "GitHub Release"] as const;
+type ModelSource = typeof MODEL_SOURCES[number];
+
 /** Model files are the minimum set a CPU feature-extraction load needs; the other quantized variants stay out of the cache. */
 export const SEMANTIC_MODEL_FILES: readonly SemanticModelFile[] = [
-  { path: "config.json", bytes: 658 },
-  { path: "onnx/model_quantized.onnx", bytes: 118_308_185 },
-  { path: "special_tokens_map.json", bytes: 167 },
-  { path: "tokenizer.json", bytes: 17_082_730 },
-  { path: "tokenizer_config.json", bytes: 443 },
+  { path: "config.json", bytes: 658, sha256: "cb99455288675345e1a4f411438d5d0adbba5fbd3a67ea4fb03c015433b996c1" },
+  { path: "onnx/model_quantized.onnx", bytes: 118_308_185, sha256: "f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193" },
+  { path: "special_tokens_map.json", bytes: 167, sha256: "d05497f1da52c5e09554c0cd874037a083e1dc1b9cfd48034d1c717f1afc07a7" },
+  { path: "tokenizer.json", bytes: 17_082_730, sha256: "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39" },
+  { path: "tokenizer_config.json", bytes: 443, sha256: "a1d6bc8734a6f635dc158508bef000f8e2e5a759c7d92f984b2c86e5ff53425b" },
 ];
 
 export const SEMANTIC_DOWNLOAD_BYTES = SEMANTIC_MODEL_FILES.reduce((total, file) => total + file.bytes, 0);
@@ -109,6 +114,7 @@ export function semanticErrorCode(value: unknown): SemanticSearchErrorCode {
 export interface SemanticModelFile {
   path: string;
   bytes: number;
+  sha256: string;
 }
 
 export interface SemanticRuntimeEnvironment {
@@ -341,9 +347,12 @@ export async function searchSemanticDocuments(
 }
 
 export function defaultSemanticRuntimeEnvironment(packageRoot = PACKAGE_ROOT): SemanticRuntimeEnvironment {
+  let modelSource: ModelSource = MODEL_SOURCES[0];
   return {
     installRuntime: (runtimeDirectory, timeoutMs) => installDefaultRuntime(packageRoot, runtimeDirectory, timeoutMs),
-    downloadModelFile: downloadModelFile,
+    async downloadModelFile(modelDirectory, file, timeoutMs, onProgress) {
+      modelSource = await downloadModelFile(modelDirectory, file, modelSource, timeoutMs, onProgress);
+    },
     runInference: runSemanticWorker,
   };
 }
@@ -722,27 +731,87 @@ async function installDefaultRuntime(packageRoot: string, runtimeDirectory: stri
 async function downloadModelFile(
   modelDirectory: string,
   file: SemanticModelFile,
+  preferred: ModelSource,
   timeoutMs: number,
   onProgress?: (completed: number) => void,
-): Promise<void> {
+): Promise<ModelSource> {
+  const deadline = AbortSignal.timeout(timeoutMs);
   const target = path.join(modelDirectory, ...file.path.split("/"));
   await mkdir(path.dirname(target), { recursive: true });
-  const url = `https://huggingface.co/${SEMANTIC_MODEL_ID}/resolve/${SEMANTIC_MODEL_REVISION}/${file.path}`;
-  const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), redirect: "follow" });
-  if (!response.ok || response.body === null) throw new Error(`HTTP ${String(response.status)} for ${file.path}`);
-  const body = Readable.fromWeb(response.body);
-  let completed = 0;
-  const progress = new Transform({ transform(chunk: Buffer, _encoding, callback) {
-    completed += chunk.length;
-    onProgress?.(completed);
-    callback(null, chunk);
-  } });
-  await pipeline(body, progress, createWriteStream(target));
-  const size = (await stat(target)).size;
-  if (size !== file.bytes) {
-    await rm(target, { force: true });
-    throw new Error(`expected ${String(file.bytes)} bytes, received ${String(size)}`);
+  const alternate = preferred === MODEL_SOURCES[0] ? MODEL_SOURCES[1] : MODEL_SOURCES[0];
+  const failures: string[] = [];
+  for (const source of [preferred, alternate]) {
+    if (deadline.aborted) break;
+    const url = source === "Hugging Face"
+      ? `https://huggingface.co/${SEMANTIC_MODEL_ID}/resolve/${SEMANTIC_MODEL_REVISION}/${file.path}`
+      : `${MODEL_RELEASE_URL}/${path.posix.basename(file.path)}`;
+    try {
+      await streamModelDownload(url, target, file, deadline, onProgress);
+      return source;
+    } catch (error) {
+      failures.push(`${source}: ${detail(error)}`);
+      await rm(target, { force: true });
+    }
+    if (!deadline.aborted && source === preferred) onProgress?.(0);
   }
+  throw new SemanticSearchError(deadline.aborted ? "deadline_exceeded" : "model_download_failed",
+    [file.path, ...failures].join(" | "));
+}
+
+async function streamModelDownload(
+  url: string,
+  target: string,
+  file: SemanticModelFile,
+  deadline: AbortSignal,
+  onProgress?: (completed: number) => void,
+): Promise<void> {
+  const idle = new AbortController();
+  const timer = setTimeout(() => idle.abort(), MODEL_DOWNLOAD_IDLE_MS).unref();
+  const signal = AbortSignal.any([deadline, idle.signal]);
+  let completed = 0;
+  const hash = createHash("sha256");
+  try {
+    const response = await fetch(url, { signal, redirect: "follow" })
+      .catch((error: unknown) => { throw modelTransportError("connection failed", error); });
+    if (!response.ok || response.body === null) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new Error(`HTTP ${String(response.status)}${response.ok ? " without a body" : ""}`);
+    }
+    const progress = new Transform({ transform(chunk: Buffer, _encoding, callback) {
+      completed += chunk.length;
+      if (completed > file.bytes) {
+        callback(new Error(`expected ${String(file.bytes)} bytes, received at least ${String(completed)}`));
+        return;
+      }
+      timer.refresh();
+      hash.update(chunk);
+      onProgress?.(completed);
+      callback(null, chunk);
+    } });
+    try {
+      await pipeline(Readable.fromWeb(response.body), progress, createWriteStream(target), { signal });
+    } catch (error) {
+      if (completed > file.bytes) throw error;
+      throw modelTransportError("transfer failed", error);
+    }
+    if (completed !== file.bytes) {
+      throw new Error(`expected ${String(file.bytes)} bytes, received ${String(completed)}`);
+    }
+    if (hash.digest("hex") !== file.sha256) throw new Error("SHA-256 mismatch");
+  } catch (error) {
+    if (deadline.aborted) throw new Error("preparation deadline exceeded");
+    if (idle.signal.aborted) throw new Error("no download data for 30 seconds");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function modelTransportError(category: string, error: unknown): Error {
+  const code = (error as NodeJS.ErrnoException | null)?.code
+    ?? (error as { cause?: NodeJS.ErrnoException } | null)?.cause?.code;
+  // Diagnostics identify the failure without including signed URLs from redirected requests.
+  return new Error(typeof code === "string" && /^[A-Z0-9_]+$/.test(code) ? `${category} (${code})` : category);
 }
 
 function runProcess(command: string, args: readonly string[], cwd: string, timeoutMs: number): Promise<void> {

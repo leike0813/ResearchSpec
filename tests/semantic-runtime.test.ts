@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, readdir, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 
 import type { ProcedureSearchDocument } from "../src/procedures/search-contracts.js";
 import {
@@ -66,6 +67,13 @@ const MARKERS: readonly (readonly [string, number])[] = [
   ["patent", 1],
   ["revision", 2],
 ];
+
+const STREAMED_CONTENT = Buffer.from([1, 2, 3, 4, 5]);
+const STREAMED_SHA256 = createHash("sha256").update(STREAMED_CONTENT).digest("hex");
+const CONFIG_MODEL_FILE = { path: "config.json", bytes: STREAMED_CONTENT.byteLength, sha256: STREAMED_SHA256 } satisfies SemanticModelFile;
+const QUANTIZED_MODEL_FILE = { path: "onnx/model_quantized.onnx", bytes: STREAMED_CONTENT.byteLength, sha256: STREAMED_SHA256 } satisfies SemanticModelFile;
+const RELEASE_TAG = `semantic-model-e5-small-${SEMANTIC_RUNTIME.model_revision}`;
+const RELEASE_PATH = `/leike0813/ResearchSpec/releases/download/${RELEASE_TAG}/`;
 
 interface FakeEnvironment extends SemanticRuntimeEnvironment {
   installs: number;
@@ -145,6 +153,17 @@ async function codeOf(run: () => Promise<unknown>): Promise<string> {
   } catch (error) {
     return error instanceof SemanticSearchError ? error.code : `unexpected:${String(error)}`;
   }
+}
+
+function mockModelFetch(t: TestContext, responder: (url: URL) => Response): URL[] {
+  const requests: URL[] = [];
+  t.mock.method(globalThis, "fetch", (input: Parameters<typeof fetch>[0]) => {
+    const href = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const url = new URL(href);
+    requests.push(url);
+    return Promise.resolve(responder(url));
+  });
+  return requests;
 }
 
 void test("published constants describe the locked runtime and the model download", () => {
@@ -242,24 +261,57 @@ void test("a changed catalog publishes a new index and marks the old one stale",
   });
 });
 
-void test("the default model downloader reports bytes from streamed response chunks", async () => {
+void test("the default model downloader verifies streamed Hugging Face output", async (t) => {
+  const requests = mockModelFetch(t, () => new Response(new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(STREAMED_CONTENT.subarray(0, 2));
+      controller.enqueue(STREAMED_CONTENT.subarray(2));
+      controller.close();
+    },
+  })));
   await withCacheRoot(async (cacheRoot) => {
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = () => Promise.resolve(new Response(new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new Uint8Array([1, 2]));
-        controller.enqueue(new Uint8Array([3, 4, 5]));
-        controller.close();
-      },
-    })));
-    try {
-      const progress: number[] = [];
+    const progress: number[] = [];
+    await defaultSemanticRuntimeEnvironment().downloadModelFile(cacheRoot, CONFIG_MODEL_FILE, 1_000, (bytes) => progress.push(bytes));
+    assert.deepEqual(requests.map((url) => url.hostname), ["huggingface.co"]);
+    assert.deepEqual(progress, [2, 5]);
+    assert.deepEqual(await readFile(path.join(cacheRoot, CONFIG_MODEL_FILE.path)), STREAMED_CONTENT);
+  });
+});
+
+for (const [failure, upstream] of [
+  ["HTTP failure", () => new Response("unavailable", { status: 503 })],
+  ["same-size digest mismatch", () => new Response(new Uint8Array([9, 9, 9, 9, 9]))],
+] as const) {
+  void test(`model downloads switch to GitHub Release after ${failure}`, async (t) => {
+    const requests = mockModelFetch(t, (url) => url.hostname === "huggingface.co" ? upstream() : new Response(STREAMED_CONTENT));
+    await withCacheRoot(async (cacheRoot) => {
       const environment = defaultSemanticRuntimeEnvironment();
-      await assert.rejects(environment.downloadModelFile(path.join(cacheRoot, "model"), SEMANTIC_MODEL_FILES[0], 1_000, (bytes) => progress.push(bytes)), /expected .* bytes, received 5/);
-      assert.deepEqual(progress, [2, 5]);
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
+      await environment.downloadModelFile(cacheRoot, CONFIG_MODEL_FILE, 1_000);
+      await environment.downloadModelFile(cacheRoot, QUANTIZED_MODEL_FILE, 1_000);
+      assert.deepEqual(requests.map((url) => url.hostname), ["huggingface.co", "github.com", "github.com"]);
+      assert.equal(requests[1]?.pathname, `${RELEASE_PATH}config.json`);
+      assert.equal(requests[2]?.pathname, `${RELEASE_PATH}model_quantized.onnx`);
+      assert.deepEqual(await readFile(path.join(cacheRoot, CONFIG_MODEL_FILE.path)), STREAMED_CONTENT);
+      assert.deepEqual(await readFile(path.join(cacheRoot, QUANTIZED_MODEL_FILE.path)), STREAMED_CONTENT);
+    });
+  });
+}
+
+void test("both download sources failing publishes no model and leaves no staging", async (t) => {
+  const requests = mockModelFetch(t, (url) => new Response(null, { status: url.hostname === "huggingface.co" ? 503 : 404 }));
+  await withCacheRoot(async (cacheRoot) => {
+    const downloader = defaultSemanticRuntimeEnvironment();
+    const outcome = await prepareSemanticSearch(DOCUMENTS, {
+      cacheRoot, environment: createEnvironment({ downloadModelFile: downloader.downloadModelFile.bind(downloader) }),
+    });
+    assert.equal(outcome.ready, false);
+    assert.equal(outcome.reason, "model_download_failed");
+    assert.equal(outcome.stage, "model");
+    assert.deepEqual(requests.map((url) => url.hostname), ["huggingface.co", "github.com"]);
+    assert.match(outcome.detail ?? "", /Hugging Face.*503/);
+    assert.match(outcome.detail ?? "", /GitHub Release.*404/);
+    assert.deepEqual(await listTree(path.join(cacheRoot, "model")), []);
+    assert.deepEqual(await listTree(path.join(cacheRoot, "staging")), []);
   });
 });
 

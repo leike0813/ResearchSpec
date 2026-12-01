@@ -192,8 +192,11 @@ in the user OS cache. Project configuration stores only the selected mode.
 Queries are read-only, local and bounded, with structured offline fallback;
 `status/check` and ordinary `doctor` inspect cache metadata without inference or repair.
 Preparation reports stages, actual download bytes, index progress and cache reuse.
+One preparation may switch from Hugging Face to the project-owned GitHub Release
+backup within its shared deadline. Both sources are checked against the same
+pinned model file sizes and digests.
 Interactive failure offers explicit retry or temporary offline continuation while
-retaining hybrid preference; non-interactive failure never automatically retries.
+retaining hybrid preference. Non-interactive setup runs one preparation attempt.
 Workspace-independent `doctor search-cache` inspects shared resources; only
 explicitly confirmed `--clear` removes recognized resources across versions,
 preserving unknown files and project preferences. Dry-run performs no writes.

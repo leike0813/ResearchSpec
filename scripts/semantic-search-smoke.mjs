@@ -18,7 +18,7 @@ const QUERIES = [
   { language: "en", query: "I need to write a patent disclosure from my research results", expected: ["generation-patent-disclosure", "design-patent-intake", "design-patent-invention-mining"] },
   { language: "zh", query: "审稿人提了意见，帮我起草逐条回复", expected: ["generation-review-response-round", "design-review-response-intake", "analysis-review-response-manuscript-analysis", "design-review-response-workboard-planning", "transform-review-response-comment-atomization"] },
   { language: "en", query: "check whether the citations in my bibliography are real", expected: ["check-citation-existence-verification", "check-citation-verification-summary", "check-citation-format-compliance"] },
-  { language: "mixed", query: "screen 这批 papers for duplicate and 低质量 records", expected: ["discovery-literature-search-screening", "deep-research"] },
+  { language: "mixed", query: "screen 这批 papers for duplicate and 低质量 records", expected: ["sr-screener", "discovery-literature-search-screening", "deep-research"] },
 ];
 
 function parseArguments(argv) {
