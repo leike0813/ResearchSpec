@@ -26,7 +26,7 @@ void test("optional Zotero catalog binds the approved release set, setup guidanc
   assert.equal(adapter?.display.name, "Zotero Agents");
   assert.match(adapter?.display.description ?? "", /Requires Zotero.*zotero-agents plugin/);
   assert.equal(adapter?.display.setup_url, "https://github.com/leike0813/zotero-agents");
-  assert.equal(adapter?.identity.release_set_id, "hbrs-8c6de08010d459a0e87e74f2");
+  assert.equal(adapter?.identity.release_set_id, "hbrs-4941ab678f4af83ec61ecda8");
   assert.equal(adapter?.skills.length, 7);
   assert.deepEqual(adapter?.skills.map((skill) => skill.role), ["router", "task", "task", "task", "task", "task", "mechanism"]);
   assert.equal(adapter?.skills.every((skill) => skill.researchspec_workflow_authority === "none"), true);
@@ -206,7 +206,7 @@ void test("forced adapter refresh replaces a drifted v1 managed profile with the
       platform: "linux",
       architecture: "x64",
     });
-    assert.equal(delivery.resolutions[0]?.release_set_id, "hbrs-8c6de08010d459a0e87e74f2");
+    assert.equal(delivery.resolutions[0]?.release_set_id, "hbrs-4941ab678f4af83ec61ecda8");
     assert.equal(delivery.operations.find((item) => item.path === target)?.action, "refresh");
     await executeWritePlan({ operations: delivery.operations });
     const profile = JSON.parse(await readFile(target, "utf8")) as { protocol?: string; endpoint?: string };

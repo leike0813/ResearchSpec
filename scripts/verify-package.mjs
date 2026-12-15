@@ -119,7 +119,12 @@ try {
   }
 
   const environment = { ...process.env, CODEX_HOME: codexHome };
-  runCli(bin, ["init", projectDirectory, "--tools", "codex", "--delivery", "skills", "--literature-adapters", "zotero-library", "--json"], installDirectory, environment);
+  const offline = path.join(temporaryRoot, "offline.mjs");
+  await writeFile(offline, "globalThis.fetch = async () => new Response(null, { status: 503 });\n");
+  const bootstrap = run(process.execPath, ["--import", pathToFileURL(offline).href, bin, "init", projectDirectory,
+    "--tools", "codex", "--delivery", "skills", "--literature-adapters", "zotero-library", "--json"], installDirectory, environment);
+  const zotero = JSON.parse(bootstrap.stdout).data?.zotero_adapter;
+  assert(zotero?.source === "packaged" && zotero.fallback_reason === "http_503", "Offline Zotero snapshot fallback failed.");
   const currentWorkspace = path.join(projectDirectory, "researchspec");
   const currentConfig = parseYaml(await readFile(path.join(currentWorkspace, "config.yaml"), "utf8"));
   assert(currentConfig?.schema_version === "2", "Installed init did not create schema 2 config.");

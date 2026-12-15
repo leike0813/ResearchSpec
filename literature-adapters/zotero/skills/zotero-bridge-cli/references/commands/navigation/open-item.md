@@ -1,11 +1,11 @@
-# `zotero-bridge mutation preview`
+# `zotero-bridge navigation open-item`
 
-Preview a Zotero mutation
+navigation open-item
 
 ## Usage
 
 ```console
-zotero-bridge mutation preview [--endpoint <ENDPOINT>] [--operation-id <ID>] [--profile <PATH>] [--schema] [--input <JSON_OR_FILE>]
+zotero-bridge navigation open-item [--endpoint <ENDPOINT>] [--operation-id <ID>] [--profile <PATH>] [--schema] [--input <JSON_OR_FILE>]
 ```
 
 The global options may appear before or after the leaf command. Use `--schema` to inspect raw structured-input schemas without loading a profile or connecting to Zotero.
@@ -23,7 +23,7 @@ The global options may appear before or after the leaf command. Use `--schema` t
 
 | Token | Id | Kind | Required | Conditional requirement | Values / arity | Repeatable | Environment | Conflicts | Help |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| --input | input | option | no | — | JSON_OR_FILE | no | — | — | Zotero capability input. Use inline JSON, a file path containing JSON, @file syntax, or '-' to read JSON from stdin. Omit for {}. |
+| --input | input | option | no | — | JSON_OR_FILE | no | — | — | Navigation input JSON |
 
 ## Invocation schema
 
@@ -32,7 +32,7 @@ The global options may appear before or after the leaf command. Use `--schema` t
   "additionalProperties": false,
   "properties": {
     "input": {
-      "description": "Zotero capability input as inline JSON, a file path, @file, or '-' for stdin",
+      "description": "Navigation input JSON",
       "type": "string"
     }
   },
@@ -49,9 +49,22 @@ Required: `false`.
 
 ```json
 {
-  "additionalProperties": true,
-  "type": "object",
-  "x-openPropertiesReason": "Mutation operation fields are discriminated and validated by the mutation broker after the capability boundary."
+  "additionalProperties": false,
+  "properties": {
+    "key": {
+      "pattern": "^[A-Z0-9]{8}$",
+      "type": "string"
+    },
+    "libraryId": {
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "libraryId",
+    "key"
+  ],
+  "type": "object"
 }
 ```
 
@@ -59,9 +72,22 @@ Required: `false`.
 
 ```json
 {
-  "additionalProperties": true,
-  "type": "object",
-  "x-openPropertiesReason": "Mutation operation fields are discriminated and validated by the mutation broker after the capability boundary."
+  "additionalProperties": false,
+  "properties": {
+    "key": {
+      "pattern": "^[A-Z0-9]{8}$",
+      "type": "string"
+    },
+    "libraryId": {
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "libraryId",
+    "key"
+  ],
+  "type": "object"
 }
 ```
 
@@ -82,13 +108,38 @@ This command has no separate field-mapping program. Its binding mode is executab
       "type": "string"
     },
     "capability": {
-      "const": "mutation.preview"
+      "const": "navigation.open_item"
     },
     "data": {
-      "additionalProperties": true,
-      "description": "Result data owned by mutation.preview.",
-      "type": "object",
-      "x-openPropertiesReason": "The mapped Zotero capability owns fields inside data; the command envelope is closed."
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "const": "dispatched"
+        },
+        "target": {
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "pattern": "^[A-Z0-9]{8}$",
+              "type": "string"
+            },
+            "libraryId": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "libraryId",
+            "key"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "outcome",
+        "target"
+      ],
+      "type": "object"
     }
   },
   "required": [
@@ -104,15 +155,11 @@ This command has no separate field-mapping program. Its binding mode is executab
 
 ### input: shape-only
 
-Minimal JSON shape for --input.
+Governed shape-only example for --input.
 
 ```console
-zotero-bridge mutation preview --input '{}'
+zotero-bridge navigation open-item --input '{"key":"ABCDEFGH","libraryId":1}'
 ```
-
-Prerequisites:
-
-- Replace example identifiers and values with inputs valid for the selected Zotero library, workflow, provider, or capability before execution.
 
 ## Complete command descriptor
 
@@ -122,7 +169,7 @@ This closed descriptor is the machine-readable command contract returned by `sur
 {
   "approvalContract": {
     "kind": "none",
-    "scope": "No Zotero UI approval; provider runtimes may still request their own permission.",
+    "scope": "No per-call approval.",
     "timing": "none"
   },
   "arguments": [
@@ -131,10 +178,9 @@ This closed descriptor is the machine-readable command contract returned by `sur
       "conflictsWith": [],
       "defaultValues": [],
       "global": false,
-      "help": "Zotero capability input as inline JSON, a file path, @file, or '-' for stdin",
+      "help": "Navigation input JSON",
       "id": "input",
       "kind": "option",
-      "longHelp": "Zotero capability input. Use inline JSON, a file path containing JSON, @file syntax, or '-' to read JSON from stdin. Omit for {}.",
       "possibleValues": [],
       "repeatable": false,
       "required": false,
@@ -146,8 +192,8 @@ This closed descriptor is the machine-readable command contract returned by `sur
     }
   ],
   "argv": [
-    "mutation",
-    "preview"
+    "navigation",
+    "open-item"
   ],
   "argvBindings": [
     {
@@ -162,15 +208,15 @@ This closed descriptor is the machine-readable command contract returned by `sur
     }
   ],
   "binding": "passthrough",
-  "category": "read",
-  "command": "mutation preview",
+  "category": "navigation",
+  "command": "navigation open-item",
   "composition": null,
   "danger": "none",
   "effects": [
     {
-      "description": "Reads state without changing Zotero-managed data.",
-      "kind": "none",
-      "stateChanged": false
+      "description": "Opens an item.",
+      "kind": "ui-navigation",
+      "stateChanged": true
     }
   ],
   "handleTransitions": [],
@@ -179,20 +225,33 @@ This closed descriptor is the machine-readable command contract returned by `sur
     "input": {
       "examples": [
         {
-          "description": "Minimal JSON shape for --input.",
           "kind": "shape-only",
-          "prerequisites": [
-            "Replace example identifiers and values with inputs valid for the selected Zotero library, workflow, provider, or capability before execution."
-          ],
-          "value": {}
+          "prerequisites": [],
+          "value": {
+            "key": "ABCDEFGH",
+            "libraryId": 1
+          }
         }
       ],
       "required": false,
       "requiredWhen": [],
       "schema": {
-        "additionalProperties": true,
-        "type": "object",
-        "x-openPropertiesReason": "Mutation operation fields are discriminated and validated by the mutation broker after the capability boundary."
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "pattern": "^[A-Z0-9]{8}$",
+            "type": "string"
+          },
+          "libraryId": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "libraryId",
+          "key"
+        ],
+        "type": "object"
       },
       "schemaSource": "target-capability",
       "token": "--input"
@@ -202,7 +261,7 @@ This closed descriptor is the machine-readable command contract returned by `sur
     "additionalProperties": false,
     "properties": {
       "input": {
-        "description": "Zotero capability input as inline JSON, a file path, @file, or '-' for stdin",
+        "description": "Navigation input JSON",
         "type": "string"
       }
     },
@@ -210,28 +269,36 @@ This closed descriptor is the machine-readable command contract returned by `sur
     "type": "object"
   },
   "operationalAliases": [
-    "mutation preview",
-    "mutation",
-    "preview",
-    "input",
-    "JSON_OR_FILE"
+    "navigation open-item"
   ],
   "outputBoundary": {
     "strategy": "fixed"
   },
   "pagination": "none",
   "payloadSchema": {
-    "additionalProperties": true,
-    "type": "object",
-    "x-openPropertiesReason": "Mutation operation fields are discriminated and validated by the mutation broker after the capability boundary."
+    "additionalProperties": false,
+    "properties": {
+      "key": {
+        "pattern": "^[A-Z0-9]{8}$",
+        "type": "string"
+      },
+      "libraryId": {
+        "minimum": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "libraryId",
+      "key"
+    ],
+    "type": "object"
   },
   "recovery": [
     {
-      "action": "Inspect the error and retry only when retryable is true.",
-      "nextCommand": "surface describe",
+      "action": "Inspect the structured error before retrying.",
       "requiresHandles": [],
       "stateCheck": "none",
-      "when": "The read fails or returns incomplete evidence."
+      "when": "The operation fails or completion is uncertain."
     }
   ],
   "resultSchema": {
@@ -242,13 +309,38 @@ This closed descriptor is the machine-readable command contract returned by `sur
         "type": "string"
       },
       "capability": {
-        "const": "mutation.preview"
+        "const": "navigation.open_item"
       },
       "data": {
-        "additionalProperties": true,
-        "description": "Result data owned by mutation.preview.",
-        "type": "object",
-        "x-openPropertiesReason": "The mapped Zotero capability owns fields inside data; the command envelope is closed."
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "const": "dispatched"
+          },
+          "target": {
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "pattern": "^[A-Z0-9]{8}$",
+                "type": "string"
+              },
+              "libraryId": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "libraryId",
+              "key"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "outcome",
+          "target"
+        ],
+        "type": "object"
       }
     },
     "required": [
@@ -258,11 +350,11 @@ This closed descriptor is the machine-readable command contract returned by `sur
     ],
     "type": "object"
   },
-  "summary": "Preview a Zotero mutation",
+  "summary": "navigation open-item",
   "targets": [
     {
       "kind": "capability",
-      "target": "mutation.preview"
+      "target": "navigation.open_item"
     }
   ]
 }
@@ -282,22 +374,22 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 
 ## Operational contract
 
-- Canonical argv path: `mutation` `preview`.
+- Canonical argv path: `navigation` `open-item`.
 - Output boundary: `fixed`; governed details: {"strategy":"fixed"}.
 - Pagination: `none`.
-- Category: `read`; danger: `none`.
+- Category: `navigation`; danger: `none`.
 - Structured binding mode: `passthrough`.
 - Intent visibility: `visible`.
-- Operational aliases: `mutation preview`, `mutation`, `preview`, `input`, `JSON_OR_FILE`.
+- Operational aliases: `navigation open-item`.
 
 ### Effects
 
 ```json
 [
   {
-    "description": "Reads state without changing Zotero-managed data.",
-    "kind": "none",
-    "stateChanged": false
+    "description": "Opens an item.",
+    "kind": "ui-navigation",
+    "stateChanged": true
   }
 ]
 ```
@@ -307,7 +399,7 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 ```json
 {
   "kind": "none",
-  "scope": "No Zotero UI approval; provider runtimes may still request their own permission.",
+  "scope": "No per-call approval.",
   "timing": "none"
 }
 ```
@@ -324,11 +416,10 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 ```json
 [
   {
-    "action": "Inspect the error and retry only when retryable is true.",
-    "nextCommand": "surface describe",
+    "action": "Inspect the structured error before retrying.",
     "requiresHandles": [],
     "stateCheck": "none",
-    "when": "The read fails or returns incomplete evidence."
+    "when": "The operation fails or completion is uncertain."
   }
 ]
 ```
@@ -339,7 +430,7 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 [
   {
     "kind": "capability",
-    "target": "mutation.preview"
+    "target": "navigation.open_item"
   }
 ]
 ```

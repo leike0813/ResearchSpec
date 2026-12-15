@@ -6,9 +6,9 @@ Define the immutable Zotero bundle admission, curated adapter bundle generation,
 
 ### Requirement: Immutable Zotero Bundle Admission
 
-ResearchSpec SHALL convert only the approved immutable Zotero bundle at commit
-`ff1475eea7d3fb6cb07dbdd872e3c7603e7f1a19` and tag
-`host-bridge/hbrs-8c6de08010d459a0e87e74f2`. Admission SHALL validate the
+The offline package converter SHALL convert only the approved immutable Zotero bundle at commit
+`ab2b3a7132e6192275aeb3816ab8d66738f53886` and tag
+`host-bridge/hbrs-4941ab678f4af83ec61ecda8`. Admission SHALL validate the
 complete source tree, release set, seven Skill identities, runtime assets,
 runner/output-schema assets, dependencies, licenses, provenance and reviewed
 hashes before generation.
@@ -100,3 +100,11 @@ derivation evidence.
   licensing fact
 - **AND** the bundle's lack of a root license or notice SHALL NOT independently
   block admission
+
+### Requirement: Consistent Zotero adaptation
+
+Both sources SHALL preserve the same project-local runtime guidance, licenses, provenance, opaque metadata and catalog authority.
+
+#### Scenario: A new stable bundle is selected
+- **WHEN** an online release passes validation
+- **THEN** the projected Skills SHALL exclude upstream installers and provider settings and identify the actual release without claiming local manual review

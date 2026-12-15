@@ -4,6 +4,7 @@ import path from "node:path";
 import type { Diagnostic } from "../core/validation/types.js";
 import { isCanonicalAbsolutePath, isSafePathComponent, isSafeRelativePath } from "../core/contracts/project-path.js";
 import { assertPathWithinRoot } from "../core/workspace/path-boundary.js";
+import { ZOTERO_CACHE_PATH } from "../literature-adapters/assets.js";
 import { getLiteratureAdapter } from "../literature-adapters/catalog.js";
 import { COMMAND_WRAPPER_CONTENTS, LEGACY_COMMAND_IDS } from "./command-renderer.js";
 import { renderAgentProfileFiles } from "./agent-profiles.js";
@@ -182,7 +183,9 @@ function resolveLiteratureTarget(
   if (scope !== "project") fail("literature adapter files are project-scoped");
 
   let expectedRelative: string;
-  if (source.component === "profile-template") {
+  if (source.component === "bundle-cache") {
+    expectedRelative = ZOTERO_CACHE_PATH;
+  } else if (source.component === "profile-template") {
     expectedRelative = ".zotero-bridge/profile.template.json";
   } else if (source.component === "windows-shim") {
     if (source.platform !== "win32-x64") fail("Windows shim source has an unsupported platform");

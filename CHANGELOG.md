@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Selecting Zotero Agents during `init` now checks GitHub for the latest compatible stable bundle and falls back to the packaged snapshot if the download or verification fails.
+- Offline updates reuse the verified bundle when adding Agent tools. Init and update report the selected source and versions.
+- Updated the bundled Zotero snapshot to Library Agent 0.5.3 and Bridge CLI 0.5.2.
+
 ## 0.1.1
 
 - Added a ResearchSpec-hosted backup for the pinned hybrid search model. Setup switches download sources during a failed transfer and verifies every new file by size and SHA-256.

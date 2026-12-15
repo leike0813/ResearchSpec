@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import type { LiteratureAdapterDefinition } from "./contracts.js";
 
+export const ZOTERO_CACHE_PATH = ".zotero-bridge/bundle.zip";
 export const LITERATURE_ADAPTER_PACKAGE_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
 export interface LiteratureAdapterSkillAsset {

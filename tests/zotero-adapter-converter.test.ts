@@ -23,8 +23,8 @@ void test("Zotero immutable audit covers the complete approved tag tree", async 
   const audit = await loadZoteroBundleAudit(process.cwd());
   assert.deepEqual(await checkZoteroBundleAudit(process.cwd()), audit);
   assert.equal(audit.files.length, audit.counts.tracked_files);
-  assert.equal(audit.counts.tracked_files, 176);
-  assert.equal(audit.counts.included, 172);
+  assert.equal(audit.counts.tracked_files, 197);
+  assert.equal(audit.counts.included, 193);
   assert.equal(audit.counts.excluded, 4);
   assert.equal(audit.skills.length, 7);
   assert.equal(audit.opaque_runtime_metadata.length, 14);
@@ -50,7 +50,7 @@ void test("Zotero generated adapter output is admitted and byte-identical", asyn
     runtime_platforms: string[];
     generated_skill_ids: string[];
   };
-  assert.equal(manifest.release_set_id, "hbrs-8c6de08010d459a0e87e74f2");
+  assert.equal(manifest.release_set_id, "hbrs-4941ab678f4af83ec61ecda8");
   assert.equal(manifest.runtime_platforms.length, 7);
   assert.deepEqual(manifest.generated_skill_ids, [
     "zotero-library-agent",
@@ -71,7 +71,7 @@ void test("Zotero generated adapter output is admitted and byte-identical", asyn
     assert.equal(sha256(bytes), metadata.sha256);
   }
   const runtime = await readFile("literature-adapters/zotero/bin/linux-x64/zotero-bridge");
-  assert.equal(sha256(runtime), "c0fbbd10ff6ee4333cf8c96711575d40a3435f008791c4a2d8eec252090563d3");
+  assert.equal(sha256(runtime), "2ef042e18d4a14ad03d7cc9b14ec3c3bac37183c01ba96b1471f09766e0ab121");
   if (process.platform !== "win32") assert.equal((await stat("literature-adapters/zotero/bin/linux-x64/zotero-bridge")).mode & 0o111, 0o111);
 });
 

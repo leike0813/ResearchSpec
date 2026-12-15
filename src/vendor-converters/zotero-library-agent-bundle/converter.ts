@@ -10,6 +10,8 @@ import {
   type ZoteroBundleAudit,
 } from "../../vendor-audits/zotero-library-agent-bundle.js";
 
+import { adaptIncludedFile, isZoteroSkillResource, renderDerivation, renderNotice } from "../../literature-adapters/zotero-adaptation.js";
+
 const SOURCE_PATH = ZOTERO_BUNDLE_SOURCE_RELATIVE_PATH;
 const OUTPUT_PATH = "literature-adapters/zotero";
 const LICENSE_PATH = "LICENSES/AGPL-3.0.txt";
@@ -104,6 +106,9 @@ async function generateZoteroTree(repoRoot: string, sourceRoot: string, outputRo
   const license = await readFile(path.join(repoRoot, LICENSE_PATH));
   const generatedExecutablePaths = new Set<string>();
   for (const entry of audit.files.filter((file) => file.disposition === "included")) {
+    if (entry.path.startsWith("skills/") && !isZoteroSkillResource(entry.path.split("/").slice(2).join("/"))) {
+      throw new Error(`Unsupported Zotero Skill resource: ${entry.path}`);
+    }
     const targetPath = outputPathFor(entry.path);
     const source = await readFile(path.join(sourceRoot, entry.path));
     const content = adaptIncludedFile(entry.path, source);
@@ -123,7 +128,7 @@ async function generateZoteroTree(repoRoot: string, sourceRoot: string, outputRo
     const skillRoot = path.join(outputRoot, "skills", skillId);
     await writeGeneratedFile(path.join(skillRoot, "LICENSE"), license, false);
     await writeGeneratedFile(path.join(skillRoot, "NOTICE.md"), notice, false);
-    await writeGeneratedFile(path.join(skillRoot, "DERIVATION.json"), `${JSON.stringify({ ...JSON.parse(derivation) as object, generated_skill_id: skillId }, null, 2)}\n`, false);
+    await writeGeneratedFile(path.join(skillRoot, "DERIVATION.json"), renderDerivation(audit, skillId), false);
   }
 
   const generatedFiles = (await fileInventory(outputRoot)).map((entry) => ({
@@ -157,55 +162,10 @@ async function generateZoteroTree(repoRoot: string, sourceRoot: string, outputRo
   return manifest;
 }
 
-function adaptIncludedFile(sourcePath: string, bytes: Uint8Array): Uint8Array | string {
-  if (!sourcePath.endsWith(".md")) return bytes;
-  let text = Buffer.from(bytes).toString("utf8");
-  if (sourcePath === "skills/zotero-library-agent/SKILL.md") {
-    text = text.replace(
-      "Use the runner pending envelope only while a concrete user decision is required.",
-      "A supported Agent host may use the preserved runner pending envelope only while a concrete user decision is required. ResearchSpec itself never executes or interprets that runner.",
-    );
-  }
-  if (sourcePath === "skills/zotero-bridge-cli/SKILL.md") {
-    text = text.replace(
-      "Prefer a run-local shim supplied with the current workspace. Otherwise use the installed executable. Use the bundled installer only when neither exists.",
-      "Use the project-local runtime installed by ResearchSpec. If it is missing, stop and run `researchspec update`; do not invoke an upstream installer or modify PATH.",
-    );
-  }
-  return text;
-}
-
 function outputPathFor(sourcePath: string): string {
   if (sourcePath === "manifest.json") return "assets/upstream-manifest.json";
   if (sourcePath === "cli-release.json") return "assets/cli-release.json";
   return sourcePath;
-}
-
-function renderNotice(audit: ZoteroBundleAudit): string {
-  return `# Zotero Literature Adapter Notice\n\nThis distribution contains adapted material and native CLI binaries from [zotero-library-agent-bundle](${audit.source.repository}) at immutable tag \`${audit.source.immutable_tag}\`, bundle commit \`${audit.source.revision}\`, and source commit \`${audit.source.source_commit}\`.\n\nThe redistributed material is licensed under AGPL-3.0-only. ResearchSpec excludes the upstream installers and provider-specific Agent configuration. The seven runner files and seven output schemas are preserved as opaque upstream runtime metadata. ResearchSpec delivery does not execute bundled binaries, runners, or output schemas.\n`;
-}
-
-function renderDerivation(audit: ZoteroBundleAudit): string {
-  return `${JSON.stringify({
-    schema_version: "1",
-    adapter_id: "zotero-library",
-    release_set_id: audit.source.release_set_id,
-    upstream: {
-      repository: audit.source.repository,
-      immutable_tag: audit.source.immutable_tag,
-      bundle_revision: audit.source.revision,
-      bundle_tree: audit.source.tree,
-      source_repository: audit.source.source_repository,
-      source_commit: audit.source.source_commit,
-    },
-    audit_included_tree_sha256: audit.included_tree_sha256,
-    license: audit.license,
-    adaptations: [
-      "removed upstream installer guidance",
-      "added ResearchSpec project-local runtime guidance",
-      "preserved reviewed runner and output schema bytes as opaque runtime metadata",
-    ],
-  }, null, 2)}\n`;
 }
 
 function renderConversionReport(manifest: ZoteroConversionManifest): string {

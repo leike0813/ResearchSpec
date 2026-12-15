@@ -1,11 +1,11 @@
-# `zotero-bridge context item open`
+# `zotero-bridge workflow defaults`
 
-Open one Zotero item
+Show the saved workflow provider profile candidate
 
 ## Usage
 
 ```console
-zotero-bridge context item open [--endpoint <ENDPOINT>] [--operation-id <ID>] [--profile <PATH>] [--schema] OBJECT_REF <OBJECT_REF>
+zotero-bridge workflow defaults [--endpoint <ENDPOINT>] [--operation-id <ID>] [--profile <PATH>] [--schema] --workflow <WORKFLOW>
 ```
 
 The global options may appear before or after the leaf command. This leaf has no structured JSON input. `--schema` returns `command_input_schema_unavailable`; use command help or `surface describe` to inspect the invocation contract.
@@ -23,7 +23,7 @@ The global options may appear before or after the leaf command. This leaf has no
 
 | Token | Id | Kind | Required | Conditional requirement | Values / arity | Repeatable | Environment | Conflicts | Help |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| OBJECT_REF | object_ref | positional | yes | — | OBJECT_REF | no | — | — | Zotero object ref: key, numeric id, libraryId:key, or JSON object |
+| --workflow | workflow | option | yes | — | WORKFLOW | no | — | — | Workflow id whose saved provider profile candidate is disclosed |
 
 ## Invocation schema
 
@@ -31,14 +31,13 @@ The global options may appear before or after the leaf command. This leaf has no
 {
   "additionalProperties": false,
   "properties": {
-    "object_ref": {
-      "description": "Zotero object ref: key, numeric id, libraryId:key, or JSON object",
-      "position": 1,
+    "workflow": {
+      "description": "Workflow id whose saved provider profile candidate is disclosed",
       "type": "string"
     }
   },
   "required": [
-    "object_ref"
+    "workflow"
   ],
   "type": "object"
 }
@@ -54,8 +53,8 @@ This command has no structured JSON input parameter.
 {
   "additionalProperties": false,
   "properties": {
-    "object_ref": {
-      "description": "Zotero object ref: key, numeric id, libraryId:key, or JSON object",
+    "workflow": {
+      "description": "Workflow id whose saved provider profile candidate is disclosed",
       "type": "string"
     }
   },
@@ -78,13 +77,13 @@ This command has no separate field-mapping program. Its binding mode is executab
   "properties": {
     "response": {
       "additionalProperties": true,
-      "description": "Response object returned by POST /bridge/v2/context/items/open.",
+      "description": "Response object returned by POST /bridge/v2/workflows/defaults.",
       "type": "object",
-      "x-openPropertiesReason": "The mapped local endpoint or service owns fields inside response; the command envelope is closed."
+      "x-openPropertiesReason": "The workflow defaults endpoint owns the response fields."
     }
   },
   "type": "object",
-  "x-openPropertiesReason": "The local endpoint returns a command-specific object whose extension fields are preserved explicitly."
+  "x-openPropertiesReason": "The endpoint returns a command-specific object."
 }
 ```
 
@@ -100,7 +99,7 @@ This closed descriptor is the machine-readable command contract returned by `sur
 {
   "approvalContract": {
     "kind": "none",
-    "scope": "No Zotero UI approval; provider runtimes may still request their own permission.",
+    "scope": "No Zotero UI approval.",
     "timing": "none"
   },
   "arguments": [
@@ -109,82 +108,68 @@ This closed descriptor is the machine-readable command contract returned by `sur
       "conflictsWith": [],
       "defaultValues": [],
       "global": false,
-      "help": "Zotero object ref: key, numeric id, libraryId:key, or JSON object",
-      "id": "object_ref",
-      "kind": "positional",
-      "position": 1,
+      "help": "Workflow id whose saved provider profile candidate is disclosed",
+      "id": "workflow",
+      "kind": "option",
       "possibleValues": [],
       "repeatable": false,
       "required": true,
       "takesValue": true,
-      "token": "OBJECT_REF",
+      "token": "--workflow",
       "valueNames": [
-        "OBJECT_REF"
+        "WORKFLOW"
       ]
     }
   ],
   "argv": [
-    "context",
-    "item",
-    "open"
+    "workflow",
+    "defaults"
   ],
   "argvBindings": [
     {
-      "kind": "positional",
-      "position": 1,
-      "property": "object_ref",
+      "kind": "option",
+      "property": "workflow",
       "required": true,
       "takesValue": true,
-      "token": "OBJECT_REF",
+      "token": "--workflow",
       "valueNames": [
-        "OBJECT_REF"
+        "WORKFLOW"
       ]
     }
   ],
   "binding": "object",
-  "category": "navigation",
-  "command": "context item open",
+  "category": "read",
+  "command": "workflow defaults",
   "composition": null,
-  "danger": "review",
+  "danger": "none",
   "effects": [
     {
-      "description": "May change ui navigation state.",
-      "kind": "ui-navigation",
-      "stateChanged": true
+      "description": "Reads a saved workflow provider profile candidate without authorizing submission.",
+      "kind": "none",
+      "stateChanged": false
     }
   ],
-  "handleTransitions": [
-    {
-      "condition": "Required by the command invocation.",
-      "direction": "consume",
-      "handle": "itemRef",
-      "lifetime": "caller-owned",
-      "required": true
-    }
-  ],
+  "handleTransitions": [],
   "hiddenFromIntentSearch": false,
   "inputSchemas": {},
   "invocationSchema": {
     "additionalProperties": false,
     "properties": {
-      "object_ref": {
-        "description": "Zotero object ref: key, numeric id, libraryId:key, or JSON object",
-        "position": 1,
+      "workflow": {
+        "description": "Workflow id whose saved provider profile candidate is disclosed",
         "type": "string"
       }
     },
     "required": [
-      "object_ref"
+      "workflow"
     ],
     "type": "object"
   },
   "operationalAliases": [
-    "context item open",
-    "context",
-    "item",
-    "open",
-    "object_ref",
-    "OBJECT_REF"
+    "workflow defaults",
+    "workflow",
+    "defaults",
+    "WORKFLOW"
   ],
   "outputBoundary": {
     "strategy": "fixed"
@@ -193,8 +178,8 @@ This closed descriptor is the machine-readable command contract returned by `sur
   "payloadSchema": {
     "additionalProperties": false,
     "properties": {
-      "object_ref": {
-        "description": "Zotero object ref: key, numeric id, libraryId:key, or JSON object",
+      "workflow": {
+        "description": "Workflow id whose saved provider profile candidate is disclosed",
         "type": "string"
       }
     },
@@ -203,11 +188,11 @@ This closed descriptor is the machine-readable command contract returned by `sur
   },
   "recovery": [
     {
-      "action": "Inspect stateChange and handleConsumption before repeating the operation.",
+      "action": "Inspect the structured error and retry only when retryable is true.",
       "nextCommand": "surface describe",
       "requiresHandles": [],
       "stateCheck": "none",
-      "when": "The operation fails or completion is uncertain."
+      "when": "The read fails or returns incomplete evidence."
     }
   ],
   "resultSchema": {
@@ -215,19 +200,19 @@ This closed descriptor is the machine-readable command contract returned by `sur
     "properties": {
       "response": {
         "additionalProperties": true,
-        "description": "Response object returned by POST /bridge/v2/context/items/open.",
+        "description": "Response object returned by POST /bridge/v2/workflows/defaults.",
         "type": "object",
-        "x-openPropertiesReason": "The mapped local endpoint or service owns fields inside response; the command envelope is closed."
+        "x-openPropertiesReason": "The workflow defaults endpoint owns the response fields."
       }
     },
     "type": "object",
-    "x-openPropertiesReason": "The local endpoint returns a command-specific object whose extension fields are preserved explicitly."
+    "x-openPropertiesReason": "The endpoint returns a command-specific object."
   },
-  "summary": "Open one Zotero item",
+  "summary": "Show the saved workflow provider profile candidate",
   "targets": [
     {
       "kind": "endpoint",
-      "target": "POST /bridge/v2/context/items/open"
+      "target": "POST /bridge/v2/workflows/defaults"
     }
   ]
 }
@@ -247,22 +232,22 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 
 ## Operational contract
 
-- Canonical argv path: `context` `item` `open`.
+- Canonical argv path: `workflow` `defaults`.
 - Output boundary: `fixed`; governed details: {"strategy":"fixed"}.
 - Pagination: `none`.
-- Category: `navigation`; danger: `review`.
+- Category: `read`; danger: `none`.
 - Structured binding mode: `object`.
 - Intent visibility: `visible`.
-- Operational aliases: `context item open`, `context`, `item`, `open`, `object_ref`, `OBJECT_REF`.
+- Operational aliases: `workflow defaults`, `workflow`, `defaults`, `WORKFLOW`.
 
 ### Effects
 
 ```json
 [
   {
-    "description": "May change ui navigation state.",
-    "kind": "ui-navigation",
-    "stateChanged": true
+    "description": "Reads a saved workflow provider profile candidate without authorizing submission.",
+    "kind": "none",
+    "stateChanged": false
   }
 ]
 ```
@@ -272,7 +257,7 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 ```json
 {
   "kind": "none",
-  "scope": "No Zotero UI approval; provider runtimes may still request their own permission.",
+  "scope": "No Zotero UI approval.",
   "timing": "none"
 }
 ```
@@ -281,13 +266,6 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 
 ```json
 [
-  {
-    "condition": "Required by the command invocation.",
-    "direction": "consume",
-    "handle": "itemRef",
-    "lifetime": "caller-owned",
-    "required": true
-  }
 ]
 ```
 
@@ -296,11 +274,11 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 ```json
 [
   {
-    "action": "Inspect stateChange and handleConsumption before repeating the operation.",
+    "action": "Inspect the structured error and retry only when retryable is true.",
     "nextCommand": "surface describe",
     "requiresHandles": [],
     "stateCheck": "none",
-    "when": "The operation fails or completion is uncertain."
+    "when": "The read fails or returns incomplete evidence."
   }
 ]
 ```
@@ -311,7 +289,7 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 [
   {
     "kind": "endpoint",
-    "target": "POST /bridge/v2/context/items/open"
+    "target": "POST /bridge/v2/workflows/defaults"
   }
 ]
 ```

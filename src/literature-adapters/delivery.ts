@@ -12,7 +12,8 @@ import { managedTargetDiagnostic, resolveManagedTarget, validateManagedTarget } 
 import type { Diagnostic } from "../core/validation/types.js";
 import { planFile, sha256, type PlannedWrite } from "../core/workspace/write-plan.js";
 import { desiredLiteratureAdapters } from "./catalog.js";
-import { LITERATURE_ADAPTER_PACKAGE_ROOT, readLiteratureAdapterProfile, readLiteratureAdapterSkillAssets } from "./assets.js";
+import type { ZoteroBundle } from "./zotero-release.js";
+import { LITERATURE_ADAPTER_PACKAGE_ROOT, ZOTERO_CACHE_PATH, readLiteratureAdapterProfile, readLiteratureAdapterSkillAssets } from "./assets.js";
 import { resolveLiteratureAdapterPlatform } from "./platform.js";
 
 export interface LiteratureAdapterDeliveryPlan {
@@ -98,6 +99,7 @@ export async function planLiteratureAdapterDelivery(input: {
   projectRoot: string;
   toolIds: readonly string[];
   selectedAdapterIds: readonly string[];
+  zoteroBundle?: ZoteroBundle;
   existingInstallations: readonly ManagedInstallation[];
   force: boolean;
   platform?: NodeJS.Platform;
@@ -110,17 +112,28 @@ export async function planLiteratureAdapterDelivery(input: {
   const diagnostics: Diagnostic[] = [];
   const recorded = new Map(input.existingInstallations.map((item) => [installationKey(item), item]));
 
-  for (const adapter of desiredLiteratureAdapters(input.selectedAdapterIds)) {
+  for (const packaged of desiredLiteratureAdapters(input.selectedAdapterIds)) {
+    const bundle = input.zoteroBundle?.adapter.adapter_id === packaged.adapter_id ? input.zoteroBundle : undefined;
+    const adapter = bundle?.adapter ?? packaged;
     const adapterOperationStart = operations.length;
     const platform = resolveLiteratureAdapterPlatform(adapter, input.platform, input.architecture);
     const targetIsWindows = platform.platform.startsWith("win32-");
     let incomplete = false;
     const projectedToolIds: string[] = [];
+    if (bundle) {
+      await addManaged({
+        target: path.join(input.projectRoot, ZOTERO_CACHE_PATH),
+        manifestPath: ZOTERO_CACHE_PATH,
+        content: bundle.archive,
+        source: literatureSource(adapter.adapter_id, adapter.identity.release_set_id, "bundle-cache"),
+        owner: "literature-adapter", toolId: null, executable: false,
+      });
+    }
 
     await addManaged({
       target: path.join(input.projectRoot, ".zotero-bridge", "profile.template.json"),
       manifestPath: ".zotero-bridge/profile.template.json",
-      content: await readLiteratureAdapterProfile(adapter),
+      content: bundle?.profile ?? await readLiteratureAdapterProfile(adapter),
       source: literatureSource(adapter.adapter_id, adapter.identity.release_set_id, "profile-template"),
       owner: "literature-adapter",
       toolId: null,
@@ -131,8 +144,8 @@ export async function planLiteratureAdapterDelivery(input: {
     if (platform.supported) {
       const runtime = platform.runtime;
       const installedPath = posix(path.join(".zotero-bridge", "bin", runtime.binary));
-      const runtimeBytes = await readFile(path.join(LITERATURE_ADAPTER_PACKAGE_ROOT, runtime.source_path));
-      if (sha256(runtimeBytes) !== runtime.sha256 || runtimeBytes.byteLength !== runtime.bytes) {
+      const runtimeBytes = bundle ? bundle.runtime : await readFile(path.join(LITERATURE_ADAPTER_PACKAGE_ROOT, runtime.source_path));
+      if (!runtimeBytes || sha256(runtimeBytes) !== runtime.sha256 || runtimeBytes.byteLength !== runtime.bytes) {
         diagnostics.push({
           severity: "error",
           code: "literature_adapter_package_drift",
@@ -187,23 +200,24 @@ export async function planLiteratureAdapterDelivery(input: {
       });
     }
 
+    const skills = input.toolIds.length ? bundle?.skills ?? await readLiteratureAdapterSkillAssets(adapter) : [];
     for (const toolId of input.toolIds) {
       const tool = getTool(toolId);
       if (!tool) continue;
       const operationStart = operations.length;
-      for (const sourceFile of await readLiteratureAdapterSkillAssets(adapter)) {
-          const skillRoot = toolSkillsRoot(tool, input.projectRoot);
-          const target = path.join(skillRoot.root, sourceFile.skillId, sourceFile.relativePath);
-          await addManaged({
-            target,
-            manifestPath: posix(path.relative(input.projectRoot, target)),
-            content: sourceFile.content,
-            source: literatureSource(adapter.adapter_id, adapter.identity.release_set_id, "skill", sourceFile.skillId),
-            owner: "agent-tool",
-            toolId,
-            executable: sourceFile.executable,
-            mode: targetIsWindows || !sourceFile.executable ? undefined : 0o755,
-          });
+      const skillRoot = toolSkillsRoot(tool, input.projectRoot);
+      for (const sourceFile of skills) {
+        const target = path.join(skillRoot.root, sourceFile.skillId, sourceFile.relativePath);
+        await addManaged({
+          target,
+          manifestPath: posix(path.relative(input.projectRoot, target)),
+          content: sourceFile.content,
+          source: literatureSource(adapter.adapter_id, adapter.identity.release_set_id, "skill", sourceFile.skillId),
+          owner: "agent-tool",
+          toolId,
+          executable: sourceFile.executable,
+          mode: targetIsWindows || !sourceFile.executable ? undefined : 0o755,
+        });
       }
       const projected = operations.slice(operationStart).every((operation) => operation.action !== "conflict" && operation.action !== "skip-drift");
       if (projected) projectedToolIds.push(toolId);
@@ -211,7 +225,16 @@ export async function planLiteratureAdapterDelivery(input: {
     }
 
     if (operations.slice(adapterOperationStart).some((operation) => operation.action === "conflict" || operation.action === "skip-drift")) incomplete = true;
+    if (incomplete && input.existingInstallations.some(item => item.source.kind === "literature-adapter"
+      && item.source.adapter_id === adapter.adapter_id && item.source.release_set_id !== adapter.identity.release_set_id)) {
+      diagnostics.push({
+        code: "literature_adapter_release_conflict", severity: "error", blocking: true,
+        message: "Resolve modified Zotero files before switching releases.",
+      });
+    }
     resolutions.push({
+      origin: bundle ? "github" : "packaged",
+      bundle_commit: adapter.source.bundle_commit,
       adapter_id: adapter.adapter_id,
       release_set_id: adapter.identity.release_set_id,
       bundle_version: adapter.versions.bundle,

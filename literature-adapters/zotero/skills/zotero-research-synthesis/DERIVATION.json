@@ -1,16 +1,17 @@
 {
   "schema_version": "1",
+  "generated_skill_id": "zotero-research-synthesis",
   "adapter_id": "zotero-library",
-  "release_set_id": "hbrs-8c6de08010d459a0e87e74f2",
+  "release_set_id": "hbrs-4941ab678f4af83ec61ecda8",
   "upstream": {
     "repository": "https://github.com/leike0813/zotero-library-agent-bundle",
-    "immutable_tag": "host-bridge/hbrs-8c6de08010d459a0e87e74f2",
-    "bundle_revision": "ff1475eea7d3fb6cb07dbdd872e3c7603e7f1a19",
-    "bundle_tree": "a648caba463dbd30bae69315ae57c39e44ca5902",
+    "immutable_tag": "host-bridge/hbrs-4941ab678f4af83ec61ecda8",
+    "bundle_revision": "ab2b3a7132e6192275aeb3816ab8d66738f53886",
+    "bundle_tree": "a045b0c80e661ac9b140867ee54917b3cd13e55f",
     "source_repository": "https://github.com/leike0813/zotero-agents",
-    "source_commit": "a0fe8e324834e2fcfd1b513552f9013e9be4b491"
+    "source_commit": "ad5dfb629d9494142c214d67427298be9317184d"
   },
-  "audit_included_tree_sha256": "f5fafc5943e927fc43063d94b21680563d3230bb4f964592bdc2866408e6b148",
+  "audit_included_tree_sha256": "d358f44f200e35cb94360fc18b88e9b79bbb40e12bf727c7bc4a40b49a03f70f",
   "license": {
     "expression": "AGPL-3.0-only",
     "source_path": "LICENSE",
@@ -19,7 +20,6 @@
   "adaptations": [
     "removed upstream installer guidance",
     "added ResearchSpec project-local runtime guidance",
-    "preserved reviewed runner and output schema bytes as opaque runtime metadata"
-  ],
-  "generated_skill_id": "zotero-research-synthesis"
+    "preserved runner and output schema bytes as opaque runtime metadata"
+  ]
 }
