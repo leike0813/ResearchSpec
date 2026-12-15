@@ -8,25 +8,31 @@ ResearchSpec 将 Zotero 集成作为独立的可选文献系统 Adapter 交付�
 
 交互式 `researchspec init` 在 Agent tool 选择之后展示可搜索的 Adapter 多选项，默认不选。非交互调用使用 `--literature-adapters zotero-library`，也可使用 `all` 或 `none`。`update` 省略该选项时保留当前选择；显式传值会替换选择。
 
-选择后，`init` 或 `update` 离线复制当前平台的 `zotero-bridge-cli` runtime 到项目根 `.zotero-bridge/bin/`，并创建 `.zotero-bridge/profile.template.json`。模板不包含 token、真实 profile、PATH 修改或用户目录写入。Windows 使用 `zotero-bridge.exe` 和项目内 `.cmd` shim；POSIX runtime 使用 `0755`。取消选择时，hash 未变的 manifest-owned 文件会删除；有本地修改的文件保留并产生诊断。
+在新项目或现有项目中，交互确认选中 Zotero，或显式传入 `--literature-adapters zotero-library` 或 `all` 时，`init` 会访问 GitHub。它读取[官方稳定版发布回执](https://github.com/leike0813/zotero-agents/blob/main/releases/host-bridge/stable/latest-complete-release-receipt.json)，按已验证的 Library Agent 提交获取整套适配器。版本身份与内置快照一致时直接复用本地文件。下载超时、网络不可用、完整性或兼容性校验失败时，CLI 会说明原因并自动使用快照。这可能使显式重新初始化的项目回到较早版本。文件冲突仍按原有规则处理。
 
-七个 Agent-neutral Skills 会投影到每个已选择的 Agent tool：`zotero-library-agent` 是宽泛路由器；`zotero-library-query`、`zotero-literature-acquisition`、`zotero-literature-analysis`、`zotero-research-synthesis` 与 `zotero-library-curation` 是任务入口；`zotero-bridge-cli` 是精确操作机制。选择 Adapter 但没有 Agent tool 时，共享 runtime 仍会安装，Skill 投影在 manifest 中记录为 `deferred`。基础 surface 由[用户使用模型](usage-model.md#2-从对话选择图入口)定义，包括五个 ARSU、五个 Companion 和 registry 登记的能力包；Adapter 在此基础上增加七个 Skills。28 个 command-capable 工具仍各只有 16 个 wrappers。
+在线版本可能尚未经 ResearchSpec 逐版人工审计。ResearchSpec 核对来源、许可、Git 文件树、发布清单、协议、CLI 身份和各平台二进制校验和。选择适配器意味着信任上游提供的 Skill 指令和可执行文件。GitHub Releases 中的 XPI 仍由用户另行安装。
+
+`--dry-run`、非交互式省略选项的再次初始化和 `update` 都不会为此联网。首次通过 `update` 添加时使用内置快照。与快照不同的在线版本会将当前平台和 Skill 所需资源保存在受管文件 `.zotero-bridge/bundle.zip` 中，方便离线添加 Agent 工具。缓存损坏或换用不兼容的平台时，重新运行 `researchspec init . --literature-adapters zotero-library`。处理本地改动后再刷新。
+
+交付时，ResearchSpec 复制当前平台的 `zotero-bridge-cli` runtime 到项目根 `.zotero-bridge/bin/`，并创建 `.zotero-bridge/profile.template.json`。模板不包含 token、真实 profile、PATH 修改或用户目录写入。Windows 使用 `zotero-bridge.exe` 和项目内 `.cmd` shim；POSIX runtime 使用 `0755`。取消选择时，hash 未变的 manifest-owned 文件会删除；有本地修改的文件保留并产生诊断。
+
+七个 Agent-neutral Skills 会投影到每个已选择的 Agent tool：`zotero-library-agent` 是宽泛路由器；`zotero-library-query`、`zotero-literature-acquisition`、`zotero-literature-analysis`、`zotero-research-synthesis` 与 `zotero-library-curation` 是任务入口；`zotero-bridge-cli` 是精确操作机制。选择 Adapter 但没有 Agent tool 时，共享 runtime 仍会安装，Skill 投影在 manifest 中记录为 `deferred`。默认入口只有 `researchspec-navigate`，Zotero 额外提供这七个 Skill，不新增命令包装器。
 
 “可选”指 workspace 的选择与投影。安装 ResearchSpec CLI 时仍会下载包含 Adapter 和领域插件资源的完整离线 npm 包；取消选择不会缩小已安装 CLI 包的体积。
 
-交付过程不运行上游 installer、runtime、Python helper 或证据工具，不安装 Zotero XPI/backend，不访问网络，也不写用户全局 Zotero 状态。ResearchSpec release 携带全部七个平台资产，项目初始化只选择当前平台。
+交付过程不运行上游 installer、runtime、Python helper 或证据工具，不安装 Zotero XPI/backend，也不写用户全局 Zotero 状态。ResearchSpec release 携带全部七个平台资产，项目初始化只选择当前平台。
 
 ## 身份与版本
 
-当前 release-set 是 `hbrs-8c6de08010d459a0e87e74f2`，协议是 `host-bridge.v2`，CLI schema 是 `zotero-bridge.cli.v5`。release-set、source commit、tree、build fingerprint、command catalog checksum、binary aggregate、七 Skill 闭包和各平台 SHA-256 共同确定一次可吸纳发布。
+内置快照为 Bundle 0.5.3、CLI 0.5.2，release-set 是 `hbrs-4941ab678f4af83ec61ecda8`，协议是 `host-bridge.v2`，CLI schema 是 `zotero-bridge.cli.v5`。release-set、source commit、tree、build fingerprint、command catalog checksum、binary aggregate、七 Skill 闭包和各平台 SHA-256 共同确定一次可吸纳发布。
 
 Bundle、CLI 和七个 Skill 的版本分别属于各自组件。ResearchSpec 会验证每个版本是否与该组件在 catalog 和 manifest 中声明的身份一致，但从不要求这些组件的 patch 版本相等。现在和后续更新中，跨组件 patch 不一致本身不是 admission、安装、状态或更新阻断条件。
 
 ## 状态与检查
 
-`researchspec status --json` 的 `literature_adapters.items` 只给出有界的 catalog 状态摘要。未选择时状态为 `not-selected`，且缺少 runtime 或 Skill 不产生 missing 诊断；选择后报告 `installed`、`degraded`、`unsupported`、`missing` 或 `conflict`、Skill 投影状态和诊断计数。它不返回逐 Agent tool ID、文件路径、hash 或完整诊断；这些详情由 `researchspec check literature-adapters --json` 提供。`connection_state` 固定为 `unchecked`：状态查询只读 catalog、config、manifest 和文件，不启动 runtime，不连接 Zotero 或 Host Bridge。
+`init` 和 `update` 的 `--json` 结果在 `data.zotero_adapter` 中报告来源、版本、发布集合 ID 和提交。来源包括在线下载的 `github`、与上游一致的 `packaged-current`、离线复用的 `retained` 和内置的 `packaged`。发生回退时，`fallback_reason` 和 `literature_adapter_fallback` 诊断会给出原因。
 
-`researchspec check literature-adapters` 静态检查 catalog/resolution 身份、当前平台 runtime、manifest ownership、文件哈希、POSIX executable bit 和七个 Skill 的完整投影；`check all` 包含同一检查。它不探测 Host Bridge，也不执行七份 runner 或 output schema。
+`researchspec status --json` 的 `literature_adapters.selected` 列出已选适配器。实际安装记录见 `researchspec/tool-installation-manifest.json` 中的 `literature_adapter_resolutions`。状态和检查命令不访问 GitHub、不探测 Host Bridge，也不执行 runner 或解析其输出契约。
 
 ## ARSU 使用边界
 

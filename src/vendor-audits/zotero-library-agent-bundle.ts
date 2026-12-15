@@ -25,7 +25,7 @@ const SkillIdSchema = z.enum([
   "zotero-bridge-cli",
 ]);
 
-export const ZOTERO_BUNDLE_RELEASE_SET_ID = "hbrs-8c6de08010d459a0e87e74f2";
+export const ZOTERO_BUNDLE_RELEASE_SET_ID = "hbrs-4941ab678f4af83ec61ecda8";
 export const ZOTERO_BUNDLE_AUDIT_RELATIVE_PATH = `audits/zotero-library-agent-bundle/${ZOTERO_BUNDLE_RELEASE_SET_ID}/bundle-audit.json`;
 export const ZOTERO_BUNDLE_AUDIT_REPORT_RELATIVE_PATH = `audits/zotero-library-agent-bundle/${ZOTERO_BUNDLE_RELEASE_SET_ID}/report.md`;
 export const ZOTERO_BUNDLE_SOURCE_RELATIVE_PATH = "vendor/zotero-library-agent-bundle";
@@ -47,7 +47,7 @@ const AuditFileSchema = z.strictObject({
 
 const AuditedSkillSchema = z.strictObject({
   skill_id: SkillIdSchema,
-  version: z.literal("0.5.2"),
+  version: z.literal("0.5.3"),
   role: z.enum(LITERATURE_ADAPTER_SKILL_ROLES),
   visibility: z.enum(LITERATURE_ADAPTER_SKILL_VISIBILITIES),
   reviewed_capabilities: z.array(z.enum(LITERATURE_ADAPTER_REVIEWED_CAPABILITIES)).min(1),
@@ -69,16 +69,16 @@ const OpaqueRuntimeMetadataSchema = z.strictObject({
 
 export const ZoteroBundleAuditSchema = z.strictObject({
   schema_version: z.literal("2"),
-  audit_id: z.literal("zotero-library-agent-bundle-hbrs-8c6de08010d459a0e87e74f2"),
+  audit_id: z.literal("zotero-library-agent-bundle-hbrs-4941ab678f4af83ec61ecda8"),
   source: z.strictObject({
     repository: z.literal("https://github.com/leike0813/zotero-library-agent-bundle"),
-    immutable_tag: z.literal("host-bridge/hbrs-8c6de08010d459a0e87e74f2"),
-    revision: z.literal("ff1475eea7d3fb6cb07dbdd872e3c7603e7f1a19"),
-    tree: z.literal("a648caba463dbd30bae69315ae57c39e44ca5902"),
+    immutable_tag: z.literal("host-bridge/hbrs-4941ab678f4af83ec61ecda8"),
+    revision: z.literal("ab2b3a7132e6192275aeb3816ab8d66738f53886"),
+    tree: z.literal("a045b0c80e661ac9b140867ee54917b3cd13e55f"),
     clean: z.literal(true),
-    release_set_id: z.literal("hbrs-8c6de08010d459a0e87e74f2"),
+    release_set_id: z.literal("hbrs-4941ab678f4af83ec61ecda8"),
     source_repository: z.literal("https://github.com/leike0813/zotero-agents"),
-    source_commit: z.literal("a0fe8e324834e2fcfd1b513552f9013e9be4b491"),
+    source_commit: z.literal("ad5dfb629d9494142c214d67427298be9317184d"),
   }),
   license: z.strictObject({
     expression: z.literal("AGPL-3.0-only"),
@@ -88,9 +88,9 @@ export const ZoteroBundleAuditSchema = z.strictObject({
   identity: z.strictObject({
     protocol: z.literal("host-bridge.v2"),
     cli_schema: z.literal("zotero-bridge.cli.v5"),
-    bundle_version: z.literal("0.5.2"),
-    cli_version: z.literal("0.5.1"),
-    skill_versions: z.record(SkillIdSchema, z.literal("0.5.2")),
+    bundle_version: z.literal("0.5.3"),
+    cli_version: z.literal("0.5.2"),
+    skill_versions: z.record(SkillIdSchema, z.literal("0.5.3")),
     build_fingerprint: Sha256Schema,
     command_catalog_checksum: Sha256Schema,
     binary_aggregate_sha256: Sha256Schema,
@@ -108,13 +108,13 @@ export const ZoteroBundleAuditSchema = z.strictObject({
     cross_component_patch_equality_required: z.literal(false),
   }),
   counts: z.strictObject({
-    tracked_files: z.literal(176),
-    included: z.literal(172),
+    tracked_files: z.literal(197),
+    included: z.literal(193),
     excluded: z.literal(4),
   }),
   tracked_tree_sha256: Sha256Schema,
   included_tree_sha256: Sha256Schema,
-  files: z.array(AuditFileSchema).length(176),
+  files: z.array(AuditFileSchema).length(197),
   skills: z.array(AuditedSkillSchema).length(7),
   opaque_runtime_metadata: z.array(OpaqueRuntimeMetadataSchema).length(14),
 }).superRefine((audit, context) => {
@@ -175,7 +175,7 @@ export const ZoteroBundleAuditSchema = z.strictObject({
   if (new Set(audit.identity.runtimes.map((runtime) => runtime.platform)).size !== 7) {
     context.addIssue({ code: "custom", path: ["identity", "runtimes"], message: "runtime platforms must be unique" });
   }
-  if (Object.keys(audit.identity.skill_versions).length !== 7 || skillIds.some((skillId) => audit.identity.skill_versions[skillId] !== "0.5.2")) {
+  if (Object.keys(audit.identity.skill_versions).length !== 7 || skillIds.some((skillId) => audit.identity.skill_versions[skillId] !== "0.5.3")) {
     context.addIssue({ code: "custom", path: ["identity", "skill_versions"], message: "Skill version identities must match the complete audited Skill closure" });
   }
 });

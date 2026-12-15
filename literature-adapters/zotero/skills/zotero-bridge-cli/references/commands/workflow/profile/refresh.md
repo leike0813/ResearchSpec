@@ -1,11 +1,11 @@
-# `zotero-bridge context note open`
+# `zotero-bridge workflow profile refresh`
 
-Open one Zotero note
+Refresh an ACP backend provider catalog
 
 ## Usage
 
 ```console
-zotero-bridge context note open [--endpoint <ENDPOINT>] [--operation-id <ID>] [--profile <PATH>] [--schema] OBJECT_REF <OBJECT_REF>
+zotero-bridge workflow profile refresh [--endpoint <ENDPOINT>] [--operation-id <ID>] [--profile <PATH>] [--schema] --backend <BACKEND>
 ```
 
 The global options may appear before or after the leaf command. This leaf has no structured JSON input. `--schema` returns `command_input_schema_unavailable`; use command help or `surface describe` to inspect the invocation contract.
@@ -23,7 +23,7 @@ The global options may appear before or after the leaf command. This leaf has no
 
 | Token | Id | Kind | Required | Conditional requirement | Values / arity | Repeatable | Environment | Conflicts | Help |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| OBJECT_REF | object_ref | positional | yes | — | OBJECT_REF | no | — | — | Zotero object ref: key, numeric id, libraryId:key, or JSON object |
+| --backend | backend | option | yes | — | BACKEND | no | — | — | Configured ACP backend id to probe and refresh |
 
 ## Invocation schema
 
@@ -31,14 +31,13 @@ The global options may appear before or after the leaf command. This leaf has no
 {
   "additionalProperties": false,
   "properties": {
-    "object_ref": {
-      "description": "Zotero object ref: key, numeric id, libraryId:key, or JSON object",
-      "position": 1,
+    "backend": {
+      "description": "Configured ACP backend id to probe and refresh",
       "type": "string"
     }
   },
   "required": [
-    "object_ref"
+    "backend"
   ],
   "type": "object"
 }
@@ -54,8 +53,8 @@ This command has no structured JSON input parameter.
 {
   "additionalProperties": false,
   "properties": {
-    "object_ref": {
-      "description": "Zotero object ref: key, numeric id, libraryId:key, or JSON object",
+    "backend": {
+      "description": "Configured ACP backend id to probe and refresh",
       "type": "string"
     }
   },
@@ -78,13 +77,13 @@ This command has no separate field-mapping program. Its binding mode is executab
   "properties": {
     "response": {
       "additionalProperties": true,
-      "description": "Response object returned by POST /bridge/v2/context/notes/open.",
+      "description": "Response object returned by POST /bridge/v2/workflows/provider-profiles/refresh.",
       "type": "object",
-      "x-openPropertiesReason": "The mapped local endpoint or service owns fields inside response; the command envelope is closed."
+      "x-openPropertiesReason": "The ACP refresh endpoint owns the response fields."
     }
   },
   "type": "object",
-  "x-openPropertiesReason": "The local endpoint returns a command-specific object whose extension fields are preserved explicitly."
+  "x-openPropertiesReason": "The endpoint returns a command-specific object."
 }
 ```
 
@@ -100,7 +99,7 @@ This closed descriptor is the machine-readable command contract returned by `sur
 {
   "approvalContract": {
     "kind": "none",
-    "scope": "No Zotero UI approval; provider runtimes may still request their own permission.",
+    "scope": "No Zotero library write approval; the ACP backend probe may start a provider session.",
     "timing": "none"
   },
   "arguments": [
@@ -109,82 +108,71 @@ This closed descriptor is the machine-readable command contract returned by `sur
       "conflictsWith": [],
       "defaultValues": [],
       "global": false,
-      "help": "Zotero object ref: key, numeric id, libraryId:key, or JSON object",
-      "id": "object_ref",
-      "kind": "positional",
-      "position": 1,
+      "help": "Configured ACP backend id to probe and refresh",
+      "id": "backend",
+      "kind": "option",
       "possibleValues": [],
       "repeatable": false,
       "required": true,
       "takesValue": true,
-      "token": "OBJECT_REF",
+      "token": "--backend",
       "valueNames": [
-        "OBJECT_REF"
+        "BACKEND"
       ]
     }
   ],
   "argv": [
-    "context",
-    "note",
-    "open"
+    "workflow",
+    "profile",
+    "refresh"
   ],
   "argvBindings": [
     {
-      "kind": "positional",
-      "position": 1,
-      "property": "object_ref",
+      "kind": "option",
+      "property": "backend",
       "required": true,
       "takesValue": true,
-      "token": "OBJECT_REF",
+      "token": "--backend",
       "valueNames": [
-        "OBJECT_REF"
+        "BACKEND"
       ]
     }
   ],
   "binding": "object",
-  "category": "navigation",
-  "command": "context note open",
+  "category": "write",
+  "command": "workflow profile refresh",
   "composition": null,
   "danger": "review",
   "effects": [
     {
-      "description": "May change ui navigation state.",
-      "kind": "ui-navigation",
+      "description": "Refreshes the persisted ACP runtime option catalog for one backend.",
+      "kind": "workflow-control",
       "stateChanged": true
     }
   ],
-  "handleTransitions": [
-    {
-      "condition": "Required by the command invocation.",
-      "direction": "consume",
-      "handle": "noteRef",
-      "lifetime": "caller-owned",
-      "required": true
-    }
-  ],
+  "handleTransitions": [],
   "hiddenFromIntentSearch": false,
   "inputSchemas": {},
   "invocationSchema": {
     "additionalProperties": false,
     "properties": {
-      "object_ref": {
-        "description": "Zotero object ref: key, numeric id, libraryId:key, or JSON object",
-        "position": 1,
+      "backend": {
+        "description": "Configured ACP backend id to probe and refresh",
         "type": "string"
       }
     },
     "required": [
-      "object_ref"
+      "backend"
     ],
     "type": "object"
   },
   "operationalAliases": [
-    "context note open",
-    "context",
-    "note",
-    "open",
-    "object_ref",
-    "OBJECT_REF"
+    "workflow profile refresh",
+    "workflow",
+    "profile",
+    "refresh",
+    "backend",
+    "BACKEND"
   ],
   "outputBoundary": {
     "strategy": "fixed"
@@ -193,8 +181,8 @@ This closed descriptor is the machine-readable command contract returned by `sur
   "payloadSchema": {
     "additionalProperties": false,
     "properties": {
-      "object_ref": {
-        "description": "Zotero object ref: key, numeric id, libraryId:key, or JSON object",
+      "backend": {
+        "description": "Configured ACP backend id to probe and refresh",
         "type": "string"
       }
     },
@@ -203,11 +191,11 @@ This closed descriptor is the machine-readable command contract returned by `sur
   },
   "recovery": [
     {
-      "action": "Inspect stateChange and handleConsumption before repeating the operation.",
-      "nextCommand": "surface describe",
+      "action": "Inspect the structured refresh error and retry only when retryable is true.",
+      "nextCommand": "workflow profile describe",
       "requiresHandles": [],
       "stateCheck": "none",
-      "when": "The operation fails or completion is uncertain."
+      "when": "The probe fails or its result is uncertain."
     }
   ],
   "resultSchema": {
@@ -215,19 +203,19 @@ This closed descriptor is the machine-readable command contract returned by `sur
     "properties": {
       "response": {
         "additionalProperties": true,
-        "description": "Response object returned by POST /bridge/v2/context/notes/open.",
+        "description": "Response object returned by POST /bridge/v2/workflows/provider-profiles/refresh.",
         "type": "object",
-        "x-openPropertiesReason": "The mapped local endpoint or service owns fields inside response; the command envelope is closed."
+        "x-openPropertiesReason": "The ACP refresh endpoint owns the response fields."
       }
     },
     "type": "object",
-    "x-openPropertiesReason": "The local endpoint returns a command-specific object whose extension fields are preserved explicitly."
+    "x-openPropertiesReason": "The endpoint returns a command-specific object."
   },
-  "summary": "Open one Zotero note",
+  "summary": "Refresh an ACP backend provider catalog",
   "targets": [
     {
       "kind": "endpoint",
-      "target": "POST /bridge/v2/context/notes/open"
+      "target": "POST /bridge/v2/workflows/provider-profiles/refresh"
     }
   ]
 }
@@ -247,21 +235,21 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 
 ## Operational contract
 
-- Canonical argv path: `context` `note` `open`.
+- Canonical argv path: `workflow` `profile` `refresh`.
 - Output boundary: `fixed`; governed details: {"strategy":"fixed"}.
 - Pagination: `none`.
-- Category: `navigation`; danger: `review`.
+- Category: `write`; danger: `review`.
 - Structured binding mode: `object`.
 - Intent visibility: `visible`.
-- Operational aliases: `context note open`, `context`, `note`, `open`, `object_ref`, `OBJECT_REF`.
+- Operational aliases: `workflow profile refresh`, `workflow`, `profile`, `refresh`, `backend`, `BACKEND`.
 
 ### Effects
 
 ```json
 [
   {
-    "description": "May change ui navigation state.",
-    "kind": "ui-navigation",
+    "description": "Refreshes the persisted ACP runtime option catalog for one backend.",
+    "kind": "workflow-control",
     "stateChanged": true
   }
 ]
@@ -272,7 +260,7 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 ```json
 {
   "kind": "none",
-  "scope": "No Zotero UI approval; provider runtimes may still request their own permission.",
+  "scope": "No Zotero library write approval; the ACP backend probe may start a provider session.",
   "timing": "none"
 }
 ```
@@ -281,13 +269,6 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 
 ```json
 [
-  {
-    "condition": "Required by the command invocation.",
-    "direction": "consume",
-    "handle": "noteRef",
-    "lifetime": "caller-owned",
-    "required": true
-  }
 ]
 ```
 
@@ -296,11 +277,11 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 ```json
 [
   {
-    "action": "Inspect stateChange and handleConsumption before repeating the operation.",
-    "nextCommand": "surface describe",
+    "action": "Inspect the structured refresh error and retry only when retryable is true.",
+    "nextCommand": "workflow profile describe",
     "requiresHandles": [],
     "stateCheck": "none",
-    "when": "The operation fails or completion is uncertain."
+    "when": "The probe fails or its result is uncertain."
   }
 ]
 ```
@@ -311,7 +292,7 @@ Parameter failures are returned as one JSON error envelope. Inspect `error.code`
 [
   {
     "kind": "endpoint",
-    "target": "POST /bridge/v2/context/notes/open"
+    "target": "POST /bridge/v2/workflows/provider-profiles/refresh"
   }
 ]
 ```

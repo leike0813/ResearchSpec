@@ -7,6 +7,7 @@ import {
   planLiteratureAdapterDelivery,
   reconcileLiteratureAdapterInstallations,
 } from "../literature-adapters/index.js";
+import type { ZoteroBundle } from "../literature-adapters/zotero-release.js";
 import type { LoadedPluginRegistry } from "../plugins/registry.js";
 import { planPluginProjection } from "../plugins/graph-delivery.js";
 import { loadBaseGraphProfileRegistry } from "../graph-profiles/registry.js";
@@ -39,6 +40,7 @@ export async function planWorkspaceDelivery(input: {
   selectedToolIds: readonly string[];
   reconciledToolIds: readonly string[];
   selectedLiteratureAdapterIds: readonly string[];
+  zoteroBundle?: ZoteroBundle;
   existingInstallations: readonly ManagedInstallation[];
   force: boolean;
   pluginRegistry?: LoadedPluginRegistry;
@@ -110,6 +112,7 @@ export async function planWorkspaceDelivery(input: {
     projectRoot: input.projectRoot,
     toolIds: toolDelivery.skillToolIds,
     selectedAdapterIds: input.selectedLiteratureAdapterIds,
+    zoteroBundle: input.zoteroBundle,
     existingInstallations: input.existingInstallations,
     force: input.force,
     platform: input.platform,

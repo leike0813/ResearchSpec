@@ -253,15 +253,22 @@ validation. Navigate alone serializes CLI mutations. Profiles do not pin a
 vendor model; unknown, non-inherited or alternate effective models retain the
 existing per-run/node model, content-category and cost consent boundary.
 
-`src/literature-adapters/catalog.ts` is the installation SSOT for the optional
+`src/literature-adapters/catalog.ts` owns membership, roles and the packaged snapshot for the optional
 `zotero-library` Adapter, while `config.yaml.literature_adapters.selected` is the
 workspace selection SSOT. Project runtime and profile files live only under
 `.zotero-bridge/`; status and checks are static and never execute binaries or
 contact Zotero. The Adapter requires Zotero with the `zotero-agents` plugin, but
 ResearchSpec never probes or installs either prerequisite. Bundle, CLI, and Skill versions are component-local identities:
 never compare their patch versions with one another or reject an update merely
-because those patch versions differ. Admission follows the fixed release-set,
-protocol/schema, build fingerprint, command checksum and reviewed hashes. The
+because those patch versions differ. Explicit Zotero selection during non-dry-run init queries the official
+stable Host Bridge completion receipt in leike0813/zotero-agents and accepts
+the verified, compatible Library Agent commit without a local per-release
+review. Check source license, Git blobs, release identities, platform hashes
+and the seven-Skill closure before projection. A matching receipt reuses the
+package. Acquisition failure falls back to the audited package. Local write
+conflicts never trigger fallback. Offline update and implicit re-init preserve
+distinct GitHub releases through the manifest-owned .zotero-bridge/bundle.zip.
+Conversion, inspection and packaging stay offline for the Adapter. The
 seven runner files and seven output schemas are opaque runtime metadata:
 conversion, delivery, status, checking and packaging preserve their bytes but
 never execute or interpret them.

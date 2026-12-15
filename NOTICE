@@ -26,10 +26,10 @@ ResearchSpec conversion changes paths, routing descriptions, contract preflight 
 ResearchSpec distributes a fixed Zotero literature Adapter derived from Zotero Agents:
 
 - Bundle source: https://github.com/leike0813/zotero-library-agent-bundle
-- Bundle release-set: `hbrs-8c6de08010d459a0e87e74f2`
-- Bundle revision: `ff1475eea7d3fb6cb07dbdd872e3c7603e7f1a19`
+- Bundle release-set: `hbrs-4941ab678f4af83ec61ecda8`
+- Bundle revision: `ab2b3a7132e6192275aeb3816ab8d66738f53886`
 - Source: https://github.com/leike0813/zotero-agents
-- Source revision: `a0fe8e324834e2fcfd1b513552f9013e9be4b491`
+- Source revision: `ad5dfb629d9494142c214d67427298be9317184d`
 - License: GNU Affero General Public License v3.0 only
 
 The generated `literature-adapters/zotero` tree contains the seven reviewed

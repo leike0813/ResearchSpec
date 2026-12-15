@@ -41,7 +41,7 @@ ResearchSpec SHALL resolve adapter compatibility and maintenance from release-se
 
 #### Scenario: Current fixed release is delivered
 - **WHEN** init or update resolves the packaged Zotero adapter
-- **THEN** it SHALL use release-set `hbrs-8c6de08010d459a0e87e74f2`, Host
+- **THEN** it SHALL use release-set `hbrs-4941ab678f4af83ec61ecda8`, Host
   Bridge protocol v2, and CLI schema v5
 - **AND** the project-local profile template SHALL target `/bridge/v2`
 
@@ -118,7 +118,8 @@ running or probing an Adapter.
 
 #### Scenario: Static commands execute
 - **WHEN** init, update, status, check, conversion, packaging, or installation processes adapter assets
-- **THEN** they SHALL NOT execute an adapter binary or helper, connect to Zotero or Host Bridge, access the network, install dependencies, or read credentials
+- **THEN** they SHALL NOT execute an adapter binary or helper, connect to Zotero or Host Bridge, install dependencies, or read credentials
+- **AND** only explicit init resolution outside dry-run MAY access GitHub for Adapter assets
 
 ### Requirement: Owner-Aware Adapter Reconciliation
 
@@ -250,3 +251,24 @@ Default status SHALL project only compact static health for each selected litera
 - **WHEN** static inspection finds missing, drifted, unsupported, or conflicted desired Adapter files
 - **THEN** status SHALL expose the corresponding compact state and diagnostic counts
 - **AND** detailed inspection SHALL remain available through the directed check selector
+
+### Requirement: Resolve latest stable Zotero release on explicit init
+
+ResearchSpec SHALL consult the official stable Host Bridge completion receipt when the user selects Zotero interactively or by init option. It SHALL accept a verified compatible Library Agent release without requiring prior per-release manual review.
+
+#### Scenario: Release differs from the packaged release
+- **WHEN** the verified stable release differs
+- **THEN** init SHALL validate its immutable commit, archive contents, source license, release identities, supported protocol and schema, seven catalog Skills and runtime checksums before projection
+
+#### Scenario: Release is already packaged
+- **WHEN** the verified receipt identifies the packaged release
+- **THEN** init SHALL reuse the matching packaged bytes without downloading an archive
+
+#### Scenario: Acquisition or admission fails
+- **WHEN** GitHub is unavailable, the bounded request fails or upstream data is corrupt or incompatible
+- **THEN** init SHALL discard the candidate and use the packaged release with a nonblocking warning
+- **AND** a local write or ownership failure SHALL NOT trigger fallback
+
+#### Scenario: No explicit selection
+- **WHEN** init is a dry run, Zotero is omitted non-interactively or the selection excludes Zotero
+- **THEN** no Adapter network request SHALL occur

@@ -105,7 +105,8 @@ void test("source-compiled CLI initializes and completes a schema 2 graph worksp
   }
 });
 
-void test("graph init prompts for tools and Adapters and preserves omitted machine selections", async () => {
+void test("graph init prompts for tools and Adapters and preserves omitted machine selections", async (t) => {
+  const network = t.mock.method(globalThis, "fetch", () => Promise.resolve(new Response(null, { status: 503 })));
   const root = await tempProject();
   try {
     await mkdir(path.join(root, ".qwen"));
@@ -124,6 +125,8 @@ void test("graph init prompts for tools and Adapters and preserves omitted machi
 
     const initialized = await handleGraphInit(root, {}, context, prompts);
     assert.equal(initialized.ok, true);
+    assert.equal(network.mock.callCount(), 1);
+    assert.ok(initialized.diagnostics.some(item => item.code === "literature_adapter_fallback" && !item.blocking));
     assert.deepEqual(calls.map((call) => call.id), ["agent-tools", "literature-adapters"]);
     const qwen = calls[0]?.choices.find((choice) => choice.value === "qwen");
     assert.deepEqual({ detected: qwen?.detected, preSelected: qwen?.preSelected }, { detected: true, preSelected: true });
@@ -143,6 +146,7 @@ void test("graph init prompts for tools and Adapters and preserves omitted machi
         return Promise.resolve([]);
       },
     });
+    assert.equal(network.mock.callCount(), 1);
     assert.deepEqual(reconfigureCalls.map((call) => call.id), ["agent-tools", "literature-adapters"]);
     const configuredQwen = reconfigureCalls[0]?.choices.find((choice) => choice.value === "qwen");
     assert.deepEqual({ configured: configuredQwen?.configured, preSelected: configuredQwen?.preSelected }, { configured: true, preSelected: true });

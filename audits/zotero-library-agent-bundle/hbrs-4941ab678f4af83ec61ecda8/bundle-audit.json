@@ -1,0 +1,1918 @@
+{
+  "schema_version": "2",
+  "audit_id": "zotero-library-agent-bundle-hbrs-4941ab678f4af83ec61ecda8",
+  "source": {
+    "repository": "https://github.com/leike0813/zotero-library-agent-bundle",
+    "immutable_tag": "host-bridge/hbrs-4941ab678f4af83ec61ecda8",
+    "revision": "ab2b3a7132e6192275aeb3816ab8d66738f53886",
+    "tree": "a045b0c80e661ac9b140867ee54917b3cd13e55f",
+    "clean": true,
+    "release_set_id": "hbrs-4941ab678f4af83ec61ecda8",
+    "source_repository": "https://github.com/leike0813/zotero-agents",
+    "source_commit": "ad5dfb629d9494142c214d67427298be9317184d"
+  },
+  "license": {
+    "expression": "AGPL-3.0-only",
+    "source_path": "LICENSE",
+    "source_sha256": "76a97c878c9c7a8321bb395c2b44d3fe2f8d81314d219b20138ed0e2dddd5182"
+  },
+  "identity": {
+    "protocol": "host-bridge.v2",
+    "cli_schema": "zotero-bridge.cli.v5",
+    "bundle_version": "0.5.3",
+    "cli_version": "0.5.2",
+    "skill_versions": {
+      "zotero-library-agent": "0.5.3",
+      "zotero-library-query": "0.5.3",
+      "zotero-literature-acquisition": "0.5.3",
+      "zotero-literature-analysis": "0.5.3",
+      "zotero-research-synthesis": "0.5.3",
+      "zotero-library-curation": "0.5.3",
+      "zotero-bridge-cli": "0.5.3"
+    },
+    "build_fingerprint": "bb038d8cf16b66d785d2e058a9f5d30dc4c5224d0b3eaf317205b0ac26d83093",
+    "command_catalog_checksum": "ef9f886c481e1438b42bab59309e658cf89719528af7da82d1ce770de6b1c56e",
+    "binary_aggregate_sha256": "6d33f3b6b3cd6405f87275c73379a3c51b70c47ce7a47a23dffa5897da1ac82f",
+    "content_digests": {
+      "cli_bundle": "da2974300c61bf2321b40f7a6f56321b06895e18955b63d1741fffbf02c2ee36",
+      "library_agent": "b6db48e41ea693eec610b82e88676f7c0ce3e73aa5c87762b908463c7f154bee",
+      "librarian_profile": "09823439e877a8c77f9de53a26793ec711c75f03729a54609fa35b64b03108b1"
+    },
+    "runtimes": [
+      {
+        "platform": "win32-x64",
+        "binary": "zotero-bridge.exe",
+        "sha256": "cdea5d902c2d233aa692f778914acd0403596ea3f74e4b6a3b7d9ae3560cca2c",
+        "bytes": 10511360
+      },
+      {
+        "platform": "darwin-x64",
+        "binary": "zotero-bridge",
+        "sha256": "3c741f93188becf2b5f7fa017ae7e2e323a1b0a8d4e307f6c1f64a95fb417cda",
+        "bytes": 10650932
+      },
+      {
+        "platform": "darwin-arm64",
+        "binary": "zotero-bridge",
+        "sha256": "769306cde92cc5de2262c61082d090052be76916444e7b30d7afde97aa510d2e",
+        "bytes": 10070288
+      },
+      {
+        "platform": "linux-x86",
+        "binary": "zotero-bridge",
+        "sha256": "ed5e88c029040908b58ac1aa0c35bb8ea81d02c66a378dc1155a2cc52ce99b7b",
+        "bytes": 10497820
+      },
+      {
+        "platform": "linux-x64",
+        "binary": "zotero-bridge",
+        "sha256": "2ef042e18d4a14ad03d7cc9b14ec3c3bac37183c01ba96b1471f09766e0ab121",
+        "bytes": 10173544
+      },
+      {
+        "platform": "linux-arm",
+        "binary": "zotero-bridge",
+        "sha256": "dc54e3108cc2cc18b5d5a0101dc9db1b2a10961e518edfd028d9ee7ff8616ff6",
+        "bytes": 8617740
+      },
+      {
+        "platform": "linux-arm64",
+        "binary": "zotero-bridge",
+        "sha256": "b15c342a0b1ba05762fc7a7cd664fd9add2b20f5c4780bc16ff2fadd12c59c47",
+        "bytes": 9154376
+      }
+    ]
+  },
+  "review": {
+    "release_status_observed": "planned",
+    "release_status_is_admission_gate": false,
+    "github_release_is_admission_gate": false,
+    "cross_component_patch_equality_required": false
+  },
+  "counts": {
+    "tracked_files": 197,
+    "included": 193,
+    "excluded": 4
+  },
+  "tracked_tree_sha256": "974bae7f5602b0159349bb4186d2cac23a14e170fcc7b84dca67bbc48f171998",
+  "included_tree_sha256": "d358f44f200e35cb94360fc18b88e9b79bbb40e12bf727c7bc4a40b49a03f70f",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "1a55292bcc8671723ccccb2deffea70413ef3bd619fc0126ed4d9cec6b8845d9",
+      "bytes": 95,
+      "disposition": "excluded",
+      "reason": "installer-provider-config-or-documentation"
+    },
+    {
+      "path": "bin/darwin-arm64/zotero-bridge",
+      "sha256": "769306cde92cc5de2262c61082d090052be76916444e7b30d7afde97aa510d2e",
+      "bytes": 10070288,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/darwin-arm64/zotero-bridge.sha256",
+      "sha256": "ec2f17802276a84b0d591255f39e3c04dfcb13175a0d2713e13aa5dd6e3bc8f2",
+      "bytes": 80,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/darwin-x64/zotero-bridge",
+      "sha256": "3c741f93188becf2b5f7fa017ae7e2e323a1b0a8d4e307f6c1f64a95fb417cda",
+      "bytes": 10650932,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/darwin-x64/zotero-bridge.sha256",
+      "sha256": "c5c2e9397ff75072729a7cd259292dc706914e6e0ed49bc3163b9874036d99ca",
+      "bytes": 80,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/linux-arm/zotero-bridge",
+      "sha256": "dc54e3108cc2cc18b5d5a0101dc9db1b2a10961e518edfd028d9ee7ff8616ff6",
+      "bytes": 8617740,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/linux-arm/zotero-bridge.sha256",
+      "sha256": "269abc4cc28785069d2638369b65a6b57cbf6ea2f477624266e5fbbf5520897a",
+      "bytes": 80,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/linux-arm64/zotero-bridge",
+      "sha256": "b15c342a0b1ba05762fc7a7cd664fd9add2b20f5c4780bc16ff2fadd12c59c47",
+      "bytes": 9154376,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/linux-arm64/zotero-bridge.sha256",
+      "sha256": "4ea4a0952bf06517ca692d7ea882164933c9763518c321cc2a3b6db98997cc49",
+      "bytes": 80,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/linux-x64/zotero-bridge",
+      "sha256": "2ef042e18d4a14ad03d7cc9b14ec3c3bac37183c01ba96b1471f09766e0ab121",
+      "bytes": 10173544,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/linux-x64/zotero-bridge.sha256",
+      "sha256": "71cd1a30403e74a776bcd508da2f1d935ea03857c79a93d6a4e740b714e434ce",
+      "bytes": 80,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/linux-x86/zotero-bridge",
+      "sha256": "ed5e88c029040908b58ac1aa0c35bb8ea81d02c66a378dc1155a2cc52ce99b7b",
+      "bytes": 10497820,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/linux-x86/zotero-bridge.sha256",
+      "sha256": "cb563a2cd40db43d948962ea787d84e293bace402fd6daade9661f7225b92f21",
+      "bytes": 80,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/win32-x64/zotero-bridge.exe",
+      "sha256": "cdea5d902c2d233aa692f778914acd0403596ea3f74e4b6a3b7d9ae3560cca2c",
+      "bytes": 10511360,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "bin/win32-x64/zotero-bridge.exe.sha256",
+      "sha256": "302265da810698722b4b0fd3182d6cfa97a37138cffb046f3548627cf07c9109",
+      "bytes": 84,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "cli-release.json",
+      "sha256": "d4b863a1721d4f9c25a819f80c4c74a79134fe4fa64a8bb3c2d8145af4c9ccf3",
+      "bytes": 3022,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "install.ps1",
+      "sha256": "83615139bde26082aabd105c2e0a9bad81d3b208b8cf0243f9a1f1ade4b0da2d",
+      "bytes": 11143,
+      "disposition": "excluded",
+      "reason": "installer-provider-config-or-documentation"
+    },
+    {
+      "path": "install.sh",
+      "sha256": "f5af0ec929f19e929f8709e02d875fb2c823ca11f3268420e14306bb47a0c215",
+      "bytes": 7986,
+      "disposition": "excluded",
+      "reason": "installer-provider-config-or-documentation"
+    },
+    {
+      "path": "manifest.json",
+      "sha256": "c506effad0b67388997429156d841522ac9c33e103ae9f8935036b9e79a9fdb0",
+      "bytes": 6600,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/SKILL.md",
+      "sha256": "d2d84d7d12bfb822032cf419c3e4077a59b0626f2a8fd703c891555b939ff2cd",
+      "bytes": 53738,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/assets/agent-surface.json",
+      "sha256": "9a4f4b465dbc60aba06060ac7042c44a42f883690a375c4ff62610e1ab12737d",
+      "bytes": 2284478,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/assets/output.schema.json",
+      "sha256": "4e57b23ac40ffdf38831f7c44f52d7a9e342b35004f046b296c3d9ae826d43ef",
+      "bytes": 111,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/assets/profile.template.json",
+      "sha256": "625ed8396d0ae8267ad2b9f79579ff14cad846f32ba80944a58bee9c82ec3c50",
+      "bytes": 272,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/assets/runner.json",
+      "sha256": "1d3629fa4364200d44a04d0d82104d5806426bb84c289b549447e9c11b2611fc",
+      "bytes": 696,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/command-catalog.md",
+      "sha256": "cacb86ec12da0a5549a33b0eb5fdac7b458f6147d21d2c9f83d9d6654765503f",
+      "bytes": 47079,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/acquisition/activate.md",
+      "sha256": "f3747768b7dc79c73329a7797b7c415c06286566e4432ad12039153eda6a7857",
+      "bytes": 13443,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/acquisition/cancel-download.md",
+      "sha256": "6e97c5e0c1a73147b7ba2f987e0f59187ffd76608605a0fa79ce2c49233ad654",
+      "bytes": 19219,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/acquisition/download.md",
+      "sha256": "9d6ab24fd497366e07f736f7a8905bf3fd571574f4c0c903611d93ad2991cb51",
+      "bytes": 21611,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/acquisition/get-download.md",
+      "sha256": "7617253c16f2fe3dc6fe2fe19fed5c27e7891eb3eb0a8052812dc13140367c5f",
+      "bytes": 19809,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/acquisition/navigate.md",
+      "sha256": "22132df8577ceffe210a43b2e219959e0c6f9a6d3666f284715768bca8d0a692",
+      "bytes": 12503,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/acquisition/observe.md",
+      "sha256": "1433af79c49efc82cc28fa1f90b430b08e60db3580d2139a0ce5a6fa2d36d066",
+      "bytes": 17313,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/acquisition/open.md",
+      "sha256": "c106825f5cfc96bd54e4e618e08995d484774eab5efccd6cd4f668639c72d32f",
+      "bytes": 15190,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/acquisition/profiles.md",
+      "sha256": "ff8177d7d82d083b534594614d061881503bbfab4a45b5cd2b0976a58591e393",
+      "bytes": 11462,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/acquisition/release.md",
+      "sha256": "36845d0d7677104882082669de6e627e41a5b72dca1fba9c82af291088bb4675",
+      "bytes": 12329,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/bridge/backend/list.md",
+      "sha256": "a9493f3c7c98e83121a77bd96b2faa782c2d9509f3ccf22933966e5db08c1c24",
+      "bytes": 8375,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/bridge/backend/status.md",
+      "sha256": "fff56f1bd1fca340f4920ad7d21fa57a4570058eed9e625f70abec38cc338481",
+      "bytes": 9468,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/bridge/manifest.md",
+      "sha256": "6f57f1a95ffee9679af7a22345c2b5e66f08b6d2c65e18392aeaf28fb95a63a4",
+      "bytes": 11144,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/bridge/profile/diagnose.md",
+      "sha256": "f9fec3e28e60b80bdf1a729306530d9bb1e39c135c92c4ef1871c2063bc9925d",
+      "bytes": 8079,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/bridge/profile/inspect.md",
+      "sha256": "fb500d02c8f834f3c438bac0bdeecc8a0f95ef58f77ad84458d6ea6be26bd66a",
+      "bytes": 8038,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/bridge/status.md",
+      "sha256": "8366cb034b1899d23eefd37e7a3e2df3148bec357e1034fef7304dae7a785a86",
+      "bytes": 7894,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/call/index.md",
+      "sha256": "e2b501646a6aff3334cc9102a5de64272db11e776efb33c5f2cad09d285e261e",
+      "bytes": 12214,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/context/current.md",
+      "sha256": "e82db7913b549a3e29d632dc3e03a76f1c7271533860006abe371f2cb67a8c13",
+      "bytes": 10288,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/context/selection/get.md",
+      "sha256": "09cb3546eacd57165a5ad65220a87b6c5ab8473a6f11477171298029e89e36bf",
+      "bytes": 11121,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/debug/acp-skill-run/reapply-result.md",
+      "sha256": "e11623c6d805aa0c8d800bc262a613a4c5c057d3cb5f01b6e65f7098200dbc75",
+      "bytes": 11393,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/debug/persistence.md",
+      "sha256": "b6285ca05c3821f9d1a304bdb6ae0f870f3f1e223199e65675b571581d4d72b1",
+      "bytes": 10710,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/debug/status.md",
+      "sha256": "7c862ef124dc1bd5e24e76009a336f8b4617116804f1ae44a12a89c22481729d",
+      "bytes": 9109,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/debug/synthesis/cache.md",
+      "sha256": "4c8416ca1443526b70c35f261c15745d481eca786701aaeef9eb7f97a14d613b",
+      "bytes": 11303,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/debug/synthesis/clean-install-reset.md",
+      "sha256": "7909d9d9ba4acd6abd27b6a2b5004bedff887eed32177ce3688ec6de5e5ecc89",
+      "bytes": 10979,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/debug/synthesis/diff.md",
+      "sha256": "ea47ce9e39be3edae5d47a5995247dad91a58f15f5c74bdf404f0ba1ef542aec",
+      "bytes": 11257,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/debug/synthesis/inspect-paper.md",
+      "sha256": "e8cf3e8b5f1156fc9f4b41ac49eb9235685e9f4c76bfd2d9e221430fadc039a9",
+      "bytes": 15229,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/debug/synthesis/inspect-topic.md",
+      "sha256": "2e8d5a17a717cde203686c0a99e9463aa8e6ad21365b7205061e0a176bab82e1",
+      "bytes": 14883,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/debug/synthesis/operations.md",
+      "sha256": "2a8d64cdcc3ad99f1b8ba747b10c03d38b2585dea54770aa975957c677c994b8",
+      "bytes": 11373,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/debug/synthesis/profiler.md",
+      "sha256": "9e2ff09357023b7ef841d116187432c1da92b8bca2afea577971ae692bb696da",
+      "bytes": 14811,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/debug/synthesis/snapshot.md",
+      "sha256": "7fe80e766c1d1faaddb5cd85e0fdff2cf3516b6522aeff51e59aa220f620814b",
+      "bytes": 14793,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/debug/tasks.md",
+      "sha256": "c06c7d9263b584ec12498c956c13d7c1d1e8efcd46ed12dc42b0bbcee85dabfa",
+      "bytes": 11134,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/file/download.md",
+      "sha256": "f5f6e94c748ee0f0987f1247bee54c74a31152b1dbc3429cbb14fa2ba107cacb",
+      "bytes": 14287,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/file/upload.md",
+      "sha256": "c0d6ccbb49caf6a931f6238d41474469c2eab721b59188739df97dea89328187",
+      "bytes": 12048,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/annotation/export.md",
+      "sha256": "1fef56429f5d4764bee6f31ba94f98fd08ad377b59ce534d01498f58a3465429",
+      "bytes": 14727,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/annotation/list.md",
+      "sha256": "43ae5c1b3d39d03c2d54a2fc52a3ad2b818e650ba5cc8a0f91f0304740c00d21",
+      "bytes": 14872,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/item/attachments.md",
+      "sha256": "c32cdb6dcf98a54a9bed81bc0f3c24334ecd0861c050f144d0189988297f0076",
+      "bytes": 19037,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/item/get.md",
+      "sha256": "c522ff8ad1665ac3c8be420f4c8e5ddd22963d72397133620a8eb4c514bff5ad",
+      "bytes": 13935,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/item/notes.md",
+      "sha256": "93b355262fc6ab171708dc9fcb2066b4877e549a294a9c19c910773f51ba1798",
+      "bytes": 17357,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/item/search.md",
+      "sha256": "41a9988fddc9952deef2c34ce81fd9bceb64e0fac8095aa612b2ef511c94d17d",
+      "bytes": 32998,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/items/export-research-bundle.md",
+      "sha256": "684c1684339df9145c01e10d0343d3735a2cc5db6c3e150e7266dc2145999da5",
+      "bytes": 21616,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/items/list.md",
+      "sha256": "8086e6e4d20fe5bfa54ac60b6aa59bfc2fc25a3d012cc7831d97fe898c5a36aa",
+      "bytes": 14770,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/note/get.md",
+      "sha256": "b74cf95b8a9bf0a2ec6832eccdba6ec29c6543928b8644ec5122273451406c6b",
+      "bytes": 31595,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/note/payload.md",
+      "sha256": "8235e271e14ae20561d6c89f4433d666a09c77feee8536021a559c7b7bf9aee2",
+      "bytes": 14773,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/note/payloads.md",
+      "sha256": "f8385ef853bb11de6bbd2e40eb2f4c4572aa7b617b8887a5a86567f1a856a5a3",
+      "bytes": 17713,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/readiness/audit.md",
+      "sha256": "eebc830c6dddeab9600ec0088297552a3aa22b5a77d1e346b3fe3f38c0379f39",
+      "bytes": 15950,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/readiness/missing-analysis.md",
+      "sha256": "6b9294c6778cf0771da15727fc2f1a0344691abcaeaa250364b55c6fe3bd9d50",
+      "bytes": 16038,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/readiness/missing-markdown.md",
+      "sha256": "e48424a93e08f4b582d0197ff9be596c04328789280e940de0947c76faa78e7b",
+      "bytes": 16010,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/readiness/missing-pdf.md",
+      "sha256": "542979d686c9750f134aa6296b3b56def21b578bfdbae5c547a9611d66929704",
+      "bytes": 15932,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/saved-searches/list.md",
+      "sha256": "8695a0d4ac1884df38d279fb17a48033f7a70d053af78989d0e01cb31912d520",
+      "bytes": 15965,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/library/snapshot.md",
+      "sha256": "a24d87f5503d3879237956348313d65b8a0ec25704713b3e7e8a610752dd88c8",
+      "bytes": 35414,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/mutation/collection/add-items.md",
+      "sha256": "b529228b63436f1465a6d4739af2f850a5cb30492359809edfdc832139b9e463",
+      "bytes": 185538,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/mutation/collection/create.md",
+      "sha256": "56eb7004ac29d9a74c8a78b759a2287804e316085d757f8093a9a1e7ac53de64",
+      "bytes": 190264,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/mutation/collection/remove-items.md",
+      "sha256": "c9946498b077159f1019a83cfb5dc64016e2383912ce6ade2cba3ad888d09a3c",
+      "bytes": 185575,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/mutation/get-operation.md",
+      "sha256": "d320dcd2488ad04bc5b893068ced0b458688fe9bfd76cd40b080e5881a565aa2",
+      "bytes": 325823,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/mutation/item/attach-file.md",
+      "sha256": "12152be3d34eaee5a9b74c6b3d832258e1c58290dfe638678b27c8a25154ba2a",
+      "bytes": 191861,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/mutation/item/update.md",
+      "sha256": "977afa9386e140af1c35d6daadde48e9a484c480d9eb99a29cfdcf6b99679d55",
+      "bytes": 187309,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/mutation/literature-ingest.md",
+      "sha256": "b3e5a8ddecd0f4f4de43a9c74e9b75a3080ba1f1ca458305f488dedf96923655",
+      "bytes": 200142,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/mutation/note/create.md",
+      "sha256": "080f19235661fdf55036d4985b4a8247d425342d5bb1682dea68fb6a473fa7db",
+      "bytes": 196045,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/mutation/note/update.md",
+      "sha256": "731085d98bdea36c8996379781f94391b009ef075f8891f228fb679a07d13196",
+      "bytes": 191425,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/mutation/note/upsert-payload.md",
+      "sha256": "de6ce484ca321c0d5cce0a2efb37e444f57b6c1ab944731745cf96be059010d3",
+      "bytes": 191843,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/mutation/tag/add.md",
+      "sha256": "dd3c8ea1a099c4380074ebfee88781e69c10ab65d0d33ee196450a33067517b8",
+      "bytes": 183937,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/mutation/tag/remove.md",
+      "sha256": "5471ea618a9a3e68247217b3bd52c5c0230d375c1b8833fc70fe69936b047640",
+      "bytes": 183974,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/navigation/focus-zotero.md",
+      "sha256": "9cb9b41baeb3863c91c1e8d448a7df686736325730ea2533f7cc80ce634e9442",
+      "bytes": 9125,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/navigation/open-item.md",
+      "sha256": "beb1c26a8bdd5f8c723bc930243cea8ef7f1da02d5b9dc1db831844bf8fe3a7c",
+      "bytes": 10972,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/navigation/open-reader-location.md",
+      "sha256": "010729f6c2bd2f768b8d43ec60849267346b4365cf4a39dee85114ee742b8ff0",
+      "bytes": 23941,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/navigation/reveal-items.md",
+      "sha256": "5afd02d56b52ae989289f675dbfb82d8bef6ffaedd57e21c0120cc892fca8df4",
+      "bytes": 12977,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/navigation/select-collection.md",
+      "sha256": "3c24967cce7aad4d39c0751652d895ac9f17538ad8ee4f76d14f21c162b10d15",
+      "bytes": 11094,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/navigation/select-library-view.md",
+      "sha256": "30a43b04f019fb47ec5acd4e8f5249a3b4127810390034d3fef46aa06d7bccb5",
+      "bytes": 11992,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/navigation/select-saved-search.md",
+      "sha256": "e739d461e457997659d75a1740a56c231f91235ebbdf0d11a975cc5f8d8d1354",
+      "bytes": 11126,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/operation/index.md",
+      "sha256": "74502268e797c9fcb6bcaafd06ba3f154ac7debb27deb16010d23662392dfb15",
+      "bytes": 11626,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/product/download.md",
+      "sha256": "3e74c07cd54970b01bc3df8559fbad89b286bfce956a8270129c390a3240f24f",
+      "bytes": 18496,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/product/get.md",
+      "sha256": "b9e602172d9f5d98aa0ad0e438e7bc7bddfbf809181dc759675467ecdee2ba96",
+      "bytes": 16136,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/product/list.md",
+      "sha256": "3922873641727eb86dfa38c899414b2b50271e8426da081a3344a8984f0e36b8",
+      "bytes": 16002,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/product/remove.md",
+      "sha256": "8786deb663eb513f7b0530bcafa30ce4d2ddcd1870ffff58db587cad5a0698c7",
+      "bytes": 10203,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/active.md",
+      "sha256": "365d79967373c7f281c9ba3e53bcb57a7509b943c2057d96cfc0830f72033b7b",
+      "bytes": 11073,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/cancel.md",
+      "sha256": "dc6a413196447d5a73bf378f60a86ae3a7c43fef4c472dde4460e2e7b18aa15a",
+      "bytes": 12058,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/get.md",
+      "sha256": "6a09a87487f5907ae7b38905e50af0d70a1669578690621f754041de90960896",
+      "bytes": 13620,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/list.md",
+      "sha256": "b79308b1ec9290bce318fe3d7c837873e4eef2acdc8d641b2cd1b3ff034f1803",
+      "bytes": 19766,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/notification/ack.md",
+      "sha256": "e640f2834358f0c62e00d9018efe0d9bfb1eaf96817f13ec8b77a82ae91cb201",
+      "bytes": 11136,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/notification/list.md",
+      "sha256": "d1c7f2998008b93146c8aeda9b7281927ff08ede4040a45d7f7424fc6bf37086",
+      "bytes": 17591,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/notification/wait.md",
+      "sha256": "f318686cd14889e4c3004395ddf09ebc9ad734e219b877eefaff4f2288fd2619",
+      "bytes": 20278,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/permission/get.md",
+      "sha256": "181b3083421656cd335fda45678261b9d925d8a810aaef2b6befdfa45fbb2256",
+      "bytes": 10121,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/permission/pending.md",
+      "sha256": "6e7ecb7675544bbad1ada3faa69b90c19526528c421918d1f47d4d61ba46d7f4",
+      "bytes": 11248,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/recent.md",
+      "sha256": "74e1571cae9aad34b377d8dd7beeb86463cfb0c464b6d063db98213aa542b316",
+      "bytes": 14019,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/skill/connect.md",
+      "sha256": "60e908640019ed286deb00ddf1f9e9b2a8f43da57200f40ecb53229e062c592e",
+      "bytes": 9919,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/skill/events.md",
+      "sha256": "0c123b3f3982c310d6625b49f0a6a1ff178c4644eae56d57bf5c7ef861332ca6",
+      "bytes": 13621,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/skill/get.md",
+      "sha256": "76938660b67ec7a4f399bb6333771237e86746a47ef92b647558de802b199976",
+      "bytes": 9793,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/skill/recent.md",
+      "sha256": "67150e3f274d265664546bc50aa2a649cc4e16c5c27b8d741de7b49a8b18f7ef",
+      "bytes": 11877,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/skill/reply.md",
+      "sha256": "7c8a010174f8f9be7526ed3f5bc6ad2d9a3e6b3ec9e9aef4bc5f71c88bd09dfa",
+      "bytes": 10997,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/run/workflow/recent.md",
+      "sha256": "7f07d1d3b40d6efe09f7b638181958b96c3d46039a6daf978dd4261a2bf0a4ae",
+      "bytes": 11812,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/surface/describe.md",
+      "sha256": "c8f8db3cacc1ca9c8e824b7a03f5576b67c6c4c1028861a08d7bd62cd7889295",
+      "bytes": 10622,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/surface/identity.md",
+      "sha256": "3efc425d47487f7c9f5c6e1d89b6851746ebe4ce9949552a25fbaa67d2df38d7",
+      "bytes": 9108,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/surface/search.md",
+      "sha256": "c01135da1cf469a9e0edfcef38b2a0f83d930c5943123d498c810b4bd8bc4bc8",
+      "bytes": 13140,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/artifact/export-filtered.md",
+      "sha256": "f218f3d1f1e8645cef5b75a4aa3444616dfc813ca0c8d6e84f87479b84e60c6d",
+      "bytes": 18202,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/artifact/manifest.md",
+      "sha256": "4ebe0f21880a7419735792d70ef7e8e50ce4c0bd9d9987076b09495cbf5a6b97",
+      "bytes": 16678,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/artifact/read.md",
+      "sha256": "d31f31234871379bbf2ebc9ec63fd5073003a6a0d4e10e4fb3a9bc0ba3e2edbb",
+      "bytes": 17661,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/artifact/resolve-topic-digest.md",
+      "sha256": "17462b49213bf212c5dd780727123a35f5543cd1b983c0d0fb092ee6f372b1b6",
+      "bytes": 12560,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/cache/invalidate.md",
+      "sha256": "60aa76e32f96d51dc02aa95dc0722db3ca7a1842f288595fdf7e767d0000a4b4",
+      "bytes": 10520,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/cache/refresh-reference-sidecar.md",
+      "sha256": "29058c71bd2b1c31650487c4f2ba84c337c020590985d009c35be7cb847d28b2",
+      "bytes": 12847,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/cache/status.md",
+      "sha256": "1d60ff9f15c74a0c00b083f1afbf72f6e5a96cfd1dcfa038af278b638184089a",
+      "bytes": 13338,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/concept/query.md",
+      "sha256": "dcb399792301ecc3e1c00d47b7649ae53d2ce6ef02631b30e012f01e1abf74e8",
+      "bytes": 11483,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/evidence/context.md",
+      "sha256": "5456c45e3e65ff306a6ec732247f601b31683753b0b2510b6a528cf4e69ddc90",
+      "bytes": 11199,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/evidence/search.md",
+      "sha256": "ed63d9fc537739223403f4a189a5990ad9eabb6ee58ea3da3c7faa193e312fb3",
+      "bytes": 10372,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/evidence/semantic-search.md",
+      "sha256": "39899dc6fb252133d3237396c49c574048c6dba77a4146747b2f6a4471815fc7",
+      "bytes": 10816,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/graph/get-layout.md",
+      "sha256": "06f28665a524fed63830c6bb584e8fe7aedbaa7cf41a6319bf77816545e12ece",
+      "bytes": 11957,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/graph/get-metrics.md",
+      "sha256": "c33388e4b8960b286ad688a8378fbc4008723c6ec3fc5f197ebd6b6657573b09",
+      "bytes": 13782,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/graph/get-slice.md",
+      "sha256": "627bce35c365c19feccda4ab1313545cc53b9e6c7659e3fd62f4d448d51fd451",
+      "bytes": 11919,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/graph/overview.md",
+      "sha256": "e7146078bc3ff67435a48842f6a12452f529058e21efd84200b6dcd66d64eb4b",
+      "bytes": 21172,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/graph/query-cluster.md",
+      "sha256": "a88dce34d5fcad32b934c8d3f4bd0f40ff4cc06290112260c12952ad5fb88071",
+      "bytes": 16947,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/graph/rank-external-references.md",
+      "sha256": "6e2ee9c68fb3203791c9cf6449e66fad14afeee9fe354d0d70a700981eadc5d3",
+      "bytes": 13568,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/graph/rank-library-papers.md",
+      "sha256": "95e3e0fede5d615fd65585f01084e7a098879ec82b3e6bc0a7905ac49bdb3d09",
+      "bytes": 13906,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/graph/refresh-metrics.md",
+      "sha256": "da94f6a28d412c2ae4f5a861398d0116029ecd9455827e0f8d522824c8a7a206",
+      "bytes": 11167,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/graph/update.md",
+      "sha256": "c287239fec36779557f76222ce435780fc884bafb0a6c334b2d98ef0cd085ed4",
+      "bytes": 13201,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/index/library/get.md",
+      "sha256": "3a6e82bb6699f275c993c4db913b09f9c3bd141f33e20886b0f3b5a002ef3917",
+      "bytes": 18637,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/index/reference/get.md",
+      "sha256": "1a2b9d81efff6f366efa5c8254ffcd06bbfc249bb4d7a2e3efd2892fd3402e19",
+      "bytes": 12537,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/index/status.md",
+      "sha256": "2fbd5987ad91ed392c35402ace84368c52f36f1ff906e4b2d6dd170702c6dcd4",
+      "bytes": 8756,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/insight/attention-queue.md",
+      "sha256": "703b9774af8770ac8774a0334fd67ad594d288c6369660f56cacd37cf92b9d01",
+      "bytes": 11717,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/resolver/resolve.md",
+      "sha256": "e56bfcb47e249d4a3888ab2b774492d1a442af98811e86dcc630e5496533f7b9",
+      "bytes": 12534,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/schema/get.md",
+      "sha256": "0b6b5bed2af12a857754af57ba16310314e13d47438983c1292af3b64b4de7c9",
+      "bytes": 10931,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/topic/export-research-bundle.md",
+      "sha256": "00e8c1e1a5f15aeb157f40bce9bc48fc6f8a30b3b5c452f7377c81a26362912d",
+      "bytes": 19394,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/topic/find-by-paper-ref.md",
+      "sha256": "8fe2aa3c43b29d0db2e8d8c11a4666a97471d7d4caaaae650fc6fe6b99830756",
+      "bytes": 11161,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/topic/get-context.md",
+      "sha256": "a513e1969c3a6006466cb580185c58476218971c11639180d8b754ccdf36f874",
+      "bytes": 20003,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/topic/get-planning-context.md",
+      "sha256": "529f9b10c769b153dca8e6e3ff96e75bd23b408a33b9f34a3fca6576b9ffc806",
+      "bytes": 13264,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/topic/get-report.md",
+      "sha256": "46f401f8b69af5355c0829f2806892d67f5deb18bc4b8ae68d692eee0143981d",
+      "bytes": 12350,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/topic/get-review-input.md",
+      "sha256": "5e676ee0c511a5ef60a4b0d1bcd1f3ae81c18a0e41a290b6a98c48f6297fb558",
+      "bytes": 14662,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/topic/list.md",
+      "sha256": "38f303562b923e0ae09d54509c4947c5025ab42ef57ff17f225fe1737e34f87a",
+      "bytes": 12740,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/synthesis/topic/search.md",
+      "sha256": "da890b204a8a7528b2456d7ecf0e036620ab978d792fc4ea229f1c05208040ac",
+      "bytes": 11906,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/agent-abandon.md",
+      "sha256": "aa134558aad18694991172d612a301c243b2e5e91f278a7297cac6aba3206949",
+      "bytes": 10475,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/agent-apply-status.md",
+      "sha256": "1c08667763a79efbf7922b341eb50b8db5f024ed51edfbde499f4d0829c7a663",
+      "bytes": 14218,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/agent-apply.md",
+      "sha256": "7e7beab170dde29644af6fe88e649341f009d845da0bd20653345161087ab3fb",
+      "bytes": 14270,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/agent-bundle/inspect.md",
+      "sha256": "2de0d4baeeba6262476b9f56890cef1bea54c98a7089de53df6c870d33c3ef9e",
+      "bytes": 12536,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/agent-renew.md",
+      "sha256": "7e3b402e6a8415f8ebc7d63753033423d3054d1ac43886900c5a05968fe96274",
+      "bytes": 10469,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/agent-result/validate.md",
+      "sha256": "09ef9476b6771f74d8de81212c211e63d5cb822bca964ae668bbc20db98c8a5d",
+      "bytes": 10792,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/agent-run.md",
+      "sha256": "07d2dbc7a8e466eb24d52e5da4b51f3fe7adb90da974c392a80dd48baf8e3341",
+      "bytes": 18494,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/defaults.md",
+      "sha256": "59de22a27070810d5d2de3fb6eb076bac37728b03f10fc0e865d15a699e5109f",
+      "bytes": 9323,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/describe.md",
+      "sha256": "ba95040c500d263bc12eb5fb1c2592d79c43fd99a35abc3f7df23572bc78a9e2",
+      "bytes": 12189,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/list.md",
+      "sha256": "67abba46ca2e61b3318785a1610c3509d4cd700b85b267ca539493e6690b2193",
+      "bytes": 7834,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/profile/describe.md",
+      "sha256": "9b8f711f20bf6c59444bddd1108ecd95e7df151e64162987b60a22431581b9cb",
+      "bytes": 9685,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/profile/list.md",
+      "sha256": "d1c9140cc23cab9178b787437acdf1385a6b2a6532367e8509f3b27b55ebdbf1",
+      "bytes": 8037,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/profile/refresh.md",
+      "sha256": "3dbccf39f627f092a408150928b645085d473910cf919daec8da0e50cd2ba4c6",
+      "bytes": 9498,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/profile/validate.md",
+      "sha256": "5fcce37439aa9b8e969adb78f30dbe25c77ff111df3d526324a9e6da56dbf67a",
+      "bytes": 11911,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/queue/cancel.md",
+      "sha256": "a7bc7d084d6167b8a4f0bfe273d6f106660219ca95664ff14dd983d573f421e6",
+      "bytes": 9785,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/queue/list.md",
+      "sha256": "050c1e009f81df95758a5f626a4b2e7487fb37bf8d07c7a9bd1d8ad841e0c93b",
+      "bytes": 15655,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/requirements.md",
+      "sha256": "34809470c07ac4e0130b32d61896d4ce59edf5eb5d297c226d8acf2f1fc16b5e",
+      "bytes": 11171,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/submission/get.md",
+      "sha256": "f41ee247708bfa6283e04b8c6da6350fba75299e43a4e6e58df0ac55e9933550",
+      "bytes": 13954,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/submit.md",
+      "sha256": "b80b8e681114f365d7ba8fdeabbf1b49bfe6349db86615b3b202d8ae5de1a25a",
+      "bytes": 36726,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-bridge-cli/references/commands/workflow/validate.md",
+      "sha256": "b962171fc95340d3067f76088e0665a2804a71e89c3d9e20c22cde1031331b8c",
+      "bytes": 23060,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-agent/SKILL.md",
+      "sha256": "3f5d6764bbf63a4060181a4f1115e128be282cc7a10ff13f6c805dda7665fcf6",
+      "bytes": 18060,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-agent/agents/openai.yaml",
+      "sha256": "ae2ed0976366f1577492581455e0f17685994f183ddca0f9c10a4af43e6cf8c0",
+      "bytes": 226,
+      "disposition": "excluded",
+      "reason": "installer-provider-config-or-documentation"
+    },
+    {
+      "path": "skills/zotero-library-agent/assets/output.schema.json",
+      "sha256": "0b0af7b9a57c5136a5ad39a2d69545347f5ea0d89f97f4d4f8fa165809d32c8c",
+      "bytes": 5454,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-agent/assets/runner.json",
+      "sha256": "ffb5ad187641fb82761546cc8c236b9bd869609cbfe6e2bfc4d398432b62f2f0",
+      "bytes": 772,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-agent/references/research-task-model.md",
+      "sha256": "a53006d6b61d90032c031fe51f90ab5e4e3007b93f41503ea67dd9b6ab02332b",
+      "bytes": 24909,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-agent/references/workflow-catalog.md",
+      "sha256": "bf42186b700c919bf2c13201b6d6a4a4b76d400ee44f7ca99da611d5385d170e",
+      "bytes": 43358,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-curation/SKILL.md",
+      "sha256": "e54748641cd2880f2b13108599f3e8b9a54e544cf791d8d6c3b31c7899780daf",
+      "bytes": 12664,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-curation/assets/output.schema.json",
+      "sha256": "0b0af7b9a57c5136a5ad39a2d69545347f5ea0d89f97f4d4f8fa165809d32c8c",
+      "bytes": 5454,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-curation/assets/runner.json",
+      "sha256": "376b1072413c65f788a804d88de5dd4421718d40a6d97bdc0d396cc4534e3255",
+      "bytes": 1105,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-curation/references/playbook.md",
+      "sha256": "186c066d7017b4bc8778d6b9452160727df5015a099f445dae5417b667221945",
+      "bytes": 17275,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-query/SKILL.md",
+      "sha256": "dece9533766697b52786acd89c74ee95eb59b13e01d880b7fb2899784f93510f",
+      "bytes": 15500,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-query/assets/output.schema.json",
+      "sha256": "0b0af7b9a57c5136a5ad39a2d69545347f5ea0d89f97f4d4f8fa165809d32c8c",
+      "bytes": 5454,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-query/assets/runner.json",
+      "sha256": "3f9a5a7e5632b4d657b9d265192c7a98edb46dbccf05d8f65e21cece1fc20a08",
+      "bytes": 1103,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-library-query/references/playbook.md",
+      "sha256": "e24b8b6a32c4134235b83bdf316dafa67587ff5388f61503db7502c346672854",
+      "bytes": 22561,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-literature-acquisition/SKILL.md",
+      "sha256": "86ed1d92d8dc2a63b14ea02aacf5c1d1205efdd587f7bf6163454d5eac1c09d2",
+      "bytes": 16525,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-literature-acquisition/assets/output.schema.json",
+      "sha256": "0b0af7b9a57c5136a5ad39a2d69545347f5ea0d89f97f4d4f8fa165809d32c8c",
+      "bytes": 5454,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-literature-acquisition/assets/runner.json",
+      "sha256": "d0c72017da5eb13f82ee06d45da3938f15a9a93e21b3ea7869e61696fc10e929",
+      "bytes": 1110,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-literature-acquisition/references/playbook.md",
+      "sha256": "7b8c59538af30f7fbf8a64a5d12e89b16732f76326ffe27c5436a6139267c4f9",
+      "bytes": 17958,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-literature-analysis/SKILL.md",
+      "sha256": "b76ac4c4ef3f9c083e6d97c640bd1e704b85265d501a8e39da32f7412b757c47",
+      "bytes": 12724,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-literature-analysis/assets/output.schema.json",
+      "sha256": "0b0af7b9a57c5136a5ad39a2d69545347f5ea0d89f97f4d4f8fa165809d32c8c",
+      "bytes": 5454,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-literature-analysis/assets/runner.json",
+      "sha256": "f9ee0945c117aafa0887bdf7560465d8486f1313ae38fd5f6c0dcbfa4082045d",
+      "bytes": 1138,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-literature-analysis/references/playbook.md",
+      "sha256": "29386d4cf6532f3c1c2f1cca8ec924ed4091cc76f43467c01a2eefa9b90cbf0d",
+      "bytes": 18051,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-research-synthesis/SKILL.md",
+      "sha256": "80856d3847f4bb62b41f0384394bc3cfc59691c8490b2b2a683aaa1b42ae4136",
+      "bytes": 23736,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-research-synthesis/assets/output.schema.json",
+      "sha256": "0b0af7b9a57c5136a5ad39a2d69545347f5ea0d89f97f4d4f8fa165809d32c8c",
+      "bytes": 5454,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-research-synthesis/assets/runner.json",
+      "sha256": "936173f01dedaf931b7073039d99b784a33564615a767063e3bb18b62319ec31",
+      "bytes": 1115,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    },
+    {
+      "path": "skills/zotero-research-synthesis/references/playbook.md",
+      "sha256": "a47400537e481a45617f2c8a9eb83c6bb53251f89382caff5cdf06b090aeebfa",
+      "bytes": 21292,
+      "disposition": "included",
+      "reason": "required-by-fixed-adapter"
+    }
+  ],
+  "skills": [
+    {
+      "skill_id": "zotero-library-agent",
+      "version": "0.5.3",
+      "role": "router",
+      "visibility": "broad-route",
+      "reviewed_capabilities": [
+        "bounded-task-routing",
+        "provider-evidence-handoff",
+        "live-readiness-inspection",
+        "structured-recovery"
+      ],
+      "authority_boundary": "none",
+      "researchspec_workflow_authority": "none",
+      "hard_skill_dependencies": [
+        "zotero-bridge-cli"
+      ],
+      "required_paths": [
+        "skills/zotero-library-agent/SKILL.md",
+        "skills/zotero-library-agent/assets/output.schema.json",
+        "skills/zotero-library-agent/assets/runner.json",
+        "skills/zotero-library-agent/references/research-task-model.md",
+        "skills/zotero-library-agent/references/workflow-catalog.md"
+      ]
+    },
+    {
+      "skill_id": "zotero-library-query",
+      "version": "0.5.3",
+      "role": "task",
+      "visibility": "explicit-or-nested",
+      "reviewed_capabilities": [
+        "current-library-query",
+        "provider-evidence-handoff",
+        "live-readiness-inspection",
+        "structured-recovery"
+      ],
+      "authority_boundary": "zotero-read",
+      "researchspec_workflow_authority": "none",
+      "hard_skill_dependencies": [
+        "zotero-bridge-cli"
+      ],
+      "required_paths": [
+        "skills/zotero-library-query/SKILL.md",
+        "skills/zotero-library-query/assets/output.schema.json",
+        "skills/zotero-library-query/assets/runner.json",
+        "skills/zotero-library-query/references/playbook.md"
+      ]
+    },
+    {
+      "skill_id": "zotero-literature-acquisition",
+      "version": "0.5.3",
+      "role": "task",
+      "visibility": "explicit-or-nested",
+      "reviewed_capabilities": [
+        "external-literature-acquisition",
+        "duplicate-aware-selection",
+        "provider-evidence-handoff",
+        "live-readiness-inspection",
+        "structured-recovery"
+      ],
+      "authority_boundary": "zotero-acquisition",
+      "researchspec_workflow_authority": "none",
+      "hard_skill_dependencies": [
+        "zotero-bridge-cli"
+      ],
+      "required_paths": [
+        "skills/zotero-literature-acquisition/SKILL.md",
+        "skills/zotero-literature-acquisition/assets/output.schema.json",
+        "skills/zotero-literature-acquisition/assets/runner.json",
+        "skills/zotero-literature-acquisition/references/playbook.md"
+      ]
+    },
+    {
+      "skill_id": "zotero-literature-analysis",
+      "version": "0.5.3",
+      "role": "task",
+      "visibility": "explicit-or-nested",
+      "reviewed_capabilities": [
+        "source-evidence-analysis",
+        "provider-evidence-handoff",
+        "live-readiness-inspection",
+        "structured-recovery"
+      ],
+      "authority_boundary": "zotero-read",
+      "researchspec_workflow_authority": "none",
+      "hard_skill_dependencies": [
+        "zotero-bridge-cli"
+      ],
+      "required_paths": [
+        "skills/zotero-literature-analysis/SKILL.md",
+        "skills/zotero-literature-analysis/assets/output.schema.json",
+        "skills/zotero-literature-analysis/assets/runner.json",
+        "skills/zotero-literature-analysis/references/playbook.md"
+      ]
+    },
+    {
+      "skill_id": "zotero-research-synthesis",
+      "version": "0.5.3",
+      "role": "task",
+      "visibility": "explicit-or-nested",
+      "reviewed_capabilities": [
+        "cross-source-synthesis",
+        "provider-evidence-handoff",
+        "live-readiness-inspection",
+        "structured-recovery"
+      ],
+      "authority_boundary": "zotero-read",
+      "researchspec_workflow_authority": "none",
+      "hard_skill_dependencies": [
+        "zotero-bridge-cli"
+      ],
+      "required_paths": [
+        "skills/zotero-research-synthesis/SKILL.md",
+        "skills/zotero-research-synthesis/assets/output.schema.json",
+        "skills/zotero-research-synthesis/assets/runner.json",
+        "skills/zotero-research-synthesis/references/playbook.md"
+      ]
+    },
+    {
+      "skill_id": "zotero-library-curation",
+      "version": "0.5.3",
+      "role": "task",
+      "visibility": "explicit-only",
+      "reviewed_capabilities": [
+        "approved-library-curation",
+        "duplicate-aware-selection",
+        "live-readiness-inspection",
+        "structured-recovery"
+      ],
+      "authority_boundary": "zotero-curation",
+      "researchspec_workflow_authority": "none",
+      "hard_skill_dependencies": [
+        "zotero-bridge-cli"
+      ],
+      "required_paths": [
+        "skills/zotero-library-curation/SKILL.md",
+        "skills/zotero-library-curation/assets/output.schema.json",
+        "skills/zotero-library-curation/assets/runner.json",
+        "skills/zotero-library-curation/references/playbook.md"
+      ]
+    },
+    {
+      "skill_id": "zotero-bridge-cli",
+      "version": "0.5.3",
+      "role": "mechanism",
+      "visibility": "mechanism-direct",
+      "reviewed_capabilities": [
+        "exact-cli-operations",
+        "live-readiness-inspection",
+        "structured-recovery"
+      ],
+      "authority_boundary": "zotero-mechanism",
+      "researchspec_workflow_authority": "none",
+      "hard_skill_dependencies": [],
+      "required_paths": [
+        "skills/zotero-bridge-cli/SKILL.md",
+        "skills/zotero-bridge-cli/assets/agent-surface.json",
+        "skills/zotero-bridge-cli/assets/output.schema.json",
+        "skills/zotero-bridge-cli/assets/profile.template.json",
+        "skills/zotero-bridge-cli/assets/runner.json",
+        "skills/zotero-bridge-cli/references/command-catalog.md",
+        "skills/zotero-bridge-cli/references/commands/acquisition/activate.md",
+        "skills/zotero-bridge-cli/references/commands/acquisition/cancel-download.md",
+        "skills/zotero-bridge-cli/references/commands/acquisition/download.md",
+        "skills/zotero-bridge-cli/references/commands/acquisition/get-download.md",
+        "skills/zotero-bridge-cli/references/commands/acquisition/navigate.md",
+        "skills/zotero-bridge-cli/references/commands/acquisition/observe.md",
+        "skills/zotero-bridge-cli/references/commands/acquisition/open.md",
+        "skills/zotero-bridge-cli/references/commands/acquisition/profiles.md",
+        "skills/zotero-bridge-cli/references/commands/acquisition/release.md",
+        "skills/zotero-bridge-cli/references/commands/bridge/backend/list.md",
+        "skills/zotero-bridge-cli/references/commands/bridge/backend/status.md",
+        "skills/zotero-bridge-cli/references/commands/bridge/manifest.md",
+        "skills/zotero-bridge-cli/references/commands/bridge/profile/diagnose.md",
+        "skills/zotero-bridge-cli/references/commands/bridge/profile/inspect.md",
+        "skills/zotero-bridge-cli/references/commands/bridge/status.md",
+        "skills/zotero-bridge-cli/references/commands/call/index.md",
+        "skills/zotero-bridge-cli/references/commands/context/current.md",
+        "skills/zotero-bridge-cli/references/commands/context/selection/get.md",
+        "skills/zotero-bridge-cli/references/commands/debug/acp-skill-run/reapply-result.md",
+        "skills/zotero-bridge-cli/references/commands/debug/persistence.md",
+        "skills/zotero-bridge-cli/references/commands/debug/status.md",
+        "skills/zotero-bridge-cli/references/commands/debug/synthesis/cache.md",
+        "skills/zotero-bridge-cli/references/commands/debug/synthesis/clean-install-reset.md",
+        "skills/zotero-bridge-cli/references/commands/debug/synthesis/diff.md",
+        "skills/zotero-bridge-cli/references/commands/debug/synthesis/inspect-paper.md",
+        "skills/zotero-bridge-cli/references/commands/debug/synthesis/inspect-topic.md",
+        "skills/zotero-bridge-cli/references/commands/debug/synthesis/operations.md",
+        "skills/zotero-bridge-cli/references/commands/debug/synthesis/profiler.md",
+        "skills/zotero-bridge-cli/references/commands/debug/synthesis/snapshot.md",
+        "skills/zotero-bridge-cli/references/commands/debug/tasks.md",
+        "skills/zotero-bridge-cli/references/commands/file/download.md",
+        "skills/zotero-bridge-cli/references/commands/file/upload.md",
+        "skills/zotero-bridge-cli/references/commands/library/annotation/export.md",
+        "skills/zotero-bridge-cli/references/commands/library/annotation/list.md",
+        "skills/zotero-bridge-cli/references/commands/library/item/attachments.md",
+        "skills/zotero-bridge-cli/references/commands/library/item/get.md",
+        "skills/zotero-bridge-cli/references/commands/library/item/notes.md",
+        "skills/zotero-bridge-cli/references/commands/library/item/search.md",
+        "skills/zotero-bridge-cli/references/commands/library/items/export-research-bundle.md",
+        "skills/zotero-bridge-cli/references/commands/library/items/list.md",
+        "skills/zotero-bridge-cli/references/commands/library/note/get.md",
+        "skills/zotero-bridge-cli/references/commands/library/note/payload.md",
+        "skills/zotero-bridge-cli/references/commands/library/note/payloads.md",
+        "skills/zotero-bridge-cli/references/commands/library/readiness/audit.md",
+        "skills/zotero-bridge-cli/references/commands/library/readiness/missing-analysis.md",
+        "skills/zotero-bridge-cli/references/commands/library/readiness/missing-markdown.md",
+        "skills/zotero-bridge-cli/references/commands/library/readiness/missing-pdf.md",
+        "skills/zotero-bridge-cli/references/commands/library/saved-searches/list.md",
+        "skills/zotero-bridge-cli/references/commands/library/snapshot.md",
+        "skills/zotero-bridge-cli/references/commands/mutation/collection/add-items.md",
+        "skills/zotero-bridge-cli/references/commands/mutation/collection/create.md",
+        "skills/zotero-bridge-cli/references/commands/mutation/collection/remove-items.md",
+        "skills/zotero-bridge-cli/references/commands/mutation/get-operation.md",
+        "skills/zotero-bridge-cli/references/commands/mutation/item/attach-file.md",
+        "skills/zotero-bridge-cli/references/commands/mutation/item/update.md",
+        "skills/zotero-bridge-cli/references/commands/mutation/literature-ingest.md",
+        "skills/zotero-bridge-cli/references/commands/mutation/note/create.md",
+        "skills/zotero-bridge-cli/references/commands/mutation/note/update.md",
+        "skills/zotero-bridge-cli/references/commands/mutation/note/upsert-payload.md",
+        "skills/zotero-bridge-cli/references/commands/mutation/tag/add.md",
+        "skills/zotero-bridge-cli/references/commands/mutation/tag/remove.md",
+        "skills/zotero-bridge-cli/references/commands/navigation/focus-zotero.md",
+        "skills/zotero-bridge-cli/references/commands/navigation/open-item.md",
+        "skills/zotero-bridge-cli/references/commands/navigation/open-reader-location.md",
+        "skills/zotero-bridge-cli/references/commands/navigation/reveal-items.md",
+        "skills/zotero-bridge-cli/references/commands/navigation/select-collection.md",
+        "skills/zotero-bridge-cli/references/commands/navigation/select-library-view.md",
+        "skills/zotero-bridge-cli/references/commands/navigation/select-saved-search.md",
+        "skills/zotero-bridge-cli/references/commands/operation/index.md",
+        "skills/zotero-bridge-cli/references/commands/product/download.md",
+        "skills/zotero-bridge-cli/references/commands/product/get.md",
+        "skills/zotero-bridge-cli/references/commands/product/list.md",
+        "skills/zotero-bridge-cli/references/commands/product/remove.md",
+        "skills/zotero-bridge-cli/references/commands/run/active.md",
+        "skills/zotero-bridge-cli/references/commands/run/cancel.md",
+        "skills/zotero-bridge-cli/references/commands/run/get.md",
+        "skills/zotero-bridge-cli/references/commands/run/list.md",
+        "skills/zotero-bridge-cli/references/commands/run/notification/ack.md",
+        "skills/zotero-bridge-cli/references/commands/run/notification/list.md",
+        "skills/zotero-bridge-cli/references/commands/run/notification/wait.md",
+        "skills/zotero-bridge-cli/references/commands/run/permission/get.md",
+        "skills/zotero-bridge-cli/references/commands/run/permission/pending.md",
+        "skills/zotero-bridge-cli/references/commands/run/recent.md",
+        "skills/zotero-bridge-cli/references/commands/run/skill/connect.md",
+        "skills/zotero-bridge-cli/references/commands/run/skill/events.md",
+        "skills/zotero-bridge-cli/references/commands/run/skill/get.md",
+        "skills/zotero-bridge-cli/references/commands/run/skill/recent.md",
+        "skills/zotero-bridge-cli/references/commands/run/skill/reply.md",
+        "skills/zotero-bridge-cli/references/commands/run/workflow/recent.md",
+        "skills/zotero-bridge-cli/references/commands/surface/describe.md",
+        "skills/zotero-bridge-cli/references/commands/surface/identity.md",
+        "skills/zotero-bridge-cli/references/commands/surface/search.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/artifact/export-filtered.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/artifact/manifest.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/artifact/read.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/artifact/resolve-topic-digest.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/cache/invalidate.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/cache/refresh-reference-sidecar.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/cache/status.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/concept/query.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/evidence/context.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/evidence/search.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/evidence/semantic-search.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/graph/get-layout.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/graph/get-metrics.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/graph/get-slice.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/graph/overview.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/graph/query-cluster.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/graph/rank-external-references.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/graph/rank-library-papers.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/graph/refresh-metrics.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/graph/update.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/index/library/get.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/index/reference/get.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/index/status.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/insight/attention-queue.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/resolver/resolve.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/schema/get.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/topic/export-research-bundle.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/topic/find-by-paper-ref.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/topic/get-context.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/topic/get-planning-context.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/topic/get-report.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/topic/get-review-input.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/topic/list.md",
+        "skills/zotero-bridge-cli/references/commands/synthesis/topic/search.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/agent-abandon.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/agent-apply-status.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/agent-apply.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/agent-bundle/inspect.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/agent-renew.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/agent-result/validate.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/agent-run.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/defaults.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/describe.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/list.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/profile/describe.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/profile/list.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/profile/refresh.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/profile/validate.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/queue/cancel.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/queue/list.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/requirements.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/submission/get.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/submit.md",
+        "skills/zotero-bridge-cli/references/commands/workflow/validate.md"
+      ]
+    }
+  ],
+  "opaque_runtime_metadata": [
+    {
+      "skill_id": "zotero-library-agent",
+      "kind": "runner",
+      "path": "skills/zotero-library-agent/assets/runner.json",
+      "sha256": "ffb5ad187641fb82761546cc8c236b9bd869609cbfe6e2bfc4d398432b62f2f0",
+      "bytes": 772,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-library-agent",
+      "kind": "output-schema",
+      "path": "skills/zotero-library-agent/assets/output.schema.json",
+      "sha256": "0b0af7b9a57c5136a5ad39a2d69545347f5ea0d89f97f4d4f8fa165809d32c8c",
+      "bytes": 5454,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-library-query",
+      "kind": "runner",
+      "path": "skills/zotero-library-query/assets/runner.json",
+      "sha256": "3f9a5a7e5632b4d657b9d265192c7a98edb46dbccf05d8f65e21cece1fc20a08",
+      "bytes": 1103,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-library-query",
+      "kind": "output-schema",
+      "path": "skills/zotero-library-query/assets/output.schema.json",
+      "sha256": "0b0af7b9a57c5136a5ad39a2d69545347f5ea0d89f97f4d4f8fa165809d32c8c",
+      "bytes": 5454,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-literature-acquisition",
+      "kind": "runner",
+      "path": "skills/zotero-literature-acquisition/assets/runner.json",
+      "sha256": "d0c72017da5eb13f82ee06d45da3938f15a9a93e21b3ea7869e61696fc10e929",
+      "bytes": 1110,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-literature-acquisition",
+      "kind": "output-schema",
+      "path": "skills/zotero-literature-acquisition/assets/output.schema.json",
+      "sha256": "0b0af7b9a57c5136a5ad39a2d69545347f5ea0d89f97f4d4f8fa165809d32c8c",
+      "bytes": 5454,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-literature-analysis",
+      "kind": "runner",
+      "path": "skills/zotero-literature-analysis/assets/runner.json",
+      "sha256": "f9ee0945c117aafa0887bdf7560465d8486f1313ae38fd5f6c0dcbfa4082045d",
+      "bytes": 1138,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-literature-analysis",
+      "kind": "output-schema",
+      "path": "skills/zotero-literature-analysis/assets/output.schema.json",
+      "sha256": "0b0af7b9a57c5136a5ad39a2d69545347f5ea0d89f97f4d4f8fa165809d32c8c",
+      "bytes": 5454,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-research-synthesis",
+      "kind": "runner",
+      "path": "skills/zotero-research-synthesis/assets/runner.json",
+      "sha256": "936173f01dedaf931b7073039d99b784a33564615a767063e3bb18b62319ec31",
+      "bytes": 1115,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-research-synthesis",
+      "kind": "output-schema",
+      "path": "skills/zotero-research-synthesis/assets/output.schema.json",
+      "sha256": "0b0af7b9a57c5136a5ad39a2d69545347f5ea0d89f97f4d4f8fa165809d32c8c",
+      "bytes": 5454,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-library-curation",
+      "kind": "runner",
+      "path": "skills/zotero-library-curation/assets/runner.json",
+      "sha256": "376b1072413c65f788a804d88de5dd4421718d40a6d97bdc0d396cc4534e3255",
+      "bytes": 1105,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-library-curation",
+      "kind": "output-schema",
+      "path": "skills/zotero-library-curation/assets/output.schema.json",
+      "sha256": "0b0af7b9a57c5136a5ad39a2d69545347f5ea0d89f97f4d4f8fa165809d32c8c",
+      "bytes": 5454,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-bridge-cli",
+      "kind": "runner",
+      "path": "skills/zotero-bridge-cli/assets/runner.json",
+      "sha256": "1d3629fa4364200d44a04d0d82104d5806426bb84c289b549447e9c11b2611fc",
+      "bytes": 696,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    },
+    {
+      "skill_id": "zotero-bridge-cli",
+      "kind": "output-schema",
+      "path": "skills/zotero-bridge-cli/assets/output.schema.json",
+      "sha256": "4e57b23ac40ffdf38831f7c44f52d7a9e342b35004f046b296c3d9ae826d43ef",
+      "bytes": 111,
+      "classification": "opaque-runtime-metadata",
+      "researchspec_execution": "forbidden"
+    }
+  ]
+}

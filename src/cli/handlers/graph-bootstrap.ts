@@ -11,7 +11,8 @@ import { loadPluginRegistry } from "../../plugins/registry.js";
 import { inspectGraphWorkspaceFormat, loadGraphWorkspaceIndex } from "../../core/runtime/graph-workspace-index.js";
 import { resolveInitTarget } from "../../core/workspace/layout.js";
 import { executeWritePlan, planDirectFileEdit, planFile, type PlannedWrite } from "../../core/workspace/write-plan.js";
-import { assertLiteratureAdapterSelection, LITERATURE_ADAPTER_CATALOG, parseLiteratureAdapterExpression } from "../../literature-adapters/index.js";
+import { fetchZoteroBundle, restoreZoteroBundle, type ZoteroBundle } from "../../literature-adapters/zotero-release.js";
+import { assertLiteratureAdapterSelection, getLiteratureAdapter, ZOTERO_LITERATURE_ADAPTER_ID, LITERATURE_ADAPTER_CATALOG, parseLiteratureAdapterExpression } from "../../literature-adapters/index.js";
 import { fileExists } from "../../utils/fs.js";
 import { readPackageVersion } from "../../utils/package-version.js";
 import { loadProcedureCatalog } from "../../procedures/catalog.js";
@@ -44,6 +45,43 @@ function initialStableSpecs(workspace: string): Array<{ path: string; content: s
   ];
 }
 
+async function resolveZotero(
+  projectRoot: string, context: CommandContext, online: boolean, index?: Awaited<ReturnType<typeof loadGraphWorkspaceIndex>>,
+) {
+  const snapshot = getLiteratureAdapter(ZOTERO_LITERATURE_ADAPTER_ID);
+  if (!snapshot) throw new CliError("invalid_literature_adapters", "Missing Zotero adapter definition.", 3);
+  const previous = index?.manifest.literature_adapter_resolutions.find(item => item.adapter_id === snapshot.adapter_id);
+  let bundle: ZoteroBundle | undefined;
+  let source = "packaged";
+  let fallback: string | undefined;
+  if (online && !context.dryRun) {
+    try {
+      bundle = await fetchZoteroBundle(snapshot, stage => {
+        if (!context.json && !context.quiet) process.stderr.write(`${stage}…\n`);
+      });
+      source = bundle ? "github" : "packaged-current";
+    } catch (error) {
+      fallback = error instanceof Error && /^(http_\d{3}|oversized_response)$/.test(error.message) ? error.message
+        : error instanceof Error && error.name === "TimeoutError" ? "timeout"
+        : error instanceof TypeError ? "download_failed" : "invalid_release";
+    }
+  } else if (index && previous?.origin === "github" && previous.bundle_commit !== snapshot.source.bundle_commit) {
+    try {
+      bundle = await restoreZoteroBundle(snapshot, projectRoot, previous, index.manifest.installations);
+      source = "retained";
+    } catch {
+      throw new CliError("literature_adapter_cache_invalid", "The retained Zotero bundle is missing, damaged or incompatible with this platform.", 3,
+        "Run init --literature-adapters zotero-library to resolve the release again.");
+    }
+  }
+  const adapter = bundle?.adapter ?? snapshot;
+  const report = {
+    source, release_set_id: adapter.identity.release_set_id, bundle_version: adapter.versions.bundle,
+    cli_version: adapter.versions.cli, bundle_commit: adapter.source.bundle_commit, fallback_reason: fallback,
+  };
+  return { bundle, report };
+}
+
 async function applyGraphWorkspaceProjection(input: {
   workspace: string;
   tools: string[];
@@ -54,7 +92,8 @@ async function applyGraphWorkspaceProjection(input: {
   paperHumanizerGuard: PaperHumanizerGuard;
   index?: Awaited<ReturnType<typeof loadGraphWorkspaceIndex>>;
   context: CommandContext;
-}): Promise<{ projected: number; operations: PlannedWrite[]; diagnostics: Diagnostic[] }> {
+  onlineZotero?: boolean;
+}) {
   if (input.index?.manifestStatus === "invalid") throw new CliError("invalid_current_contract", "The installation manifest is invalid; existing files were left unchanged.", 3, undefined, input.index.diagnostics);
   const projectRoot = path.dirname(input.workspace);
   const existingInstallations = input.index?.manifest.installations ?? [];
@@ -66,7 +105,11 @@ async function applyGraphWorkspaceProjection(input: {
       || installation.source.kind === "plugin-capability"
       || installation.source.kind === "plugin-profile");
   const pluginRegistry = hasPluginOwners ? await loadPluginRegistry() : undefined;
+  const zotero = input.adapters.includes(ZOTERO_LITERATURE_ADAPTER_ID)
+    ? await resolveZotero(projectRoot, input.context, Boolean(input.onlineZotero), input.index)
+    : undefined;
   const deliveryPlan = await planWorkspaceDelivery({
+    zoteroBundle: zotero?.bundle,
     projectRoot,
     workspaceRoot: input.workspace,
     toolIds: input.tools,
@@ -83,6 +126,13 @@ async function applyGraphWorkspaceProjection(input: {
     operation: input.index ? "update" : "init",
     paperHumanizerGuard: input.paperHumanizerGuard,
   });
+  if (zotero?.report.fallback_reason) {
+    deliveryPlan.diagnostics.push({
+      severity: "warning", blocking: false, code: "literature_adapter_fallback",
+      message: `Zotero Agents lookup failed (${zotero.report.fallback_reason}). Using the packaged snapshot.`,
+      details: zotero.report,
+    });
+  }
   const blocking = deliveryPlan.diagnostics.filter((diagnostic) => diagnostic.blocking);
   if (blocking.length > 0 || deliveryPlan.operations.some((operation) => operation.action === "conflict")) {
     throw new CliError("workspace_projection_conflict", blocking.map((item) => item.message).join("; ") || "Workspace projection contains ownership conflicts.", 3, "Resolve unowned targets or manifest drift before retrying.", deliveryPlan.diagnostics);
@@ -114,7 +164,9 @@ async function applyGraphWorkspaceProjection(input: {
   const operations = [...projectOperations, ...deliveryPlan.operations, manifestOperation];
   if (operations.some((operation) => operation.action === "conflict")) throw new CliError("workspace_projection_conflict", "Workspace files conflict with the projection.", 3);
   if (!input.context.dryRun) await executeWritePlan({ boundaryRoot: projectRoot, operations, ensureDirectories: [input.workspace, path.join(input.workspace, "profiles"), path.join(input.workspace, "specs"), path.join(input.workspace, "runs"), path.join(input.workspace, "changes")] });
-  return { projected: deliveryPlan.installations.filter((item) => item.source.kind === "framework-capability").length, operations, diagnostics: deliveryPlan.diagnostics };
+  const report = zotero?.report;
+  const summary = report ? `Zotero Agents ${report.bundle_version} (CLI ${report.cli_version}, ${report.release_set_id}, ${report.source})\n` : "";
+  return { zotero: report, summary, projected: deliveryPlan.installations.filter((item) => item.source.kind === "framework-capability").length, operations, diagnostics: deliveryPlan.diagnostics };
 }
 
 export async function handleGraphInit(
@@ -137,9 +189,9 @@ export async function handleGraphInit(
   const literatureAdapters = await selectLiteratureAdapters({ configured: [], expression: options.literatureAdapters, context, prompts });
   const delivery = options.delivery ?? "skills";
   const search = await selectProcedureSearch(options.procedureSearch, "offline", context, prompts);
-  const applied = await applyGraphWorkspaceProjection({ workspace, tools, adapters: literatureAdapters, delivery, selectedPlugins: [], procedureSearch: search.mode, paperHumanizerGuard, context });
+  const applied = await applyGraphWorkspaceProjection({ workspace, tools, onlineZotero: context.interactive || options.literatureAdapters !== undefined, adapters: literatureAdapters, delivery, selectedPlugins: [], procedureSearch: search.mode, paperHumanizerGuard, context });
   const searchResult = await prepareSelectedSearch(search, context, prepareSearch, prompts);
-  return success("init", { workspace, schema_version: "2", dry_run: context.dryRun, selected_tools: tools, delivery, selected_literature_adapters: literatureAdapters, selected_plugins: [], projected_capability_files: applied.projected, paper_humanizer_guard: paperHumanizerGuard, procedure_search: searchResult }, { stdout: `${context.dryRun ? "Would initialize" : "ResearchSpec schema 2 workspace initialized"}: ${workspace}\n`, stderr: bootstrapWarningText(applied.diagnostics, searchResult) }, [...applied.diagnostics, ...preparationDiagnostics(searchResult)]);
+  return success("init", { workspace, schema_version: "2", dry_run: context.dryRun, selected_tools: tools, delivery, selected_literature_adapters: literatureAdapters, selected_plugins: [], projected_capability_files: applied.projected, paper_humanizer_guard: paperHumanizerGuard, procedure_search: searchResult, zotero_adapter: applied.zotero }, { stdout: `${context.dryRun ? "Would initialize" : "ResearchSpec schema 2 workspace initialized"}: ${workspace}\n${applied.summary}`, stderr: bootstrapWarningText(applied.diagnostics, searchResult) }, [...applied.diagnostics, ...preparationDiagnostics(searchResult)]);
 }
 
 async function handleGraphReinit(
@@ -157,10 +209,10 @@ async function handleGraphReinit(
   const literatureAdapters = await selectLiteratureAdapters({ configured: index.config.literature_adapters.selected, expression: options.literatureAdapters, context, prompts });
   const delivery = options.delivery ?? index.config.agent_tools.delivery;
   const search = await selectProcedureSearch(options.procedureSearch, index.config.procedure_search?.mode ?? "offline", context);
-  const applied = await applyGraphWorkspaceProjection({ workspace, tools, adapters: literatureAdapters, delivery, selectedPlugins: index.config.plugins.selected, procedureSearch: search.mode, paperHumanizerGuard, index, context });
+  const applied = await applyGraphWorkspaceProjection({ workspace, tools, onlineZotero: context.interactive || options.literatureAdapters !== undefined, adapters: literatureAdapters, delivery, selectedPlugins: index.config.plugins.selected, procedureSearch: search.mode, paperHumanizerGuard, index, context });
   const searchResult = await prepareSelectedSearch(search, context, prepareSearch, prompts);
   const projected = applied.projected;
-  return success("init", { workspace, schema_version: "2", dry_run: context.dryRun, selected_tools: tools, delivery, selected_literature_adapters: literatureAdapters, previous_tools: configured, projected_capability_files: projected, paper_humanizer_guard: paperHumanizerGuard, procedure_search: searchResult }, { stdout: `${context.dryRun ? "Would reconfigure" : "Reconfigured"} schema 2 workspace: ${workspace}\n`, stderr: bootstrapWarningText(applied.diagnostics, searchResult) }, [...applied.diagnostics, ...preparationDiagnostics(searchResult)]);
+  return success("init", { workspace, schema_version: "2", dry_run: context.dryRun, selected_tools: tools, delivery, selected_literature_adapters: literatureAdapters, previous_tools: configured, projected_capability_files: projected, paper_humanizer_guard: paperHumanizerGuard, procedure_search: searchResult, zotero_adapter: applied.zotero }, { stdout: `${context.dryRun ? "Would reconfigure" : "Reconfigured"} schema 2 workspace: ${workspace}\n${applied.summary}`, stderr: bootstrapWarningText(applied.diagnostics, searchResult) }, [...applied.diagnostics, ...preparationDiagnostics(searchResult)]);
 }
 
 export async function handleGraphUpdate(options: GraphUpdateOptions, context: CommandContext, prepareSearch: typeof prepareSemanticSearch = prepareSemanticSearch, prompts: GraphBootstrapPromptPort = DEFAULT_BOOTSTRAP_PROMPTS): Promise<CommandResult> {
@@ -178,7 +230,7 @@ export async function handleGraphUpdate(options: GraphUpdateOptions, context: Co
   const applied = await applyGraphWorkspaceProjection({ workspace, tools, adapters, delivery, selectedPlugins: index.config.plugins.selected, procedureSearch: search.mode, paperHumanizerGuard, index, context });
   const searchResult = await prepareSelectedSearch(search, context, prepareSearch, prompts);
   const projected = applied.projected;
-  return success("update", { workspace, schema_version: "2", dry_run: context.dryRun, selected_tools: tools, delivery, selected_literature_adapters: adapters, projected_capability_files: projected, paper_humanizer_guard: paperHumanizerGuard, procedure_search: searchResult }, { stdout: `${context.dryRun ? "Would update" : "Updated"} schema 2 workspace: ${workspace}\n`, stderr: bootstrapWarningText(applied.diagnostics, searchResult) }, [...applied.diagnostics, ...preparationDiagnostics(searchResult)]);
+  return success("update", { workspace, schema_version: "2", dry_run: context.dryRun, selected_tools: tools, delivery, selected_literature_adapters: adapters, projected_capability_files: projected, paper_humanizer_guard: paperHumanizerGuard, procedure_search: searchResult, zotero_adapter: applied.zotero }, { stdout: `${context.dryRun ? "Would update" : "Updated"} schema 2 workspace: ${workspace}\n${applied.summary}`, stderr: bootstrapWarningText(applied.diagnostics, searchResult) }, [...applied.diagnostics, ...preparationDiagnostics(searchResult)]);
 }
 
 type PaperHumanizerGuard = "on" | "off";
@@ -321,7 +373,7 @@ async function selectLiteratureAdapters(input: {
       choices: LITERATURE_ADAPTER_CATALOG.filter((adapter) => adapter.install_policy === "optional").map((adapter) => ({
         name: `${adapter.display.name} (${adapter.adapter_id})`,
         value: adapter.adapter_id,
-        description: `${adapter.display.description} Setup: ${adapter.display.setup_url}`,
+        description: `${adapter.display.description} Checks GitHub for the latest stable bundle, with packaged fallback. Setup: ${adapter.display.setup_url}`,
         configured: input.configured.includes(adapter.adapter_id),
         preSelected: input.configured.includes(adapter.adapter_id),
       })),

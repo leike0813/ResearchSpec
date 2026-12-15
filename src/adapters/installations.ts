@@ -55,7 +55,7 @@ export const ManagedInstallationSourceSchema = z.discriminatedUnion("kind", [
     kind: z.literal("literature-adapter"),
     adapter_id: IdentifierSchema,
     release_set_id: IdentifierSchema,
-    component: z.enum(["skill", "runtime", "profile-template", "windows-shim"]),
+    component: z.enum(["skill", "runtime", "profile-template", "windows-shim", "bundle-cache"]),
     skill_id: PathComponentSchema.optional(),
     platform: IdentifierSchema.optional(),
   }),
@@ -132,6 +132,8 @@ export const LiteratureAdapterRuntimeResolutionSchema = z.strictObject({
 export const LiteratureAdapterResolutionSchema = z.strictObject({
   adapter_id: IdentifierSchema,
   release_set_id: IdentifierSchema,
+  origin: z.enum(["packaged", "github"]).optional(),
+  bundle_commit: z.string().regex(/^[a-f0-9]{40}$/).optional(),
   bundle_version: IdentifierSchema,
   cli_version: IdentifierSchema,
   skill_versions: z.record(IdentifierSchema, IdentifierSchema),

@@ -59,7 +59,7 @@ Specs 帮助保存已确认的约束和决定；研究工件是实际交付，�
 
 Zotero-Agents 是面向 Zotero 文献管理生态的 Agent 自动化框架。ResearchSpec 的 `zotero-library` Adapter 提供七个 Skill：`zotero-library-agent` 负责宽泛路由，Query、Acquisition、Analysis、Synthesis 与 Curation 五个任务 Skill 各自处理有界意图，`zotero-bridge-cli` 提供精确操作和恢复机制。
 
-交互式 `init` 会在选择 Agent 工具后询问是否安装该 Adapter；非交互使用 `--literature-adapters zotero-library`。它要求用户已安装 Zotero 及 Zotero-Agents 插件。选择后才生成 `.zotero-bridge/` 和七个 Skill 投影；ResearchSpec 不探测、不启动也不安装 Zotero 或插件。Zotero 保持文献数据的唯一权威，ResearchSpec 保持工作流状态的唯一权威。
+交互式 `init` 会在选择 Agent 工具后询问是否安装该 Adapter；非交互使用 `--literature-adapters zotero-library`。它要求用户已安装 Zotero 及 Zotero-Agents 插件。明确选择后，`init` 优先从 GitHub 获取最新稳定版适配器，获取或校验失败时自动使用内置快照。在线版本可能早于 ResearchSpec 的逐版审计。`update` 离线复用已选版本。ResearchSpec 不探测、不启动也不安装 Zotero 或插件。Zotero 保持文献数据的唯一权威，ResearchSpec 保持工作流状态的唯一权威。
 
 > **详情参见 [Zotero-Agents 项目](https://github.com/leike0813/zotero-agents) 及 [文献系统适配器文档](docs/user/literature-adapters.md)。**
 
@@ -194,7 +194,7 @@ ResearchSpec 使用混合许可证模型：
 
 - ResearchSpec 原创框架和 Companion 材料以 **MIT** 许可发布
 - 捆绑和生成的 ARSU 衍生材料以 **CC BY-NC 4.0** 许可发布，保留 Cheng-I Wu 的上游署名
-- 固定 Zotero 适配器包以 **AGPL-3.0-only** 许可发布，保留固定来源和衍生记录
+- 内置 Zotero 适配器快照以 **AGPL-3.0-only** 许可发布，保留固定来源和衍生记录
 - Education Agent Skills 域资产以 **CC BY-SA 4.0** 改编，保留 Gareth Manning 署名及每个 Skill 中的修改声明
 - ToolUniverse、Scientific Agent Skills、Materials-Science-Skills-For-LLM、FinRobot、HistAgent 域资产保留每个生成 Skill 的 `LICENSE`、`NOTICE` 或 `NOTICE.md` 中记录的 Skill 级许可和出处
 
