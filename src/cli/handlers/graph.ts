@@ -183,7 +183,12 @@ export async function handleGraphStatus(context: CommandContext): Promise<Comman
 
 function withReviewPrompt(content: string, review: ReturnType<typeof reviewWorkspaceInstruction>): string {
   if (!review) return content;
-  const resources = [review.session_tool_path, review.asset_path].filter(Boolean).join("\n");
+  const resources = [
+    review.prepare_args && `prepare_args: ${JSON.stringify(review.prepare_args)}`,
+    "guide_path" in review && review.guide_path && `guide_path: ${review.guide_path}`,
+    review.session_tool_path && `session_tool_path: ${review.session_tool_path}`,
+    review.asset_path && `asset_path: ${review.asset_path}`,
+  ].filter(Boolean).join("\n");
   return `${content}\n\n## Coordinator review\n\n${review.instruction}\n${resources}\n`;
 }
 

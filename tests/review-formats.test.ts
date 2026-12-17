@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -9,6 +9,8 @@ import {
   captureReviewSources,
   pairReviewDocuments,
   prepareReviewDocument,
+  reviewWorkspaceInstruction,
+  ReviewWorkspaceV2Schema,
 } from "../src/review-workspace.js";
 import { ReviewAssetSchema, ReviewBlockSchema } from "../src/review-workspace/v2.js";
 
@@ -61,6 +63,66 @@ function validateBlocksAndAssets(blocks: Array<unknown>, assets: Array<unknown>)
   for (const block of blocks) ReviewBlockSchema.parse(block);
   for (const asset of assets) ReviewAssetSchema.parse(asset);
 }
+
+void test("installed preparation arguments deliver a retained bilingual review without a listener or local imports", async t => {
+  const { root } = await temporaryProject();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const hint = reviewWorkspaceInstruction({ profileId: "", capabilityId: "academic-paper", selector: "procedure:academic-paper" });
+  assert.ok(hint?.prepare_tool_path && hint.prepare_args);
+  const entry = "first draft.md";
+  await writeFile(path.join(root, entry), "One paragraph.\n\n![Figure](fig.png)");
+  await writeFile(path.join(root, "zh.txt"), "一段正文。");
+  await writeFixtureImage(path.join(root, "fig.png"));
+  const args = hint.prepare_args.slice(1).map(value => value === "ROOT" ? root : value === "MANUSCRIPT" ? entry : value);
+  function run(...flags: string[]) {
+    const result = spawnSync(process.execPath, [...args, ...flags], { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout) as { workspace_path: string; blocks_path: string; session_args: string[]; warning_count: number };
+  }
+  const degraded = run();
+  assert.equal(degraded.warning_count, 1);
+  const inventory = run("--inspect", "--source", "fig.png");
+  const blocks = JSON.parse(await readFile(inventory.blocks_path, "utf8")) as { id: string }[];
+  await writeFile(path.join(root, "pairs.json"), JSON.stringify({
+    source_language: "en", translation_language: "zh-Hans", translation_path: "zh.txt",
+    rows: [{ source: blocks.map(b => b.id), translation: ["b1"] }],
+  }));
+  const ready = run("--alignment", "pairs.json", "--source", "fig.png");
+  assert.notEqual(ready.workspace_path, degraded.workspace_path);
+  const workspace = ReviewWorkspaceV2Schema.parse(JSON.parse(await readFile(ready.workspace_path, "utf8")));
+  assert.equal(ready.warning_count, 0);
+  assert.equal(workspace.document.bilingual?.translation_language, "zh-Hans");
+  assert.equal(workspace.assets.length, 1);
+  assert.deepEqual(workspace.items, []);
+  assert.ok(ready.session_args.includes(ready.workspace_path));
+  assert.ok(hint.session_tool_path && ready.session_args.includes(hint.session_tool_path));
+  assert.ok(!ready.session_args.includes("--scope"));
+  assert.ok(!(await readdir(path.dirname(ready.workspace_path))).includes("review-session.json"));
+});
+
+void test("preparation rejects conflicting requests, private inputs and redirected output before publishing", async t => {
+  const { root } = await temporaryProject();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const hint = reviewWorkspaceInstruction({ profileId: "", capabilityId: "academic-paper", selector: "procedure:academic-paper" });
+  const tool = hint?.prepare_tool_path;
+  assert.ok(tool);
+  const privateDir = path.join(root, "researchspec");
+  await mkdir(privateDir);
+  await writeFile(path.join(privateDir, "config.yaml"), "schema: '2'");
+  await writeFile(path.join(privateDir, "state.md"), "private");
+  await writeFile(path.join(root, "paper.md"), "manuscript");
+  for (const flags of [["--scope", "local"], ["--base", "paper.md"], ["--source", "researchspec/state.md"], ["--source", "../paper.md"]]) {
+    const result: SpawnSyncReturns<string> = spawnSync(process.execPath, [tool, "--entry", "paper.md", ...flags], { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.equal((JSON.parse(result.stderr) as { event: string }).event, "review_error");
+  }
+  const managed = spawnSync(process.execPath, [tool, "--entry", "state.md"], { cwd: privateDir });
+  assert.equal(managed.status, 1);
+  await symlink(privateDir, path.join(root, "work"), "junction");
+  const redirected = spawnSync(process.execPath, [tool, "--entry", "paper.md"], { cwd: root });
+  assert.equal(redirected.status, 1);
+  assert.deepEqual((await readdir(privateDir)).sort(), ["config.yaml", "state.md"]);
+});
 
 void test("Markdown, QMD, and plain text use frozen inputs and paired IDs distinguish two documents", async () => {
   const { root, workRoot } = await temporaryProject();

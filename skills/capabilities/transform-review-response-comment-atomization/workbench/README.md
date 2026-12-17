@@ -60,7 +60,21 @@ anchors, and the frozen HTML remain outside this module.
 
 ## Preparing the session
 
-Use the exported `researchspec/review-workspace` API from the installed package.
+After the user chooses the workbench, run the current node's
+`review_workspace.prepare_args` with the owning task root, its manuscript
+and its context file. Use the existing database and Python 3 on PATH.
+
+```bash
+node "$PREPARE_TOOL" --project-root "$TASK_ROOT" --entry manuscript.md --context workbench-context.json
+```
+
+All input files are task-relative. Repeat `--source FILE` for local images
+and supporting text. Check warnings and unresolved references. Retain
+`workspace_path` and use `offline_path` for direct offline access. Ask for
+the current network scope before adding `--scope local` or `--scope lan`
+to the returned `session_args`. The command does not start a listener.
+
+For a host integration with the package available, the equivalent API follows.
 The context file must contain `task_id`, the exact `node:<run>/<node>[@<round>]`
 selector, matching `run_id`, `node_id`, `round_id` (null before execution),
 `stage`, frozen `formal_status`, and `active_comment_id` (or null). Read those

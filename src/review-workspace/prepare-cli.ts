@@ -1,0 +1,182 @@
+import { existsSync } from "node:fs";
+import { readFile, realpath, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import { z } from "zod";
+
+import { AnnotationSetCandidateSchema } from "../core/contracts/annotation.js";
+import { resolveBoundaryPath } from "../core/runtime/boundary-path.js";
+import { annotationCandidateReviewWorkspaceV2, paperHumanizerComparisonReviewWorkspaceV2, paperHumanizerReviewWorkspaceV2, PaperHumanizerPlanSchema } from "./adapters.js";
+import { ReviewWorkspaceManuscriptSchema } from "./contracts.js";
+import { prepareReviewDocument, type ReviewDocumentFormat } from "./formats.js";
+import { reviewSessionTool, reviewTemplate } from "./instructions.js";
+import { assembleReviewWorkspace, captureReviewSources, compareReviewSources, pairReviewDocuments, readFrozenSource } from "./prepare.js";
+import { prepareWorkbench } from "./prepare-workbench.js";
+import { ReviewAlignmentSchema, ReviewDocumentFormatSchema, ReviewItemLocationSchema, type ReviewBlock } from "./v2.js";
+
+const extensions: Record<string, ReviewDocumentFormat> = {
+  ".md": "markdown", ".markdown": "markdown", ".txt": "plain", ".qmd": "quarto",
+  ".tex": "latex", ".html": "html", ".htm": "html", ".docx": "docx", ".pdf": "pdf",
+};
+
+const string = { type: "string" } as const;
+const options = {
+  "project-root": string, entry: string, title: string, format: string,
+  source: { type: "string", multiple: true }, inspect: { type: "boolean" },
+  alignment: string, candidate: string, plan: string, base: string, locations: string,
+  context: string, help: { type: "boolean" },
+} as const;
+
+const help = {
+  usage: "node <prepare_tool_path> --entry FILE [--project-root ROOT] [--title TITLE] [--source FILE ...]",
+  paths: "Use project-relative paths with / under ROOT (default current directory). Repeat --source for each local image or included file. No network listener.",
+  formats: ReviewDocumentFormatSchema.options, extensions,
+  modes: {
+    "--format FORMAT": "Override extension detection. Use latex-project for a multi-file TeX entry.",
+    "--inspect": "Write block identities and text to a local inventory for checking locations or bilingual groups. No workspace.",
+    "--alignment FILE": "JSON with source_language, translation_language, translation_path and ordered rows. Use original IDs from each document.",
+    "--candidate FILE": "Existing annotation-set.v1 JSON for this text manuscript.",
+    "--plan FILE [--base FILE]": "Paper-humanizer plan JSON for a text manuscript. Include a verified base of the same format for comparison.",
+    "--locations FILE": "JSON array of {item_id,block_id,start,end} for --candidate or --plan. Use UTF-16 offsets.",
+    "--context FILE": "Revision Master context JSON and a text manuscript. ROOT is the task with revision-master.db. Requires Python 3.",
+  },
+  alignment_example: { source_language: "en", translation_language: "zh-Hans", translation_path: "zh.md", rows: [{ source: ["b1"], translation: ["b1"] }] },
+  text_formats: ReviewWorkspaceManuscriptSchema.shape.format.options,
+  output: "review_prepared returns workspace_path, asset_path, session_args and warnings. --inspect returns blocks_path. On failure read review_error on stderr.",
+  prerequisites: "HTML, DOCX and LaTeX use sandboxed Pandoc or Quarto. PDF uses pdftotext and scanned pages use pdftoppm.",
+  next: "Check warnings. Ask local or trusted LAN for this launch, then append --scope local|lan to session_args. Use --address IPv4 when needed.",
+};
+
+function argumentsForReview() {
+  const { values, tokens } = parseArgs({ options, tokens: true });
+  const seen = new Set<string>();
+  for (const token of tokens) {
+    if (token.kind !== "option") continue;
+    if (seen.has(token.name) && token.name !== "source") throw new Error("Repeated option: --" + token.name);
+    if (token.value !== undefined && !token.value.trim()) throw new Error("Empty option: --" + token.name);
+    seen.add(token.name);
+  }
+  if (values.help) return null;
+  if (!values.entry) throw new Error(help.usage);
+  const { candidate, plan, base, locations, context, inspect, alignment, format } = values;
+  if ([candidate, plan, context, inspect].filter(Boolean).length > 1
+    || (base && !plan) || (locations && !candidate && !plan)
+    || (alignment && (base || inspect || context)) || (context && format)) {
+    throw new Error("Conflicting preparation options. See --help for supported modes.");
+  }
+  return { ...values, entry: values.entry };
+}
+
+type Options = NonNullable<ReturnType<typeof argumentsForReview>>;
+
+function documentFormat(file: string, format?: string) {
+  const inferred = format ?? extensions[path.extname(file).toLowerCase()];
+  if (!inferred) throw new Error("Unknown manuscript extension. Supply --format for " + file);
+  return ReviewDocumentFormatSchema.parse(inferred);
+}
+
+function diagnostics(blocks: ReviewBlock[]) {
+  const warnings = blocks.filter(b => b.kind === "raw-source" || (b.kind === "formula" && !b.mathml)
+    || (b.kind === "image" && b.note !== null));
+  return {
+    block_count: blocks.length, warning_count: warnings.length,
+    warnings: warnings.slice(0, 20).map(b => ({ block_id: b.id, path: b.source_path, kind: b.kind, reason: b.note?.slice(0, 240) })),
+  };
+}
+
+async function prepare(args: Options) {
+  const projectRoot = await realpath(args["project-root"] ?? ".");
+  for (let dir = projectRoot; dir !== path.dirname(dir); dir = path.dirname(dir)) {
+    if (path.basename(dir) === "researchspec" && existsSync(path.join(dir, "config.yaml"))) {
+      throw new Error("Choose the project or task root outside researchspec/.");
+    }
+  }
+  const { absolutePath: workRoot } = await resolveBoundaryPath(projectRoot, args.context ? "reviews" : "work/reviews");
+  async function localFile(file: string) {
+    return (await resolveBoundaryPath(projectRoot, file.replace(/^\.\//, ""), "consume-input")).relativePath;
+  }
+  async function json(file: string): Promise<unknown> {
+    return JSON.parse(await readFile(path.join(projectRoot, await localFile(file)), "utf8"));
+  }
+
+  const entryPath = await localFile(args.entry);
+  const format = documentFormat(entryPath, args.format);
+  const title = args.title ?? path.basename(entryPath);
+  const sourcePaths: string[] = [];
+  for (const file of args.source ?? []) sourcePaths.push(await localFile(file));
+  if (args.context) {
+    if (format === "docx" || format === "pdf") throw new Error("Revision Master needs a text manuscript. Use a text export of the original.");
+    const contextPath = path.join(projectRoot, await localFile(args.context));
+    const dbPath = path.join(projectRoot, await localFile("revision-master.db"));
+    const result = await prepareWorkbench({ projectRoot, workRoot, entryPath, sourcePaths, title, contextPath, dbPath });
+    const blocks = result.workspace.documents.flatMap(doc => doc.blocks);
+    return { ...ready(result.workspacePath, result.assetPath), adapter: "review-response",
+      offline_path: result.htmlPath, stage: result.workspace.context.stage,
+      unresolved_count: result.workspace.unresolved.length, ...diagnostics(blocks) };
+  }
+
+  const candidate = args.candidate ? AnnotationSetCandidateSchema.parse(await json(args.candidate)) : undefined;
+  const plan = args.plan ? PaperHumanizerPlanSchema.parse(await json(args.plan)) : undefined;
+  const itemLocations = args.locations ? z.array(ReviewItemLocationSchema).parse(await json(args.locations)) : undefined;
+  const alignment = args.alignment ? ReviewAlignmentSchema.parse(await json(args.alignment)) : undefined;
+  if (alignment) {
+    alignment.translation_path = await localFile(alignment.translation_path);
+    sourcePaths.push(alignment.translation_path);
+  }
+  const base = args.base ? await localFile(args.base) : undefined;
+  if (base) {
+    const baseFormat = documentFormat(base);
+    if (baseFormat !== (format === "qmd" ? "quarto" : format === "latex-project" ? "latex" : format)) {
+      throw new Error("Comparison requires a base and candidate in the same manuscript format.");
+    }
+    sourcePaths.push(base);
+  }
+  const typedFormat = (plan || candidate) ? ReviewWorkspaceManuscriptSchema.shape.format.parse(format === "qmd" ? "quarto" : format) : undefined;
+  const frozen = await captureReviewSources({ projectRoot, workRoot, entryPath, sourcePaths });
+  const dir = path.join(workRoot, frozen.workspace_id);
+  const render = (sourcePath: string, kind: ReviewDocumentFormat) => prepareReviewDocument({ workRoot, frozen, sourcePath, format: kind });
+  const original = await render(entryPath, format);
+  if (args.inspect) {
+    const inventory = path.join(dir, "blocks.json");
+    await writeFile(inventory, JSON.stringify(original.blocks.map(({ id, kind, text, flow }) => ({ id, kind, text, flow }))), { flag: "wx" });
+    return { event: "review_inspected", blocks_path: inventory, ...diagnostics(original.blocks) };
+  }
+  const doc = alignment ? pairReviewDocuments(original, await render(alignment.translation_path, documentFormat(alignment.translation_path)), alignment) : original;
+
+  async function project() {
+    if (!typedFormat) return assembleReviewWorkspace({ frozen, format, title, adapter: "annotation-intake", ...doc });
+    const manuscript = async (file: string) => ({
+      path: file, format: typedFormat, entryPath: typedFormat === "latex-project" ? file : undefined,
+      content: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await readFrozenSource(workRoot, frozen.workspace_id, file)),
+    });
+    const input = { ...doc, frozen, workspaceId: frozen.workspace_id, title, manuscript: await manuscript(entryPath), itemLocations };
+    if (candidate) return annotationCandidateReviewWorkspaceV2({ ...input, candidate });
+    if (!plan) throw new Error("Expected a humanization plan.");
+    if (!base) return paperHumanizerReviewWorkspaceV2({ ...input, plan });
+    const before = await render(base, format);
+    const assets = [...new Map([...before.assets, ...doc.assets].map(asset => [asset.id, asset])).values()];
+    return paperHumanizerComparisonReviewWorkspaceV2({ ...input, plan, assets, base: await manuscript(base), baseBlocks: before.blocks });
+  }
+
+  const workspace = await project();
+  if ((await compareReviewSources(projectRoot, frozen)).length) throw new Error("Manuscript sources changed during preparation. Retry with current files.");
+  const workspacePath = path.join(dir, "workspace.json");
+  await stat(reviewTemplate);
+  const output = ready(workspacePath, reviewTemplate);
+  await writeFile(workspacePath, JSON.stringify(workspace) + "\n", { flag: "wx" });
+  return { ...output, adapter: workspace.adapter, format: workspace.source.format, item_count: workspace.items.length, ...diagnostics(workspace.document.blocks) };
+
+  function ready(workspacePath: string, assetPath: string) {
+    return { event: "review_prepared", workspace_path: workspacePath, asset_path: assetPath,
+      session_args: ["node", reviewSessionTool, "--project-root", projectRoot, "--workspace", workspacePath, "--asset", assetPath] };
+  }
+}
+
+try {
+  const args = argumentsForReview();
+  process.stdout.write(JSON.stringify(args ? await prepare(args) : help) + "\n");
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+  process.stderr.write(JSON.stringify({ event: "review_error", code: (error as NodeJS.ErrnoException).code ?? "review_preparation_failed", error: message.slice(0, 1200) }) + "\n");
+  process.exitCode = 1;
+}

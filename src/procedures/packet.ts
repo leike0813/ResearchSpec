@@ -18,15 +18,19 @@ export interface ProcedurePacketOptions {
   materials?: { bindings: ProcedureMaterialBindings; inspection: ProcedureMaterialInspection };
 }
 
-export async function buildProcedurePacket(procedure: ProcedureDefinition, options: ProcedurePacketOptions) {
-  if (!procedure.modes.includes(options.mode)) throw new Error(`Procedure ${procedure.id} does not support ${options.mode} activation.`);
-  const content = await readProcedureContent(procedure);
-  const reviewWorkspace = reviewWorkspaceInstruction({
+export function procedureReview(procedure: ProcedureDefinition) {
+  return reviewWorkspaceInstruction({
     profileId: "",
     selector: procedure.selector,
     capabilityId: procedure.id,
     packageRoot: procedure.packageRoot,
   });
+}
+
+export async function buildProcedurePacket(procedure: ProcedureDefinition, options: ProcedurePacketOptions) {
+  if (!procedure.modes.includes(options.mode)) throw new Error(`Procedure ${procedure.id} does not support ${options.mode} activation.`);
+  const content = await readProcedureContent(procedure);
+  const reviewWorkspace = procedureReview(procedure);
   return {
     schema_version: "1" as const,
     activation_mode: options.mode,

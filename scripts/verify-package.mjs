@@ -326,7 +326,7 @@ async function verifyTarballFiles(files) {
     "skills/plugins/vendor-bundles/software-copyright-materials-skill.json",
     "skills/plugins/extensions/capabilities/plugin-software-copyright-materials/manifest.yaml",
     "skills/plugins/extensions/profiles/plugin-software-copyright-materials.yaml",
-    "skills/arsu/researchspec-contracts.json", "artifacts/release/mvp-release-checklist.md", "review-workspace/index.html", "review-workspace/v1.html", "review-workspace/revision-master.html", "dist/src/cli/bin.js", "dist/src/annotation-intake.js", "dist/src/annotation-intake.d.ts", "dist/src/review-workspace.js", "dist/src/review-workspace.d.ts", "dist/src/review-workspace/session-cli.js",
+    "skills/arsu/researchspec-contracts.json", "artifacts/release/mvp-release-checklist.md", "review-workspace/index.html", "review-workspace/v1.html", "review-workspace/revision-master.html", "dist/src/cli/bin.js", "dist/src/annotation-intake.js", "dist/src/annotation-intake.d.ts", "dist/src/review-workspace.js", "dist/src/review-workspace.d.ts", "dist/src/review-workspace/session-cli.js", "dist/src/review-workspace/prepare-cli.js",
   ];
   for (const root of [
     "skills/plugins/vendors/software-copyright-materials-skill/software-copyright-materials",

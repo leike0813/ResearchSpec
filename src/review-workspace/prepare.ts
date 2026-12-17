@@ -87,10 +87,14 @@ const IMAGE_MIME: Record<string, ReviewWorkspaceV2["assets"][number]["mime"] | u
 
 const imageId = (file: string) => "img-" + hash(file).slice(0, 16);
 
+export function isReviewImage(file: string): boolean {
+  return Boolean(IMAGE_MIME[path.extname(file).toLowerCase()]);
+}
+
 /** Index captured names without decoding unrelated images from other documents. */
 export function reviewImageIndex(frozen: FrozenSourceSet): Record<string, string> {
   return Object.fromEntries(frozen.files
-    .filter((file) => IMAGE_MIME[path.extname(file.path).toLowerCase()])
+    .filter((file) => isReviewImage(file.path))
     .map((file) => [file.path, imageId(file.path)]));
 }
 

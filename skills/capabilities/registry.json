@@ -190,7 +190,7 @@
     {
       "capability_id": "design-review-response-workboard-planning",
       "source_path": "design-review-response-workboard-planning",
-      "manifest_sha256": "68f99c977446fedbd0abf7d2c8085ea02752bdec46967f6dbc06cfb8a85f0565"
+      "manifest_sha256": "80defeef815ccf34d29d5456e96bcc8bcd0d24d5959c11b3541b74287806a267"
     },
     {
       "capability_id": "design-writing-intake",
@@ -280,7 +280,7 @@
     {
       "capability_id": "generation-review-response-round",
       "source_path": "generation-review-response-round",
-      "manifest_sha256": "7ee3631eedf5eb8ba79aafa6a4e51ac7dae96a868d9f6019e39376d226736126"
+      "manifest_sha256": "fb17875de6314fb93e6fa2a8ee2fcd5a596eb8a857c5e236f835e97ddc48ea97"
     },
     {
       "capability_id": "judgment-devils-advocate-stress-test",
@@ -365,7 +365,7 @@
     {
       "capability_id": "transform-review-response-comment-atomization",
       "source_path": "transform-review-response-comment-atomization",
-      "manifest_sha256": "ed26695265e9feccddcc01e3be1bd81fad1b8d9536d379b203b13dbf1c71020c"
+      "manifest_sha256": "aa296d2c2cef4a1ba7f36710badd54307bb2c4e1a36090c67cfb340336790850"
     },
     {
       "capability_id": "transform-revision-patching",

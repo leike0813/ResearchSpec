@@ -98,7 +98,7 @@ export const ReviewAssetSchema = z.strictObject({
   source_path: RelativePath.nullable(),
 });
 
-const ReviewItemLocationSchema = z.strictObject({
+export const ReviewItemLocationSchema = z.strictObject({
   item_id: Id,
   block_id: Id,
   start: z.number().int().nonnegative(),
@@ -111,7 +111,7 @@ const ReviewComparisonSchema = z.strictObject({
 });
 
 const Language = z.string().regex(/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/);
-const Bilingual = z.strictObject({
+export const ReviewAlignmentSchema = z.strictObject({
   source_language: Language,
   translation_language: Language,
   translation_path: RelativePath,
@@ -121,6 +121,8 @@ const Bilingual = z.strictObject({
   })).min(1),
 });
 
+export const ReviewDocumentFormatSchema = z.enum(["markdown", "quarto", "qmd", "latex", "latex-project", "plain", "html", "docx", "pdf"]);
+
 export const ReviewWorkspaceV2Schema = z.strictObject({
   schema_version: z.literal("2"),
   workspace_id: Id,
@@ -128,7 +130,7 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
   adapter: ReviewWorkspaceAdapterSchema,
   title: NonEmpty,
   source: z.strictObject({
-    format: z.enum(["markdown", "quarto", "qmd", "latex", "latex-project", "plain", "html", "docx", "pdf"]),
+    format: ReviewDocumentFormatSchema,
     entry_path: RelativePath,
     files: z.array(z.strictObject({ path: RelativePath, sha256: Hash })).min(1),
     capture_limitations: z.array(z.string()),
@@ -137,7 +139,7 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
     blocks: z.array(ReviewBlockSchema).min(1),
     item_locations: z.array(ReviewItemLocationSchema).optional(),
     comparison: ReviewComparisonSchema.optional(),
-    bilingual: Bilingual.optional(),
+    bilingual: ReviewAlignmentSchema.optional(),
   }),
   assets: z.array(ReviewAssetSchema),
   items: z.array(ReviewWorkspaceItemSchema),

@@ -61,9 +61,12 @@ workbench the coordinator must ask for local-only or trusted LAN access and
 wait for a fresh choice. Local binds 127.0.0.1. LAN binds one assigned private
 IPv4 address with a fresh secret link. Explain that HTTP is unencrypted and
 anyone on the network with the link may read and submit. Close the session
-after review. The prepared HTML remains usable offline. An Agent captures the relevant source set outside
-`researchspec/`, retains a static selectable `workspace.json`, and starts the
-session. The browser keeps drafts locally, and an explicit export posts an advisory
+after review. The prepared HTML remains usable offline. After browser selection the coordinator uses
+`review_workspace.prepare_args` from the selected instructions or
+`show procedure:academic-paper` for ordinary annotation. The packaged tool
+captures explicitly selected files inside the project, outside `researchspec/`,
+and returns the retained `workspace_path`, warnings and `session_args`.
+Preparation never starts a listener. Check degraded content before launch. The browser keeps drafts locally, and an explicit export posts an advisory
 `review-workspace-result.v2` snapshot to a task-local receiver. The receiver
 validates the retained workspace, writes `result.json` beside `workspace.json`,
 and preserves every complete submission under `results/`. It does not apply the

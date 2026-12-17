@@ -10,7 +10,9 @@ paper-humanizer 方案审阅、已核验候选稿比较以及 annotation-intake 
 
 “冻结”是这套流程的核心。准备阶段，Agent 把入口稿以及所有本地解析到的、构成审阅内容的手稿文件和图片复制到 `researchspec/` 之外的一个普通工作目录，记录按路径排序的 SHA-256 清单、入口路径和一个新的工作区标识。此后无论原稿是否被改动，页面始终显示并批注这份冻结版本。工作区 JSON 只携带可见的静态正文、公式和本地图片，不包含项目脚本，也不包含源文件树的可执行副本。工作区可以包含零个或多个 Agent 审阅项，因此也能用于纯用户批注。
 
-普通改稿复用 `captureReviewSources`、`prepareReviewDocument` 或经同意使用的宿主渲染器和 `assembleReviewWorkspace`，使用 `annotation-intake` adapter。有实际注释候选时用 `annotationCandidateReviewWorkspaceV2` 保留原证据；没有时直接准备正文批注，不编造 roadmap 到注释的转换。结果交回原任务处理，浏览器选择和结果导出均不替代修改授权。
+准备普通稿件时，Agent 只需指定稿件和相关附件。已有批注候选或润色方案可以一起带入。缺图、无法排版的公式、未展开的 LaTeX 引用等会在启动前报告，Agent 可以先补齐文件再交给你。无需在稿件目录安装软件包或手写工作区 JSON。
+
+Agent 可从 `researchspec show procedure:academic-paper --json` 的 `data.review_workspace` 读取准备命令；已取得任务指令时直接使用其中的 `review_workspace`。参数和双语示例见[准备工具说明](../developer/manuscript-annotations.md#准备工具)。
 
 下面的页面与渲染、草稿与导出、交回 Agent 三节描述通用 `review-workspace.v2` 页面；review-response 的业务工作台见后一节。
 

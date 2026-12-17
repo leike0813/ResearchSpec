@@ -208,6 +208,9 @@ Reviewer 获得独立上下文；producer 只在隔离或并行确有帮助时�
 `annotation-intake` v2；有实际注释候选时投影其证据，没有时可以提供零 Agent 项的正文批注。
 通用稿件审阅覆盖 Markdown、纯文本、Quarto、HTML、LaTeX 单文件及项目、DOCX 和 PDF。
 双语审阅时原文和译文逐段配对，双方均可批注，结果保留语言和对应关系。
+确认使用浏览器后，Agent 按 `review_workspace.prepare_args` 准备稿件，核对缺图、公式和未展开的引用。
+普通稿件也可通过 `researchspec show procedure:academic-paper --json` 查看入口。准备工具只保存冻结件，
+返回启动参数。用户无需安装本地 JavaScript 包或编写脚本。
 
 两套工作台每次启动或重启前，主 Agent 都要询问仅本机还是可信局域网，等待本次答复。
 本机只监听 `127.0.0.1`。局域网只绑定一个本机私网 IPv4 地址，每次生成新的专属链接。

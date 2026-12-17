@@ -11,7 +11,7 @@
     "remote_url": "https://github.com/Imbad0202/academic-research-skills",
     "dirty": false
   },
-  "generated_at": "2026-12-17T05:43:04Z",
+  "generated_at": "2026-12-17T09:46:07Z",
   "generated_groups": [
     "academic-paper",
     "academic-paper-reviewer",
@@ -1358,7 +1358,7 @@
           "source_path": "academic-paper/SKILL.md",
           "output_path": "academic-paper/SKILL.md",
           "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-          "sha256": "c1014dbd9eef156ea3b3fea77c86abb3de66d8692dc08c4b054a75e44618125d"
+          "sha256": "19d35b44d82348ee9a31ba81f69b34cde69734d84d097bab2fb34ecc6de163b0"
         },
         {
           "group": "academic-paper",
@@ -11710,7 +11710,7 @@
       },
       "routing_description": {
         "skill_id": "academic-paper",
-        "description": "Academic manuscript planning, drafting, revision, citation work, disclosure, and format conversion. Routes: academic-paper:full, academic-paper:outline-only, academic-paper:revision, academic-paper:abstract-only, academic-paper:lit-review, academic-paper:format-convert, academic-paper:citation-check, academic-paper:plan, academic-paper:revision-coach, academic-paper:disclosure, academic-paper:rebuttal-audit. Use for: plan or draft an academic paper; revise a manuscript; prepare citation or submission outputs; respond to reviewer feedback. Near-miss routing: start from a topic and continue through review and finalization -> academic-pipeline:end-to-end; conduct a PRISMA systematic review -> deep-research:systematic-review; independently peer-review a manuscript -> academic-paper-reviewer:full. Before each start, present stable-spec and handoff prerequisites, boundary outputs, formal Gates, risk, cost, and obtain an instance-scoped confirmation."
+        "description": "Academic manuscript planning, drafting, revision, browser annotation, bilingual review, citations, disclosure and format conversion. Routes: academic-paper:full, academic-paper:outline-only, academic-paper:revision, academic-paper:abstract-only, academic-paper:lit-review, academic-paper:format-convert, academic-paper:citation-check, academic-paper:plan, academic-paper:revision-coach, academic-paper:disclosure, academic-paper:rebuttal-audit. Use for: plan or draft an academic paper; revise a manuscript; prepare citation or submission outputs; respond to reviewer feedback; annotate a draft in the browser; review a manuscript alongside its translation. Near-miss routing: start from a topic and continue through review and finalization -> academic-pipeline:end-to-end; conduct a PRISMA systematic review -> deep-research:systematic-review; independently peer-review a manuscript -> academic-paper-reviewer:full. Before each start, present stable-spec and handoff prerequisites, boundary outputs, formal Gates, risk, cost, and obtain an instance-scoped confirmation."
       }
     },
     "academic-paper-reviewer": {
@@ -59133,7 +59133,7 @@
       "source_path": "academic-paper/SKILL.md",
       "output_path": "academic-paper/SKILL.md",
       "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-      "sha256": "c1014dbd9eef156ea3b3fea77c86abb3de66d8692dc08c4b054a75e44618125d"
+      "sha256": "19d35b44d82348ee9a31ba81f69b34cde69734d84d097bab2fb34ecc6de163b0"
     },
     {
       "group": "academic-paper",
@@ -61898,7 +61898,7 @@
       "source_path": "generated:routing-catalog",
       "output_path": "routing-catalog.json",
       "transform_rule": "routing_catalog_projection",
-      "sha256": "8b1da6b8453ef13efa287bb234a7b3b72e2f4c3a7c193bf73af42ece5d387f3d"
+      "sha256": "70235967c63d5ddb3100ce950c1ffc9cb16bcc51f9c9452932a5cdad68697576"
     },
     {
       "group": "root",
@@ -122261,7 +122261,7 @@
     "skill_count": 5,
     "mode_route_count": 33,
     "entry_route_count": 2,
-    "sha256": "8b1da6b8453ef13efa287bb234a7b3b72e2f4c3a7c193bf73af42ece5d387f3d"
+    "sha256": "70235967c63d5ddb3100ce950c1ffc9cb16bcc51f9c9452932a5cdad68697576"
   },
   "profile_registry": {
     "path": "profiles/registry.json",

@@ -88,8 +88,8 @@ const rawCatalog = {
     {
       skill_id: "academic-paper",
       title: "Academic Paper",
-      summary: "Academic manuscript planning, drafting, revision, citation work, disclosure, and format conversion.",
-      intents: ["plan or draft an academic paper", "revise a manuscript", "prepare citation or submission outputs", "respond to reviewer feedback"],
+      summary: "Academic manuscript planning, drafting, revision, browser annotation, bilingual review, citations, disclosure and format conversion.",
+      intents: ["plan or draft an academic paper", "revise a manuscript", "prepare citation or submission outputs", "respond to reviewer feedback", "annotate a draft in the browser", "review a manuscript alongside its translation"],
       default_route_ref: "academic-paper:full",
       near_misses: [
         { intent: "start from a topic and continue through review and finalization", route_ref: "academic-pipeline:end-to-end", reason: "From-scratch cross-stage work needs pipeline coordination and Gates." },
