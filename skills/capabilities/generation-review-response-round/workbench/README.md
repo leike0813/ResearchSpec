@@ -86,6 +86,7 @@ const ready = await prepareRevisionMasterReview({
   nextStep: '导出结果交回 Agent，正式关口在对话中确认',
 });
 const session = await startReviewSession({
+  scope, address, // Current user choice and, for LAN with multiple interfaces, chosen private IPv4.
   projectRoot: taskRoot,
   workspacePath: ready.workspacePath,
   assetPath: packageHtmlPath,
@@ -111,7 +112,9 @@ session `assetPath`; the server embeds the retained workspace itself. Use
 `ready.htmlPath` only for the offline fallback and do not deliver the original
 template directly.
 
-Normal delivery uses the loopback session URL, with no manual JSON import. The
+Ask the user before every launch or restart to choose local access or trusted LAN.
+Explain that LAN uses unencrypted HTTP. Anyone on the network with the link
+can read the review and submit. Wait for the answer. Use the complete session URL. The
 page keeps drafts in browser-local state and posts an explicit export to the
 session. The receiver validates `workspace.json`, atomically publishes
 `result.json` beside it, and retains every complete submission as
@@ -120,15 +123,15 @@ session. The receiver validates `workspace.json`, atomically publishes
 can resume with `after`, accepts `timeoutMs` and an `AbortSignal`, and observes
 submissions already committed in the current service. After a restart, read
 the retained files directly. Waiting never applies feedback. Reopening the same
-snapshot reuses its `review-session.json` origin to preserve drafts; report an
+snapshot reuses its `review-session.json` port. Changing hosts isolates drafts; report an
 occupied port instead of changing it.
 
 The installed instructions expose the real session tool as
-`review_workspace.session_tool_path`. An Agent can instead run:
+`review_workspace.session_tool_path`. Set `SCOPE` to `local` or `lan` according to this launch’s answer.
 
 ```bash
 node <session_tool_path> --project-root ROOT --workspace WORKSPACE_JSON \
-  --asset HTML [--wait]
+  --asset HTML --scope SCOPE [--address PRIVATE_IPV4] [--wait]
 ```
 
 `--wait` prints successful receipt events and leaves the service running; the

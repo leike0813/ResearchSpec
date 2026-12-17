@@ -56,8 +56,12 @@ ResearchSpec should not become:
   own the output.
 
 The optional interactive manuscript review workspace serves frozen
-`review-workspace.v2` documents from a loopback-only local session; the prepared
-HTML remains usable offline. An Agent captures the relevant source set outside
+`review-workspace.v2` documents. Before every launch or restart of either
+workbench the coordinator must ask for local-only or trusted LAN access and
+wait for a fresh choice. Local binds 127.0.0.1. LAN binds one assigned private
+IPv4 address with a fresh secret link. Explain that HTTP is unencrypted and
+anyone on the network with the link may read and submit. Close the session
+after review. The prepared HTML remains usable offline. An Agent captures the relevant source set outside
 `researchspec/`, retains a static selectable `workspace.json`, and starts the
 session. The browser keeps drafts locally, and an explicit export posts an advisory
 `review-workspace-result.v2` snapshot to a task-local receiver. The receiver
@@ -118,9 +122,14 @@ The locked direction is:
   context; defaults require acceptance or delegated choice. Minor wording edits
   use simplified preparation. Carry requirements in existing material bindings
   before delegation, or work inline; workers never conduct the user interview.
-  At the first substantive revision judgment, proactively offer browser annotation
-  alongside dialogue and prepare only after selection or an applicable task
-  preference. Review remains advisory and retains source and authorization checks.
+  At the first substantive revision judgment and before handing over a draft,
+  proposal or revision for review, proactively offer browser annotation alongside
+  dialogue, including when there are no Agent suggestions. Prepare only after
+  selection or an applicable task preference. Network scope always needs a new
+  choice. Freeze Markdown, text, QMD, HTML, LaTeX projects or files, DOCX and PDF
+  before review. For bilingual review retain both originals, ordered passage
+  groups and language tags. Review remains advisory and retains source and
+  authorization checks.
 - `researchspec init` prepares a schema `"2"` graph workspace and preset
   profiles; it does not start academic work.
 - User-Agent dialogue starts from a natural research task and discovers suitable

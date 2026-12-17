@@ -42,7 +42,7 @@ The Agent SHALL retain a trusted snapshot, captured sources, and per-scope seman
 
 ### Requirement: Direct local HTML delivery and complete source access
 
-The Agent SHALL normally deliver a loopback review session with its frozen data embedded and acknowledged file exports. The prepared local HTML artifact SHALL also remain usable offline with an explicit download fallback and without manual snapshot import. The workbench SHALL primarily show the selected item's related manuscript excerpts and list all associated locations, while providing directory access to complete frozen original review documents and relevant manuscripts in the same artifact. Markdown, QMD, single-file LaTeX, and LaTeX projects SHALL follow existing source capture, safe rendering, and readable source fallback rules. Rendering tools SHALL remain subject to the host's execution authorization.
+The Agent SHALL serve the frozen review in the selected network scope with acknowledged exports. Offline HTML SHALL open directly and support explicit download. Show excerpts and all locations for the selected item, with directory access to complete frozen review and manuscript sources. Apply safe capture, rendering, host permission and fallback rules for Markdown, QMD, single-file LaTeX and LaTeX projects.
 
 #### Scenario: The user opens the handoff
 

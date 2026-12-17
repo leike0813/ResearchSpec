@@ -49,7 +49,7 @@ export async function inspectReviewHandoff(input: {
   for (const comment of result.comments) {
     const block = blocks.get(comment.anchor.block_id);
     const sourcePath = block?.source_path;
-    if (!sourcePath || comment.anchor.exact_quote.length === 0) { ambiguous.push(comment.comment_id); continue; }
+    if (!sourcePath || comment.anchor.exact_quote.length === 0 || /\.(pdf|docx)$/i.test(sourcePath)) { ambiguous.push(comment.comment_id); continue; }
     const source = (await readFrozenSource(input.workRoot, input.frozen.workspace_id, sourcePath)).toString("utf8");
     const quote = comment.anchor.exact_quote;
     const context = comment.anchor.prefix + quote + comment.anchor.suffix;

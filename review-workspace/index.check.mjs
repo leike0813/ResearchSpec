@@ -200,8 +200,12 @@ function dumpWithImport(payload, mode = "default") {
       if(${mode === "comparison"}){
         var rows=paper.querySelectorAll('.compare-row').length;
         var changes=paper.querySelectorAll('.diff-before,.diff-after').length;
-        addWhole('before-intro-1');addWhole('after-intro-1');
-        STATE.comments[0].body='原文批注';STATE.comments[1].body='候选稿批注';
+        for(const id of ['before-intro-1','after-intro-1']){
+          addWhole(id);
+          $('body').value=id;
+          $('body').dispatchEvent(new Event('input'));
+          $('confirm').click();
+        }
         var result=buildResult(STATE.workspace,STATE,new Date().toISOString());
         validateResultAgainstWorkspace(result,STATE.workspace);
         document.title='rows='+rows+' changes='+changes+' comments='+result.comments.length+' sides='+result.comments.map(function(c){return c.anchor.block_id}).join(',');
@@ -215,14 +219,17 @@ function dumpWithImport(payload, mode = "default") {
       if(${mode === "selection"}&&a){
         var count=STATE.comments.length;s.removeAllRanges();document.body.click();hiddenAfterCancel=action.hidden&&STATE.comments.length===count&&pending===null;
         r=document.createRange();r.selectNodeContents(a);s.addRange(r);paper.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));reselected=action.hidden===false;
-        action.click();created=STATE.comments.length===count+1;
+        action.click();
+        $('body').value='批注';$('body').dispatchEvent(new Event('input'));$('confirm').click();
+        created=STATE.comments.length===count+1;
         document.title='hiddenAfterCancel='+hiddenAfterCancel+' reselected='+reselected+' created='+created;
         return;
       }
       if(a&&b){var r2=document.createRange();r2.setStart(a,0);r2.setEnd(b,b.childNodes.length);var s2=getSelection();s2.removeAllRanges();s2.addRange(r2);paper.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));var toast=document.getElementById('toast');mixed=!toast.hidden&&toast.textContent.indexOf('跨越')!==-1;}
       var expand=document.querySelector('#cards .expand');if(expand)expand.click();
       var cards=document.querySelectorAll('#cards .card').length;
-      var select=document.querySelector('#cards .card.agent select');if(select){select.value='include';select.dispatchEvent(new Event('change',{bubbles:true}));}
+      if(!document.querySelector('[data-card-id="A-002"]'))throw new Error('Unlocated suggestion missing');
+      document.querySelector('#cards .card.agent .accept')?.click();
       document.getElementById('disposition-filter').value='include';document.getElementById('disposition-filter').dispatchEvent(new Event('change'));
       var filtered=document.querySelectorAll('#cards .card').length;
       var bounded=before===paper.querySelector('[data-block-id=intro-1]');
@@ -241,8 +248,7 @@ if (!chrome) {
 } else {
   const v2Dom = dumpWithImport(FIXTURE);
   assert.ok(v2Dom.includes("<title>single=true mixed=true bounded=true cards=2 filtered=1</title>"), "selection, card expansion, disposition and filtering work in a real browser");
-  assert.match(v2Dom, /文档目录/);
-  assert.match(v2Dom, /跳到 引言/);
+  assert.ok(v2Dom.includes('data-section-link='), "outline links to headings");
   assert.ok(v2Dom.includes("<em>城市绿地暴露</em>"), "typed runs render as formatting");
   assert.ok(v2Dom.includes("与睡眠质量相关，但观察性数据"), "paragraph text renders");
   assert.ok(v2Dom.includes(">不能证明因果</mark>"), "agent quote is highlighted");
@@ -262,9 +268,7 @@ if (!chrome) {
   assert.match(v2Dom, /公式批注/);
   assert.match(v2Dom, /图片批注/);
   const rails = v2Dom.slice(v2Dom.indexOf('id="cards"'));
-  assert.ok(rails.includes("Agent 审阅项") && rails.includes("待处理"), "rail renders Agent items with their disposition");
-  assert.ok(rails.includes("未定位到正文"), "an item without a document target stays reachable");
-  assert.match(v2Dom, /未定位到正文/);
+  assert.ok(rails.includes("Agent") && rails.includes('aria-pressed="true"'), "rail renders the selected disposition");
   assert.ok(v2Dom.includes("显示 1 / 2 项"), "rail shows filtered item counts");
   const selectionDom = dumpWithImport(FIXTURE, "selection");
   assert.ok(selectionDom.includes("<title>hiddenAfterCancel=true reselected=true created=true</title>"), "cancelling a selection hides the tool, keeps the comment count, and a fresh selection can still create an annotation");

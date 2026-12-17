@@ -1,3 +1,7 @@
+export const REVIEW_OFFER = "Coordinator checkpoint: at the first substantive revision judgment, and before handing off a draft, proposed edits or a revised manuscript for review, proactively recommend browser annotation and offer dialogue. Do this even without a request for the tool or any Agent suggestions. Ask how the user wants to review and wait before preparing the browser workspace. Reuse an applicable task choice of review method. Minor wording corrections may stay in dialogue. Workers return to the coordinator for this choice.";
+
+export const REVIEW_SCOPE = "Before every start or restart of either review service, ask the user to choose this computer only (recommended) or trusted LAN, then wait. A browser preference never selects network access. Explain that LAN uses unencrypted HTTP and anyone with the private link and network access can read the frozen material and submit feedback. Pass the current answer as --scope local or --scope lan. If several private interfaces exist, ask which address to use and pass --address IPv4. Share the complete URL only with the reviewer and close the service when finished.";
+
 /** Shared preparation for Navigate and the ARSU manuscript entry surfaces. */
 export const MANUSCRIPT_PREPARATION_GUIDANCE = `## Prepare Manuscript Work
 
@@ -11,4 +15,8 @@ Before new manuscript prose or substantive revision, the coordinating Agent comp
 
 For a small wording correction that leaves meaning, claims, structure and delivery unchanged, inspect the affected text and preserve established requirements without a full interview or fresh literature search.
 
-At the first user judgment point in substantive revision, proactively offer browser annotation alongside dialogue. Prepare a workspace only after browser review is selected; reuse an applicable task preference and ask again only if it no longer fits. Silence is not selection. Minor wording edits can stay in dialogue. Review feedback remains advisory and follows the owning task's source checks and authorization boundaries.`;
+${REVIEW_OFFER}
+
+${REVIEW_SCOPE}
+
+Review feedback remains advisory and follows the owning task's source checks and authorization boundaries.`;

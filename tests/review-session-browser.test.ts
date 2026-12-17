@@ -6,7 +6,8 @@ import path from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 
-import { assembleReviewWorkspace, reviewBlocksFromMarkdown, startReviewSession, validateReviewResultAgainstWorkspace, validateRevisionMasterResult } from "../src/review-workspace.js";
+import { reviewWorkspacePreviewSamples } from "../harness/review-workspace-preview.js";
+import { startReviewSession, validateReviewResultAgainstWorkspace, validateRevisionMasterResult } from "../src/review-workspace.js";
 import { revisionMasterFixture } from "./helpers/revision-master.js";
 
 const exec = promisify(execFile);
@@ -26,10 +27,7 @@ for (const revisionMaster of [false, true]) {
     const root = await mkdtemp(path.join(tmpdir(), "rs-browser-"));
     const dir = path.join(root, "review");
     await mkdir(dir);
-    const workspace = revisionMaster ? revisionMasterFixture() : assembleReviewWorkspace({
-      frozen: { workspace_id: "browser-review", entry_path: "paper.md", files: [{ path: "paper.md", sha256: "a".repeat(64) }], capture_limitations: [] },
-      format: "markdown", adapter: "annotation-intake", title: "Browser Review", blocks: reviewBlocksFromMarkdown("# Introduction\n\nSelect this text for review.\n", "paper.md"),
-    });
+    const workspace = revisionMaster ? revisionMasterFixture() : reviewWorkspacePreviewSamples().bilingual;
     const workspacePath = path.join(dir, "workspace.json");
     await writeFile(workspacePath, JSON.stringify(workspace));
     const source = await readFile(path.resolve("review-workspace", revisionMaster ? "revision-master.html" : "index.html"), "utf8");
@@ -38,12 +36,13 @@ for (const revisionMaster of [false, true]) {
       const delay = () => new Promise(resolve => setTimeout(resolve, 50));
       const assert = (condition, message) => {if(!condition) throw new Error(message)};
       try {
+        Object.defineProperty(crypto, 'randomUUID', { value: undefined });
         const readingPanel = document.getElementById('reading-panel'); if (readingPanel) readingPanel.open = true;
         const selection = getSelection();
-        const paragraph = document.querySelector(${JSON.stringify(revisionMaster ? '#reading [data-block-id="paper:b2"]' : '#paper [data-text-target][data-block-id="b1"]')});
+        const paragraph = document.querySelector(${JSON.stringify(revisionMaster ? '#reading [data-block-id="paper:b2"]' : '#paper [lang="en"] p[data-text-target]')});
         assert(paragraph, 'paragraph exists');
         const tools = document.getElementById(${JSON.stringify(revisionMaster ? "selection-tools" : "selection-action")});
-        function select() { const range = document.createRange(); range.selectNodeContents(paragraph); selection.removeAllRanges(); selection.addRange(range); paragraph.dispatchEvent(new MouseEvent('mouseup',{bubbles:true})); document.dispatchEvent(new Event('selectionchange')); }
+        function select(target = paragraph) { const range = document.createRange(); range.selectNodeContents(target); if (target.closest('[lang="en"]')) range.setEnd(target.firstChild, 3); selection.removeAllRanges(); selection.addRange(range); target.dispatchEvent(new MouseEvent('mouseup',{bubbles:true})); document.dispatchEvent(new Event('selectionchange')); }
         select(); assert(!tools.hidden, 'selection tool visible');
         selection.removeAllRanges(); document.body.dispatchEvent(new MouseEvent('click',{bubbles:true})); document.dispatchEvent(new Event('selectionchange')); await delay();
         assert(tools.hidden, 'cancelled selection tool hidden');
@@ -53,7 +52,20 @@ for (const revisionMaster of [false, true]) {
         const activation = document.getElementById(${JSON.stringify(revisionMaster ? "add-selection" : "selection-action")});
         activation.focus(); selection.removeAllRanges(); document.dispatchEvent(new Event('selectionchange'));
         assert(!tools.hidden, 'keyboard activation keeps pending anchor');
-        ${revisionMaster ? "document.getElementById('annotation-note').value='Browser annotation'; document.getElementById('add-selection').click();" : "tools.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true})); tools.click(); const field=document.querySelector('#cards .card.user textarea'); assert(field,'annotation created'); field.value='Browser annotation'; field.dispatchEvent(new Event('input',{bubbles:true}));"}
+        ${revisionMaster ? "document.getElementById('annotation-note').value='Browser annotation'; document.getElementById('add-selection').click();" : `tools.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true})); tools.click();
+          assert(document.getElementById('composer').open,'annotation editor opens');
+          document.getElementById('cancel').click(); await delay();
+          assert(!document.querySelector('.card.user'),'cancel leaves no empty annotation');
+          select(); tools.click();
+          const field=document.getElementById('body');field.value='Browser annotation';field.dispatchEvent(new Event('input'));
+          document.getElementById('confirm').click();
+          document.getElementById('undo').click();assert(!document.querySelector('.card.user'),'undo removes note');
+          document.getElementById('redo').click();assert(document.querySelector('.card.user'),'redo restores note');
+          await delay();
+          select(document.querySelector('#paper [lang="zh-Hans"] p[data-text-target]')); tools.click();
+          field.value='译文批注';field.dispatchEvent(new Event('input'));
+          document.getElementById('confirm').click();
+          assert(document.querySelectorAll('#paper math').length===2,'both formulas render');`}
         URL.createObjectURL = () => {throw new Error('browser downloads unavailable')};
         Storage.prototype.setItem = () => {throw new Error('browser storage unavailable')};
         const button=document.getElementById('export'); assert(!button.disabled,'submission available');
@@ -72,13 +84,21 @@ for (const revisionMaster of [false, true]) {
     })();</script>`;
     const assetPath = path.join(root, "page.html");
     await writeFile(assetPath, source.replace("</body>", () => probe + "</body>"));
-    const session = await startReviewSession({ projectRoot: root, workspacePath, assetPath });
+    const session = await startReviewSession({ projectRoot: root, workspacePath, assetPath, scope: "local" });
     t.after(() => session.close());
     const { stdout } = await exec(chrome, ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "chrome-profile"), "--virtual-time-budget=10000", "--dump-dom", session.url], { maxBuffer: 16 * 1024 * 1024, timeout: 30_000 });
     assert.ok(stdout.includes("<title>REVIEW-BROWSER-PASS</title>"), stdout.match(/<title>[^<]*<\/title>/)?.[0]);
     const result: unknown = JSON.parse(await readFile(session.resultPath, "utf8"));
     if (revisionMaster) assert.equal(validateRevisionMasterResult(result, workspace).feedback.annotations.length, 1);
-    else assert.equal(validateReviewResultAgainstWorkspace(result, workspace).comments.length, 1);
+    else {
+      const validated = validateReviewResultAgainstWorkspace(result, workspace);
+      const pair = validated.workspace.document.bilingual?.rows[1];
+      assert.ok(pair);
+      assert.equal(validated.comments.length, 2);
+      assert.equal(validated.comments[0].anchor.exact_quote, "We ");
+      assert.ok(pair.source.includes(validated.comments[0].anchor.block_id));
+      assert.ok(pair.translation.includes(validated.comments[1].anchor.block_id));
+    }
     assert.equal((await readdir(session.historyDir)).filter((file) => !file.includes("receipt")).length, 1);
   });
 }

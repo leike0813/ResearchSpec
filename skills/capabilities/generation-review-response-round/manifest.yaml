@@ -66,7 +66,7 @@ knowledge_refs:
     license: MIT
   - knowledge_id: review-workspace-index.html
     path: review-workspace/index.html
-    content_hash: f9cd4fdcaf2a1febe331c98e515d41627dd25505196b5b73d6472f9015cf319b
+    content_hash: dcd7832c3867314b7c1b26f8790330fe33eeb76d2c0b98512d2fd221b6237418
     license: MIT
   - knowledge_id: review-workspace-v1.html
     path: review-workspace/v1.html
@@ -82,11 +82,11 @@ knowledge_refs:
     license: MIT
   - knowledge_id: workbench-README.md
     path: workbench/README.md
-    content_hash: 22810a6fb031720b7ddac6d0a9a3d46c616ea6c7f78fc128a17c9c731df0f44b
+    content_hash: 8356e2ca2082d1cc2d726d6e8ce49c087d256ce3f4a271ac42d69940d06e6503
     license: MIT
   - knowledge_id: review-workspace-revision-master.html
     path: review-workspace/revision-master.html
-    content_hash: e7b4137520a6efb28ba17ee13acf97ce2adcd748f68887cc8aca45dbc7df5a7f
+    content_hash: 2e39e467c32009961d204d5b205db975ac29d697bd0a35281945c2381b8f2e82
     license: MIT
 gate_policy: required
 provenance:

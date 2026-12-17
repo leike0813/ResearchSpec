@@ -30,6 +30,7 @@ export async function buildProcedurePacket(procedure: ProcedureDefinition, optio
   return {
     schema_version: "1" as const,
     activation_mode: options.mode,
+    ...(reviewWorkspace === undefined ? {} : { review_workspace: reviewWorkspace }),
     procedure: {
       id: procedure.id,
       kind: procedure.kind,
@@ -59,11 +60,13 @@ export async function buildProcedurePacket(procedure: ProcedureDefinition, optio
         license: resource.license,
       })) ?? [],
     },
-    completion: options.completion ?? {
-      action: "return_outputs",
-      instruction: "Return the declared ordinary output paths to the caller. Do not mutate ResearchSpec workflow state.",
+    completion: {
+      ...(options.completion ?? {
+        action: "return_outputs",
+        instruction: "Return the declared ordinary output paths to the caller. Do not mutate ResearchSpec workflow state.",
+      }),
+      ...(reviewWorkspace ? { coordinator_review: "Apply review_workspace.prompt before handing the work to the user." } : {}),
     },
-    ...(reviewWorkspace === undefined ? {} : { review_workspace: reviewWorkspace }),
   };
 }
 

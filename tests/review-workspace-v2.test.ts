@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 
 import {
+  ReviewBlockSchema,
   ReviewWorkspaceResultV2Schema,
   ReviewWorkspaceV2Schema,
   assembleReviewWorkspace,
@@ -140,6 +141,151 @@ void test("Markdown and host AST preserve annotatable table, math, image, and fa
   const host = reviewBlocksFromPandocAst({ blocks: [{ t: "Header", c: [1, ["methods", [], []], [{ t: "Str", c: "Methods" }]] }, { t: "Para", c: [{ t: "Str", c: "Observed" }] }] }, "main.tex", {}, [{ text: "\\custom{data}", source_path: "main.tex", note: "Unknown macro" }]);
   assert.ok(host.some((item) => item.kind === "heading" && item.text === "Methods"));
   assert.ok(host.some((item) => item.kind === "raw-source" && item.text === "\\custom{data}"));
+});
+
+void test("Markdown layout groups preserve mixed flows, table cells, encoded images, and literal code fences", () => {
+  const source = [
+    "# Layout",
+    "",
+    "| Kind | Value |",
+    "|---|---|",
+    "| $x$ tail | note |",
+    "",
+    "Text $y$ and [@ref].",
+    "",
+    "![chart](figures/plot%20one.png)",
+    "",
+    "$$",
+    "z^2",
+    "$$",
+    "",
+    "```text",
+    "$$ code $not-math$",
+    "[^fake]: literal",
+    "```",
+    "",
+  ].join("\n");
+  const imageIds = { "figures/plot one.png": "plot-1", "paper/figures/plot one.png": "plot-1" };
+  const blocks = reviewBlocksFromMarkdown(source, "paper/main.md", imageIds);
+  const tableFormula = blocks.find((item) => item.kind === "formula" && item.text === "x");
+  const tableText = blocks.find((item) => item.kind === "table-cell" && item.text === " tail");
+  const header = blocks.find((item) => item.kind === "table-cell" && item.text === "Kind");
+  assert.ok(tableFormula?.table && tableText?.table && header?.table);
+  assert.deepEqual(tableFormula.table, tableText.table);
+  assert.deepEqual(tableFormula.table, { id: 0, row: 1, column: 0, header: false });
+  assert.deepEqual(header.table, { id: 0, row: 0, column: 0, header: true });
+  assert.equal(tableFormula.flow, tableText.flow);
+  assert.notEqual(tableFormula.id, tableText.id);
+  const inline = blocks.find((item) => item.kind === "formula" && item.text === "y");
+  const display = blocks.find((item) => item.kind === "formula" && item.text === "z^2");
+  assert.ok(inline?.mathml?.startsWith("<math"));
+  assert.equal(inline?.display, false);
+  assert.equal(display?.display, true);
+  assert.ok(display?.mathml?.startsWith("<math"));
+  assert.equal(display?.mathml?.includes("<span"), false);
+  assert.ok(blocks.some((item) => item.kind === "image" && item.resource_id === "plot-1"));
+  assert.ok(blocks.some((item) => item.kind === "code" && item.text.includes("$$ code $not-math$") && item.text.includes("[^fake]: literal")));
+  assert.equal(blocks.some((item) => item.text === "not-math" || item.text.startsWith("fake:")), false);
+  const mixed = blocks.filter((item) => item.source_path === "paper/main.md" && item.flow !== undefined && item.table === undefined && item.kind !== "raw-source");
+  assert.ok(mixed.length >= 2);
+  assert.ok(mixed.every((item) => item.flow === mixed[0]?.flow));
+  const delimiters = reviewBlocksFromMarkdown("Prices $5 and $7. \\(x+1\\)\n\\[y^2\\]\nAfter.", "paper.md");
+  assert.deepEqual(delimiters.filter((item) => item.kind === "formula").map((item) => item.text), ["x+1", "y^2"]);
+  assert.ok(delimiters.at(-1)?.text.includes("After."));
+  const failedMath = reviewBlocksFromMarkdown("$\\notACommand$", "paper.md")[0];
+  assert.equal(failedMath?.kind, "formula");
+  assert.equal(failedMath?.text, "\\notACommand");
+  assert.equal(failedMath?.mathml, undefined);
+  assert.match(failedMath?.note ?? "", /未能安全转换/);
+  const missingImage = reviewBlocksFromMarkdown("![missing](figures/missing.png)", "paper.md")[0];
+  assert.equal(missingImage?.kind, "raw-source");
+  assert.match(missingImage?.note ?? "", /未捕获/);
+  const ambiguousImage = reviewBlocksFromMarkdown("![plot](figures/plot%20one.png)", "paper.md", {
+    "figures/plot one.png": "plot-1",
+    "./figures/plot%20one.png": "plot-2",
+  })[0];
+  assert.equal(ambiguousImage?.kind, "raw-source");
+  assert.match(ambiguousImage?.note ?? "", /多个资源/);
+});
+
+void test("Pandoc table cells retain row and column identity without joining multiple blocks", () => {
+  const attr = ["", [], []];
+  const plain = (content: string) => ({ t: "Plain", c: [{ t: "Str", c: content }] });
+  const cell = (blocks: unknown[]) => [attr, { t: "AlignDefault" }, 1, 1, blocks];
+  const row = (cells: unknown[]) => [attr, cells];
+  const table = { t: "Table", c: [
+    attr, [null, []], [],
+    [attr, [row([cell([plain("Kind")]), cell([plain("Value")])])]],
+    [[attr, 0, [], [row([cell([{ t: "Plain", c: [{ t: "Math", c: [{ t: "InlineMath" }, "x^2"] }, { t: "Space" }, { t: "Str", c: "tail" }] }]), cell([plain("note")])])], []]],
+    [attr, []],
+  ] };
+  const blocks = reviewBlocksFromPandocAst({ blocks: [table] }, "paper.qmd");
+  const formula = blocks.find((item) => item.kind === "formula" && item.text === "x^2");
+  const tail = blocks.find((item) => item.kind === "table-cell" && item.text === " tail");
+  const header = blocks.find((item) => item.kind === "table-cell" && item.text === "Kind");
+  assert.ok(formula?.table && tail?.table && header?.table);
+  assert.deepEqual(formula.table, tail.table);
+  assert.deepEqual(formula.table, { id: 0, row: 1, column: 0, header: false });
+  assert.deepEqual(header.table, { id: 0, row: 0, column: 0, header: true });
+  assert.equal(formula.flow, tail.flow);
+  assert.equal(formula.display, false);
+  assert.ok(formula.mathml?.startsWith("<math"));
+});
+
+void test("table metadata survives comparison pairing while original anchors remain valid", () => {
+  const baseText = "| Result |\n|---|\n| $x$ before |\n";
+  const candidateText = "| Result |\n|---|\n| $y$ after |\n";
+  const baseBlocks = reviewBlocksFromMarkdown(baseText, "before.md");
+  const blocks = reviewBlocksFromMarkdown(candidateText, "after.md");
+  const input = {
+    workspaceId: "table-comparison", title: "Compare", manuscript: { path: "after.md", content: candidateText },
+    base: { path: "before.md", content: baseText }, baseBlocks, blocks,
+    frozen: { workspace_id: "table-comparison", entry_path: "after.md", files: [
+      { path: "after.md", sha256: createHash("sha256").update(candidateText).digest("hex") },
+      { path: "before.md", sha256: createHash("sha256").update(baseText).digest("hex") },
+    ], capture_limitations: [] },
+    plan: { summary: "Compare", user_constraints: [], items: [
+      { item_id: "H1", finding_ids: [], locators: ["Result"], operation: "Check", expected_effect: "Compare", preservation_constraints: [], risk: "low", recommendation: "include" as const, disposition: "pending" as const },
+    ] },
+  };
+  const workspace = paperHumanizerComparisonReviewWorkspaceV2(input);
+  const comparison = workspace.document.comparison;
+  assert.ok(comparison);
+  const base = workspace.document.blocks.find((block) => block.id === comparison.rows[2]?.before_block_id);
+  const candidate = workspace.document.blocks.find((block) => block.id === comparison.rows[2]?.after_block_id);
+  assert.ok(base?.table && candidate?.table);
+  assert.deepEqual(base.table, candidate.table);
+  assert.equal(base.flow, candidate.flow);
+  assert.ok(candidate);
+  const result = createReviewWorkspaceResultV2({ workspace, revision: 1, exportedAt: "2026-09-29T10:00:00Z", comments: [
+    { comment_id: "C1", origin: "user", body: "Check wording", anchor: { kind: "text", snapshot_id: workspace.snapshot_id, block_id: candidate.id, start: 1, end: 6, exact_quote: "after", prefix: "", suffix: "" } },
+  ] });
+  assert.equal(validateReviewResultAgainstWorkspace(result, workspace).comments[0]?.body, "Check wording");
+});
+
+void test("layout fields are bounded and old snapshots without them remain readable", () => {
+  const source = "Text $x$ tail.\n\n| A |\n|---|\n| one |\n";
+  const blocks = reviewBlocksFromMarkdown(source, "paper.md");
+  const workspace = assembleReviewWorkspace({
+    frozen: { workspace_id: "legacy-layout", entry_path: "paper.md", files: [{ path: "paper.md", sha256: "a".repeat(64) }], capture_limitations: [] },
+    format: "markdown", adapter: "annotation-intake", title: "Review", blocks,
+  });
+  const legacy = structuredClone(workspace);
+  for (const block of legacy.document.blocks) {
+    delete block.flow;
+    delete block.table;
+    delete block.display;
+    delete block.mathml;
+  }
+  assert.equal(ReviewWorkspaceV2Schema.safeParse(legacy).success, true);
+  const paragraph = blocks.find((item) => item.kind === "table-cell" && item.text === "one");
+  assert.ok(paragraph);
+  assert.equal(ReviewBlockSchema.safeParse({ ...paragraph, flow: -1 }).success, false);
+  assert.equal(ReviewBlockSchema.safeParse({ ...paragraph, table: { id: 0, row: -1, column: 0, header: false } }).success, false);
+  assert.equal(ReviewBlockSchema.safeParse({ ...paragraph, display: true }).success, false);
+  assert.equal(ReviewBlockSchema.safeParse({ ...paragraph, mathml: "<math></math>" }).success, false);
+  assert.equal(ReviewBlockSchema.safeParse({ ...paragraph, mathml: "<math><script>alert(1)</script></math>" }).success, false);
+  assert.equal(ReviewBlockSchema.safeParse({ ...paragraph, mathml: '<span class="katex"><math></math></span>' }).success, false);
 });
 
 void test("host LaTeX conversion keeps unknown commands visible as original source", async () => {

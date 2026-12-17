@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { z } from "zod";
 
 import { PACKAGE_ROOT } from "../capabilities/registry.js";
+import { REVIEW_OFFER, REVIEW_SCOPE } from "../manuscript-guidance.js";
 import type { ReviewWorkspaceAdapter } from "./contracts.js";
 import { RevisionMasterStageSchema } from "./revision-master.js";
 
@@ -38,13 +39,19 @@ const CAPABILITY_ADAPTERS = new Map<string, ReviewWorkspaceAdapter>([
   ...[...ANNOTATION_INTAKE_CAPABILITIES].map((id) => [id, "annotation-intake"] as const),
 ]);
 
-const SESSION_INSTRUCTION = "Retain the trusted candidate as workspace.json in its review directory outside researchspec/. Start the packaged Node session tool with --project-root ROOT --workspace WORKSPACE_JSON --asset HTML, optionally --wait for saved-result notifications. Deliver its URL and exact result_path; exports save complete result.json and immutable results/ history without browser downloads. Read a received history_path and validate it independently before applying feedback. Reuse the retained port for draft recovery; report conflicts. Offline HTML offers a separate explicit download. The service writes advisory review files only.";
+const SESSION_INSTRUCTION = "Retain the trusted candidate as workspace.json in its review directory outside researchspec/. Use local or lan for SCOPE. Start the packaged Node session tool with --project-root ROOT --workspace WORKSPACE_JSON --asset HTML --scope SCOPE [--address PRIVATE_IPV4], optionally --wait for saved-result notifications. Deliver its URL and exact result_path; exports save complete result.json and immutable results/ history without browser downloads. Read a received history_path and validate it independently before applying feedback. Reuse the retained port for draft recovery; report conflicts. Offline HTML offers a separate explicit download. The service writes advisory review files only.";
 
-const REVIEW_CHOICE_PREFIX = "Offer browser review or dialogue when the work needs user judgment, reuse an applicable task choice, and prepare a browser workspace only after the user selects it or an applicable retained choice applies. Workers cannot ask the user for a review choice or start the browser session; the coordinating Agent owns that choice and the session. ";
+const REVIEW_CHOICE_PREFIX = REVIEW_OFFER + " " + REVIEW_SCOPE + " Only the coordinator may launch the session. ";
+
+const REVIEW_PROMPT = {
+  owner: "coordinator",
+  offer: ["browser", "dialogue"],
+  before_each_launch: ["local", "lan"],
+} as const;
 
 const PAPER_HUMANIZER_INSTRUCTION = REVIEW_CHOICE_PREFIX + "Prepare one frozen source set and static selectable review document before opening the browser. Ask separately before each render that executes project scripts, filters or computation, and render approved projects in a temporary copy. Keep unreliable conversion as visible raw source. Validate the exported result against the retained workspace; compare current source with the frozen source set. If changed, show differences and affected feedback and ask before mutation. For unchanged source, locate comments by quote/context and ask when ambiguous. Re-read current instructions before formal action. v1 results stay on the v1 contract. " + SESSION_INSTRUCTION;
 
-const ANNOTATION_INTAKE_INSTRUCTION = REVIEW_CHOICE_PREFIX + "For an actual annotation candidate, project it with annotationCandidateReviewWorkspaceV2. For plain user comments, capture the frozen source set with captureReviewSources, render blocks with reviewBlocksFromMarkdown or the host renderer, and assemble the document with assembleReviewWorkspace and zero Agent items; never fabricate a roadmap-to-annotation conversion. The export is advisory: validate it against the retained workspace and current sources, then apply accepted feedback through the original owning task. " + SESSION_INSTRUCTION;
+const ANNOTATION_INTAKE_INSTRUCTION = REVIEW_CHOICE_PREFIX + "For an actual annotation candidate, project it with annotationCandidateReviewWorkspaceV2. For plain user comments, capture the frozen source set with captureReviewSources, prepare frozen Markdown, QMD, HTML, plain text, LaTeX, DOCX or PDF using prepareReviewDocument or an approved host renderer, pair an explicitly aligned translation using pairReviewDocuments for bilingual review, and assemble the document with assembleReviewWorkspace and zero Agent items; never fabricate a roadmap-to-annotation conversion. The export is advisory: validate it against the retained workspace and current sources, then apply accepted feedback through the original owning task. " + SESSION_INSTRUCTION;
 
 const REVISION_MASTER_INSTRUCTION = REVIEW_CHOICE_PREFIX + "Prepare one frozen revision-master business snapshot inside its task workspace outside researchspec/ from the task-local SQLite truth and captured sources. Use this package's review-workspace/revision-master.html as the session template. Review one of the four stages: coverage mapping, whole workboard, current strategy, or round revision/response. The page keeps only browser-local drafts and exports a complete revision-master-review-result.v1. Internal confirmation is explicit and scoped to coverage, the whole board, or the current strategy; a round seen marker is separate and never implies confirmation. Validate the exported result against the retained snapshot and each scope's semantic dependencies before applying accepted feedback through the package-local runtime, committing the processing receipt with the semantic write. Never treat page state as semantic or workflow truth. Formal Gate verdicts and Decision choices stay in Agent dialogue with separate human confirmation. " + SESSION_INSTRUCTION;
 
@@ -77,6 +84,7 @@ export function reviewWorkspaceInstruction(input: {
       adapter,
       selector: input.selector,
       surface: "local-session" as const,
+      prompt: REVIEW_PROMPT,
       session_tool_path: sessionToolPath,
       asset_path: handoff ? packageAsset(input.packageRoot, "review-workspace", "revision-master.html") : null,
       tool_path: handoff ? packageAsset(input.packageRoot, "workbench", "review_workbench.py") : null,
@@ -99,6 +107,7 @@ export function reviewWorkspaceInstruction(input: {
     adapter,
     selector: input.selector,
     surface: "local-session" as const,
+    prompt: REVIEW_PROMPT,
     session_tool_path: sessionToolPath,
     asset_path: assetPath,
     descriptor_schema: "review-workspace.v2" as const,

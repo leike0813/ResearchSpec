@@ -61,13 +61,50 @@ verdict 仍由 Verify、用户和 owning node 完成。
 `accept` 只在显式语义写入路径内把已核对反馈与最小处理记录放进同一事务。
 
 两套投影都包含精确手稿内容、路径、格式和 SHA-256。Agent 留存 `workspace.json` 后，通过
-`startReviewSession({projectRoot, workspacePath, assetPath})` 启动仅监听环回地址的会话；
+每次启动或重启前都先询问本机或可信局域网，等用户明确选择后调用
+`startReviewSession({projectRoot, workspacePath, assetPath, scope, address})`。
+`scope` 必填，取 `local` 或 `lan`。后者在多个私网 IPv4 地址可用时需从
+`reviewLanAddresses()` 中选定一个作为 `address`。不保存访问范围。局域网链接每次轮换，
+通过未加密的 HTTP 提供，持有链接且网络可达的人可以读取并提交。用完调用 `session.close()`。
 `assetPath` 使用对应的原始包模板。页面显式提交完整结果，服务按独立留存的快照校验，保存同目录的
 `result.json` 与不可变的 `results/<submission-id>.json`，完成后返回路径。可选
 `waitForResult({after, timeoutMs, signal})` 只返回成功接收记录；Agent 读取其 `history_path` 后
 继续执行原有源文件和语义依赖检查。端口记录保留浏览器草稿的来源，冲突时不自动换端口。
 离线 HTML 仍通过独立下载按钮交回结果。会话不读取或写入 `researchspec/`，不访问
 `revision-master.db`，不修改手稿或捕获文件，也不调用 CLI。
+
+### 双语正文准备
+
+以下示例假定两份文件各有两个已核对的段落，且每段各对应一个区块。实际配对需核对
+`blocks`，一段中包含公式或图片时把同段的多个 ID 按顺序放在同一数组中。
+
+```js
+import { captureReviewSources, prepareReviewDocument, pairReviewDocuments,
+  assembleReviewWorkspace } from "researchspec/review-workspace"
+
+const frozen = await captureReviewSources({
+  projectRoot, workRoot, entryPath: "paper.md", sourcePaths: ["translation.md"],
+})
+const original = await prepareReviewDocument({ workRoot, frozen, format: "markdown" })
+const translated = await prepareReviewDocument({
+  workRoot, frozen, format: "markdown", sourcePath: "translation.md",
+})
+const paired = pairReviewDocuments(original, translated, {
+  source_language: "en", translation_language: "zh-Hans", translation_path: "translation.md",
+  rows: [0, 1].map(i => ({
+    source: [original.blocks[i].id], translation: [translated.blocks[i].id],
+  })),
+})
+const workspace = assembleReviewWorkspace({
+  frozen, format: "markdown", adapter: "annotation-intake", title: "双语审阅", ...paired,
+})
+```
+
+可用格式为 `markdown`、`plain`、`quarto` / `qmd`、`html`、`latex`、`latex-project`、`docx` 和 `pdf`。
+HTML、LaTeX、DOCX 的转换需要支持 `--sandbox` 的 Pandoc，可使用 Quarto 自带版本。
+PDF 的文字提取和扫描页转换依赖本机 Poppler。单语审阅直接将 `original` 展开传给组装函数。
+导出时，用 `comment.anchor.block_id` 在 `result.workspace.document.bilingual.rows` 中查找所在侧
+与对应段。语言和配对都以保留的工作区为准，不能仅按段落数量猜测。
 
 ## 7. 显示坐标与源码坐标
 
