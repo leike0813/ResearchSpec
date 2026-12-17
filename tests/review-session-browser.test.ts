@@ -43,6 +43,7 @@ for (const revisionMaster of [false, true]) {
       const delay = () => new Promise(resolve => setTimeout(resolve, 50));
       const assert = (condition, message) => {if(!condition) throw new Error(message)};
       try {
+        assert(document.getElementById(${JSON.stringify(revisionMaster ? "storage-banner" : "banner")}).hidden === false, 'storage warning banner visible');
         Object.defineProperty(crypto, 'randomUUID', { value: undefined });
         const readingPanel = document.getElementById('reading-panel'); if (readingPanel) readingPanel.open = true;
         const selection = getSelection();
@@ -102,7 +103,8 @@ for (const revisionMaster of [false, true]) {
       } catch(error) {document.title='REVIEW-BROWSER-FAIL:'+error.message}
     })();</script>`;
     const assetPath = path.join(root, "page.html");
-    await writeFile(assetPath, source.replace("</body>", () => probe + "</body>"));
+    const storageBlocked = `<script>Storage.prototype.getItem=()=>{throw new Error('browser storage unavailable')};Storage.prototype.setItem=()=>{throw new Error('browser storage unavailable')};Storage.prototype.removeItem=()=>{throw new Error('browser storage unavailable')};</script>`;
+    await writeFile(assetPath, source.replace("<body>", () => `<body>${storageBlocked}`).replace("</body>", () => probe + "</body>"));
     const session = await startReviewSession({ projectRoot: root, workspacePath, assetPath, scope: "local" });
     t.after(() => session.close());
     const { stdout } = await exec(chrome, ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "chrome-profile"), "--virtual-time-budget=10000", "--dump-dom", session.url], { maxBuffer: 16 * 1024 * 1024, timeout: 30_000 });

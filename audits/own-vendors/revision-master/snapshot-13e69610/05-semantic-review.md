@@ -141,6 +141,21 @@ paper-humanizer 声明独立 delivery assets 后，共用 catalog / own-vendor S
 
 原文只要求用户可以审阅与确认，并不要求先打开浏览器。此适配避免界面选择被误认为策略批准；round seen、内部确认和正式 Gate/Decision 仍分别处理。导出不直接修改原稿、SQLite 或 graph。具体校验见本 change 的 `verification.md`；真实宿主多轮行为与此前生产页人工复核均不由本次静态验证替代。
 
+## 交互审阅框架升级复核（2026-12-18）
+
+本轮 `upgrade-interactive-review-framework` 重建共享审阅页面并重新生成相关能力包，同时纳入最近一次交互审阅准备入口与网络范围确认调整。上游快照、extraction index、工作台 JSON/SQL/模板、receipt 协议与 graph profiles 未改；三个 handoff 包的 `review-workspace/revision-master.html` 继续由同一项目模板发布。
+
+| 承载 | 判定 | 本次核对证据 |
+|---|---|---|
+| `transform-review-response-comment-atomization`、`design-review-response-workboard-planning`、`generation-review-response-round` 的 `review-workspace/revision-master.html` | adapted | 新页面保留四阶段交接、显式范围确认、阻塞与未定位告警、Agent 语义 / 用户草稿 / 冻结正式图谱三态区分，以及 round seen 与确认分离；继续使用 `revision-master-review-workspace.v1` / `revision-master-review-result.v1` 契约、严格离线 CSP 与安全 DOM 构造。 |
+| `design-review-response-workboard-planning` 与 `generation-review-response-round` 的 `review-workspace/index.html` | adapted | 与通用审阅页共享同一套六主题与非阻塞状态呈现；不改变建议性结果文件交接、冻结源校验与正式确认边界。 |
+| 三包 `workbench/README.md` 与 SKILL 准备段 | adapted | 明确 `review_workspace.prepare_args`、每次启动或重启前选择本机或可信 LAN、LAN 明文提示与 `--scope`；保留原始包模板、固定结果/历史路径、每条评论确认、证据 blocker 和语义写入与 receipt 同事务的要求。 |
+| package-local runtime 与 parity | preserved | 生成 SKILL 摘要随说明文本刷新；SQL、脚本与模板未改，五包仍保持 operational。 |
+
+流程权威检查：受影响 SKILL 无 next-node / next-phase / agent-team 编排；页面不写 SQLite、稿件或 `researchspec/`，不确认 Gate 或 Decision，内部确认、round seen 与正式人类确认继续保持分离。
+
+本次复核确认既有 `declared-fit-with-notes` 结论继续成立，未发现新增语义缺口。
+
 ## 结论
 
 declared-fit-with-notes。新增独立工作台保留五个能力的业务义务与流程权威；未发现阻塞性语义 gap。生产页的人工操作验收仍按本 change 的任务 7.3 等待用户复核，自动检查不替代该项。SQLite 事务仅覆盖数据库语义和 receipt，物理稿件编辑的中断恢复仍需要核对实际文件与日志。

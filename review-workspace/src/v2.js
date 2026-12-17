@@ -831,7 +831,8 @@ click('undo', function(){ restore(undos, redos); });
 click('redo', function(){ restore(redos, undos); });
 
 function storageKey(){ return STATE ? 'researchspec-review-v2:' + STATE.workspace.workspace_id + ':' + STATE.workspace.snapshot_id : ''; }
-function storageGet(key){ try { return localStorage.getItem(key); } catch (_) { return null; } }
+var STORAGE_BANNER_TEXT = '当前浏览器存储不可用，草稿仅暂存于内存，刷新页面后不会持久保存；仍可直接提交或下载备用结果。';
+function storageGet(key){ try { return { ok: true, value: localStorage.getItem(key) }; } catch (_) { return { ok: false, value: null }; } }
 function storageSet(key, value){ try { localStorage.setItem(key, value); return true; } catch (_) { return false; } }
 function storageRemove(key){ try { localStorage.removeItem(key); } catch (_) { } }
 
@@ -856,12 +857,14 @@ function save(){
   saveTimer = setTimeout(persistDraft, 150);
 }
 window.addEventListener('pagehide', function(){ if (STATE) persistDraft(); });
-function persistDraft(){
-  var payload = JSON.stringify({ workspace_id: STATE.workspace.workspace_id, snapshot_id: STATE.workspace.snapshot_id, export_revision: STATE.export_revision, overall_note: STATE.overall_note, decisions: STATE.decisions, comments: STATE.comments });
-  var ok = storageSet(storageKey(), payload);
+function updateStorageBanner(ok){
   updateDraftIndicator(ok);
   $('banner').hidden = ok;
-  if (!ok) setText($('banner-text'), '当前浏览器存储不可用，草稿仅暂存于内存，刷新页面后不会持久保存；仍可直接提交或下载备用结果。');
+  if (!ok) setText($('banner-text'), STORAGE_BANNER_TEXT);
+}
+function persistDraft(){
+  var payload = JSON.stringify({ workspace_id: STATE.workspace.workspace_id, snapshot_id: STATE.workspace.snapshot_id, export_revision: STATE.export_revision, overall_note: STATE.overall_note, decisions: STATE.decisions, comments: STATE.comments });
+  updateStorageBanner(storageSet(storageKey(), payload));
 }
 
 function isUsableComment(comment){
@@ -879,8 +882,10 @@ function loadDraft(){
   STATE.workspace.items.forEach(function(item){
     STATE.decisions[item.item_id] = { disposition: item.initial_disposition, note: '', proposed_text: item.recommendation.proposed_text };
   });
+  var stored = storageGet(storageKey());
+  if (!stored.ok) { updateStorageBanner(false); return; }
   var saved;
-  try { saved = JSON.parse(storageGet(storageKey()) || 'null'); } catch (_) { saved = null; }
+  try { saved = JSON.parse(stored.value || 'null'); } catch (_) { saved = null; }
   if (!saved || saved.workspace_id !== STATE.workspace.workspace_id || saved.snapshot_id !== STATE.workspace.snapshot_id) {
     updateDraftIndicator(true);
     return;

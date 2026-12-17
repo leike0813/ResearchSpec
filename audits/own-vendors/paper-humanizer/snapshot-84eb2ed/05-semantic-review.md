@@ -118,6 +118,20 @@ revision-master 当前锚点仅刷新共用维护 catalog / Skill 的身份及�
 
 新增准备与选择规则来自 `improve-manuscript-collaboration-defaults`，没有冒充上游原文。界面可选与主动推荐同时成立；小改可简化，沉默不成为授权。共享 receiver 仅保存建议性结果，正式控制和源稿写入继续由所属流程承担。静态检查与对话验收的边界见该 change 的 `verification.md`，没有运行新的宿主行为 campaign。
 
+## 交互审阅框架升级复核（2026-12-18）
+
+本轮 `upgrade-interactive-review-framework` 重建共享审阅页面并重新生成相关能力包，同时纳入最近一次交互审阅准备入口调整。上游快照、extraction index、knowledge 正文、工具脚本、graph profile 与 `review-workspace/v1.html` 未改。
+
+| 承载 | 判定 | 本次核对证据 |
+|---|---|---|
+| `check-paper-humanization-review` 与 `transform-paper-humanization-revision` 的 `review-workspace/index.html` | adapted | 两包继续携带同一份生产页面，继续使用 `review-workspace.v2` / `review-workspace-result.v2` 契约、`connect-src 'none'`、零外部资源与 `v1.html` 恢复路径；新增六主题本地切换、非阻塞提交与存储横幅、就地批注和窄屏抽屉仅改变呈现与交互。 |
+| 两包 SKILL 的准备与启动段 | adapted | 浏览器审阅沿用 `review_workspace.prepare_args`，每次启动或重启前明确询问本机或可信 LAN 并传 `--scope`；仍先冻结源集、检查转换告警、只读诊断并保留计划确认与正式 Gate/Decision 边界。 |
+| 两包 manifest、registry 条目与 parity | adapted | 共享页面与 SKILL 摘要更新后重新生成并验证；`generation-humanization-reference` 与 `check-paper-humanization-verification` 保持原字节，语义结论不变。 |
+
+流程权威检查：生成 SKILL 未出现 next-node / next-phase / agent-team 编排；共享页面不写稿件、`researchspec/` 或计划状态，不执行模型或网络调用，不确认 Gate 或 Decision。
+
+本次复核确认既有 `declared-fit-with-notes` 结论继续成立，未发现新增语义缺口。
+
 ## 结论
 
 declared-fit-with-notes。新增学术写作语义与 Hook 守则的可移植检查均有明确承载；原始来源逐字保留，矛盾和不安全的例示操作由主程序的来源支持、体裁保护和未决报告约束处理。工作流与宿主边界维持既有权威划分。

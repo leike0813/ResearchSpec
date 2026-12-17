@@ -2,7 +2,7 @@
   "schema_version": "1",
   "vendor_id": "revision-master",
   "anchor_id": "snapshot-13e69610",
-  "created_at": "2026-11-23T14:55:17.087Z",
+  "created_at": "2026-12-17T23:00:19.038Z",
   "upstream": {
     "source_meta": "vendor/revision-master/SOURCE.json",
     "upstream_root": "vendor/revision-master/upstream/skills/revision-master",
@@ -28,8 +28,8 @@
       "generation-review-response-round",
       "transform-review-response-comment-atomization"
     ],
-    "registry_subset_sha256": "3d05991643ea9db66cdefdb0e034673f1325780f52feb008a8543ad9ba183174",
-    "packages_tree_sha256": "9bdff81e08475670bdc3050c67e956997e573c329f0d78db77a2ea87d0191e92"
+    "registry_subset_sha256": "e9684b182795566d264543a02ca0c800d8b8b7856612bef087596c3b18fd1d04",
+    "packages_tree_sha256": "fed15d283bb4420df8143d8a26b3d872650dd770d06d196743f24e1bd979766d"
   },
   "review": {
     "parity_report_path": "artifacts/generated/capability-parity-report.json",
@@ -48,6 +48,6 @@
   "maintenance": {
     "skill_sha256": "9f266b590f0a4e0c1c1b13faca9991ac29ccb0e4cc46640dfeca42f456cfa0ab",
     "catalog_sha256": "ebae5463c89f91d75653882f51fa33ee48afe5147c9429886b64ddc4529f59f7",
-    "record_sha256": "27ebcf7c74c7a465cf83ef61f09e52ee25dea995280b223f9660c1cfda536d73"
+    "record_sha256": "2891690cdabe791a3bb0f481fcbb72a789591bfa4aa20b74b7ac0157cdedb573"
   }
 }
