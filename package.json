@@ -61,6 +61,8 @@
     "lint": "eslint .",
     "dev:harness": "node scripts/run-skill-harness.mjs",
     "dev:review-workspace": "node scripts/run-skill-harness.mjs --review-workspace",
+    "review-workspace:build": "node scripts/build-review-workspace.mjs",
+    "review-workspace:check": "node scripts/build-review-workspace.mjs --check",
     "prototype:revision-master": "DISPLAY=${DISPLAY:-$(systemctl --user show-environment | sed -n 's/^DISPLAY=//p')} XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority} google-chrome --no-first-run --no-default-browser-check --user-data-dir=\"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/revision-master-prototype\" --app=\"file://$PWD/review-workspace/prototype-revision-master.html\"",
     "dogfood": "node scripts/dogfood.mjs",
     "dogfood:test": "pnpm build && node --test tests/dogfood-harness.test.mjs",

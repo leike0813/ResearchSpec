@@ -94,12 +94,19 @@ void test("duplicate review item ids fail closed", () => {
 });
 
 void test("static workspace stays self-contained and keeps user content out of HTML parsing", async () => {
-  const html = await readFile(path.resolve("review-workspace/index.html"), "utf8");
-  assert.match(html, /connect-src 'none'/);
-  assert.match(html, /review-workspace\.v2/);
-  assert.match(html, /review-workspace-result\.v2/);
-  assert.doesNotMatch(html, /<script\s+src=|<link\s+[^>]*href=/i);
-  assert.doesNotMatch(html, /innerHTML|insertAdjacentHTML|document\.write|eval\(/);
+  for (const [file, contractPatterns] of [
+    ["review-workspace/index.html", [/review-workspace\.v2/, /review-workspace-result\.v2/]],
+    ["review-workspace/revision-master.html", [/revision-master-review-workspace\.v1/, /revision-master-review-result\.v1/]],
+  ] as const) {
+    const html = await readFile(path.resolve(file), "utf8");
+    assert.match(html, /connect-src 'none'/, file);
+    for (const pattern of contractPatterns) assert.match(html, pattern, file);
+    for (const theme of ["clear", "ink", "moss", "abyss", "graphite"]) {
+      assert.ok(html.includes(`:root[data-theme="${theme}"]`), `${file} missing theme ${theme}`);
+    }
+    assert.doesNotMatch(html, /<script\s+src=|<link\s+[^>]*href=/i, file);
+    assert.doesNotMatch(html, /innerHTML|insertAdjacentHTML|document\.write|eval\(/, file);
+  }
 });
 
 void test("illustrated article preview carries a readable chart, three-row table, display math and a figure note", () => {

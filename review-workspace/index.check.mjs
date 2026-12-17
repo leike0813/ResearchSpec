@@ -182,7 +182,14 @@ assert.equal(unknown.children[0].type, "mtext");
 assert.equal(unknown.children[0].text, "\\weirdcmd");
 
 function chromeBinary() {
-  for (const candidate of ["google-chrome", "chromium", "chromium-browser"]) {
+  const candidates = ["google-chrome", "chromium", "chromium-browser"];
+  if (process.platform === "win32") {
+    candidates.push(
+      "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    );
+  }
+  for (const candidate of candidates) {
     try { execFileSync(candidate, ["--version"], { stdio: "ignore" }); return candidate; } catch { /* try next */ }
   }
   return null;

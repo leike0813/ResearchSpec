@@ -12,7 +12,14 @@ import { revisionMasterFixture } from "./helpers/revision-master.js";
 
 const exec = promisify(execFile);
 async function chromeBinary(): Promise<string | undefined> {
-  for (const binary of ["google-chrome", "chromium", "chromium-browser"]) {
+  const candidates = ["google-chrome", "chromium", "chromium-browser"];
+  if (process.platform === "win32") {
+    candidates.push(
+      "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+      "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    );
+  }
+  for (const binary of candidates) {
     try { await exec(binary, ["--version"]); return binary; } catch { /* Try another installed browser. */ }
   }
 }
@@ -66,8 +73,20 @@ for (const revisionMaster of [false, true]) {
           field.value='译文批注';field.dispatchEvent(new Event('input'));
           document.getElementById('confirm').click();
           assert(document.querySelectorAll('#paper math').length===2,'both formulas render');`}
+        const themeBtn = document.getElementById('themeMenuBtn');
+        assert(themeBtn, 'theme switcher button exists');
+        themeBtn.click();
+        assert(!document.getElementById('themeMenu').hidden, 'theme menu opens');
+        document.querySelector('[data-theme-opt="abyss"]').click();
+        assert(document.documentElement.getAttribute('data-theme') === 'abyss', 'theme switches to abyss');
+        themeBtn.click();
+        document.querySelector('[data-theme-opt="warm"]').click();
+        assert(document.documentElement.getAttribute('data-theme') === null, 'warm theme clears data-theme');
         URL.createObjectURL = () => {throw new Error('browser downloads unavailable')};
         Storage.prototype.setItem = () => {throw new Error('browser storage unavailable')};
+        themeBtn.click();
+        document.querySelector('[data-theme-opt="graphite"]').click();
+        assert(document.documentElement.getAttribute('data-theme') === 'graphite', 'theme still switches when storage is blocked');
         const button=document.getElementById('export'); assert(!button.disabled,'submission available');
         const submit = window.researchspecReviewSession.submit;
         window.researchspecReviewSession.submit = () => Promise.reject(new Error('temporary unavailable'));

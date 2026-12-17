@@ -269,13 +269,18 @@ export function renderReviewWorkspacePreview(sourceHtml: string, sample: ReviewW
       select.append(option);
     }
     select.value = ${JSON.stringify(selected)};
+    select.className = 'select-compact';
     select.addEventListener('change', () => { location.href = new URL(select.value + '.html', location.href).href; });
     const label = document.createElement('label');
-    label.className = 'file-button';
-    select.style.maxWidth = 'min(16vw, 180px)';
+    label.className = 'preview-switcher';
+    label.style.display = 'inline-flex';
+    label.style.alignItems = 'center';
+    select.style.maxWidth = 'min(18vw, 200px)';
     label.append(select);
     const header = document.querySelector('header');
-    header.insertBefore(label, header.querySelector('.grow'));
+    const anchor = header.querySelector('.grow');
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(label, anchor);
+    else header.append(label);
     const bytes = Uint8Array.from(atob('${encoded}'), char => char.charCodeAt(0));
     const transfer = new DataTransfer();
     transfer.items.add(new File([bytes], 'preview.json', { type: 'application/json' }));
