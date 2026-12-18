@@ -10,7 +10,7 @@ description: ResearchSpec — Agent-neutral framework for academic research, pap
 
 Instead of locking prompts inside one tool or stuffing dozens of skills into your agent's context window, ResearchSpec installs **one stable entry (`researchspec-navigate`)** into your agent host, discovers the right capability on demand from **436 Procedures** and **63 curated domain packs**, and stores all manuscripts, reports, and notes in ordinary project files.
 
-> **Current release (`v0.1.2`):** Published on npm as [`researchspec`](https://www.npmjs.com/package/researchspec). Install globally with `npm install --global researchspec`, or see [Installation](/installation) for Agent-assisted setup.
+> **Current release (`v0.1.3`):** Published on npm as [`researchspec`](https://www.npmjs.com/package/researchspec). Install globally with `npm install --global researchspec`, or see [Installation](/installation) for Agent-assisted setup.
 
 ## What You Can Do with ResearchSpec
 

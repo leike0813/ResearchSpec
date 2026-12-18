@@ -10,7 +10,7 @@ description: 面向任意 AI Agent 的学术研究、论文写作、同行评议
 
 它不会把能力锁死在某一个 Agent 平台里，也不会把几十上百个 Skill 一次性塞进上下文。ResearchSpec 只向宿主安装 **1 个固定入口（`researchspec-navigate`）**，根据你的自然语言需求从 **436 个按需 Procedure** 与 **63 个学科/工具领域包** 中检索并加载当前所需步骤，把论文、报告、交底书与笔记保留在你自己的普通项目目录里。
 
-> **当前版本（v0.1.2）**：已正式发布至 npm（[`researchspec`](https://www.npmjs.com/package/researchspec)）。直接运行 `npm install --global researchspec` 即可安装，也可按 [安装指南](/installation) 让 AI Agent 自动完成安装与初始化。
+> **当前版本（v0.1.3）**：已正式发布至 npm（[`researchspec`](https://www.npmjs.com/package/researchspec)）。直接运行 `npm install --global researchspec` 即可安装，也可按 [安装指南](/installation) 让 AI Agent 自动完成安装与初始化。
 
 ## 它能帮你做什么？
 
