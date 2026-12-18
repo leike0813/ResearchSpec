@@ -1,68 +1,57 @@
 ---
+sidebar_position: 99
 title: FAQ
+description: Common questions about ResearchSpec setup, workflows, AI agents, plugins, and licenses
 ---
 
 # Frequently Asked Questions
 
-### What does ResearchSpec do?
+### What does ResearchSpec actually do?
 
-It gives an Agent a way to carry out academic research tasks through reusable
-capabilities and ordinary project files. You describe the goal; the Agent selects a
-capability, delivers the work, and records what is needed to continue it.
+It gives AI Agents a portable, file-based system for academic research, paper writing, peer review, revision, patent workflows, and Chinese software copyright registration. Instead of locking instructions inside one platform or flooding context with hundreds of skills, it installs one entry (`researchspec-navigate`) and loads the right capability on demand.
 
-### Do I have to know the CLI first?
+### Which AI Agents are supported?
 
-No. The fixed user-visible Skill is `researchspec-navigate`, and the Agent discovers
-the matching Procedure from your own request. The CLI matters when you want to inspect
-state, confirm a Gate, or resume a run yourself.
+ResearchSpec supports **36 Agent tool targets** (`codex`, `claude`, `cursor`, `antigravity`, `gemini`, `github-copilot`, `opencode`, `cline`, `kilocode`, `kimi`, `trae`, `qoder`, `qwen`, `devin`/`windsurf`, and more). Run `researchspec list tools` to see the complete list and how each host discovers `researchspec-navigate`.
 
-### Is the npm package published?
+### Does ResearchSpec call LLM APIs or cost extra tokens on its own?
 
-Not yet. Version 0.1.0 is a release candidate, and publication is blocked until the
-release checklist is signed. Use the source installation on the
-[Installation](/installation) page.
+No. The ResearchSpec CLI has **no LLM API integration and sends no telemetry**. Your own AI coding/research Agent runs the reasoning using the compact procedures and contracts loaded from files.
 
-### Does `researchspec init` start my research?
+### Do I have to learn CLI commands before using it?
 
-No. It creates the workspace, the stable specs, the profiles, and the Agent
-projection. Academic work starts after the Agent matches a capability and, for graph
-work, after you confirm a profile entry.
+No. After running `researchspec init`, just talk to your AI Agent in plain language. The CLI commands mainly matter when you want to inspect state (`status`), validate (`check` / `doctor`), browse domain plugins (`plugin list`), or confirm a formal Gate/Decision yourself.
 
-### Can ordinary research run without a graph?
+### How do I install ResearchSpec?
 
-Yes. Ordinary work stays in standalone mode: the Agent writes project files outside
-`researchspec/` and creates no run, node, handoff, Gate, or Decision. A graph is only
-needed for formal Gates or Decisions, parallel and join steps, revision rounds, or
-auditable workflow state.
+Install the published npm package globally with `npm install --global researchspec` (requires Node.js 22 or 24). Source builds (`pnpm install:stable`) are only needed for development or unreleased branches. See [Installation](/installation).
 
-### Where are papers and reports stored?
+### Does `researchspec init` start a research project?
 
-At explicit ordinary project paths outside `researchspec/`. The producing run records
-their roles and paths in its handoff. ResearchSpec does not copy, hash-bind, or manage
-those files.
+No. `init` creates `researchspec/` (specs, profiles, config, writing guard) and projects `researchspec-navigate` into your selected Agent host(s). Research starts only when you ask your Agent to work on a task—and graph runs start only after you confirm a profile entry summary.
 
-### Can I edit ResearchSpec files directly?
+### Do I need a Graph run for every task?
 
-You may directly edit stable specs, project changes, and run handoffs. Use the CLI for
-run and node mutations such as Gate verdicts, Decisions, and node completion.
+No. Most everyday tasks (literature synthesis, drafting, polishing, single-pass patent or copyright prep) stay in **Standalone mode** and write ordinary files outside `researchspec/`. Sustained standalone work uses `work/researchspec-notes/<task-id>.md` across sessions. Use a Graph run only when you need formal Gates, branch Decisions, parallel/join steps, revision rounds, or auditable state.
+
+### Where are manuscripts, reports, and patent files saved?
+
+Outside `researchspec/` in ordinary project directories (for example `work/`, `manuscript/`, `work/patents/`). ResearchSpec does not copy, hash-bind, or take ownership of your deliverable files; graph handoffs only reference their safe project-relative paths and roles.
 
 ### Does confirming a Gate advance the workflow?
 
-No. Confirmation records a Gate attempt. A separate `advance node:<run>/<node>`
-validates the current requirements and completes the node.
+No. `decide gate:<run>/<gate>` records your Gate verdict (`pass`, `pass_with_conditions`, or `fail`). Completing the execution node and advancing the frontier requires a separate `advance node:<run>/<node> --input ...` after outputs are ready.
 
-### How do I resume?
+### How do I enable domain plugins, hybrid search, or Zotero?
 
-Run `researchspec status --json`, select the exact instance ID, then request its
-instructions. If several instances could match, choose explicitly. Sustained ordinary
-work resumes from its task note instead.
+- **Domain plugins (63 curated domains)**: Run `researchspec plugin list --summary`, inspect with `plugin show <id>`, and install with `plugin install <id> --yes`.
+- **Hybrid semantic search**: Run `researchspec update --procedure-search hybrid` (downloads ~140 MB model + CPU runtime to the shared OS user cache).
+- **Zotero integration**: Install Zotero + [Zotero-Agents](https://github.com/leike0813/zotero-agents), then run `researchspec init . --tools <id> --literature-adapters zotero-library` (or `update`).
 
-### What happens to an old workspace?
+### Can I edit ResearchSpec files directly?
 
-ResearchSpec reports it as unsupported and leaves it unchanged. Preserve useful files
-externally and introduce them explicitly into a fresh current workspace.
+You can directly edit `researchspec/specs/*`, project changes under `researchspec/changes/`, and run `handoff.md` files (as well as all deliverables outside `researchspec/`). Never hand-edit `run.yaml`, `graph.yaml`, or `nodes/*.yaml`—always let the CLI mutate workflow state.
 
-### Does Doctor repair my project?
+### What happens if `doctor` finds issues, or if I have an older workspace?
 
-No. Doctor is read-only and reports current owner damage, unsafe paths, and generated
-drift.
+`researchspec doctor` is strictly read-only and never auto-repairs files. Legacy or unknown workspace schemas are reported as unsupported and left untouched; preserve any useful materials externally and import them into a fresh schema `"2"` workspace.

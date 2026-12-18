@@ -48,3 +48,10 @@ The preview SHALL neither mutate ResearchSpec workflow state nor add a public co
 #### Scenario: Production package is built
 - **WHEN** the normal production build runs
 - **THEN** sample workspaces and preview controls are absent from the published review page and runtime output
+
+### Requirement: Inspectable illustrated sample
+The preview SHALL include a readable statistical figure, inline and display math and a multi-row table in a manuscript with review items.
+
+#### Scenario: Check media offline
+- **WHEN** a maintainer opens an illustrated preview without network access
+- **THEN** the chart shows discernible values, formulas are typeset and a note on a figure can be located from the review pane

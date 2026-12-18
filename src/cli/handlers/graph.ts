@@ -181,6 +181,17 @@ export async function handleGraphStatus(context: CommandContext): Promise<Comman
   };
 }
 
+function withReviewPrompt(content: string, review: ReturnType<typeof reviewWorkspaceInstruction>): string {
+  if (!review) return content;
+  const resources = [
+    review.prepare_args && `prepare_args: ${JSON.stringify(review.prepare_args)}`,
+    "guide_path" in review && review.guide_path && `guide_path: ${review.guide_path}`,
+    review.session_tool_path && `session_tool_path: ${review.session_tool_path}`,
+    review.asset_path && `asset_path: ${review.asset_path}`,
+  ].filter(Boolean).join("\n");
+  return `${content}\n\n## Coordinator review\n\n${review.instruction}\n${resources}\n`;
+}
+
 export async function handleGraphInstructions(selector: string, context: CommandContext, options: GraphInstructionsOptions = {}): Promise<CommandResult> {
   if (options.input !== undefined && !selector.startsWith("procedure:")) {
     throw new CliError("procedure_material_option_invalid", "Material bindings apply only to standalone Procedure instructions.", 2);
@@ -215,7 +226,8 @@ export async function handleGraphInstructions(selector: string, context: Command
       mode: "standalone", workspace,
       ...(materials === undefined || inspection === undefined ? {} : { materials: { bindings: materials, inspection } }),
     });
-    return success("instructions", { selector, kind: "procedure", packet }, { stdout: packet.procedure.content }, inspection?.diagnostics);
+    const stdout = withReviewPrompt(packet.procedure.content, packet.review_workspace);
+    return success("instructions", { selector, kind: "procedure", packet }, { stdout }, inspection?.diagnostics);
   }
   if (selector.startsWith("profile:")) {
     const profileId = selector.slice("profile:".length);
@@ -435,7 +447,7 @@ export async function handleGraphInstructions(selector: string, context: Command
           },
         },
       } : {}),
-    }, { stdout: `Node instructions: ${selector}\n` });
+    }, { stdout: withReviewPrompt(`Node instructions: ${selector}\n`, reviewWorkspace) });
   }
   const gateMatch = /^gate:([^/]+)\/([^@]+)(?:@(\d+))?$/.exec(selector);
   if (gateMatch) {

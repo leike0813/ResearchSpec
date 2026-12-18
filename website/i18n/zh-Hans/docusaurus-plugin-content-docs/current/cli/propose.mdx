@@ -1,0 +1,40 @@
+---
+sidebar_position: 14
+title: "propose"
+description: "提议对已确认稳定规约进行高影响更新"
+---
+
+# `researchspec propose <change-id>`
+
+提议对已确认稳定规约进行高影响更新
+
+- **分组**：审批与变更（Governance）
+- **工作区**：`required`
+- **影响**：`write`
+- **相关命令**：[`decide`](./decide)、[`show`](./show)、[`check`](./check)
+
+## 使用场景
+
+当已确认的研究问题、接受的来源、核心主张或稿件结构需要可审阅的变更时，在编辑 specs 前运行。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--targets <specs>` | 是 | 逗号分隔的 project.md、sources.yaml、claims.yaml 或 manuscript.yaml |
+| `--with <documents>` | 否 | 可选的逗号分隔 design,tasks,delta 文档 |
+
+#### 输入结构
+
+一个安全的 change ID、目标稳定规约以及可选的支持文档。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `change-id` | `safe kebab-case ID` | 是 | 新的 project change 目录与 selector 标识。 |
+| `--targets` | `comma-separated project.md \| sources.yaml \| claims.yaml \| manuscript.yaml` | 是 | 含义可能发生变化的稳定规约。 |
+| `--with` | `comma-separated design \| tasks \| delta` | 否 | 可选的支持文档；重复项将被忽略。 |
+
+
+### 示例
+
+```bash
+researchspec propose refine-scope --targets project.md,claims.yaml --with delta
+```

@@ -1,20 +1,30 @@
 ---
 sidebar_position: 10
 title: "doctor"
-description: "Diagnose current workspace contracts without modifying them"
+description: "Run read-only diagnostics on workspace files, entries, hooks, and plugins"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec doctor`
 
-Diagnose current workspace contracts without modifying them
+Run read-only diagnostics on workspace files, entries, hooks, and plugins
 
 - **Group**: Recovery
 - **Workspace**: `required`
 - **Effect**: `read`
 - **Related**: [`check`](./check), [`status`](./status), [`doctor search-cache`](./doctor-search-cache)
 
+## When to use
+
+Run when agent projections, entry rules, hooks, or workspace files seem missing, drifted, or shadowed; never repairs files automatically.
+
 #### Input shape
 
 No command payload. Runs the full current-workspace diagnostic report.
+
+
+### Examples
+
+```bash
+researchspec doctor
+researchspec doctor --json
+```

@@ -1,50 +1,35 @@
 ---
-sidebar_position: 2
-title: User Model
+sidebar_position: 1
+title: User Usage Model
 description: How users enter, confirm, run, resume, and finish ResearchSpec work
 ---
 
 # User Usage Model
 
-This page summarizes the canonical source in `docs/user/usage-model.md`.
+This page summarizes the canonical product specification in [`docs/user/usage-model.md`](https://github.com/leike0813/ResearchSpec/blob/main/docs/user/usage-model.md).
 
-## Entry
+## Core Mental Model
 
-`researchspec init` prepares a schema `"2" workspace and projects Navigate and the
-selected profiles. It starts no academic work. User-Agent dialogue then starts from a
-natural research task; vague, cross-capability, resume, explanation, and export
-requests go to `researchspec-navigate`.
+```text
+Research Goal
+  -> researchspec-navigate discovers and loads a suitable Procedure
+  -> Ordinary work (Standalone): delivers files outside researchspec/, continues via task notes
+  -> Governed work (Graph): confirms entry & freezes graph -> CLI records run, nodes, Gates, and Decisions
+```
 
-Navigate searches compact Procedure cards, shows the matching candidate, and loads one
-activation packet. Ordinary work stays in standalone mode. Work that needs formal
-Gates or Decisions, parallel and join steps, revision rounds, or auditable state
-selects a profile and graph mode.
+## Entry & Discovery
 
-## Authorization
+- `researchspec init` prepares a schema `"2"` workspace, four empty stable specs, preset profiles, and the `researchspec-navigate` host projection. It never starts academic work.
+- Only `researchspec-navigate` is projected into the host catalog by default (plus two non-entry worker profiles on supported hosts). The 5 ARSU workflows, 3 Companion workflows, core capabilities, and domain plugins stay in the runtime-derived Procedure catalog.
+- Selecting `--literature-adapters zotero-library` explicitly adds 7 Zotero Skills.
 
-The user confirms one root profile entry. That confirmation authorizes only the frozen
-graph of the new root run. Eligible execution nodes need no separate start
-confirmation, and bound child runs inherit the parent graph authorization. Every
-formal Gate, every graph Decision, and every failed-Gate override still requires its
-own human confirmation.
+## Authorization Boundaries
 
-## Work and state
+- Confirming a root profile entry authorizes only the frozen graph of that root run (and bound child runs declared inside it).
+- Every **formal Gate**, **graph Decision**, **failed-Gate override**, **domain plugin installation**, **alternate-model subagent review**, and **Quarto script execution** requires its own explicit human confirmation.
 
-Procedures write drafts, reports, and reviews at ordinary project paths outside
-`researchspec/`. Run handoffs record their semantic roles and safe paths, and
-ResearchSpec neither registers nor hash-binds those boundary files.
+## Files, State & Resumption
 
-The CLI alone mutates run lifecycle and node records. A Gate or Decision record
-satisfies a frontier condition but never completes an execution node; only a
-successful `advance node:<run>/<node>` completes the node.
-
-Sustained ordinary work continues from `work/researchspec-notes/<task-id>.md`, which
-records the goal, the materials, the finished work, the open questions, and the next
-step. An unfinished related run takes precedence over standalone continuation.
-
-## Agent surface
-
-The fixed base surface contains only `researchspec-navigate`. The five ARSU workflows,
-the other three Companion workflows, the registered core capabilities, and plugin
-extensions stay in a hidden, runtime-derived Procedure inventory. Selecting the
-optional `zotero-library` Adapter still adds seven explicit Skills.
+- Deliverables live outside `researchspec/`. Run `handoff.md` maps their semantic roles and safe project-relative paths without copying or hash-binding them.
+- Only the CLI mutates `run.yaml`, `graph.yaml`, and `nodes/*.yaml`.
+- Sustained standalone work is tracked in `work/researchspec-notes/<task-id>.md` (informal notes, never scanned by `status` or `check`). Unfinished related Graph runs take precedence over standalone task notes when resuming.

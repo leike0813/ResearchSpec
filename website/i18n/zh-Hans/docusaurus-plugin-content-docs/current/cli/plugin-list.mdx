@@ -1,0 +1,40 @@
+---
+sidebar_position: 18
+title: "plugin list"
+description: "列出可用或工作区已安装的领域 Skill 插件"
+---
+
+# `researchspec plugin list`
+
+列出可用或工作区已安装的领域 Skill 插件
+
+- **分组**：领域技能插件（Domain Skills）
+- **工作区**：`optional`
+- **影响**：`read`
+- **相关命令**：[`plugin show`](./plugin-show)、[`plugin install`](./plugin-install)
+
+## 使用场景
+
+用于浏览可用的学科与工具领域（无需工作区即可运行），或检查当前已安装的领域。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--installed` | 否 | 仅显示当前工作区已选插件 |
+| `--summary` | 否 | 输出紧凑的发现元数据 |
+
+#### 输入结构
+
+可选的发现过滤条件。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `--installed` | `boolean` | 否 | 仅显示当前工作区已选择的领域。 |
+| `--summary` | `boolean` | 否 | 使用紧凑的发现元数据。 |
+
+
+### 示例
+
+```bash
+researchspec plugin list --summary
+researchspec plugin list --installed
+```

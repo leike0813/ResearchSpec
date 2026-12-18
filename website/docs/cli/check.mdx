@@ -1,19 +1,21 @@
 ---
 sidebar_position: 7
 title: "check"
-description: "Check schema 2 workspace contracts"
+description: "Validate workspace contracts, projections, or Procedure material bindings"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec check [target]`
 
-Check schema 2 workspace contracts
+Validate workspace contracts, projections, or Procedure material bindings
 
 - **Group**: Inspection
 - **Workspace**: `required`
 - **Effect**: `read`
 - **Related**: [`status`](./status), [`doctor`](./doctor), [`show`](./show)
+
+## When to use
+
+Run after init, before archiving/packing, or with procedure:&lt;id> --input to verify role/path contracts without mutating files.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -29,3 +31,12 @@ An optional workspace validation target, or explicit advisory Procedure material
 | `target` | `all \| specs \| profiles \| runs \| changes \| handoffs \| tools \| plugins \| literature-adapters \| procedure:<id>` | no | Validation scope; defaults to all. |
 | `--strict` | `boolean` | no | Treat warnings as failures. |
 | `--input` | `YAML/JSON material bindings` | no | Required only for procedure:&lt;id>; inputs[&#123;role,path&#125;\|&#123;role,value&#125;], outputs[&#123;role,path&#125;]. |
+
+
+### Examples
+
+```bash
+researchspec check all --strict
+researchspec check literature-adapters
+researchspec check procedure:academic-paper --input materials.yaml --json
+```

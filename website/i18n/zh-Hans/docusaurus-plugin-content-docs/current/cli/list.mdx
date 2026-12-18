@@ -1,0 +1,44 @@
+---
+sidebar_position: 8
+title: "list"
+description: "列出 Procedure、受支持工具、profile、run、node、change 或诊断信息"
+---
+
+# `researchspec list [type]`
+
+列出 Procedure、受支持工具、profile、run、node、change 或诊断信息
+
+- **分组**：发现与检查（Inspection）
+- **工作区**：`optional`
+- **影响**：`read`
+- **相关命令**：[`show`](./show)、[`status`](./status)
+
+## 使用场景
+
+通过自然语言查询发现匹配能力（即使在工作区之外也能运行）、列出 36 个受支持的 AI 工具，或浏览 run。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--limit <count>` | 否 | 页大小，1 到 50 |
+| `--cursor <cursor>` | 否 | 上一页返回的不透明游标 |
+| `--query <text>` | 否 | 用于 Procedure 发现的原始自然语言请求 |
+
+#### 输入结构
+
+可选的集合类型，支持游标分页。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `type` | `procedures \| profiles \| runs \| nodes \| changes \| diagnostics` | 否 | 要列出的集合；默认为 runs。 |
+| `--limit` | `integer 1..50` | 否 | 页大小；procedures 默认为 10，其他集合默认为 20。 |
+| `--cursor` | `opaque base64url cursor` | 否 | 针对同一未变化集合，由紧邻上一页返回的游标。 |
+| `--query` | `string` | 否 | 原始中文、英文或混合自然语言请求，仅与 procedures 一起使用。 |
+
+
+### 示例
+
+```bash
+researchspec list procedures --query "systematic review screening" --json
+researchspec list tools
+researchspec list profiles
+```

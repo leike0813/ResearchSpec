@@ -1,7 +1,7 @@
 # ARSU Anchor Conversion — v3.24.4-23807f9
 
-- registry SHA-256: `da02eb072eeafec909c0d406cdb30e8cd4cb9c075d3dc4ae481aa08723c8de31`
-- packages tree SHA-256: `7a3b6232f6bd1dea8624d1810e4898b5ce15ee55d528990917bebd5a907cd6b4`
+- registry SHA-256: `2ea4c415c7662ccb1971a52d04ddd8aaef96b83925c7f40ab20b302b54137730`
+- packages tree SHA-256: `2423cbad1b68afd7a985b067fc9489db1151f0c9274a4a70fa480914f7ed5c75`
 - capability count: 57 · operational: 57
 
 ## Capability Packages
@@ -19,7 +19,7 @@
 | `check-collaboration-depth-observer` | Collaboration Depth Observer | verification | observer | llm | required | operational | 1/1 | 1 | 1 | 3 | `d651c922357a` |
 | `check-compliance-check` | Compliance Check | verification | observer | llm | required | operational | 1/2 | 2 | 1 | 4 | `feaf47efb7c2` |
 | `check-contamination-signals` | Contamination Signals | verification | checker | script | required | operational | 1/1 | 2 | 2 | 5 | `686f10301788` |
-| `check-paper-humanization-review` | Paper Humanization Review | verification | checker | mixed | none | operational | 2/2 | 6 | 1 | 9 | `b7c88d93cd7e` |
+| `check-paper-humanization-review` | Paper Humanization Review | verification | checker | mixed | none | operational | 2/2 | 6 | 1 | 9 | `33963f45691b` |
 | `check-paper-humanization-verification` | Paper Humanization Verification | verification | checker | mixed | none | operational | 2/1 | 4 | 1 | 7 | `f16f6a5d7a26` |
 | `check-passport-verifier` | Passport Verifier | verification | checker | script | required | operational | 1/1 | 2 | 2 | 5 | `10ce560216e9` |
 | `check-pdf-read-preflight` | PDF Read Preflight | verification | checker | script | required | operational | 1/1 | 2 | 2 | 5 | `9900cadaac67` |
@@ -34,7 +34,7 @@
 | `design-research-question-formulation` | Research Question Formulation | design | producer | llm | required | operational | 1/1 | 2 | 1 | 4 | `e236cdc1b966` |
 | `design-review-panel-config` | Review Panel Configuration | design | producer | llm | required | operational | 1/1 | 2 | 1 | 4 | `8898e588549b` |
 | `design-review-response-intake` | Review Response Intake | design | producer | mixed | none | operational | 4/2 | 6 | 1 | 40 | `678e26990197` |
-| `design-review-response-workboard-planning` | Review Response Workboard Planning | design | producer | mixed | required | operational | 1/1 | 12 | 1 | 44 | `9e3d9a6bfb88` |
+| `design-review-response-workboard-planning` | Review Response Workboard Planning | design | producer | mixed | required | operational | 1/1 | 12 | 1 | 44 | `bf60e686e573` |
 | `design-writing-intake` | Writing Intake | design | producer | llm | required | operational | 1/1 | 3 | 1 | 5 | `ecf071369c3f` |
 | `discovery-literature-monitoring` | Literature Monitoring | discovery | producer | llm | required | operational | 1/1 | 1 | 1 | 3 | `5085f65eba27` |
 | `discovery-literature-search-screening` | Literature Search And Screening | discovery | producer | llm | required | operational | 2/1 | 2 | 1 | 4 | `d5b7069e65ff` |
@@ -46,7 +46,7 @@
 | `generation-humanization-reference` | Paper Humanizer Reference Mode | generation | observer | llm | none | operational | 0/0 | 1 | 1 | 3 | `21163e55acf6` |
 | `generation-manuscript-drafting` | Manuscript Drafting | generation | producer | llm | required | operational | 3/1 | 5 | 1 | 7 | `fcee584a7e1b` |
 | `generation-report-compilation` | Research Report Compilation | generation | producer | llm | required | operational | 2/1 | 2 | 1 | 4 | `8f46c5fc0613` |
-| `generation-review-response-round` | Review Response Round | generation | producer | mixed | required | operational | 1/4 | 13 | 1 | 48 | `dbd50fb00c01` |
+| `generation-review-response-round` | Review Response Round | generation | producer | mixed | required | operational | 1/4 | 13 | 1 | 48 | `9779c17652ce` |
 | `judgment-devils-advocate-stress-test` | Devil's Advocate Stress Test | judgment | checker | llm | required | operational | 2/1 | 2 | 1 | 4 | `ae4972d22aee` |
 | `judgment-editorial-judgment` | Editorial Judgment | judgment | producer | llm | required | operational | 2/1 | 2 | 1 | 4 | `a033ffb4c83c` |
 | `judgment-review-synthesis` | Review Synthesis | judgment | producer | llm | required | operational | 3/1 | 1 | 1 | 3 | `44799f3b0fae` |
@@ -60,8 +60,8 @@
 | `screening-report` | PRISMA Screening Report | verification | producer | mixed | required | operational | 8/2 | 7 | 1 | 9 | `0093dd774082` |
 | `screening-review-ballot` | Independent Screening Review Ballot | verification | checker | llm | none | operational | 7/1 | 3 | 1 | 5 | `26b00393ef69` |
 | `screening-ta-screen` | Title and Abstract Screening | verification | producer | mixed | required | operational | 7/3 | 8 | 1 | 10 | `dd56e87ae9a5` |
-| `transform-paper-humanization-revision` | Paper Humanization Revision | transformation | producer | mixed | required | operational | 2/2 | 4 | 1 | 7 | `0d328a731a72` |
-| `transform-review-response-comment-atomization` | Review Response Comment Atomization | transformation | producer | mixed | required | operational | 1/2 | 10 | 1 | 42 | `5d157fc9f170` |
+| `transform-paper-humanization-revision` | Paper Humanization Revision | transformation | producer | mixed | required | operational | 2/2 | 4 | 1 | 7 | `6b83a6743539` |
+| `transform-review-response-comment-atomization` | Review Response Comment Atomization | transformation | producer | mixed | required | operational | 1/2 | 10 | 1 | 42 | `7234fa737b76` |
 | `transform-revision-patching` | Revision Patching | transformation | checker | mixed | required | operational | 1/2 | 1 | 1 | 3 | `fcceecad680d` |
 | `transform-revision-roadmap-parsing` | Revision Roadmap Parsing | transformation | producer | llm | required | operational | 2/2 | 1 | 1 | 3 | `cb3cfb808a40` |
 | `transform-socratic-mentoring` | Socratic Mentoring | transformation | producer | llm | required | operational | 1/1 | 2 | 1 | 4 | `5c9effd86f99` |

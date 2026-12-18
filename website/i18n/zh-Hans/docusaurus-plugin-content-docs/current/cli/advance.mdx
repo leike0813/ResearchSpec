@@ -1,0 +1,41 @@
+---
+sidebar_position: 6
+title: "advance"
+description: "校验产出并完成一个符合条件的 graph 节点"
+---
+
+# `researchspec advance <node-selector>`
+
+校验产出并完成一个符合条件的 graph 节点
+
+- **分组**：流程控制面（Control plane）
+- **工作区**：`required`
+- **影响**：`write`
+- **相关命令**：[`status`](./status)、[`instructions`](./instructions)
+
+## 使用场景
+
+在 graph 节点的交付物以及任何必需的 Gate/Decision 确认均已记录后运行，用于将节点标记为完成并推进 frontier。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--input <advance.yaml\|json>` | 是 | 输出角色提交载荷 |
+| `--transition <id>` | 否 | 保留用于 run 级转换 |
+| `--actor-name <name>` | 否 | 动作执行者名称 |
+
+#### 输入结构
+
+符合条件的 graph 节点 selector 及其输出提交。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `node-selector` | `node:<run>/<node>[@round]` | 是 | 精确的符合条件的节点实例。 |
+| `--input` | `YAML/JSON with outputs[]` | 是 | 声明的输出角色/路径提交。 |
+| `--actor-name` | `non-empty string` | 否 | 动作执行者。 |
+
+
+### 示例
+
+```bash
+researchspec advance node:run-01/draft --input advance.yaml --actor-name "Alice"
+```

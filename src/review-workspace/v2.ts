@@ -12,6 +12,41 @@ const Id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
 const Hash = z.string().regex(/^[a-f0-9]{64}$/);
 const NonEmpty = z.string().trim().min(1);
 const RelativePath = z.string().min(1).refine((value) => !value.startsWith("/") && !value.split(/[\\/]/).includes(".."));
+const NonNegativeInteger = z.number().int().nonnegative();
+
+export const MAX_REVIEW_MATH_TEX_LENGTH = 8 * 1024;
+export const MAX_REVIEW_MATHML_LENGTH = 64 * 1024;
+const reviewMathmlTags = new Set([
+  "math", "semantics", "annotation", "mrow", "mi", "mn", "mo", "mtext", "mspace",
+  "mfrac", "msqrt", "mroot", "msub", "msup", "msubsup", "munder", "mover", "munderover",
+  "mtable", "mtr", "mtd", "mstyle", "mpadded", "mphantom", "menclose", "mmultiscripts",
+  "mprescripts", "none", "mathchoice", "ms", "mfenced", "maction",
+]);
+const unsafeReviewMathmlAttributes = new Set(["href", "src", "srcset", "style", "action", "formaction", "xlink:href", "xml:base"]);
+
+/** Accept only a bounded, inert MathML tree, without the KaTeX HTML wrapper. */
+export function isSafeReviewMathml(value: string): boolean {
+  if (value.length === 0 || value.length > MAX_REVIEW_MATHML_LENGTH || !value.startsWith("<math") || !value.endsWith("</math>")) return false;
+  if (!/^<math[\s>]/.test(value) || value.match(/<math[\s>]/g)?.length !== 1 || value.match(/<\/math>/g)?.length !== 1) return false;
+  if (/<!--|<![A-Z]|<[?]/i.test(value)) return false;
+  const tags = value.match(/<[^>]*>/g) ?? [];
+  if (tags.length > 2048) return false;
+  for (const tag of tags) {
+    const closing = /^<\/([A-Za-z][A-Za-z0-9-]*)>$/.exec(tag);
+    if (closing) {
+      if (!reviewMathmlTags.has(closing[1] ?? "")) return false;
+      continue;
+    }
+    const match = /^<([A-Za-z][A-Za-z0-9-]*)([^>]*)>$/.exec(tag);
+    if (!match || !reviewMathmlTags.has(match[1] ?? "")) return false;
+    const attributes = (match[2] ?? "").replace(/=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/g, "=");
+    for (const name of attributes.match(/[^\s=/>]+/g) ?? []) {
+      const normalized = name.toLowerCase();
+      if (normalized.startsWith("on") || unsafeReviewMathmlAttributes.has(normalized)) return false;
+    }
+  }
+  return true;
+}
 
 export const ReviewBlockKindSchema = z.enum([
   "heading", "paragraph", "table-cell", "footnote", "bibliography", "code", "raw-source", "formula", "image", "citation",
@@ -26,6 +61,17 @@ export const ReviewBlockSchema = z.strictObject({
   source_path: RelativePath.nullable(),
   resource_id: Id.nullable(),
   note: z.string().nullable(),
+  flow: NonNegativeInteger.optional(),
+  table: z.strictObject({
+    id: NonNegativeInteger,
+    row: NonNegativeInteger,
+    column: NonNegativeInteger,
+    header: z.boolean(),
+    rowspan: z.number().int().min(1).max(1000).optional(),
+    colspan: z.number().int().min(1).max(1000).optional(),
+  }).optional(),
+  display: z.boolean().optional(),
+  mathml: z.string().max(MAX_REVIEW_MATHML_LENGTH).optional(),
 }).superRefine((block, context) => {
   if (block.runs.length > 0 && block.runs.map((run) => run.text).join("") !== block.text) {
     context.addIssue({ code: "custom", message: "Block runs must match visible text.", path: ["runs"] });
@@ -36,6 +82,13 @@ export const ReviewBlockSchema = z.strictObject({
   if (block.kind === "image" && !block.resource_id) {
     context.addIssue({ code: "custom", message: "Image block requires an asset ID.", path: ["resource_id"] });
   }
+  if (block.display !== undefined && block.kind !== "formula") {
+    context.addIssue({ code: "custom", message: "Only formulas have display mode.", path: ["display"] });
+  }
+  if (block.mathml !== undefined) {
+    if (block.kind !== "formula") context.addIssue({ code: "custom", message: "Only formulas have MathML.", path: ["mathml"] });
+    if (!isSafeReviewMathml(block.mathml)) context.addIssue({ code: "custom", message: "Formula MathML must be a bounded and inert math tree.", path: ["mathml"] });
+  }
 });
 
 export const ReviewAssetSchema = z.strictObject({
@@ -45,7 +98,7 @@ export const ReviewAssetSchema = z.strictObject({
   source_path: RelativePath.nullable(),
 });
 
-const ReviewItemLocationSchema = z.strictObject({
+export const ReviewItemLocationSchema = z.strictObject({
   item_id: Id,
   block_id: Id,
   start: z.number().int().nonnegative(),
@@ -57,6 +110,19 @@ const ReviewComparisonSchema = z.strictObject({
   rows: z.array(z.strictObject({ before_block_id: Id, after_block_id: Id })).min(1),
 });
 
+const Language = z.string().regex(/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/);
+export const ReviewAlignmentSchema = z.strictObject({
+  source_language: Language,
+  translation_language: Language,
+  translation_path: RelativePath,
+  rows: z.array(z.strictObject({
+    source: z.array(Id).min(1),
+    translation: z.array(Id).min(1),
+  })).min(1),
+});
+
+export const ReviewDocumentFormatSchema = z.enum(["markdown", "quarto", "qmd", "latex", "latex-project", "plain", "html", "docx", "pdf"]);
+
 export const ReviewWorkspaceV2Schema = z.strictObject({
   schema_version: z.literal("2"),
   workspace_id: Id,
@@ -64,7 +130,7 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
   adapter: ReviewWorkspaceAdapterSchema,
   title: NonEmpty,
   source: z.strictObject({
-    format: z.enum(["markdown", "quarto", "latex", "latex-project", "plain"]),
+    format: ReviewDocumentFormatSchema,
     entry_path: RelativePath,
     files: z.array(z.strictObject({ path: RelativePath, sha256: Hash })).min(1),
     capture_limitations: z.array(z.string()),
@@ -73,6 +139,7 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
     blocks: z.array(ReviewBlockSchema).min(1),
     item_locations: z.array(ReviewItemLocationSchema).optional(),
     comparison: ReviewComparisonSchema.optional(),
+    bilingual: ReviewAlignmentSchema.optional(),
   }),
   assets: z.array(ReviewAssetSchema),
   items: z.array(ReviewWorkspaceItemSchema),
@@ -92,9 +159,34 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
   if (!unique(workspace.items.map((item) => item.item_id))) context.addIssue({ code: "custom", message: "Duplicate item ID.", path: ["items"] });
   const assets = new Set(workspace.assets.map((asset) => asset.id));
   const paths = new Set(workspace.source.files.map((file) => file.path));
+  const tableCells = new Map<string, ReviewBlock["table"]>();
+  const seenFlows = new Set<number>();
+  const seenTables = new Set<number>();
   for (const [index, block] of workspace.document.blocks.entries()) {
+    const previous = workspace.document.blocks[index - 1];
+    if (block.source_path !== previous?.source_path) {
+      tableCells.clear();
+      seenFlows.clear();
+      seenTables.clear();
+    }
     if (block.kind === "image" && block.resource_id && !assets.has(block.resource_id)) context.addIssue({ code: "custom", message: "Missing image asset.", path: ["document", "blocks", index, "resource_id"] });
     if (block.source_path && !paths.has(block.source_path)) context.addIssue({ code: "custom", message: "Block source path not captured.", path: ["document", "blocks", index, "source_path"] });
+    if (block.table) {
+      const key = `${String(block.table.id)}:${String(block.table.row)}:${String(block.table.column)}`;
+      const prior = tableCells.get(key);
+      if (prior !== undefined && !isDeepStrictEqual(prior, block.table)) context.addIssue({ code: "custom", message: "Blocks in one table cell must agree.", path: ["document", "blocks", index, "table"] });
+      tableCells.set(key, block.table);
+      if (previous?.table?.id !== block.table.id) {
+        if (seenTables.has(block.table.id)) context.addIssue({ code: "custom", message: "Table IDs must remain contiguous.", path: ["document", "blocks", index, "table", "id"] });
+        seenTables.add(block.table.id);
+      }
+    }
+    if (block.flow !== undefined) {
+      if (previous?.flow === block.flow && previous.source_path === block.source_path) {
+        if (!isDeepStrictEqual(previous.table, block.table)) context.addIssue({ code: "custom", message: "Flow groups cannot cross table cells.", path: ["document", "blocks", index, "table"] });
+      } else if (seenFlows.has(block.flow)) context.addIssue({ code: "custom", message: "Flow groups must remain adjacent.", path: ["document", "blocks", index, "flow"] });
+      seenFlows.add(block.flow);
+    }
   }
   for (const [index, asset] of workspace.assets.entries()) {
     if (asset.source_path && !paths.has(asset.source_path)) context.addIssue({ code: "custom", message: "Asset source path not captured.", path: ["assets", index, "source_path"] });
@@ -119,6 +211,26 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
     }
   }
   const comparison = workspace.document.comparison;
+  const bilingual = workspace.document.bilingual;
+  if (bilingual) {
+    const path = ["document", "bilingual"];
+    if (comparison || bilingual.source_language.toLowerCase() === bilingual.translation_language.toLowerCase()
+      || bilingual.translation_path === workspace.source.entry_path || !paths.has(bilingual.translation_path)) {
+      context.addIssue({ code: "custom", message: "Expected separate source and translation with distinct languages.", path });
+    }
+    let index = 0;
+    for (const side of ["source", "translation"] as const) {
+      const file = side === "source" ? workspace.source.entry_path : bilingual.translation_path;
+      for (const row of bilingual.rows) for (const id of row[side]) {
+        const block = workspace.document.blocks[index++];
+        if (block?.id !== id || block.source_path !== file) {
+          context.addIssue({ code: "custom", message: "Bilingual blocks must match each frozen source in order.", path });
+          return;
+        }
+      }
+    }
+    if (index !== blocks.size) context.addIssue({ code: "custom", message: "Unpaired bilingual content.", path });
+  }
   if (comparison) {
     if (workspace.adapter !== "paper-humanizer" || comparison.base_path === workspace.source.entry_path || !paths.has(comparison.base_path)) {
       context.addIssue({ code: "custom", message: "Comparison must bind a separate frozen base file for paper humanization.", path: ["document", "comparison", "base_path"] });
@@ -140,7 +252,7 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
 });
 
 export const ReviewAnchorSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("text"), snapshot_id: Id, block_id: Id, start: z.number().int().min(0), end: z.number().int().min(1), exact_quote: NonEmpty, prefix: z.string(), suffix: z.string() }),
+  z.strictObject({ kind: z.literal("text"), snapshot_id: Id, block_id: Id, start: z.number().int().min(0), end: z.number().int().min(1), exact_quote: z.string().regex(/\S/), prefix: z.string(), suffix: z.string() }),
   z.strictObject({ kind: z.literal("whole"), snapshot_id: Id, block_id: Id, exact_quote: z.string(), prefix: z.string(), suffix: z.string(), resource_id: Id.nullable() }),
 ]);
 

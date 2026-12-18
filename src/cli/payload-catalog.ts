@@ -35,6 +35,7 @@ export const CLI_PAYLOADS = {
     field("--delivery", "skills | commands | both", false, "Generated Agent surface mode; omission preserves an existing value."),
     field("--literature-adapters", "all | none | comma-separated Adapter IDs", false, "Complete desired optional literature Adapter selection."),
     field("--procedure-search", "offline | hybrid", false, "Choose retrieval mode; explicit hybrid authorizes optional user-cache runtime/model preparation."),
+    field("--paper-humanizer-guard", "on | off", false, "Enable or disable the project-level writing guard (defaults to on for fresh workspaces)."),
   ]),
   update: payload("options", "Optional replacement or extension selections for an existing current workspace.", [
     field("path", "directory path", false, "Project root containing the workspace."),
@@ -42,6 +43,7 @@ export const CLI_PAYLOADS = {
     field("--delivery", "skills | commands | both", false, "Replace the generated delivery mode; omission preserves current intent."),
     field("--literature-adapters", "all | none | comma-separated Adapter IDs", false, "Replace the selected Adapter set."),
     field("--procedure-search", "offline | hybrid", false, "Preserve selection when omitted; explicit hybrid prepares or refreshes local search resources."),
+    field("--paper-humanizer-guard", "on | off", false, "Enable or disable the project-level writing guard; omission preserves current intent."),
   ]),
   status: none("No command payload. Reads the nearest current workspace and returns a bounded snapshot."),
   instructions: payload("selector-options", "One exact procedure or graph control/inspection selector.", [

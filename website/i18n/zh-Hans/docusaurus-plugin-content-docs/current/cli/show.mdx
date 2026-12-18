@@ -1,0 +1,35 @@
+---
+sidebar_position: 9
+title: "show"
+description: "查看单个 procedure、profile、run、node 或 change 的完整元数据"
+---
+
+# `researchspec show <selector>`
+
+查看单个 procedure、profile、run、node 或 change 的完整元数据
+
+- **分组**：发现与检查（Inspection）
+- **工作区**：`optional`
+- **影响**：`read`
+- **相关命令**：[`list`](./list)、[`check`](./check)
+
+## 使用场景
+
+在 `list` 之后运行，用于在加载完整指令前检查某个候选的输入/输出角色、适用资格或当前状态。
+
+#### 输入结构
+
+一个精确的 procedure、profile、run、node 或 project change selector。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `selector` | `procedure:... \| profile:... \| run:... \| node:... \| change:...` | 是 | 要检查的精确条目。 |
+
+
+### 示例
+
+```bash
+researchspec show procedure:academic-paper --json
+researchspec show profile:deep-research
+researchspec show run:run-01
+```

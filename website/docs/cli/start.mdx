@@ -1,19 +1,21 @@
 ---
 sidebar_position: 5
 title: "start"
-description: "Start a confirmed root run or one graph-authorized child run"
+description: "Start a confirmed root graph run or an authorized child subgraph"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec start <profile-id|node-selector>`
 
-Start a confirmed root run or one graph-authorized child run
+Start a confirmed root graph run or an authorized child subgraph
 
 - **Group**: Control plane
 - **Workspace**: `required`
 - **Effect**: `write`
 - **Related**: [`status`](./status), [`instructions`](./instructions)
+
+## When to use
+
+Run only when the task needs formal Gates, Decisions, parallel/join steps, or revision rounds, after confirming the profile entry summary.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -57,3 +59,11 @@ Constraints:
 - Root profile selectors require --input and --confirmed-by.
 - Node selectors inherit the parent run authorization and reject --confirmed-by; a delivery-sensitive child may accept --input.
 - handoff input roles and planned output roles must each be unique.
+
+
+### Examples
+
+```bash
+researchspec start profile:academic-paper --input start.yaml --confirmed-by "Alice"
+researchspec start node:run-01/literature_child
+```

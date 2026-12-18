@@ -1,0 +1,31 @@
+---
+sidebar_position: 17
+title: "plugin"
+description: "发现、检查、安装与更新领域 Skill 插件"
+---
+
+# `researchspec plugin`
+
+发现、检查、安装与更新领域 Skill 插件
+
+- **分组**：领域技能插件（Domain Skills）
+- **工作区**：`optional`
+- **影响**：`conditional-write`
+- **相关命令**：[`plugin list`](./plugin-list)、[`plugin show`](./plugin-show)、[`plugin install`](./plugin-install)、[`plugin uninstall`](./plugin-uninstall)、[`plugin update`](./plugin-update)
+
+## 使用场景
+
+使用子命令浏览 63 个经审查的学科/工具领域，并将选定的领域投影到你的工作区。
+
+#### 输入结构
+
+无直接载荷。请选择其中一个 plugin 子命令。
+
+
+### 示例
+
+```bash
+researchspec plugin list --summary
+researchspec plugin show intellectual-property-materials
+researchspec plugin install intellectual-property-materials --yes
+```

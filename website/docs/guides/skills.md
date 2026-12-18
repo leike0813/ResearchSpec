@@ -1,70 +1,53 @@
 ---
 sidebar_position: 2
-title: Skills and Procedures
-description: The single Navigate entry and the on-demand Procedure catalog
+title: Skills, Procedures & Agents
+description: Single Navigate entry, hidden 436-Procedure catalog, 36 supported AI hosts, and managed workers
 ---
 
-# Skills and Procedures
+# Skills, Procedures & Agents
 
-ResearchSpec keeps one Skill in the host catalog and loads everything else on demand.
+ResearchSpec keeps your AI host clean by installing **one fixed entry** (`researchspec-navigate`) and discovering everything else on demand.
 
-## The only entry: researchspec-navigate
+## One Entry: `researchspec-navigate`
 
-`researchspec-navigate` is the fixed user-visible Agent surface. It routes vague,
-cross-capability, resume, explanation, and export requests, and it reads the CLI
-handbook and the ARSU route reference only when they are needed.
+`researchspec-navigate` is the only base Skill (or command wrapper, depending on `--delivery`) projected into your host tool catalog. It handles natural-language requests, routes vague or cross-capability goals, maintains task notes, and enforces confirmation boundaries.
+
+On reviewed hosts, `researchspec init` also installs:
+- **Project entry rules** (e.g., `AGENTS.md` region for Codex/OpenCode, `.claude/rules/researchspec.md` for Claude Code, `.cursor/rules/researchspec.mdc` for Cursor) so the host notices ResearchSpec in new sessions.
+- **Default writing guard** (`researchspec/hooks/paper-humanizer/`), which can be toggled with `--paper-humanizer-guard on|off`.
+
+## The On-Demand Procedure Inventory (436 Procedures)
+
+Rather than bloating your agent's context with hundreds of skills, ResearchSpec derives a runtime **Procedure catalog** from built-in and plugin registries:
 
 ```bash
-researchspec list procedures --query "systematic review screening"
-researchspec show procedure:<procedure-id>
-researchspec instructions procedure:<procedure-id>
+researchspec list procedures --query "systematic review screening" --json
+researchspec show procedure:sr-screener --json
+researchspec instructions procedure:sr-screener --json
 ```
 
-Discovery starts from the original natural-language request and keeps Chinese,
-English, or mixed wording. `list` returns compact cards with the match reason, `show`
-returns one card, and `instructions` loads the full procedure with its resource
-references and activation packet. The catalog is derived from the existing
-registries at runtime; it is not a second persisted registry.
+This inventory includes:
+- **5 ARSU Workflows**:
+  - `deep-research` — systematic literature discovery, acquisition, and evidence synthesis
+  - `academic-paper` — progressive paper drafting from research questions to chapters
+  - `academic-paper-reviewer` — structured manuscript review with traceable comments
+  - `academic-pipeline` — cross-stage orchestration across research, writing, review, and revision
+  - `sr-screener` — systematic review screening, exclusion audit, and PRISMA reporting *(requires POSIX file locking; use WSL on Windows)*
+- **Companion Workflows** (`propose`, `decide`, `verify`) & **77 core capabilities** (literature grading, claim audit, citation checks, `paper-humanizer`, `review-response`, patent workflows, etc.)
+- **Domain Plugin Procedures** (activated only after explicit domain installation and manifest-hash verification)
 
-## Five ARSU workflows
+## Supported AI Hosts (36 Targets)
 
-| Workflow | Purpose |
-| --- | --- |
-| `deep-research` | Systematic literature discovery, acquisition, and synthesis |
-| `academic-paper` | Progressive paper drafting from research questions to chapters |
-| `academic-paper-reviewer` | Structured manuscript review with traceable comments |
-| `academic-pipeline` | Cross-stage orchestration over research, writing, review, and revision |
-| `sr-screener` | Screening, exclusion review, and PRISMA reporting for a systematic review |
+Run `researchspec list tools` to inspect all **36 registered targets**, including `codex`, `claude`, `cursor`, `antigravity`, `gemini`, `github-copilot`, `opencode`, `cline`, `kilocode`, `kimi`, `trae`, `qoder`, `qwen`, `devin` (`windsurf` alias), `continue`, `factory`, `hermes`, `junie`, `kiro`, `lingma`, `vibe`, `oh-my-pi`, `pi`, `rovodev`, `roocode`, `zcode`, `agents`, and more.
 
-Preparing or updating an `sr-screener` workspace requires POSIX file locking. On Windows, run that workflow in WSL.
+## Managed Worker Profiles
 
-## The hidden inventory
+The 24 hosts with project-local custom subagent support also receive two non-entry profiles:
+- `researchspec-executor` — executes eligible pure-LLM producer packets
+- `researchspec-reviewer` — executes eligible pure-LLM checker/observer packets
 
-The five ARSU workflows, the other three Companion workflows, the registered core
-capabilities, and plugin extensions are Procedures. They are not projected into the
-host Skill catalog. A plugin Procedure is activated only after a domain selection, an
-availability check, and a manifest-hash check, and the activated package is reviewed
-static content that ResearchSpec never executes.
+Workers never talk to the user or mutate ResearchSpec CLI state directly; they return a structured brief to Navigate, which validates outputs before running any CLI mutation.
 
-## The optional Zotero Adapter
+## Optional Zotero Adapter Skills
 
-Selecting `zotero-library` adds seven explicit Skills for library work. The Adapter
-requires Zotero with the [Zotero-Agents plugin](https://github.com/leike0813/zotero-agents):
-
-| Adapter Skill | Purpose |
-| --- | --- |
-| `zotero-library-agent` | Route and coordinate library research tasks |
-| `zotero-library-query` | Retrieve current library content for source-grounded answers |
-| `zotero-literature-acquisition` | Discover, evaluate, and import literature |
-| `zotero-literature-analysis` | Analyze literature with traceable source evidence |
-| `zotero-research-synthesis` | Synthesize literature into research context |
-| `zotero-library-curation` | Plan and apply approved library maintenance |
-| `zotero-bridge-cli` | Low-level Zotero operations and command discovery |
-
-## Managed worker profiles
-
-Hosts with project-local custom agent support also receive two non-entry profiles,
-`researchspec-executor` and `researchspec-reviewer`. They add no Skill, Command, or
-Procedure, and they never accept work on their own. Navigate uses one only when the
-current activation packet recommends it, and the worker returns a brief that Navigate
-validates before any CLI mutation happens.
+Selecting `--literature-adapters zotero-library` adds seven dedicated Skills (`zotero-library-agent`, `zotero-library-query`, `zotero-literature-acquisition`, `zotero-literature-analysis`, `zotero-research-synthesis`, `zotero-library-curation`, `zotero-bridge-cli`). See [Literature Adapters](/guides/literature).

@@ -1,16 +1,42 @@
 ---
 sidebar_position: 0
 title: CLI Command Reference
-description: Complete reference for all ResearchSpec CLI commands
+description: Complete reference for all 16 ResearchSpec CLI commands, global options, JSON envelope, and exit codes
 ---
 
 # CLI Command Reference
 
-> Generated from the typed public CLI catalog. Do not edit pages in this
-> directory by hand.
+> Generated from the typed public CLI catalog. Do not edit pages in this directory by hand.
 
-Each command page lists syntax, options, payload shapes, workspace requirements,
-static effects, and related commands. For runtime-dynamic instructions (valid
-selectors, required semantic input, execution policy), run
-`researchspec instructions <selector> --json`.
+ResearchSpec exposes **16 top-level commands**. Most day-to-day academic work runs through your AI agent via `researchspec-navigate`; the CLI handles workspace setup, on-demand capability discovery, validation, and governed graph transitions.
+
+## Runtime Protocol at a Glance
+
+- **Setup & health**: `init` -> `check all --strict` -> `doctor`
+- **On-demand discovery (works outside a workspace)**: `list procedures --query "..."` -> `show procedure:<id>` -> `instructions procedure:<id>`
+- **Governed graph loop**: `status --json` -> `instructions <selector> --json` -> `start` / `decide` / `advance` -> `status --json`
+
+## Global Options
+
+| Option | Purpose |
+| --- | --- |
+| `--cwd <path>` | Override project working directory |
+| `--workspace <path>` | Explicit `researchspec` workspace directory |
+| `--json` | Emit one machine-readable JSON envelope (`schema_version: "1"`) |
+| `--dry-run` | Preview planned writes without modifying files |
+| `--force` | Refresh manifest-owned generated files |
+| `--yes` | Confirm low-risk non-interactive prompts |
+| `--quiet` | Suppress nonessential human output |
+
+## Exit Codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Missing/unsupported workspace, item not found, or cancelled prompt |
+| `2` | Usage or input validation error |
+| `3` | Write, manifest ownership conflict, or cache error |
+| `4` | CLI startup or unexpected internal error |
+
+For runtime-dynamic contracts (valid selectors, prerequisites, required inputs, and confirmation gates in your current project), always run `researchspec status --json` and `researchspec instructions <selector> --json`.
 

@@ -10,6 +10,7 @@ import { requireGraphWorkspace } from "../../core/workspace/graph-discover.js";
 import { sha256 } from "../../core/workspace/write-plan.js";
 import { CliError, success, type CommandContext, type CommandResult } from "../types.js";
 import { loadProcedureCatalog, procedureCard } from "../../procedures/catalog.js";
+import { procedureReview } from "../../procedures/packet.js";
 import { loadProcedureEligibilityContext, procedureEligibilityContextKey } from "../../procedures/eligibility.js";
 import { ProcedureQueryError, searchProcedures, type ProcedureSearchResult } from "../../procedures/search.js";
 import type { ProcedureSearchMode } from "../../procedures/search-contracts.js";
@@ -95,7 +96,12 @@ export async function handleGraphShow(selector: string, context: CommandContext)
     const procedure = (await loadProcedureCatalog()).get(selector.slice("procedure:".length));
     if (!procedure) throw new CliError("item_not_found", `Procedure not found: ${selector}`, 1);
     const card = procedureCard(procedure, await loadProcedureEligibilityContext(context.cwd, context.workspace));
-    return success("show", card, { stdout: `${JSON.stringify(card, null, 2)}\n` });
+    const review = procedureReview(procedure);
+    const detail = review ? { ...card, review_workspace: {
+      adapter: review.adapter, prompt: review.prompt, prepare_tool_path: review.prepare_tool_path,
+      prepare_args: review.prepare_args, descriptor_schema: review.descriptor_schema,
+    } } : card;
+    return success("show", detail, { stdout: `${JSON.stringify(detail, null, 2)}\n` });
   }
   const workspace = await graphWorkspace(context);
   const index = await loadGraphWorkspaceIndex(workspace);

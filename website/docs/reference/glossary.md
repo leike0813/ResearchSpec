@@ -1,48 +1,37 @@
 ---
+sidebar_position: 2
 title: Glossary
+description: Key ResearchSpec terms explained plainly
 ---
 
 # Glossary
 
-**Boundary deliverable** — An ordinary project file outside `researchspec/`, referenced
-from a handoff by role and safe path.
+**Boundary deliverable** — An ordinary project file outside `researchspec/` (manuscript, report, review, patent package, dataset) referenced from a handoff by role and safe path.
 
-**Companion workflow** — A framework-level Procedure such as proposing, deciding, or
-verifying. Companion workflows are hidden Procedures, not host Skills.
+**Companion workflow** — Framework-level Procedures (`navigate`, `propose`, `decide`, `verify`). Only `researchspec-navigate` is projected into the host Skill catalog; the others live in the on-demand Procedure inventory.
 
-**Decision** — A human-confirmed scope, claim, structure, branch, or failed-Gate
-override choice stored in the owning node instance, or a project-change resolution
-stored in that change.
+**Decision** — A human-confirmed scope, claim, structure, branch, or failed-Gate override choice stored in the owning node instance, or a project-change resolution stored in that change.
 
-**Formal Gate** — A profile-declared academic checkpoint whose verdict requires human
-confirmation.
+**Domain plugin** — An optional, static, reviewed bundle of domain Skills organized by ANZSRC 2020 Fields of Research Groups or tool domains.
 
-**Frozen graph** — The run-local copy of a profile that remains authoritative for that
-run.
+**Formal Gate** — A profile-declared academic checkpoint whose verdict (`pass`, `pass_with_conditions`, or `fail`) requires human confirmation.
 
-**Graph profile** — A converter-owned graph template projected into the workspace.
+**Frozen graph** — The run-local `graph.yaml` snapshot copied at run start, serving as the authoritative schedule for that run.
 
-**Handoff** — A directly editable run document that records boundary input and output
-roles, paths, purposes, sources, consumers, and limits.
+**Graph profile** — A reusable workflow template under `researchspec/profiles/`.
 
-**Navigate** — The only user-visible Agent Skill. It discovers and activates the
-hidden Procedure inventory and owns the dialogue with the user.
+**Handoff** — A directly editable `handoff.md` file inside a run directory recording boundary input/output roles, paths, purposes, sources, consumers, and limits.
 
-**Procedure** — A loadable capability with declared input and output roles, activated
-on demand through `instructions procedure:<procedure-id>`.
+**Navigate (`researchspec-navigate`)** — The single user-visible Agent entry that routes natural-language requests, searches Procedures, and enforces confirmation rules.
 
-**Project change** — A proposed high-impact update kept separate from stable specs
-until accepted, explicitly applied, and validated.
+**Procedure** — A loadable capability with declared input and output roles, activated on demand via `researchspec instructions procedure:<id>`.
 
-**Run** — One frozen graph execution. Root runs are human-authorized; bound child runs
-inherit graph authorization.
+**Project change** — A reviewable proposal under `researchspec/changes/` for high-impact edits to stable specs, resolved via `propose` -> `decide` -> spec edits -> `archive`.
 
-**Stable specs** — The four owners for project intent, sources, claims, and manuscript
-structure.
+**Run** — One frozen graph execution under `researchspec/runs/<run-id>/`.
 
-**Standalone mode** — Ordinary work that produces project files without creating a run,
-node, handoff, Gate, or Decision.
+**Stable specs** — The four authoritative files under `researchspec/specs/` (`project.md`, `sources.yaml`, `claims.yaml`, `manuscript.yaml`) holding confirmed research commitments.
 
-**Task note** — A Markdown note at `work/researchspec-notes/<task-id>.md` that carries
-sustained ordinary work between sessions. It is informal material, not workflow
-state.
+**Standalone mode** — Ordinary research work that produces project files outside `researchspec/` without creating a run, node, handoff, Gate, or Decision.
+
+**Task note** — An informal Markdown note at `work/researchspec-notes/<task-id>.md` used by the main Agent to continue sustained standalone work across sessions.

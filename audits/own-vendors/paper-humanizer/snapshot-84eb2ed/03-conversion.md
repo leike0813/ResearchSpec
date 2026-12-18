@@ -1,17 +1,17 @@
 # Own Vendor Anchor Conversion — paper-humanizer @ snapshot-84eb2ed
 
-- registry subset SHA-256: `76365e2c2baeb324066cf3354048e326106167ab73d3f539f64d369581da38d5`
-- packages tree SHA-256: `3a9a677714cd6054f4e5ae3015373c89a9e87c4de46dcfdbddf0c434c09cb91a`
+- registry subset SHA-256: `0a8bb82f9dee28ca8c5727ae76a1f96e534160e8bb4d598040342fa654be443b`
+- packages tree SHA-256: `0e3d9cf71f4d1cfb793808d0983952cb694c1dcdc970b87c4faf842cfaef4106`
 - capability count: 4 · operational: 4
 
 ## Capability Packages
 
 | capability_id | title | class | node_kind | execution | gate | maturity | in/out | knowledge | validators | files | manifest sha12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `check-paper-humanization-review` | Paper Humanization Review | verification | checker | mixed | none | operational | 2/2 | 6 | 1 | 9 | `b7c88d93cd7e` |
+| `check-paper-humanization-review` | Paper Humanization Review | verification | checker | mixed | none | operational | 2/2 | 6 | 1 | 9 | `33963f45691b` |
 | `check-paper-humanization-verification` | Paper Humanization Verification | verification | checker | mixed | none | operational | 2/1 | 4 | 1 | 7 | `f16f6a5d7a26` |
 | `generation-humanization-reference` | Paper Humanizer Reference Mode | generation | observer | llm | none | operational | 0/0 | 1 | 1 | 3 | `21163e55acf6` |
-| `transform-paper-humanization-revision` | Paper Humanization Revision | transformation | producer | mixed | required | operational | 2/2 | 4 | 1 | 7 | `0d328a731a72` |
+| `transform-paper-humanization-revision` | Paper Humanization Revision | transformation | producer | mixed | required | operational | 2/2 | 4 | 1 | 7 | `6b83a6743539` |
 
 ## Delivery Assets
 

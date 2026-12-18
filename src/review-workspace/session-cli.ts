@@ -5,9 +5,11 @@ import { startReviewSession } from "./session.js";
 try {
   const { values } = parseArgs({ options: {
     "project-root": { type: "string" }, workspace: { type: "string" }, asset: { type: "string" }, wait: { type: "boolean" },
+    scope: { type: "string" }, address: { type: "string" },
   } });
-  if (!values["project-root"] || !values.workspace || !values.asset) throw new Error("Required: --project-root ROOT --workspace WORKSPACE_JSON --asset HTML [--wait]");
-  const session = await startReviewSession({ projectRoot: values["project-root"], workspacePath: values.workspace, assetPath: values.asset });
+  if (!values["project-root"] || !values.workspace || !values.asset) throw new Error("Required: --project-root ROOT --workspace WORKSPACE_JSON --asset HTML --scope local|lan [--address PRIVATE_IPV4] [--wait]");
+  if (values.scope !== "local" && values.scope !== "lan") throw new Error("Ask the user for this launch's --scope local|lan [--address PRIVATE_IPV4].");
+  const session = await startReviewSession({ projectRoot: values["project-root"], workspacePath: values.workspace, assetPath: values.asset, scope: values.scope, address: values.address });
   process.stdout.write(JSON.stringify({ event: "review_ready", url: session.url, result_path: session.resultPath, history_dir: session.historyDir }) + "\n");
   const controller = new AbortController();
   const stop = () => { controller.abort(); void session.close(); };

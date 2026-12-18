@@ -1,0 +1,622 @@
+<!doctype html>
+<!-- 单版交互原型，示例论文和审阅记录仅用于体验。数学表达式由 KaTeX 预排为 MathML。 -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>城市绿地与睡眠质量 · ResearchSpec 审阅原型</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1d2739;--muted:#687387;--line:#e4e7ed;--blue:#255fe1;--sky:#eaf1ff;--left:218px;--right:330px;--zoom:1;font:14px/1.55 Inter,"Segoe UI","PingFang SC","Noto Sans CJK SC",sans-serif;color:var(--ink)}
+body{margin:0;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+button,textarea,input{font:inherit;color:inherit}
+button{border:0;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:5px 9px;border-radius:7px;white-space:nowrap;transition:background .12s}
+button:hover{background:#edf0f5}button:disabled{opacity:.34;cursor:default}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid #568aff;outline-offset:2px}
+[hidden]{display:none!important}
+svg.i{width:17px;height:17px;flex:none;stroke-width:1.75;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.row,header,.tools,.byline,.tabs,.actions,.dock,.cardtop{display:flex;align-items:center;gap:8px}
+.grow{flex:1;min-width:0}
+.icon{padding:7px;color:#536075}.blue,.icon.on{color:var(--blue)}
+.primary{background:var(--blue);color:white;box-shadow:0 1px 2px #133f9517;font-weight:550;padding:6px 13px}.primary:hover{background:#164fcb}
+.sep{height:18px;border-left:1px solid var(--line);margin:0 6px}
+header{height:58px;flex:none;border-bottom:1px solid #dfe3eb;padding:0 18px;gap:6px;font-size:13px;background:white;z-index:5}
+.brand{font:700 18px/1.3 Inter,Arial,sans-serif;letter-spacing:-.7px;gap:8px;margin-right:8px}
+.brand svg{width:30px}
+.doc{font-weight:550;margin-left:6px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+.badge{font-size:11px;color:#64738a;background:#f0f3f8;border-radius:5px;padding:2px 6px;white-space:nowrap}
+#app{display:flex;min-height:0;flex:1;position:relative}
+aside{flex:none;background:#fff;min-width:0;display:flex;flex-direction:column;position:relative}
+#left{width:var(--left);border-right:1px solid var(--line);background:#fcfdff}
+#right{width:var(--right);border-left:1px solid var(--line)}
+.grip{position:absolute;height:100%;width:7px;top:0;right:-4px;cursor:col-resize;touch-action:none;z-index:3}
+#right .grip{right:auto;left:-4px}.grip:hover{background:#477aff38}
+.panehead{padding:16px 16px 10px 20px;font-size:15px;min-height:54px}
+.panehead strong{font-weight:620}.panehead .badge{font-size:12px}
+#find{margin:2px 14px 14px;background:#f2f4f8;border-radius:7px;color:var(--muted);gap:7px;padding:7px 10px}
+#find input{min-width:0;width:100%;border:0;background:none;font-size:13px;outline:none}
+#find:focus-within{box-shadow:0 0 0 2px #8daef5}
+#outline{flex:1;padding:2px 10px;overflow:auto;scrollbar-width:thin}
+#outline button{width:100%;justify-content:flex-start;text-align:left;font-size:13px;padding:9px 11px;color:#454f61;gap:10px;margin-bottom:3px;white-space:normal}
+#outline button.sub{padding-left:32px;color:#647084;font-size:12px}
+#outline button.current{background:var(--sky);color:#205cdc;font-weight:600}
+#outline small{font-size:12px;opacity:.72;font-variant-numeric:tabular-nums}
+#outline .sub small{font-size:11px}
+#outline .count{font-size:11px;opacity:.85;margin-left:auto}
+#outline .result{display:block;max-height:66px;overflow:hidden;line-height:1.7}
+#outline .result small{display:block;color:var(--blue)}
+#outline .result span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.foot{border-top:1px solid var(--line);color:var(--muted);padding:14px 20px;font-size:12px}
+#track{height:3px;background:#e7ebf3;margin-top:10px;border-radius:4px}#fill{height:100%;background:#608af1;border-radius:4px}
+main{position:relative;flex:1;min-width:0;background:#f1f3f7;display:flex;flex-direction:column}
+.tools{flex:none;min-height:53px;justify-content:space-between;padding:0 22px;gap:4px;color:#495569;font-size:13px}
+.tools .row{gap:1px}
+.modes{border:1px solid #dfe3eb;border-radius:9px;background:#e8ebf1;padding:3px}
+.modes button{min-height:28px;padding:4px 11px;font-size:13px}
+.modes button.on{background:white;box-shadow:0 1px 3px #1424411f;color:#17233c;font-weight:550}
+#zoom{font:500 13px Arial,sans-serif;min-width:49px}
+#scroll{overflow:auto;scrollbar-width:thin;scrollbar-color:#cdd3de transparent;flex:1;min-height:0;padding:2px 22px 86px;overscroll-behavior:contain}
+article{background:white;border:1px solid #e1e4eb;border-radius:5px;max-width:820px;margin:auto;padding:clamp(28px,3vw,54px) clamp(28px,4.3vw,76px) 90px;box-shadow:0 2px 6px #24364e09,0 8px 26px #17314a04;color:#1c2330;font:calc(16px * var(--zoom))/1.96 "Songti SC","Noto Serif CJK SC",serif;overflow-wrap:anywhere}
+article h1,article h2,article h3{line-height:1.48;scroll-margin-top:24px;color:#141d2e}
+article h1{font-size:1.78em;letter-spacing:.025em;margin:0 0 .45em}
+article h2{font-size:1.28em;margin:1.37em 0 .48em}article h3{font-size:1.07em;margin:1.3em 0 .42em}
+article p{margin:.5em 0;text-align:justify}
+article .byline{font:13px/1.65 "Noto Sans CJK SC",sans-serif;color:var(--muted);padding-bottom:1.5em;margin-bottom:1.28em;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.abstract{font-size:.96em}.abstract strong{margin-right:.75em}article [data-t]{scroll-margin-top:90px}
+article ::selection{background:#b9d4ff}
+mark{color:inherit;background:#ffeeb5;border-bottom:1.5px solid #e6b849;cursor:pointer;padding:1px 0}
+mark.mine{background:#d9f4ed;border-color:#56bba6}
+mark.active{background:#ffe396;border-color:#d39712}mark.mine.active{background:#bcf0e2}
+mark.chosen{background:#c9dcff;border-color:#7c9bea}
+.obj{position:relative;cursor:pointer;outline-offset:3px;border-radius:3px}
+.obj:hover,.obj.active,.obj.chosen{outline:2px solid #779ffb}
+.obj[data-count]:after{content:attr(data-count);position:absolute;top:0;right:-24px;font:600 11px/19px Arial;background:#e8efff;color:var(--blue);border-radius:6px;width:20px;text-align:center}
+figure{margin:1.2em 0 .95em}figure svg{display:block;width:100%;font-family:Arial,"Noto Sans CJK SC",sans-serif}
+figcaption,caption{font-size:.85em;color:#455065;text-align:center;padding:6px 0}
+.math{display:inline-block;font-size:1.05em;vertical-align:baseline}
+.eq{display:flex;align-items:center;gap:12px;padding:15px 3px;justify-content:space-between;font-size:1.24em;overflow:auto}
+.eq .katex{margin:auto;min-width:max-content}math{font-family:"DejaVu Math TeX Gyre","Cambria Math",math}
+.eq small{font:normal .78em Georgia,serif}
+table{width:100%;border-collapse:collapse;font-size:.92em;line-height:1.5;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:.64em .35em;border-bottom:1px solid #dfe3eb}th:first-child,td:first-child{text-align:left}
+thead{border-top:1.5px solid;border-bottom:1px solid}tbody{border-bottom:1.5px solid}
+.table{overflow:auto}.source{font-size:.83em;color:#5e6876}
+.dock{order:1;gap:2px;font-size:12px;white-space:nowrap}
+.tools>.row:last-child{order:2}
+.dock span{padding:0 8px}.dock .sep{padding:0}.dock button{min-height:29px}
+#right .panehead{padding-bottom:7px}
+.tabs{gap:16px;padding:0 18px;border-bottom:1px solid var(--line)}
+.tabs button{position:relative;border-radius:0;color:var(--muted);padding:8px 1px 11px;font-size:13px}
+.tabs button:hover{background:none;color:var(--blue)}
+.tabs .on{color:var(--blue);font-weight:600;box-shadow:inset 0 -2px var(--blue)}
+#cards{flex:1;overflow:auto;padding:15px 14px 36px;scrollbar-width:thin}
+.card{border:1px solid #e2e6ee;border-radius:11px;margin:0 0 12px;padding:14px 15px;cursor:pointer;background:#fff;outline-offset:-2px;font-size:13px;line-height:1.7}
+.card:hover{border-color:#b4c6ec}.card.active{border-color:#729eff;box-shadow:0 0 0 2px #eef4ff}
+.cardtop{gap:8px;font-size:12px}.cardtop b{font-size:13px;font-weight:600}
+.avatar{display:inline-grid;place-items:center;background:#eeeaff;color:#6645dc;border-radius:50%;width:25px;height:25px}
+.avatar.me{background:#dbf4eb;color:#117961}
+.state{color:#946007;background:#fff5da;border-radius:5px;font-size:11px;padding:1px 6px}
+.state.done{color:#26755f;background:#e6f6ef}
+.card blockquote{margin:12px 0 8px;border-left:2px solid #ebc555;padding:0 0 0 9px;color:#737b8c;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.user blockquote{border-color:#65c3ab}
+.card p{margin:6px 0 0;color:#333d51;white-space:pre-wrap;overflow-wrap:anywhere}
+.card .actions{margin-top:13px;gap:6px;flex-wrap:wrap}
+.actions button{font-size:12px;border:1px solid var(--line);padding:4px 9px;min-height:29px}
+.actions .accept,.actions .selected{color:#215bd1;background:#edf3ff;border-color:#dae6ff}
+.actions .selected{box-shadow:0 0 0 1px #477cea}.actions .danger{color:#bc4747}
+.card .icon{min-height:24px;padding:3px}.card .i,.actions .i{width:15px;height:15px}
+.empty{font-size:13px;text-align:center;padding:22px 12px;color:var(--muted)}
+#float,dialog{border:1px solid #dee4ee;border-radius:12px;background:white;color:var(--ink);box-shadow:0 10px 42px #1c315433,0 2px 6px #1c31540f;padding:12px}
+#float{position:fixed;z-index:12;max-width:calc(100vw - 20px)}
+#float.mini{padding:4px;display:flex;gap:3px}
+#float.mini button{font-size:13px}
+#float.edit{width:330px}
+textarea{width:100%;resize:vertical;border:1px solid #dce2ed;border-radius:6px;padding:10px;margin:8px 0;outline-color:var(--blue);min-height:85px}
+#float .excerpt{border-left:3px solid #d6dfef;padding-left:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:12px}
+dialog{max-width:min(94vw,1060px);max-height:90dvh;padding:20px}
+dialog::backdrop{background:#131e3399}#viewer{overflow:auto;max-height:70dvh;margin-top:12px}#viewer figure{width:min(980px,82vw);margin:0 auto}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:#f4f6fa;font-size:16px}
+#toast{position:fixed;z-index:20;bottom:80px;left:50%;transform:translateX(-50%);background:#253149;color:white;border-radius:8px;padding:9px 15px;max-width:90vw;font-size:13px}
+#mask{display:none}.diff{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:1em 0;font-size:.93em}
+.diff>div{background:#fdf4f3;padding:10px 14px;border-radius:7px}.diff>div+div{background:#edf9f4}
+.diff b{font:600 12px sans-serif;color:#ac4846}.diff>div+div b{color:#077460}
+del{background:#ffd6d0}ins{background:#c1edd7;text-decoration:none}
+@media(min-width:1550px){:root{--left:248px;--right:365px}article{max-width:875px}}
+@media(max-width:1180px){:root{--left:178px;--right:292px}#scroll{padding-inline:13px}article{padding-inline:30px}.tools{padding-inline:12px}.tabs{gap:12px}#cards{padding-inline:10px}}
+@media(max-width:1000px){aside{position:absolute;inset:0 auto 0 0;z-index:9;box-shadow:0 10px 28px #142e4c15}#left{width:min(80vw,290px)}#right{left:auto;right:0;width:min(90vw,340px)}.grip{display:none}#mask:not([hidden]){display:block;position:absolute;inset:0;background:#1529474d;z-index:8}.brand span{display:none}.brand{margin:0}header{padding-inline:12px}}
+@media(max-width:640px){header{height:51px;gap:2px;padding:0 9px}.desktop,header .sep,.doc{display:none}
+.brand span{display:block;font-size:16px}.brand svg{width:25px}.primary{padding:5px 9px}.tools{padding:0 9px;min-height:48px}.modes button{padding:3px 8px;font-size:12px}.tools .i{width:15px}.tools .icon{padding:5px}
+#scroll{padding-inline:0}article{padding:24px 21px 76px;border-radius:0;border-inline:none;font-size:calc(15px * var(--zoom))}article h1{font-size:1.42em}article .byline{font-size:11px;gap:5px}.diff{display:block}.diff>div{margin:6px 0}.dock{bottom:10px}.dock button{padding:5px}.obj[data-count]:after{right:-16px;width:15px}#zoom{min-width:37px;padding:4px}.badge{font-size:10px}dialog{padding:12px}.eq{font-size:1em}}
+::highlight(note){background:#cedeff}
+@media(max-width:440px){header .badge{display:none}header .icon{padding:5px}#export{font-size:12px;padding:5px 7px}}
+@media(max-width:640px),(min-width:1001px) and (max-width:1130px){
+  .tools .sep,.modes .i{display:none}
+  .dock button{padding-inline:3px}.dock span{padding:0 2px}.dock{gap:0}
+}
+@media(max-width:360px){.tools{padding-inline:4px}.tools button{padding-inline:4px}.dock #back:disabled{display:none}}
+@media(max-width:345px){.brand span{display:none}}
+#blockAdd{position:absolute;background:white;border:1px solid var(--line);box-shadow:0 2px 6px #19314d12;padding:5px;min-height:26px;color:var(--blue)}
+#blockAdd svg{width:15px;height:15px}
+.eq.obj[data-count]:after{right:1px}
+@media(max-width:1000px){#blockAdd{display:none}}
+#float select{width:93px;font-size:12px;background:white;border:1px solid var(--line);border-radius:6px;color:#465675}
+</style>
+<body>
+<header>
+  <div class="brand row"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#255fe1"/><path d="M7 8c4 0 6 .7 9 2.5C19 8.7 21 8 25 8v14c-4 0-6 .7-9 2.5C13 22.7 11 22 7 22Z" stroke="white" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 11v13M10 12l3 1M10 16l3 1M19 13l3-1M19 17l3-1" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg><span>ResearchSpec</span></div>
+  <span class="sep"></span><span class="doc">城市绿地与睡眠质量</span><span class="badge">审阅样稿</span>
+  <span class="grow"></span>
+  <button class="icon" id="undo" data-icon="undo" title="撤销 (Ctrl+Z)"></button><button class="icon" id="redo" data-icon="redo" title="重做 (Ctrl+Shift+Z)"></button>
+  <span class="sep"></span>
+  <button class="icon" id="openL" data-icon="left" title="目录与搜索"></button><button class="icon" id="openR" data-icon="chat" title="批注面板"></button>
+  <button class="primary" id="export" data-icon="download">导出<span class="desktop">批注</span></button>
+</header>
+<div id="app">
+<div id="mask" hidden></div>
+<aside id="left">
+  <div class="row panehead"><strong class="grow">目录</strong><button class="icon" id="fold" data-icon="fold" title="折叠小节"></button><button class="icon" data-icon="left" id="closeL" title="收起目录"></button></div>
+  <label class="row" id="find"><span data-icon="search" class="row"></span><input id="query" type="search" aria-label="搜索正文" placeholder="搜索正文"></label>
+  <nav id="outline" aria-label="文稿目录"></nav>
+  <div class="foot"><div class="row"><span class="grow">阅读进度</span><span id="percent"></span></div><div id="track"><div id="fill"></div></div></div>
+  <div class="grip"></div>
+</aside>
+<main>
+  <div class="tools">
+    <div class="modes row"><button id="read" class="on" data-icon="book">阅读</button><button id="compare" data-icon="split">对比</button></div>
+    <div class="dock"><button class="icon" id="back" data-icon="back" title="返回阅读位置"></button><span class="sep"></span><button class="icon" id="prev" data-icon="up" title="上一条批注"></button><span id="counter"></span><button class="icon" id="next" data-icon="down" title="下一条批注"></button></div>
+    <div class="row"><button id="minus" data-icon="minus" class="icon" title="缩小字号"></button><button id="zoom" title="恢复原始字号">100%</button><button id="plus" data-icon="plus" class="icon" title="放大字号"></button><span class="sep"></span><button class="icon" id="focus" data-icon="expand" title="专注阅读"></button></div>
+  </div>
+  <div id="scroll" tabindex="-1">
+  <article id="paper">
+    <h1 id="summary" data-name="摘要">城市绿地暴露与居民睡眠质量</h1>
+    <div class="byline">林知远　陈　瑜　周明远<span class="sep"></span>城市健康与环境研究组</div>
+    <p class="abstract"><strong>摘要</strong><span data-t="abs">本研究基于三个城区 318 名成年居民的问卷与遥感数据，考察居住地周边绿地覆盖率与睡眠质量的关联。调整年龄和性别后，绿地覆盖率每增加 10 个百分点，睡眠质量评分平均提高 0.18 分。该关联在不同年龄组中存在差异。</span></p>
+    <h2 id="background" data-name="研究背景" data-n="1">1　研究背景</h2>
+    <p data-t="intro">夜间高温和环境噪声会干扰睡眠。城市绿地可以缓解局地热暴露，为居民提供日常活动空间。我们以住宅周边 500 米范围内的绿地覆盖率衡量日常绿地暴露，并按覆盖率分组比较居民的睡眠质量。</p>
+    <figure id="chart" class="obj" tabindex="0" role="button" aria-label="查看或批注图 1" data-obj="fig">
+      <svg viewBox="0 0 650 268" role="img" aria-label="三城区按绿地覆盖率分组的平均睡眠质量评分，三组均总体上升">
+      <g font-size="12" fill="#526075">
+        <text x="12" y="19">睡眠质量评分（分）</text>
+        <g transform="translate(378 15)"><path d="M0 0h26" stroke="#3268d5" stroke-width="2.6"/><circle cx="13" r="4" fill="#3268d5"/><text x="33" y="4">东城区</text></g>
+        <g transform="translate(471 15)"><path d="M0 0h26" stroke="#129d8b" stroke-width="2.6"/><rect x="9" y="-4" width="8" height="8" fill="#129d8b"/><text x="33" y="4">西城区</text></g>
+        <g transform="translate(565 15)"><path d="M0 0h26" stroke="#e39539" stroke-width="2.6"/><path d="M13 -5l5 9H8Z" fill="#e39539"/><text x="33" y="4">南城区</text></g>
+        <path d="M50 40H626M50 81H626M50 122H626M50 163H626" stroke="#dce2ed" stroke-dasharray="4 4"/>
+        <path d="M50 37V204H626" stroke="#94a1b4" fill="none"/>
+        <g text-anchor="end"><text x="40" y="44">8.0</text><text x="40" y="85">7.5</text><text x="40" y="126">7.0</text><text x="40" y="167">6.5</text><text x="40" y="208">6.0</text></g>
+        <g text-anchor="middle"><text x="73" y="224">5</text><text x="179" y="224">15</text><text x="285" y="224">25</text><text x="391" y="224">35</text><text x="497" y="224">45</text><text x="603" y="224">55</text><text x="338" y="254">绿地覆盖率（%）</text></g>
+      </g>
+      <g id="series"></g>
+      </svg>
+      <figcaption>图 1　不同绿地覆盖率下三个城区居民的平均睡眠质量评分</figcaption>
+    </figure>
+    <h2 id="methods" data-name="研究方法" data-n="2">2　研究方法</h2>
+    <h3 id="sample" data-name="研究对象" data-n="2.1">2.1　研究对象</h3>
+    <p data-t="sample">2025 年 4 月至 6 月，研究团队在三个城区的社区卫生中心招募成年居民。共收回 342 份问卷，排除居住时间不足一年或关键变量缺失的 24 份问卷，最终纳入 318 名参与者。</p>
+    <div class="table"><table><caption>表 1　各城区样本特征</caption><thead><tr><th>城区</th><th>人数</th><th>平均年龄（岁）</th><th>绿地覆盖率</th></tr></thead><tbody>
+    <tr><td>东城区</td><td>108</td><td>41.3</td><td>32.4%</td></tr>
+    <tr><td>西城区</td><td>114</td><td>43.7</td><td>28.1%</td></tr>
+    <tr><td>南城区</td><td>96</td><td>39.8</td><td>26.9%</td></tr></tbody></table></div>
+    <h3 id="model" data-name="统计模型" data-n="2.2">2.2　统计模型</h3>
+    <p><span data-t="model">以睡眠质量评分</span> <span class="math obj" tabindex="0" role="button" data-obj="y"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Y</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">Y_i</annotation></semantics></math></span></span> <span data-t="outcome">为因变量，取值范围为 0 至 10 分，分数越高表示睡眠质量越好。将绿地覆盖率</span> <span class="math obj" tabindex="0" role="button" data-obj="g"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">G_i</annotation></semantics></math></span></span> <span data-t="scale">按每 10 个百分点折算为一个单位，建立以下多元线性回归模型。</span></p>
+    <div class="eq obj" role="button" tabindex="0" data-obj="equation" aria-label="查看或批注公式 1"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>Y</mi><mi>i</mi></msub><mo>=</mo><msub><mi>β</mi><mn>0</mn></msub><mo>+</mo><msub><mi>β</mi><mn>1</mn></msub><msub><mi>G</mi><mi>i</mi></msub><mo>+</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>2</mn></mrow><mn>3</mn></munderover><msub><mi>β</mi><mi>j</mi></msub><msub><mi>X</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>ε</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">Y_i = \beta_0 + \beta_1 G_i + \sum_{j=2}^{3} \beta_j X_{ij} + \varepsilon_i</annotation></semantics></math></span><small>(1)</small></div>
+    <p data-t="noise">模型同时纳入年龄和性别。考虑到同一社区居民的生活环境相似，标准误按社区聚类调整，报告回归系数及其 95% 置信区间。</p>
+    <h2 id="results" data-name="研究结果" data-n="3">3　研究结果</h2>
+    <p data-t="result">调整协变量后，绿地覆盖率每增加 10 个百分点，睡眠质量评分平均提高 0.18 分（95% 置信区间为 0.03 至 0.33 分）。改用 300 米缓冲区后，估计值降至 0.13 分，置信区间包含零。</p>
+    <p data-t="ages">年龄分层分析中，45 岁以下人群的估计值为 0.22 分，45 岁及以上人群为 0.14 分。两组的区间估计重叠，交互项检验未提供明确的组间差异证据。</p>
+    <h2 id="discussion" data-name="讨论与局限" data-n="4">4　讨论与局限</h2>
+    <p data-t="limits">这项横断面研究只能描述关联。收入、夜间噪声与轮班情况可能同时影响居住选择和睡眠。后续研究可以采用可穿戴设备记录睡眠，并跟踪居民迁居前后的变化。</p>
+    <h2 id="end" data-name="结论" data-n="5">5　结论</h2>
+    <p data-t="end">在这三个城区的样本中，居住地周边绿地覆盖率较高的居民报告了较好的睡眠质量。该结果仍需纵向研究验证。</p>
+    <hr style="border:0;border-top:1px solid #e1e6ef;margin-top:3em"><p class="source">本文为交互审阅样稿。作者、图表与数据均为虚构。</p>
+  </article>
+  </div>
+  <button id="blockAdd" title="整段批注 (C)" data-icon="chat" hidden></button>
+</main>
+<aside id="right">
+  <div class="grip"></div>
+  <div class="row panehead"><strong>批注</strong><span id="total" class="badge"></span><span class="grow"></span><button id="closeR" data-icon="right" class="icon" title="收起批注"></button></div>
+  <div class="tabs"><button class="on" data-tab="all">全部</button><button data-tab="pending">待处理</button><button data-tab="mine">我的批注</button></div>
+  <div id="cards"></div>
+</aside>
+</div>
+<div id="float" hidden></div>
+<dialog id="modal"><div class="row"><strong class="grow" id="modalTitle"></strong><button id="enlarge" class="icon" data-icon="plus" title="放大图片"></button><button id="closeModal" data-icon="x" class="icon" title="关闭"></button></div><div id="viewer"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), all=(sel,root=document)=>Array.from(root.querySelectorAll(sel))
+const icons={
+  undo:'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v2',redo:'M15 5l5 5-5 5m5-5H10a6 6 0 0 0-6 6v2',
+  left:'M4 3h16q1 0 1 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 1-2M9 3v18',right:'M4 3h16q1 0 1 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 1-2M15 3v18',
+  chat:'M5 4h14q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 2-2ZM8 9h8M8 13h5',download:'M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4',
+  fold:'m6 3 6 6 6-6M6 21l6-6 6 6',search:'M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0ZM16 16l5 5',
+  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',split:'M12 2v20M8 5H3v14h5M16 5h5v14h-5',
+  minus:'M5 12h14',plus:'M5 12h14M12 5v14',expand:'M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6',back:'M10 5 3 12l7 7M3 12h17',
+  up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',x:'M5 5l14 14m0-14L5 19',ok:'m4 12 5 5L20 6',
+  star:'m10 3 2.4 7 6.6 2-6.6 2.2L10 21l-2.2-6.8L1 12l6.8-2L10 3ZM19 2v6m-3-3h6',
+  user:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21q0-7 8-7t8 7',pen:'m4 16 13-13 4 4L8 20l-5 1ZM14 6l4 4'
+}
+const ns='http://www.w3.org/2000/svg'
+function svg(tag,attrs){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el}
+function icon(name){const el=svg('svg',{class:'i',viewBox:'0 0 24 24','aria-hidden':true});el.append(svg('path',{d:icons[name]}));return el}
+all('[data-icon]').forEach(b=>{b.prepend(icon(b.dataset.icon));if(b.title)b.setAttribute('aria-label',b.title)})
+function el(tag,cls='',text=''){const e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
+function btn(label,fn,cls='',glyph){const b=el('button',cls,label);if(glyph)b.prepend(icon(glyph));b.onclick=e=>{e.stopPropagation();fn()};return b}
+function click(id,fn){$(id).onclick=fn}
+let timer
+function notify(msg){$('toast').hidden=false;$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2400)}
+;[[140,116,106,82,76,53],[166,149,123,128,95,84],[186,158,162,136,127,99]].forEach((ys,j)=>{
+  const color=['#3268d5','#129d8b','#e39539'][j], pts=ys.map((y,i)=>[73+106*i,y])
+  const band=pts.map(([x,y],i)=>[x,y-[15,13,9,11,14,18][i]]).concat(pts.map(([x,y],i)=>[x,y+[15,13,9,11,14,18][i]]).reverse())
+  $('series').append(svg('polygon',{points:band.join(' '),fill:color,opacity:.105}),svg('polyline',{points:pts.join(' '),fill:'none',stroke:color,'stroke-width':2.8,'stroke-linejoin':'round'}))
+  for(const [x,y] of pts){
+    const dot=j===0?svg('circle',{r:4.7}):j===1?svg('rect',{x:-4.5,y:-4.5,width:9,height:9}):svg('path',{d:'M0 -6 6 5H-6Z'})
+    dot.setAttribute('transform','translate('+x+' '+y+')');dot.setAttribute('fill',color);dot.setAttribute('stroke','white');dot.setAttribute('stroke-width',1.3);$('series').append(dot)
+  }
+})
+const narrow=matchMedia('(max-width:1000px)')
+function panes(l,r){
+  $('left').hidden=!l;$('right').hidden=!r;$('mask').hidden=!l&&!r
+  $('openL').classList.toggle('on',l);$('openR').classList.toggle('on',r)
+  $('focus').classList.toggle('on',!l&&!r&&!narrow.matches)
+}
+function toggle(side){
+  const l=!$('left').hidden,r=!$('right').hidden
+  if(side==='left')panes(!l,r&&!narrow.matches)
+  else panes(l&&!narrow.matches,!r)
+}
+for(const [k,side] of [['L','left'],['R','right']]){
+  click('open'+k,()=>toggle(side));click('close'+k,()=>toggle(side))
+  const grip=$(side).querySelector('.grip')
+  grip.onpointerdown=e=>{
+    grip.setPointerCapture(e.pointerId)
+    grip.onpointermove=ev=>{
+      const w=k==='L'?Math.max(164,Math.min(innerWidth*.24,ev.clientX)):Math.max(270,Math.min(innerWidth*.33,innerWidth-ev.clientX))
+      document.documentElement.style.setProperty('--'+side,w+'px')
+    }
+    grip.onlostpointercapture=()=>grip.onpointermove=null
+  }
+}
+function adapt(){panes(!narrow.matches,!narrow.matches);$('focus').hidden=narrow.matches}
+adapt();narrow.onchange=adapt
+click('mask',()=>panes(false,false))
+click('focus',()=>{const show=$('right').hidden&&$('left').hidden;panes(show,show)})
+const sc=$('scroll'),paper=$('paper'),pop=$('float'), modal=$('modal')
+let size=100
+function zoom(n){size=Math.max(80,Math.min(160,n));$('zoom').textContent=size+'%';document.documentElement.style.setProperty('--zoom',size/100);progress()}
+click('minus',()=>zoom(size-10));click('plus',()=>zoom(size+10));click('zoom',()=>zoom(100))
+const heads=all('[data-name]'), stops=[]
+function jump(target,offset=32){
+  if(!target)return
+  const y=target.getBoundingClientRect().top-sc.getBoundingClientRect().top-offset
+  if(Math.abs(y)>25){stops.push(sc.scrollTop);$('back').disabled=false;sc.scrollTop+=y}
+  if(narrow.matches)panes(false,false)
+}
+$('back').disabled=true
+click('back',()=>{sc.scrollTop=stops.pop()??0;$('back').disabled=!stops.length})
+let folded=false
+function outline(){
+  const q=$('query').value.trim().toLowerCase(),list=$('outline')
+  list.replaceChildren()
+  if(q){
+    for(const node of all('[data-t],h1,h2,h3,figcaption',paper)){
+      if(!node.getClientRects().length)continue
+      const s=node.textContent,i=s.toLowerCase().indexOf(q)
+      if(i<0)continue
+      const b=btn('',()=>{jump(node,100);node.animate([{background:'#ffeb99'},{background:'transparent'}],1400)},'result')
+      b.append(el('small','',section(node).dataset.name),el('span','',s.slice(Math.max(0,i-6))));list.append(b)
+    }
+    if(!list.children.length)list.append(el('div','empty','未找到匹配内容'))
+  }else for(const h of heads){
+    if(folded&&h.tagName==='H3')continue
+    const b=btn('',()=>jump(h),h.tagName==='H3'?'sub':'')
+    b.dataset.id=h.id
+    if(h.dataset.n)b.append(el('small','',h.dataset.n))
+    else b.append(icon('book'))
+    b.append(h.dataset.name)
+    const n=notes.filter(a=>section(target(a))===h).length
+    if(n)b.append(el('span','count',n))
+    list.append(b)
+  }
+  progress()
+}
+function section(node){return heads.findLast(h=>h===node||(h.compareDocumentPosition(node)&4))||heads[0]}
+function progress(){
+  const pct=Math.min(100,Math.round(sc.scrollTop/Math.max(1,sc.scrollHeight-sc.clientHeight)*100))
+  $('percent').textContent=pct+'%';$('fill').style.width=pct+'%'
+  const current=pct===100?heads.at(-1):heads.findLast(h=>h.getBoundingClientRect().top<sc.getBoundingClientRect().top+100)||heads[0]
+  for(const b of all('#outline [data-id]'))b.classList.toggle('current',b.dataset.id===current.id)
+}
+click('fold',()=>{folded=!folded;$('fold').classList.toggle('on',folded);outline()})
+$('query').oninput=outline
+sc.onscroll=()=>{progress();$('blockAdd').hidden=true;if(pop.classList.contains('mini'))dismiss()}
+const textNodes={}, objects={}
+all('td,th',paper).forEach((e,i)=>e.dataset.t='cell'+i)
+all('[data-t]',paper).forEach(e=>textNodes[e.dataset.t]=e)
+all('[data-obj]',paper).forEach(e=>objects[e.dataset.obj]=e)
+const original=Object.fromEntries(Object.entries(textNodes).map(([k,e])=>[k,e.textContent]))
+const target=a=>objects[a.key]||textNodes[a.key]
+const quote=a=>a.quote
+const objectLabel=key=>key==='fig'?'图 1 · 绿地覆盖率与睡眠质量':key==='equation'?'公式 (1) · 多元线性回归模型':objects[key].querySelector('annotation').textContent
+let notes=[],serial=0,active=1,tab='all',undo=[],redo=[],draft=null
+function example(key,phrase,body,mine=false){
+  const start=phrase?original[key].indexOf(phrase):null
+  notes.push({id:++serial,key,start,quote:phrase||objectLabel(key),body,mine,status:mine?'':'待处理'})
+}
+example('abs','该关联在不同年龄组中存在差异','年龄分层的置信区间有重叠，建议把这句话改为“不同年龄组的估计值有所不同，但组间差异尚不明确”。')
+example('intro','500 米范围内','为什么选择 500 米？请补充缓冲区半径的依据，并说明是否做了敏感性分析。',true)
+example('fig',null,'请在图注中说明阴影代表的区间，并补充各组的样本量。')
+example('sample','排除居住时间不足一年或关键变量缺失的 24 份问卷','分开报告两类排除原因的人数，便于读者判断选择偏倚。')
+example('equation',null,'请说明年龄是否做了中心化处理。',true)
+example('result','置信区间包含零','补充 300 米缓冲区下的置信区间上下限。')
+const changes=[['abs','该关联在不同年龄组中存在差异','不同年龄组的估计值有所不同，但组间差异尚不明确'],['intro','500 米范围内','半径 500 米的缓冲区内'],['result','置信区间包含零','95% 置信区间为 −0.04 至 0.30 分']]
+for(const [key,before,after] of changes){
+    const diff=el('section','diff')
+    diff.hidden=true
+    for(const [label,tag,s,side] of [['原文','del',before,'base'],['候选稿','ins',after,'candidate']]){
+      const col=el('div'),p=el('p'),node=el(tag,'',s),id=side+'-'+key
+      node.dataset.t=id;node.dataset.side=side;textNodes[id]=node;original[id]=s
+      p.append(node);col.append(el('b','',label),p);diff.append(col)
+    }
+    textNodes[key].closest('p').after(diff)
+}
+function compare(value){
+  $('compare').classList.toggle('on',value);$('read').classList.toggle('on',!value)
+  all('.diff',paper).forEach(e=>e.hidden=!value)
+  outline()
+}
+click('compare',()=>compare(true));click('read',()=>compare(false))
+function remember(){
+  undo.push({notes:structuredClone(notes),active});redo=[];syncHistory()
+}
+function syncHistory(){$('undo').disabled=!undo.length;$('redo').disabled=!redo.length}
+function restore(from,to){
+  if(!from.length)return
+  dismiss();to.push({notes,active});({notes,active}=from.pop());tab='all';render();syncHistory()
+}
+click('undo',()=>restore(undo,redo));click('redo',()=>restore(redo,undo))
+function paint(key){
+  const group=notes.filter(a=>a.key===key),obj=objects[key]
+  if(obj){
+    if(group.length)obj.dataset.count=group.length
+    else delete obj.dataset.count
+    obj.classList.toggle('active',group.some(a=>active===a.id));return
+  }
+  const node=textNodes[key],s=original[key]
+  const points=[...new Set([0,s.length,...group.flatMap(a=>[a.start,a.start+a.quote.length])])].sort((a,b)=>a-b)
+  node.replaceChildren()
+  for(let i=1;i<points.length;i++){
+    const left=points[i-1],right=points[i],part=s.slice(left,right)
+    const hits=group.filter(a=>a.start<=left&&a.start+a.quote.length>=right)
+    if(!hits.length){node.append(part);continue}
+    const current=hits.find(a=>a.id===active)||hits[0]
+    const mark=el('mark',(current.mine?'mine ':'')+(current.id===active?'active':''),part)
+    mark.tabIndex=0;mark.setAttribute('role','button');mark.dataset.notes=hits.map(a=>a.id).join(',')
+    node.append(mark)
+  }
+}
+function ordered(){
+  return notes.filter(a=>tab==='all'||(tab==='mine'?a.mine:a.status==='待处理')).sort((a,b)=>target(a)===target(b)?a.start-b.start:(target(a).compareDocumentPosition(target(b))&4)?-1:1)
+}
+function showNote(a,fromPaper=false){
+  dismiss()
+  if(a.side)compare(true)
+  const old=notes.find(x=>x.id===active);active=a.id
+  if(old)paint(old.key)
+  paint(a.key)
+  if(!ordered().includes(a))tab='all'
+  cards()
+  if(fromPaper){
+    panes(!narrow.matches&&!$('left').hidden,true)
+    $('card'+active).scrollIntoView({block:'nearest'})
+  }else{
+    const node=target(a).querySelector('mark.active')||target(a)
+    jump(node,sc.clientHeight*.28)
+    $('card'+active)?.scrollIntoView({block:'nearest'})
+  }
+}
+function step(n){
+  const list=ordered(),i=list.findIndex(a=>a.id===active)
+  if(list.length)showNote(list[i<0?(n>0?0:list.length-1):(i+n+list.length)%list.length])
+}
+click('prev',()=>step(-1));click('next',()=>step(1))
+all('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;cards()})
+function cards(){
+  const list=ordered(),root=$('cards'),i=list.findIndex(a=>a.id===active)
+  $('total').textContent=notes.length
+  document.querySelector('[data-tab=pending]').textContent='待处理 '+notes.filter(a=>a.status==='待处理').length
+  all('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab))
+  $('counter').textContent='批注  '+(i<0?'–':i+1)+' / '+list.length
+  $('prev').disabled=$('next').disabled=!list.length
+  root.replaceChildren()
+  for(const a of list){
+    const current=a.id===active
+    const card=el('section','card'+(a.mine?' user':'')+(current?' active':''))
+    card.id='card'+a.id;card.tabIndex=0
+    const top=el('div','cardtop'),avatar=el('span','avatar'+(a.mine?' me':''))
+    avatar.append(icon(a.mine?'user':'star'));top.append(avatar,el('b','',a.mine?'我':'Agent'),el('span','grow'))
+    if(!a.mine)top.append(el('span','state'+(a.status==='待处理'?'':' done'),a.status))
+    top.append(btn('',()=>{if(current){active=null;paint(a.key);cards()}else showNote(a)},'icon',current?'up':'down'))
+    top.lastChild.title=current?'收起':'展开并定位'
+    const side=a.side==='candidate'?'候选稿 · ':a.side==='base'?'原文 · ':''
+    card.append(top,el('blockquote','',side+quote(a)),el('p','',a.body))
+    if(a.reply)card.append(el('p','blue','我的回复 · '+a.reply))
+    if(current){
+      const bar=el('div','actions')
+      if(a.mine){
+        bar.append(btn('编辑',()=>editor(a,card.getBoundingClientRect()),'','pen'),btn('删除',()=>{remember();notes=notes.filter(n=>n.id!==a.id);active=null;render();notify('已删除批注，可撤销')},'danger'))
+      }else{
+        for(const [status,glyph] of [['采用','ok'],['排除','x'],['暂缓','']]){
+          bar.append(btn(status,()=>{remember();a.status=a.status===status?'待处理':status;cards()},a.status===status?'selected':status==='采用'?'accept':'',glyph))
+        }
+        bar.append(btn('调整',()=>editor(a,card.getBoundingClientRect()),a.status==='需调整'?'selected':''))
+      }
+      card.append(bar)
+    }
+    card.onclick=()=>showNote(a)
+    card.onkeydown=e=>{if(e.target===card&&e.key==='Enter')showNote(a)}
+    root.append(card)
+  }
+  if(!list.length)root.append(el('p','empty',tab==='mine'?'选中正文或点选图表，写下第一条批注。':'暂无待处理的建议'))
+}
+function render(){for(const k of [...Object.keys(textNodes),...Object.keys(objects)])paint(k);cards();outline()}
+
+function dismiss(){
+  pop.hidden=true;pop.replaceChildren();draft=null
+  all('.chosen',paper).forEach(n=>n.classList.remove('chosen'))
+  if(window.CSS?.highlights)CSS.highlights.delete('note')
+}
+function place(rect,cls='mini'){
+  pop.className=cls;pop.hidden=false
+  const w=pop.offsetWidth,h=pop.offsetHeight
+  const x=Math.min(innerWidth-w-10,Math.max(10,rect.left+(rect.width-w)/2))
+  const y=rect.bottom+h+16<=innerHeight?rect.bottom+8:Math.max(10,rect.top-h-8)
+  pop.style.left=x+'px';pop.style.top=y+'px'
+}
+function editor(a,rect){
+  $('blockAdd').hidden=true
+  const existing=!!a.id,reply=existing&&!a.mine
+  draft=a;pop.replaceChildren()
+  const field=el('textarea'),row=el('div','row'),save=btn(reply?'保存调整':existing?'保存':'添加批注',submit,'primary')
+  field.placeholder=reply?'写下调整意见…':'写下你的批注…';field.setAttribute('aria-label',field.placeholder)
+  field.value=reply?a.reply||'':existing?a.body:''
+  field.oninput=()=>save.disabled=!field.value.trim();field.oninput()
+  field.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();submit()}}
+  row.append(el('span','grow badge','Ctrl / ⌘ + Enter'),btn('取消',cancel),save)
+  function submit(){
+    const body=field.value.trim()
+    if(!body)return
+    remember()
+    if(reply){a.reply=body;a.status='需调整'}
+    else if(existing)a.body=body
+    else{a.id=++serial;a.mine=true;a.body=body;a.status='';notes.push(a)}
+    dismiss();getSelection().removeAllRanges();outline();showNote(a,true);syncHistory()
+  }
+  pop.append(el('div','excerpt',quote(a)),field,row);place(rect,'edit');field.focus({preventScroll:true})
+}
+function cancel(){
+  const node=draft&&target(draft)
+  dismiss();getSelection().removeAllRanges()
+  if(node){node.tabIndex=-1;node.focus({preventScroll:true})}
+}
+function selectText(){
+  if(draft||modal.open)return
+  const sel=getSelection()
+  if(!sel.rangeCount||sel.isCollapsed)return
+  const r=sel.getRangeAt(0),start=r.startContainer,end=r.endContainer
+  if(!paper.contains(start)||!paper.contains(end))return
+  const node=(start.nodeType===1?start:start.parentElement).closest('[data-t]')
+  if(!node||!node.contains(end)){dismiss();notify('请在同一段文字内划选，图片和公式可直接点击');return}
+  const str=r.toString()
+  if(!str.trim())return
+  const prefix=document.createRange();prefix.selectNodeContents(node);prefix.setEnd(start,r.startOffset)
+  const a={key:node.dataset.t,start:prefix.toString().length,quote:str,side:node.dataset.side}
+  const rect=r.getBoundingClientRect(),copy=r.cloneRange()
+  dismiss()
+  const add=btn('添加批注',()=>{
+    if(window.CSS?.highlights)CSS.highlights.set('note',new Highlight(copy))
+    editor(a,rect)
+  },'primary','chat')
+  add.onpointerdown=e=>e.preventDefault()
+  pop.append(add);place(rect)
+}
+function inspect(key){
+  dismiss()
+  const img=key==='fig'
+  $('modalTitle').textContent=img?'图 1 · 查看原图':'公式源码'
+  $('enlarge').hidden=!img
+  const node=img?objects[key].cloneNode(true):el('pre','',objects[key].querySelector('annotation').textContent)
+  if(img){
+    for(const n of [node,...all('[id]',node)])n.removeAttribute('id')
+    node.className='';node.removeAttribute('role');node.removeAttribute('tabindex');node.removeAttribute('data-obj')
+    $('enlarge').onclick=()=>{const big=!!node.style.width;node.style.width=big?'':'1550px';$('enlarge').replaceChildren(icon(big?'plus':'minus'));$('enlarge').title=big?'放大图片':'缩小图片'}
+    $('enlarge').replaceChildren(icon('plus'));$('enlarge').title='放大图片'
+  }
+  $('viewer').replaceChildren(node);modal.showModal()
+}
+click('closeModal',()=>modal.close())
+modal.onclick=e=>{if(e.target===modal)modal.close()}
+function openTarget(n){
+  dismiss()
+  const key=n.dataset.obj,rect=n.getBoundingClientRect()
+  if(key){
+    n.classList.add('chosen')
+    pop.append(btn(key==='fig'?'查看大图':'查看源码',()=>inspect(key),'',key==='fig'?'expand':'book'),btn('批注',()=>editor({key,start:null,quote:objectLabel(key)},rect),'primary','chat'))
+  }
+  const hits=key?notes.filter(a=>a.key===key):n.dataset.notes.split(',').map(id=>notes.find(a=>a.id===+id))
+  if(!key&&hits.length===1){showNote(hits[0],true);return}
+  if(hits.length){
+    const select=el('select');select.setAttribute('aria-label','定位已有批注')
+    select.append(new Option('已有 '+hits.length+' 条',''))
+    for(const a of hits)select.append(new Option((a.mine?'我':'Agent')+' · '+a.body.slice(0,14),a.id))
+    select.onchange=()=>{if(select.value)showNote(hits.find(a=>a.id===+select.value),true)}
+    pop.append(select)
+  }
+  place(rect)
+}
+let hovered
+function whole(node){
+  const key=node.dataset.t
+  dismiss();editor({key,start:0,quote:original[key],side:node.dataset.side},node.getBoundingClientRect())
+}
+click('blockAdd',()=>whole(hovered))
+paper.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||e.buttons||!pop.hidden)return
+  const node=e.target.closest('p[data-t],p.abstract')
+  if(!node){
+    if(hovered){
+      const box=hovered.getBoundingClientRect()
+      if(e.clientY<box.top||e.clientY>box.bottom)$('blockAdd').hidden=true
+    }
+    return
+  }
+  const text=node.querySelector('[data-t]')||node
+  if(text===hovered&&!$('blockAdd').hidden)return
+  hovered=text
+  const box=node.getBoundingClientRect(),area=sc.parentElement.getBoundingClientRect()
+  $('blockAdd').style.left=box.left-area.left-29+'px'
+  $('blockAdd').style.top=box.top-area.top+2+'px'
+  $('blockAdd').hidden=box.top<sc.getBoundingClientRect().top
+})
+sc.addEventListener('pointerleave',e=>{if(!$('blockAdd').contains(e.relatedTarget))$('blockAdd').hidden=true})
+paper.addEventListener('pointerup',()=>requestAnimationFrame(selectText))
+paper.addEventListener('keyup',e=>{if(e.shiftKey&&e.key.startsWith('Arrow'))selectText()})
+paper.onclick=e=>{
+  if(!getSelection().isCollapsed)return
+  const n=e.target.closest('mark,[data-obj]')
+  if(n)openTarget(n)
+}
+document.addEventListener('selectionchange',()=>{
+  if(draft||modal.open||pop.hidden===false&&pop.querySelector('select'))return
+  if(getSelection().isCollapsed){if(!pop.hidden&&!pop.querySelector('button:nth-child(2)'))dismiss()}
+  else if(narrow.matches)requestAnimationFrame(selectText)
+})
+document.addEventListener('pointerdown',e=>{
+  if(pop.hidden||pop.contains(e.target))return
+  if(draft&&pop.querySelector('textarea').value.trim()){e.preventDefault();e.stopPropagation();notify('请先保存或取消这条批注');return}
+  dismiss()
+},true)
+document.addEventListener('click',e=>{if(draft&&!pop.contains(e.target)){e.stopPropagation();e.preventDefault()}},true)
+document.addEventListener('keydown',e=>{
+  if(modal.open)return
+  if(e.key==='Escape'){
+    if(!pop.hidden)cancel()
+    else if(narrow.matches)panes(false,false)
+    else if($('left').hidden&&$('right').hidden)panes(true,true)
+    return
+  }
+  if(e.target.matches('input,textarea,select')||draft)return
+  if(e.key==='c'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!$('blockAdd').hidden)whole(hovered)
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+  if(e.key==='Enter'&&e.target.matches('mark,[data-obj]'))openTarget(e.target)
+  if(e.key==='j'||e.key==='k')step(e.key==='j'?1:-1)
+})
+click('export',()=>{
+  const blob=new Blob([JSON.stringify({sample:true,title:$('summary').textContent,comments:notes},null,2)],{type:'application/json'})
+  const url=URL.createObjectURL(blob),a=el('a')
+  a.href=url;a.download='ResearchSpec-样稿批注.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+  notify('已导出样稿批注，仅供预览')
+})
+syncHistory();render()
+</script>
+</body></html>

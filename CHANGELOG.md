@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- Expanded the generated CLI reference with per-command usage guidance, input shapes, and examples.
+- Reorganized the documentation site with guides for Procedure discovery, the interactive review workbench, and patent/software copyright workflows, plus updated navigation and bilingual content.
+- Made the English README the primary project README, added a Simplified Chinese README with language links, and completed Simplified Chinese translations for all documentation pages including the CLI reference.
+
 ## 0.1.2
 
 - Selecting Zotero Agents during `init` now checks GitHub for the latest compatible stable bundle and falls back to the packaged snapshot if the download or verification fails.

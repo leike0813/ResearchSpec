@@ -41,6 +41,58 @@ verdict 仍由 Verify、用户和 owning node 完成。
 
 ## 6. 交互式审阅投影
 
+### 准备工具
+
+用户选定浏览器后，从当前指令的 `review_workspace` 读取 `prepare_args`。通用入口也可运行
+`researchspec show procedure:academic-paper --json`，取 `data.review_workspace.prepare_tool_path`
+作为下例的 `PREPARE_TOOL`。这是随 CLI 分发的绝对路径。命令不依赖稿件目录内的 Node 模块。
+
+```bash
+node "$PREPARE_TOOL" --help
+node "$PREPARE_TOOL" --entry paper.qmd --source figures/plot.png
+node "$PREPARE_TOOL" --entry main.tex --format latex-project --source methods.tex --source fig.png
+```
+
+默认根目录为当前目录，用 `--project-root DIR` 指定其他项目。所有输入路径相对该根目录。
+`--title` 默认为文件名，格式按扩展名识别。逐个列出需要共享的文件，工具不扫描目录。
+`review_prepared` 返回独立的 `workspace_path`、`asset_path` 和 `session_args`。通用快照保存在
+`work/reviews/<id>/`。检查 `warning_count` 和前 20 个 `warnings`，必要时补充源文件重新准备。
+失败时进程非零退出并在 stderr 输出 `review_error`、错误码和原因。若转换过程中出错，捕获目录中
+可能留有冻结的原件，不应将它当作审阅快照。
+
+| 用途 | 参数 | 输入约定 |
+| --- | --- | --- |
+| 只供作者批注 | `--entry FILE` | 可不提供任何 Agent 项 |
+| 核对区块 | `--inspect` | 从返回的 `blocks_path` 读取 ID、内容和段落信息，未发布工作区 |
+| 双语对照 | `--alignment FILE` | 指定译稿路径、两侧语言和每组原始区块 ID |
+| 现有批注 | `--candidate FILE` | 与当前文本稿哈希匹配的 annotation-set.v1 |
+| 润色方案 | `--plan FILE` | PaperHumanizerPlan JSON，另加 `--base FILE` 比较已核验的原稿和候选稿 |
+| 显示位置 | `--locations FILE` | 用于批注或方案，JSON 数组的元素含 item_id、block_id、start、end，按 UTF-16 计数 |
+| 修订答复 | `--context FILE` | 根目录为任务目录，含现有 revision-master.db。按所属阶段的 guide_path 填写上下文，工具经 Python 3 只读投影至 reviews/ |
+
+批注候选和润色方案使用原文本契约，支持 Markdown、QMD、纯文本和 LaTeX。比较时原稿和候选稿须为同一格式。双语与候选稿比较分开准备。
+修订答复工作台需要文本稿件。PDF 或 DOCX 请先提供对应的文本稿，普通批注则可直接使用原文件。
+对原稿、译稿分别运行 `--inspect`，核对实际 ID 后再填写配对文件。以下示例中，原文第二段含一条行内公式。
+
+```json
+{
+  "source_language": "en",
+  "translation_language": "zh-Hans",
+  "translation_path": "zh.md",
+  "rows": [
+    { "source": ["b1"], "translation": ["b1"] },
+    { "source": ["b2", "b3", "b4"], "translation": ["b2"] }
+  ]
+}
+```
+
+运行 `node "$PREPARE_TOOL" --entry en.md --alignment pairs.json` 即可生成对照稿。
+启动和重启均须询问本机或可信局域网，收到选择后才向 `session_args` 数组追加 `--scope` 和
+`local` 或 `lan`。多网卡时另传 `--address` 和选定的私网 IPv4。按参数数组执行，避免将文件名拼入 shell。
+可追加 `--wait` 接收回执。准备成功不代表已经启动服务。
+
+### 程序接口
+
 `researchspec/review-workspace` 提供两套独立契约，不互相转换：
 
 - 通用 `review-workspace.v2` / `review-workspace-result.v2`，含 annotation-intake、paper-humanizer
@@ -60,14 +112,51 @@ verdict 仍由 Verify、用户和 owning node 完成。
 `workbench/README.md`）：`project` 做任务边界的只读投影，`check` 重算各 scope 基线差异，
 `accept` 只在显式语义写入路径内把已核对反馈与最小处理记录放进同一事务。
 
-两套投影都包含精确手稿内容、路径、格式和 SHA-256。Agent 留存 `workspace.json` 后，通过
-`startReviewSession({projectRoot, workspacePath, assetPath})` 启动仅监听环回地址的会话；
+两套投影都包含精确手稿内容、路径、格式和 SHA-256。Agent 留存 `workspace.json` 后，
+每次启动或重启前都先询问本机或可信局域网，等用户明确选择后调用
+`startReviewSession({projectRoot, workspacePath, assetPath, scope, address})`。
+`scope` 必填，取 `local` 或 `lan`。后者在多个私网 IPv4 地址可用时需从
+`reviewLanAddresses()` 中选定一个作为 `address`。不保存访问范围。局域网链接每次轮换，
+通过未加密的 HTTP 提供，持有链接且网络可达的人可以读取并提交。用完调用 `session.close()`。
 `assetPath` 使用对应的原始包模板。页面显式提交完整结果，服务按独立留存的快照校验，保存同目录的
 `result.json` 与不可变的 `results/<submission-id>.json`，完成后返回路径。可选
 `waitForResult({after, timeoutMs, signal})` 只返回成功接收记录；Agent 读取其 `history_path` 后
 继续执行原有源文件和语义依赖检查。端口记录保留浏览器草稿的来源，冲突时不自动换端口。
 离线 HTML 仍通过独立下载按钮交回结果。会话不读取或写入 `researchspec/`，不访问
 `revision-master.db`，不修改手稿或捕获文件，也不调用 CLI。
+
+### 双语正文准备
+
+以下示例假定两份文件各有两个已核对的段落，且每段各对应一个区块。实际配对需核对
+`blocks`，一段中包含公式或图片时把同段的多个 ID 按顺序放在同一数组中。
+
+```js
+import { captureReviewSources, prepareReviewDocument, pairReviewDocuments,
+  assembleReviewWorkspace } from "researchspec/review-workspace"
+
+const frozen = await captureReviewSources({
+  projectRoot, workRoot, entryPath: "paper.md", sourcePaths: ["translation.md"],
+})
+const original = await prepareReviewDocument({ workRoot, frozen, format: "markdown" })
+const translated = await prepareReviewDocument({
+  workRoot, frozen, format: "markdown", sourcePath: "translation.md",
+})
+const paired = pairReviewDocuments(original, translated, {
+  source_language: "en", translation_language: "zh-Hans", translation_path: "translation.md",
+  rows: [0, 1].map(i => ({
+    source: [original.blocks[i].id], translation: [translated.blocks[i].id],
+  })),
+})
+const workspace = assembleReviewWorkspace({
+  frozen, format: "markdown", adapter: "annotation-intake", title: "双语审阅", ...paired,
+})
+```
+
+可用格式为 `markdown`、`plain`、`quarto` / `qmd`、`html`、`latex`、`latex-project`、`docx` 和 `pdf`。
+HTML、LaTeX、DOCX 的转换需要支持 `--sandbox` 的 Pandoc，可使用 Quarto 自带版本。
+PDF 的文字提取和扫描页转换依赖本机 Poppler。单语审阅直接将 `original` 展开传给组装函数。
+导出时，用 `comment.anchor.block_id` 在 `result.workspace.document.bilingual.rows` 中查找所在侧
+与对应段。语言和配对都以保留的工作区为准，不能仅按段落数量猜测。
 
 ## 7. 显示坐标与源码坐标
 

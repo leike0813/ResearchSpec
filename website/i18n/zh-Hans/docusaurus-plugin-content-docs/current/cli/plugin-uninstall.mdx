@@ -1,0 +1,33 @@
+---
+sidebar_position: 21
+title: "plugin uninstall"
+description: "从当前工作区移除选定的领域插件"
+---
+
+# `researchspec plugin uninstall <plugin-ids...>`
+
+从当前工作区移除选定的领域插件
+
+- **分组**：领域技能插件（Domain Skills）
+- **工作区**：`required`
+- **影响**：`write`
+- **相关命令**：[`plugin list`](./plugin-list)、[`plugin install`](./plugin-install)
+
+## 使用场景
+
+当某个领域插件在当前工作区不再需要时运行。
+
+#### 输入结构
+
+一个或多个已安装的领域 ID。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `plugin-ids` | `domain ID[]` | 是 | 要移除的精确选择。 |
+
+
+### 示例
+
+```bash
+researchspec plugin uninstall intellectual-property-materials
+```

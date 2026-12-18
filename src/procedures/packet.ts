@@ -18,18 +18,23 @@ export interface ProcedurePacketOptions {
   materials?: { bindings: ProcedureMaterialBindings; inspection: ProcedureMaterialInspection };
 }
 
-export async function buildProcedurePacket(procedure: ProcedureDefinition, options: ProcedurePacketOptions) {
-  if (!procedure.modes.includes(options.mode)) throw new Error(`Procedure ${procedure.id} does not support ${options.mode} activation.`);
-  const content = await readProcedureContent(procedure);
-  const reviewWorkspace = reviewWorkspaceInstruction({
+export function procedureReview(procedure: ProcedureDefinition) {
+  return reviewWorkspaceInstruction({
     profileId: "",
     selector: procedure.selector,
     capabilityId: procedure.id,
     packageRoot: procedure.packageRoot,
   });
+}
+
+export async function buildProcedurePacket(procedure: ProcedureDefinition, options: ProcedurePacketOptions) {
+  if (!procedure.modes.includes(options.mode)) throw new Error(`Procedure ${procedure.id} does not support ${options.mode} activation.`);
+  const content = await readProcedureContent(procedure);
+  const reviewWorkspace = procedureReview(procedure);
   return {
     schema_version: "1" as const,
     activation_mode: options.mode,
+    ...(reviewWorkspace === undefined ? {} : { review_workspace: reviewWorkspace }),
     procedure: {
       id: procedure.id,
       kind: procedure.kind,
@@ -59,11 +64,13 @@ export async function buildProcedurePacket(procedure: ProcedureDefinition, optio
         license: resource.license,
       })) ?? [],
     },
-    completion: options.completion ?? {
-      action: "return_outputs",
-      instruction: "Return the declared ordinary output paths to the caller. Do not mutate ResearchSpec workflow state.",
+    completion: {
+      ...(options.completion ?? {
+        action: "return_outputs",
+        instruction: "Return the declared ordinary output paths to the caller. Do not mutate ResearchSpec workflow state.",
+      }),
+      ...(reviewWorkspace ? { coordinator_review: "Apply review_workspace.prompt before handing the work to the user." } : {}),
     },
-    ...(reviewWorkspace === undefined ? {} : { review_workspace: reviewWorkspace }),
   };
 }
 

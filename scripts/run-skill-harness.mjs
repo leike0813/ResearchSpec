@@ -34,7 +34,7 @@ if (previewMode) {
   for (const item of REVISION_MASTER_PREVIEW_CASES) {
     const file = path.join(previewRoot, `${item.id}.html`);
     const html = await readFile(file, "utf8");
-    const menu = `<nav aria-label="开发预览" style="padding:8px">${[...REVIEW_PREVIEW_CASES, ...REVISION_MASTER_PREVIEW_CASES].map((entry) => `<a style="margin-right:12px" href="${entry.id}.html">${entry.label}</a>`).join("")}</nav>`;
+    const menu = `<nav aria-label="开发预览" style="display:flex;gap:10px;flex-wrap:wrap;padding:6px 16px;font-size:12px;background:var(--surface);border-top:1px solid var(--border-soft);flex:none">${[...REVIEW_PREVIEW_CASES, ...REVISION_MASTER_PREVIEW_CASES].map((entry) => `<a style="color:var(--accent-deep);text-decoration:none" href="${entry.id}.html">${entry.label}</a>`).join("")}</nav>`;
     await writeFile(file, html.replace("</body>", `${menu}</body>`));
   }
   const url = pathToFileURL(path.join(previewRoot, "article-rendered.html")).href;

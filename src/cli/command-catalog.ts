@@ -27,6 +27,8 @@ export interface CliCommandDefinition {
   syntax: string;
   group: CliCommandGroup;
   description: string;
+  whenToUse: string;
+  examples: readonly string[];
   workspace: CliWorkspaceRequirement;
   effect: CliEffect;
   options: readonly CliOptionDefinition[];
@@ -81,53 +83,143 @@ const definitions: readonly CliCommandDefinition[] = [
     option("literatureAdapters", "--literature-adapters <ids>", "replace with all, none, or comma-separated literature Adapter IDs"),
     option("procedureSearch", "--procedure-search <mode>", "offline or hybrid; explicit hybrid prepares optional local search resources"),
     option("paperHumanizerGuard", "--paper-humanizer-guard <mode>", "on or off; omitted preserves the configured preference"),
-  ], ["update", "status"]),
+  ], ["update", "status"], {
+    whenToUse: "Run once in a project folder to set up researchspec/ and project the researchspec-navigate entry into your AI agent(s). Does not start any research task.",
+    examples: [
+      "researchspec init .",
+      "researchspec init . --tools codex",
+      "researchspec init . --tools claude,cursor --procedure-search hybrid",
+      "researchspec init . --tools codex --literature-adapters zotero-library",
+    ],
+  }),
   command("update", ["update"], "update [path]", "bootstrap", "Refresh selected generated agent files", "required", "write", [
     option("tools", "--tools <ids>", "refresh/add a tool subset"),
     option("delivery", "--delivery <mode>", "skills, commands, or both"),
     option("literatureAdapters", "--literature-adapters <ids>", "replace selected literature Adapters"),
     option("procedureSearch", "--procedure-search <mode>", "offline or hybrid; explicit hybrid prepares or refreshes optional local search resources"),
     option("paperHumanizerGuard", "--paper-humanizer-guard <mode>", "on or off; omitted preserves the configured preference"),
-  ], ["init", "status", "doctor"]),
-  command("status", ["status"], "status", "control-plane", "Show derived schema 2 run/node status", "required", "read", [], ["instructions", "show", "list"]),
-  command("instructions", ["instructions"], "instructions <selector>", "control-plane", "Show procedure, profile, run, node, Gate, Decision, or change instructions", "required", "read", [
+  ], ["init", "status", "doctor"], {
+    whenToUse: "Run after upgrading the CLI, or to switch delivery mode, Zotero Adapter, hybrid search, or writing guard without touching research files.",
+    examples: [
+      "researchspec update",
+      "researchspec update --procedure-search hybrid",
+      "researchspec update --literature-adapters none",
+    ],
+  }),
+  command("status", ["status"], "status", "control-plane", "Show workspace state, active runs, and next valid selectors", "required", "read", [], ["instructions", "show", "list"], {
+    whenToUse: "Run first when resuming work or inspecting active runs, frontier nodes, pending Gates/Decisions, and installed tools or plugins.",
+    examples: [
+      "researchspec status",
+      "researchspec status --json",
+    ],
+  }),
+  command("instructions", ["instructions"], "instructions <selector>", "control-plane", "Load the executable contract for a procedure, profile, run, node, Gate, Decision, or change", "required", "read", [
     option("input", "--input <materials.yaml|json>", "optional standalone Procedure input and planned output bindings"),
-  ], ["status", "start", "advance", "decide"]),
-  command("start", ["start"], "start <profile-id|node-selector>", "control-plane", "Start a confirmed root run or one graph-authorized child run", "required", "write", [
+  ], ["status", "start", "advance", "decide"], {
+    whenToUse: "Run before executing a Procedure or taking any graph action; returns prerequisites, input/output roles, blockers, and required confirmations.",
+    examples: [
+      "researchspec instructions procedure:deep-research --json",
+      "researchspec instructions profile:academic-paper --json",
+      "researchspec instructions node:run-01/draft --json",
+    ],
+  }),
+  command("start", ["start"], "start <profile-id|node-selector>", "control-plane", "Start a confirmed root graph run or an authorized child subgraph", "required", "write", [
     option("input", "--input <start.yaml|json>", "schema 2 root Start input"),
     option("confirmedBy", "--confirmed-by <name>", "human who confirmed this exact root run"),
-  ], ["status", "instructions"]),
-  command("advance", ["advance"], "advance <node-selector>", "control-plane", "Validate and complete one eligible graph node", "required", "write", [
+  ], ["status", "instructions"], {
+    whenToUse: "Run only when the task needs formal Gates, Decisions, parallel/join steps, or revision rounds, after confirming the profile entry summary.",
+    examples: [
+      'researchspec start profile:academic-paper --input start.yaml --confirmed-by "Alice"',
+      "researchspec start node:run-01/literature_child",
+    ],
+  }),
+  command("advance", ["advance"], "advance <node-selector>", "control-plane", "Validate outputs and complete an eligible graph node", "required", "write", [
     option("input", "--input <advance.yaml|json>", "output role submission payload", true),
     option("transition", "--transition <id>", "reserved for run-level transitions"),
     option("actorName", "--actor-name <name>", "action executor name"),
-  ], ["status", "instructions"]),
-  command("check", ["check"], "check [target]", "inspection", "Check schema 2 workspace contracts", "required", "read", [
+  ], ["status", "instructions"], {
+    whenToUse: "Run after a graph node's deliverables and any required Gate/Decision confirmations are recorded, to mark the node complete and advance the frontier.",
+    examples: [
+      'researchspec advance node:run-01/draft --input advance.yaml --actor-name "Alice"',
+    ],
+  }),
+  command("check", ["check"], "check [target]", "inspection", "Validate workspace contracts, projections, or Procedure material bindings", "required", "read", [
     option("strict", "--strict", "treat warnings as failures"),
     option("input", "--input <materials.yaml|json>", "explicit input and delivered output bindings for procedure:<id>"),
-  ], ["status", "doctor", "show"]),
-  command("doctor", ["doctor"], "doctor", "recovery", "Diagnose current workspace contracts without modifying them", "required", "read", [], ["check", "status", "doctor-search-cache"]),
+  ], ["status", "doctor", "show"], {
+    whenToUse: "Run after init, before archiving/packing, or with procedure:<id> --input to verify role/path contracts without mutating files.",
+    examples: [
+      "researchspec check all --strict",
+      "researchspec check literature-adapters",
+      "researchspec check procedure:academic-paper --input materials.yaml --json",
+    ],
+  }),
+  command("doctor", ["doctor"], "doctor", "recovery", "Run read-only diagnostics on workspace files, entries, hooks, and plugins", "required", "read", [], ["check", "status", "doctor-search-cache"], {
+    whenToUse: "Run when agent projections, entry rules, hooks, or workspace files seem missing, drifted, or shadowed; never repairs files automatically.",
+    examples: [
+      "researchspec doctor",
+      "researchspec doctor --json",
+    ],
+  }),
   command("doctor-search-cache", ["doctor", "search-cache"], "search-cache", "recovery", "Inspect or explicitly clear the shared local semantic search cache", "none", "conditional-write", [
     option("clear", "--clear", "clear all recognized search resources; affects every project sharing this cache"),
-  ], ["doctor", "update"]),
-  command("list", ["list"], "list [type]", "inspection", "List procedures, tools, profiles, runs, nodes, changes, or diagnostics", "optional", "read", [
+  ], ["doctor", "update"], {
+    whenToUse: "Run from any directory to check how much space the optional local embedding cache uses, or to clear it cleanly.",
+    examples: [
+      "researchspec doctor search-cache",
+      "researchspec doctor search-cache --clear --dry-run",
+      "researchspec doctor search-cache --clear --yes",
+    ],
+  }),
+  command("list", ["list"], "list [type]", "inspection", "List procedures, supported tools, profiles, runs, nodes, changes, or diagnostics", "optional", "read", [
     option("limit", "--limit <count>", "page size from 1 to 50"),
     option("cursor", "--cursor <cursor>", "opaque cursor returned by the prior page"),
     option("query", "--query <text>", "original natural-language request for Procedure discovery"),
-  ], ["show", "status"]),
-  command("show", ["show"], "show <selector>", "inspection", "Show one exact procedure, profile, run, node, or project change", "optional", "read", [], ["list", "check"]),
-  command("handoff", ["handoff"], "handoff <run-selector>", "context", "Render or replace one directly editable run handoff", "required", "conditional-write", [
+  ], ["show", "status"], {
+    whenToUse: "Run to discover matching capabilities by natural-language query (works even outside a workspace), list the 36 supported AI tools, or browse runs.",
+    examples: [
+      'researchspec list procedures --query "systematic review screening" --json',
+      "researchspec list tools",
+      "researchspec list profiles",
+    ],
+  }),
+  command("show", ["show"], "show <selector>", "inspection", "Inspect full metadata for one procedure, profile, run, node, or change", "optional", "read", [], ["list", "check"], {
+    whenToUse: "Run after `list` to inspect one candidate's input/output roles, eligibility, or current state before loading full instructions.",
+    examples: [
+      "researchspec show procedure:academic-paper --json",
+      "researchspec show profile:deep-research",
+      "researchspec show run:run-01",
+    ],
+  }),
+  command("handoff", ["handoff"], "handoff <run-selector>", "context", "View or replace a run handoff mapping boundary deliverables", "required", "conditional-write", [
     option("input", "--input <handoff.yaml|json>", "semantic inputs, outputs, and optional Markdown body"),
-  ], ["pack", "status"]),
-  command("pack", ["pack"], "pack", "context", "Create a deterministic bounded schema 2 context bundle", "required", "write", [
+  ], ["pack", "status"], {
+    whenToUse: "Run to inspect or update the external deliverable paths and semantic roles recorded for a graph run.",
+    examples: [
+      "researchspec handoff run:run-01",
+      "researchspec handoff run:run-01 --input handoff.yaml",
+    ],
+  }),
+  command("pack", ["pack"], "pack", "context", "Export a deterministic bounded workspace context bundle as a ZIP", "required", "write", [
     option("output", "--output <zip>", "output ZIP path", true),
     option("scope", "--scope <scope>", "all, specs, profiles, runs, changes, run:<id>, or change:<id>"),
-  ], ["handoff", "check"]),
-  command("propose", ["propose"], "propose <change-id>", "governance", "Create an adaptable project change document package", "required", "write", [
+  ], ["handoff", "check"], {
+    whenToUse: "Run when sharing or archiving bounded workflow context (excludes run-private work and external deliverable file bytes).",
+    examples: [
+      "researchspec pack --output context.zip",
+      "researchspec pack --scope run:run-01 --output run-01-context.zip",
+    ],
+  }),
+  command("propose", ["propose"], "propose <change-id>", "governance", "Propose a high-impact update to confirmed stable specs", "required", "write", [
     option("targets", "--targets <specs>", "comma-separated project.md, sources.yaml, claims.yaml, or manuscript.yaml", true),
     option("with", "--with <documents>", "optional comma-separated design,tasks,delta documents"),
-  ], ["decide", "show", "check"]),
-  command("decide", ["decide"], "decide <selector>", "governance", "Resolve a Gate, Decision, or project change choice", "required", "write", [
+  ], ["decide", "show", "check"], {
+    whenToUse: "Run when confirmed research questions, accepted sources, core claims, or manuscript structure need a reviewable change before editing specs.",
+    examples: [
+      "researchspec propose refine-scope --targets project.md,claims.yaml --with delta",
+    ],
+  }),
+  command("decide", ["decide"], "decide <selector>", "governance", "Record a human verdict on a Gate, graph Decision, or project change", "required", "write", [
     option("decision", "--decision <choice>", "accept, reject, defer, or supersede"),
     option("actorName", "--actor-name <name>", "human actor name"),
     option("reason", "--reason <text>", "decision rationale"),
@@ -135,23 +227,71 @@ const definitions: readonly CliCommandDefinition[] = [
     option("choice", "--choice <choice>", "confirmed local Decision choice"),
     option("override", "--override", "approve an override of the current failed Gate"),
     option("evidenceRole", "--evidence-role <role>", "owning handoff role used as Gate evidence"),
-  ], ["instructions", "show", "archive"]),
-  command("archive", ["archive"], "archive <change-id>", "governance", "Archive an applied, rejected, deferred, or superseded project change", "required", "write", [], ["list", "show"]),
-  command("plugin", ["plugin"], "plugin", "plugins", "Inspect and manage bundled domain Skill plugins", "optional", "conditional-write", [], [
+  ], ["instructions", "show", "archive"], {
+    whenToUse: "Run when a human explicitly confirms a formal Gate verdict, overrides a failed Gate, chooses a graph branch, or resolves a proposed spec change.",
+    examples: [
+      'researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"',
+      'researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"',
+      'researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"',
+    ],
+  }),
+  command("archive", ["archive"], "archive <change-id>", "governance", "Archive a finalized project change after resolution", "required", "write", [], ["list", "show"], {
+    whenToUse: "Run after a proposed change has been applied to stable specs (or rejected/deferred/superseded) to close it out cleanly.",
+    examples: [
+      "researchspec archive refine-scope",
+    ],
+  }),
+  command("plugin", ["plugin"], "plugin", "plugins", "Discover, inspect, install, and update domain Skill plugins", "optional", "conditional-write", [], [
     "plugin-list", "plugin-show", "plugin-install", "plugin-uninstall", "plugin-update",
-  ]),
-  command("plugin-list", ["plugin", "list"], "list", "plugins", "List bundled domain Skill plugins", "optional", "read", [
+  ], {
+    whenToUse: "Use subcommands to browse the 63 curated discipline/tool domains and project selected domains into your workspace.",
+    examples: [
+      "researchspec plugin list --summary",
+      "researchspec plugin show intellectual-property-materials",
+      "researchspec plugin install intellectual-property-materials --yes",
+    ],
+  }),
+  command("plugin-list", ["plugin", "list"], "list", "plugins", "List available or workspace-installed domain Skill plugins", "optional", "read", [
     option("installed", "--installed", "show only workspace-selected plugins"),
     option("summary", "--summary", "emit compact discovery metadata"),
-  ], ["plugin-show", "plugin-install"]),
-  command("plugin-show", ["plugin", "show"], "show <plugin-id>", "plugins", "Show bundled plugin metadata and provenance", "optional", "read", [
+  ], ["plugin-show", "plugin-install"], {
+    whenToUse: "Run to browse available discipline and tool domains (works without a workspace) or check currently installed domains.",
+    examples: [
+      "researchspec plugin list --summary",
+      "researchspec plugin list --installed",
+    ],
+  }),
+  command("plugin-show", ["plugin", "show"], "show <plugin-id>", "plugins", "Show metadata, included Skills, and provenance for one domain plugin", "optional", "read", [
     option("summary", "--summary", "emit compact Skill descriptions without full provenance"),
-  ], ["plugin-list", "plugin-install"]),
-  command("plugin-install", ["plugin", "install"], "install <plugin-ids...>", "plugins", "Select and project plugins into the current workspace", "required", "write", [
+  ], ["plugin-list", "plugin-install"], {
+    whenToUse: "Run before installing a domain plugin to inspect its Procedures, upstream source, and license boundary.",
+    examples: [
+      "researchspec plugin show intellectual-property-materials --summary",
+      "researchspec plugin show bioinformatics",
+    ],
+  }),
+  command("plugin-install", ["plugin", "install"], "install <plugin-ids...>", "plugins", "Select and project domain plugins into the current workspace", "required", "write", [
     option("summary", "--summary", "emit aggregate write-plan impact"),
-  ], ["plugin-list", "plugin-show", "plugin-uninstall", "plugin-update"]),
-  command("plugin-uninstall", ["plugin", "uninstall"], "uninstall <plugin-ids...>", "plugins", "Remove selected plugins from the current workspace", "required", "write", [], ["plugin-list", "plugin-install"]),
-  command("plugin-update", ["plugin", "update"], "update [plugin-ids...]", "plugins", "Refresh selected plugins, or all when IDs are omitted", "required", "write", [], ["plugin-list", "plugin-show"]),
+  ], ["plugin-list", "plugin-show", "plugin-uninstall", "plugin-update"], {
+    whenToUse: "Run after previewing (--dry-run) and confirming domain selection; non-interactive calls require --yes.",
+    examples: [
+      "researchspec plugin install intellectual-property-materials --dry-run --yes",
+      "researchspec plugin install intellectual-property-materials --yes",
+    ],
+  }),
+  command("plugin-uninstall", ["plugin", "uninstall"], "uninstall <plugin-ids...>", "plugins", "Remove selected domain plugins from the current workspace", "required", "write", [], ["plugin-list", "plugin-install"], {
+    whenToUse: "Run when a domain plugin is no longer needed in the workspace.",
+    examples: [
+      "researchspec plugin uninstall intellectual-property-materials",
+    ],
+  }),
+  command("plugin-update", ["plugin", "update"], "update [plugin-ids...]", "plugins", "Refresh selected plugins, or all when IDs are omitted", "required", "write", [], ["plugin-list", "plugin-show"], {
+    whenToUse: "Run after upgrading ResearchSpec to refresh installed domain plugin manifests and projections.",
+    examples: [
+      "researchspec plugin update",
+      "researchspec plugin update intellectual-property-materials",
+    ],
+  }),
 ];
 
 export const CLI_COMMAND_CATALOG: readonly CliCommandDefinition[] = definitions;
@@ -186,7 +326,11 @@ export function registerCliCommand(
 
 export function renderCliPayloadHelp(definition: CliCommandDefinition): string {
   const payload = definition.payload;
-  const lines = ["Input shape:", `  ${payload.summary}`];
+  const lines: string[] = [];
+  if (definition.whenToUse) {
+    lines.push("When to use:", `  ${definition.whenToUse}`, "");
+  }
+  lines.push("Input shape:", `  ${payload.summary}`);
   if (payload.schema) lines.push(`  Runtime schema: ${payload.schema}`);
   for (const field of payload.fields) {
     lines.push(`  ${field.name} (${field.type}${field.required ? ", required" : ", optional"}): ${field.description}`);
@@ -194,6 +338,9 @@ export function renderCliPayloadHelp(definition: CliCommandDefinition): string {
   if (payload.constraints.length > 0) {
     lines.push("  Constraints:");
     for (const constraint of payload.constraints) lines.push(`    - ${constraint}`);
+  }
+  if (definition.examples.length > 0) {
+    lines.push("", "Examples:", ...definition.examples.map((example) => `  $ ${example}`));
   }
   return `${lines.join("\n")}\n`;
 }
@@ -251,8 +398,14 @@ function command(
   effect: CliEffect,
   options: readonly CliOptionDefinition[],
   related: readonly CliCommandId[],
+  guidance: { whenToUse: string; examples: readonly string[] },
 ): CliCommandDefinition {
-  return { id, path, syntax, group, description, workspace, effect, options, payload: getCliPayloadDefinition(id), related };
+  return {
+    id, path, syntax, group, description,
+    whenToUse: guidance.whenToUse,
+    examples: guidance.examples,
+    workspace, effect, options, payload: getCliPayloadDefinition(id), related,
+  };
 }
 
 function option(key: string, flags: string, description: string, required = false): CliOptionDefinition {

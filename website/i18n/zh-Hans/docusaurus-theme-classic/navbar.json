@@ -1,0 +1,26 @@
+{
+  "title": {
+    "message": "ResearchSpec",
+    "description": "The title in the navbar"
+  },
+  "item.label.Documentation": {
+    "message": "文档",
+    "description": "Navbar item with label Documentation"
+  },
+  "item.label.Installation": {
+    "message": "安装",
+    "description": "Navbar item with label Installation"
+  },
+  "item.label.Quick Start": {
+    "message": "快速入门",
+    "description": "Navbar item with label Quick Start"
+  },
+  "item.label.CLI": {
+    "message": "CLI 参考",
+    "description": "Navbar item with label CLI"
+  },
+  "item.label.GitHub": {
+    "message": "GitHub",
+    "description": "Navbar item with label GitHub"
+  }
+}

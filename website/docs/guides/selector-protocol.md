@@ -1,16 +1,16 @@
 ---
+sidebar_position: 8
 title: Selector Protocol
-description: Address procedures, profiles, runs, nodes, and changes with stable selectors
+description: Address procedures, profiles, runs, nodes, Gates, Decisions, and changes with stable selectors
 ---
 
 # Selector Protocol
 
-Use `researchspec status --json` to discover exact machine IDs, then request
-`researchspec instructions <selector> --json` for the action contract of that item.
+In a governed Graph workspace, never guess item IDs from directory names or timestamps. Run `researchspec status --json` to retrieve exact selectors, then inspect or act with `researchspec instructions <selector> --json`.
 
-## show selectors
+## `show` Selectors
 
-`researchspec show <selector>` inspects one exact item:
+`researchspec show <selector>` inspects metadata for one exact item:
 
 | Selector | Inspects |
 | --- | --- |
@@ -20,24 +20,20 @@ Use `researchspec status --json` to discover exact machine IDs, then request
 | `node:<run-id>/<node-id>[@round]` | One node instance |
 | `change:<change-id>` | One project change |
 
-`show` does not accept stable spec, tool, Gate, or Decision selectors.
+## `instructions` Selectors
 
-## instructions selectors
+`researchspec instructions <selector>` returns the executable action contract for:
+- `procedure:<procedure-id>`
+- `profile:<profile-id>`
+- `run:<run-id>`
+- `node:<run-id>/<node-id>[@round]`
+- `gate:<run-id>/<gate-id>[@round]`
+- `decision:<run-id>/<decision-id>[@round]`
+- `change:<change-id>`
 
-`researchspec instructions <selector>` returns the contract of the selected item:
-`procedure:<procedure-id>`, `profile:<profile-id>`, `run:<run-id>`,
-`node:<run-id>/<node-id>[@round]`, `gate:<run-id>/<gate-id>[@round]`,
-`decision:<run-id>/<decision-id>[@round]`, and `change:<change-id>`.
+## Other Command Selectors
 
-## Inspection selectors
-
-Stable specs and tools use their own inspection selectors, for example
-`spec:project`, `spec:sources`, `spec:claims`, `spec:manuscript`, and
-`tool:<tool-id>`. They belong to the inspection commands such as `list` and `check`,
-not to `show`.
-
-`handoff` accepts `run:<run-id>`. Never infer a selector from a directory name, a
-similar file name, or the newest timestamp when more than one item exists.
-
-Read commands do not modify project files. Mutation commands validate their semantic
-input against the selected current owner.
+- **`decide`**: accepts `gate:<run>/<gate>[@round]`, `decision:<run>/<decision>[@round]`, and `change:<change-id>`.
+- **`handoff`**: accepts `run:<run-id>`.
+- **`check`**: accepts `all`, `specs`, `profiles`, `runs`, `changes`, `handoffs`, `tools`, `plugins`, `literature-adapters`, or `procedure:<procedure-id>`.
+- **`list`**: accepts `procedures`, `tools`, `profiles`, `runs`, `nodes`, `changes`, or `diagnostics`.

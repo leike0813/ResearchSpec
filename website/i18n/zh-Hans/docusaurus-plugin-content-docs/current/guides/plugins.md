@@ -1,40 +1,44 @@
 ---
-sidebar_position: 3
+sidebar_position: 4
 title: 领域插件
-description: 发现并选择 ResearchSpec 维护的学科和工具领域能力
+description: 发现与安装按 ANZSRC 2020 组织的 63 个学科与工具领域插件
 ---
 
 # 领域插件
 
-领域插件是按需选择的、经审阅的 vendor Skill 内容包，按 ANZSRC 2020 Fields of Research Group 组织。它们提供领域辅助，不拥有 workflow state，也不安装依赖或配置凭据。CLI 离线包包含全部领域内容；选择决定哪些领域投影到当前工作区。
+ResearchSpec 内置 **63 个非空领域插件**（来自 213 个 ANZSRC 2020 学科组与 6 个工具领域的目录，空领域对普通发现不可见）。安装 CLI 时已经包含全部离线包；按需安装只是把选定领域投影到当前工作区。
 
-## 发现和查看
+## 核心边界
+
+- **静态经审查内容**：安装插件只写入经审查的静态内容与清单记录；ResearchSpec 从不执行包内 Python/辅助脚本，也不会安装其运行依赖。
+- **只做语义辅助**：领域插件（生物信息、药学、化学、材料计算、金融、历史、教育、知识产权材料等）不能修改稳定规约、run/node 状态、Gate 或 Decision。
+- **独立授权**：运行时 Navigate 每次最多建议 3 个相关领域，并在预览具体安装清单后单独请求确认，与根 run 启动确认分开。
+
+## 常用命令
 
 ```bash
-researchspec plugin list
-researchspec plugin list --installed
+# 浏览可用领域（无需工作区即可执行）
 researchspec plugin list --summary
-researchspec plugin show <plugin-id>
-```
 
-## 安装和更新
+# 仅查看当前工作区已安装的领域
+researchspec plugin list --installed
 
-```bash
-researchspec plugin install <plugin-id>
-researchspec plugin install <domain-id> --yes
-researchspec plugin update <plugin-id>
+# 查看领域详情、包含的 Skills 与上游出处
+researchspec plugin show intellectual-property-materials --summary
+
+# 预览并安装（非交互模式必须提供 --yes）
+researchspec plugin install intellectual-property-materials --dry-run --yes
+researchspec plugin install intellectual-property-materials --yes
+
+# 更新或卸载
 researchspec plugin update
+researchspec plugin uninstall intellectual-property-materials
 ```
 
-非交互安装必须给出精确领域 ID 和 `--yes`。运行时 Navigate 每次最多建议三个领域；插件同意与根 run 确认分开，继续前会展示具体安装内容。
-
-## 卸载及按需加载
+安装后即可按需加载其中的 Procedure：
 
 ```bash
-researchspec plugin uninstall <plugin-id>
 researchspec instructions procedure:<procedure-id>
 ```
 
-已选择的插件 Procedure 只有在领域已选择、内容可用且 manifest hash 校验通过后才会加载。它作为有界辅助能力返回给原始 ARSU producer，不改变核心 selector、producer、frontier 或 workflow authority。
-
-目录预置 213 个学科领域和六个工具领域；空领域不会出现在普通发现结果中。
+其中 `intellectual-property-materials` 提供软著 R11 登记材料、专利交底书、专利申请编写、中国专利申报、专利案卷与 `research-to-patent`；专利检索情报与 `patent-informed-paper` 则在基础工作区中默认可用。

@@ -198,14 +198,24 @@ Reviewer 获得独立上下文；producer 只在隔离或并行确有帮助时�
 
 ## 交互式审阅交接
 
-实质性改稿首次需要用户判断时，主 Agent 主动推荐浏览器批注，同时提供对话审阅选项。用户选择
+交付初稿、修改方案或修订稿供审阅前，以及实质性改稿首次需要用户判断时，主 Agent 主动推荐浏览器批注，
+同时提供对话审阅选项。即使没有预置批注也要询问。用户选择
 浏览器后才准备冻结页面；适用的当前任务偏好直接复用，少量措辞修改可留在对话中。未答复不视为
 选择。独立 Procedure 和图流程均适用，浏览器始终可选。
 
 当前 Procedure packet、profile、node、Gate 或 Decision 的 instructions 可提供 `review_workspace`，
 它说明可用协议和资源，不代表用户已选择。普通稿件、drafting、roadmap 和 patching 使用现有
 `annotation-intake` v2；有实际注释候选时投影其证据，没有时可以提供零 Agent 项的正文批注。
-选定后默认启动仅监听 `127.0.0.1` 的本地会话并交付 URL；通用 `review-workspace.v2` 与独立的
+通用稿件审阅覆盖 Markdown、纯文本、Quarto、HTML、LaTeX 单文件及项目、DOCX 和 PDF。
+双语审阅时原文和译文逐段配对，双方均可批注，结果保留语言和对应关系。
+确认使用浏览器后，Agent 按 `review_workspace.prepare_args` 准备稿件，核对缺图、公式和未展开的引用。
+普通稿件也可通过 `researchspec show procedure:academic-paper --json` 查看入口。准备工具只保存冻结件，
+返回启动参数。用户无需安装本地 JavaScript 包或编写脚本。
+
+两套工作台每次启动或重启前，主 Agent 都要询问仅本机还是可信局域网，等待本次答复。
+本机只监听 `127.0.0.1`。局域网只绑定一个本机私网 IPv4 地址，每次生成新的专属链接。
+Agent 须说明 HTTP 未加密，能访问该网络且持有链接的人可以阅读稿件和提交结果。
+通用 `review-workspace.v2` 与独立的
 `revision-master-review-workspace.v1` 都无需手动导入 JSON。通用工作区先保存为 `workspace.json` 再
 启动；revision-master 会话使用原始包模板，准备 API 返回的嵌入版 HTML 只作离线备用。浏览器只保存
 本地草稿；用户显式提交后，服务校验保留的工作区并在 `workspace.json` 同目录写入 `result.json`，

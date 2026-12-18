@@ -227,3 +227,132 @@ Ordinary manuscript drafting and revision activation packets SHALL expose the ex
 - **WHEN** browser review is selected before Agent annotation items exist
 - **THEN** the coordinator can assemble a frozen document with zero Agent items for user comments
 - **AND** it does not fabricate a roadmap-to-annotation conversion
+
+### Requirement: Preserve manuscript layout
+The workspace SHALL retain the reading order and placement of inline and display math, local figures and table cells while preserving their annotation identities.
+
+#### Scenario: Mixed content
+- **WHEN** a sentence or table cell contains inline math
+- **THEN** the expression stays inline and can receive a whole-object comment without splitting the visual paragraph or row
+
+#### Scenario: Display math and examples
+- **WHEN** display math occurs alongside code containing dollar delimiters
+- **THEN** the equation is typeset separately, code stays literal and unrenderable math retains readable source
+
+#### Scenario: Captured image
+- **WHEN** a reference resolves unambiguously to a captured asset through a relative or encoded local path
+- **THEN** the image can be enlarged and annotated with its frozen asset identity
+
+### Requirement: Contextual editing
+The reviewer SHALL be able to cancel a new note without leaving an empty submission entry and undo edits to review decisions and comments.
+
+#### Scenario: Abandoned note
+- **WHEN** the reviewer cancels the editor opened for a selection
+- **THEN** no blank comment blocks submission and focus returns to the manuscript
+
+#### Scenario: Accidental removal
+- **WHEN** the reviewer deletes a note and undoes that action
+- **THEN** its body and original anchor are restored
+
+### Requirement: Reading continuity
+Reviewers SHALL be able to hide side panes, navigate review items in sequence and return to their prior reading position.
+
+#### Scenario: Follow a note
+- **WHEN** a reviewer jumps to a distant note, inspects it and invokes return
+- **THEN** the previously visible passage is in view again
+
+### Requirement: Offer review before manuscript handoff
+The coordinator SHALL offer annotation or dialogue at the first substantive revision judgment and before handing over a new or revised draft for review, even without an explicit request for a browser. Reuse an applicable review preference. Minor wording corrections may stay in dialogue.
+
+#### Scenario: Draft without suggestions
+- **WHEN** a draft is ready and the user has not selected a review method
+- **THEN** the coordinator offers browser annotation and dialogue before closing the task, even with no Agent items, and waits before preparing a browser review
+
+### Requirement: Review project manuscript formats
+The workspace SHALL accept frozen Markdown, plain text, QMD, HTML, LaTeX files or projects, DOCX and PDF. Conversion limitations SHALL be visible to the reviewer.
+
+#### Scenario: Rendered manuscript
+- **WHEN** a document requires local conversion
+- **THEN** the prepared review exposes selectable content or a readable fallback and reports missing conversion prerequisites without running manuscript code
+
+### Requirement: Bilingual reviews preserve alignment
+The workspace SHALL show explicitly paired passages in source and translation order. Both sides SHALL accept annotations and the exported snapshot SHALL retain language and alignment for each anchor.
+
+#### Scenario: Paired passages
+- **WHEN** a reviewer comments on both languages of a passage
+- **THEN** each comment retains its distinct block and both map back to the same frozen pair
+
+#### Scenario: Missing alignment
+- **WHEN** a bilingual pairing omits, repeats or misattributes a block
+- **THEN** preparation or import rejects the pairing rather than inferring a translation
+
+### Requirement: Prepare review from installed instructions
+Review instructions SHALL expose a runnable preparation tool with a concise capability description, supported inputs, structured results and a separate launch step. Preparation SHALL work in a CLI-only project without package resolution by the caller or script authoring.
+
+#### Scenario: An author chooses browser annotation
+- **WHEN** a coordinator supplies a manuscript and relevant local sources after browser selection
+- **THEN** preparation retains a fresh validated snapshot and reports its path, template and launch inputs without starting a service or assuming network consent
+- **AND** a manuscript without proposed edits has no fabricated review items
+
+#### Scenario: A reference is unavailable
+- **WHEN** a converter keeps unrendered content
+- **THEN** the preparation result identifies affected blocks and limitations without printing the full manuscript
+
+#### Scenario: Invalid request
+- **WHEN** input is unsupported, missing, outside the permitted root or incompatible with the selected mode
+- **THEN** preparation returns a structured error without publishing a usable snapshot or overwriting prior work
+
+### Requirement: Preserve explicit review material
+Preparation SHALL support verified bilingual groups, annotation candidates, humanization plans and verified candidate comparisons through the existing contracts.
+
+#### Scenario: Bilingual handoff
+- **WHEN** the coordinator inspects block identities and supplies ordered groups for the two documents
+- **THEN** the snapshot preserves both languages and the supplied alignment and rejects missing or duplicated blocks
+
+#### Scenario: Candidate with existing feedback
+- **WHEN** the coordinator supplies a typed candidate or plan
+- **THEN** the prepared review retains the original item evidence and validates supplied display locations
+
+### Requirement: Multi-theme offline presentation with local preference persistence
+The browser workspace SHALL provide six offline themes (`warm` default, `clear`, `ink`, `moss`, `abyss`, `graphite`) switchable from the header without reload. Theme changes SHALL preserve scroll position, selection, filters, drafts, and submission state. Preference SHALL stay browser-local with `warm` fallback on unavailable or unknown storage values, never altering exported results.
+
+#### Scenario: Reviewer switches to a dark theme mid-review
+- **WHEN** the reviewer opens the header theme menu, selects `abyss` or `graphite`, and closes the menu or presses Escape
+- **THEN** all surfaces, paper canvas, highlights, overlays, and controls update immediately to readable dark-theme contrast without losing unsaved edits, active selection, or draft state
+
+#### Scenario: Browser storage is unavailable or holds an unrecognized theme
+- **WHEN** the page loads while browser storage is blocked or stores a retired or invalid theme ID
+- **THEN** the workspace falls back to the default `warm` theme and still allows switching themes for the current session without error
+
+### Requirement: Three-layer hierarchy and non-blocking status feedback
+The workspace SHALL separate identity and submission controls in the header, reading and navigation controls in a reader toolbar, and outline and annotations in collapsible side panes. Storage warnings and post-submission receipts SHALL use non-blocking status banners showing the export revision and acknowledged `result_path` with a copy action while keeping drafts editable.
+
+#### Scenario: Reviewer submits in a connected session
+- **WHEN** the reviewer explicitly submits the current review and the local receiver acknowledges publication
+- **THEN** a non-blocking banner shows the incremented export revision and exact `result_path` without locking the draft or forcing a file download
+
+#### Scenario: Browser storage fails during review
+- **WHEN** browser-local storage cannot read or write drafts
+- **THEN** a visible warning banner reports memory-only drafting and keeps both explicit submission and backup result download accessible
+
+### Requirement: Contextual inline editing and direct disposition triage
+Text-selection tools SHALL appear near the selection and open a viewport-clamped inline popover editor supporting `Ctrl/Cmd+Enter` save and `Escape` cancel without blank entries or scroll loss. Agent cards SHALL expose direct disposition controls (`include`, `exclude`, `revise`, `defer`), expandable evidence, notes, source/disposition filters with empty-state reset, and undoable user comment deletion.
+
+#### Scenario: Reviewer edits a new comment inline and saves with keyboard
+- **WHEN** the reviewer selects text in a block, activates the nearby annotation tool, types feedback in the popover editor, and presses `Ctrl+Enter` or `Cmd+Enter`
+- **THEN** the comment is recorded in document order without scrolling away from the selected passage and focus returns predictably
+
+#### Scenario: Reviewer triages an Agent item directly from the card
+- **WHEN** the reviewer selects a disposition on an Agent review card and optionally expands evidence or adds a user note
+- **THEN** the disposition updates immediately while the original Agent evidence and recommendation remain intact
+
+#### Scenario: Filters match no annotations
+- **WHEN** active source, disposition, or search filters exclude every item
+- **THEN** the annotation rail displays an explicit empty state with a one-click reset action while keeping filtered-out drafts intact
+
+### Requirement: Responsive narrow-screen drawer navigation
+At narrow viewport widths, the workspace SHALL preserve single-column manuscript readability while exposing the outline/search pane and annotation rail through a bottom navigation bar and dismissible slide-up drawers. Bilingual and candidate-comparison pairs SHALL stack cleanly on narrow screens while keeping both sides independently annotatable.
+
+#### Scenario: Reviewer switches panes on a narrow screen
+- **WHEN** the viewport is narrow and the reviewer opens the outline or annotation drawer from the bottom navigation bar and later dismisses it with Escape or the backdrop
+- **THEN** the full outline or annotation list is accessible without horizontal overflow and dismissing returns cleanly to the reading canvas

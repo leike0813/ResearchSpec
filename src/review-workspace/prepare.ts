@@ -30,7 +30,7 @@ export async function captureReviewSources(input: {
 }): Promise<FrozenSourceSet> {
   const projectRoot = path.resolve(input.projectRoot);
   const workRoot = path.resolve(input.workRoot);
-  if (workRoot === projectRoot || workRoot.startsWith(path.join(projectRoot, "researchspec") + path.sep)) throw new Error("Frozen sources must be outside researchspec/.");
+  if (workRoot === projectRoot || path.relative(projectRoot, workRoot).split(path.sep)[0] === "researchspec") throw new Error("Frozen sources must be outside researchspec/.");
   const workspaceId = input.workspaceId ?? randomUUID();
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(workspaceId)) throw new Error("Invalid workspace ID.");
   const sourcePaths = [...new Set([input.entryPath, ...input.sourcePaths])].sort();
@@ -74,12 +74,29 @@ export async function compareReviewSources(projectRoot: string, frozen: FrozenSo
 }
 
 export async function readFrozenSource(workRoot: string, workspaceId: string, relative: string): Promise<Buffer> {
-  return readFile(within(path.resolve(workRoot), path.join(workspaceId, "sources", relative)));
+  const root = await realpath(workRoot);
+  const sources = within(root, path.join(workspaceId, "sources"));
+  const file = await realpath(within(sources, relative));
+  if (!file.startsWith(sources + path.sep)) throw new Error("Frozen source escapes its capture directory.");
+  return readFile(file);
 }
 
 const IMAGE_MIME: Record<string, ReviewWorkspaceV2["assets"][number]["mime"] | undefined> = {
   ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp",
 };
+
+const imageId = (file: string) => "img-" + hash(file).slice(0, 16);
+
+export function isReviewImage(file: string): boolean {
+  return Boolean(IMAGE_MIME[path.extname(file).toLowerCase()]);
+}
+
+/** Index captured names without decoding unrelated images from other documents. */
+export function reviewImageIndex(frozen: FrozenSourceSet): Record<string, string> {
+  return Object.fromEntries(frozen.files
+    .filter((file) => isReviewImage(file.path))
+    .map((file) => [file.path, imageId(file.path)]));
+}
 
 export async function prepareReviewImages(workRoot: string, frozen: FrozenSourceSet, imagePaths: string[]): Promise<{
   assets: ReviewWorkspaceV2["assets"];
@@ -88,12 +105,14 @@ export async function prepareReviewImages(workRoot: string, frozen: FrozenSource
   const assets: ReviewWorkspaceV2["assets"] = [];
   const imageIds: Record<string, string> = {};
   for (const sourcePath of [...new Set(imagePaths)]) {
-    if (!frozen.files.some((file) => file.path === sourcePath)) throw new Error(`Image is not in the frozen source set: ${sourcePath}`);
+    const captured = frozen.files.find((file) => file.path === sourcePath);
+    if (!captured) throw new Error(`Image is not in the frozen source set: ${sourcePath}`);
     const mime = IMAGE_MIME[path.extname(sourcePath).toLowerCase()];
     if (!mime) throw new Error(`Unsupported review image type: ${sourcePath}`);
     const bytes = await readFrozenSource(workRoot, frozen.workspace_id, sourcePath);
     if (bytes.length > 10 * 1024 * 1024) throw new Error(`Review image exceeds 10 MiB: ${sourcePath}`);
-    const id = `img-${hash(sourcePath).slice(0, 16)}`;
+    if (hash(bytes) !== captured.sha256) throw new Error("Captured image changed: " + sourcePath);
+    const id = imageId(sourcePath);
     assets.push({ id, mime, base64: bytes.toString("base64"), source_path: sourcePath });
     imageIds[sourcePath] = id;
     imageIds[path.relative(path.dirname(frozen.entry_path), sourcePath).split(path.sep).join("/")] = id;
@@ -117,11 +136,30 @@ export async function prepareRenderedImages(renderRoot: string, imagePaths: stri
     if (!actual.startsWith(root + path.sep)) throw new Error(`Rendered image escapes output directory: ${relative}`);
     const bytes = await readFile(actual);
     if (bytes.length > 10 * 1024 * 1024) throw new Error(`Rendered image exceeds 10 MiB: ${relative}`);
-    const id = `img-${hash(relative).slice(0, 16)}`;
+    const id = imageId(relative);
     assets.push({ id, mime, base64: bytes.toString("base64"), source_path: null });
     imageIds[relative] = id;
   }
   return { assets, imageIds };
+}
+
+type RenderedDocument = Pick<ReviewWorkspaceV2, "assets"> & { blocks: ReviewBlock[] };
+type Alignment = NonNullable<ReviewWorkspaceV2["document"]["bilingual"]>;
+
+/** Rows refer to the two documents' original IDs. Keep source IDs for existing Agent locations. */
+export function pairReviewDocuments(source: RenderedDocument, translation: RenderedDocument, alignment: Alignment) {
+  const translatedId = (id: string) => "translation-" + id;
+  return {
+    blocks: [...source.blocks, ...translation.blocks.map((block) => ({
+      ...block, id: translatedId(block.id),
+      resource_id: block.kind === "image" && block.resource_id ? translatedId(block.resource_id) : block.resource_id,
+    }))],
+    assets: [...source.assets, ...translation.assets.map((asset) => ({ ...asset, id: translatedId(asset.id) }))],
+    bilingual: {
+      ...alignment,
+      rows: alignment.rows.map((row) => ({ source: row.source, translation: row.translation.map(translatedId) })),
+    },
+  };
 }
 
 export function assembleReviewWorkspace(input: {
@@ -134,6 +172,7 @@ export function assembleReviewWorkspace(input: {
   items?: ReviewWorkspaceV2["items"];
   itemLocations?: NonNullable<ReviewWorkspaceV2["document"]["item_locations"]>;
   comparison?: ReviewWorkspaceV2["document"]["comparison"];
+  bilingual?: ReviewWorkspaceV2["document"]["bilingual"];
   workflow?: Partial<ReviewWorkspaceV2["workflow"]>;
 }): ReviewWorkspaceV2 {
   const source = { format: input.format, entry_path: input.frozen.entry_path, files: input.frozen.files, capture_limitations: input.frozen.capture_limitations };
@@ -141,6 +180,7 @@ export function assembleReviewWorkspace(input: {
     blocks: input.blocks,
     ...(input.itemLocations ? { item_locations: input.itemLocations } : {}),
     ...(input.comparison ? { comparison: input.comparison } : {}),
+    ...(input.bilingual ? { bilingual: input.bilingual } : {}),
   };
   const assets = input.assets ?? [];
   const snapshotId = hash(JSON.stringify({ source, document, assets })).slice(0, 32);

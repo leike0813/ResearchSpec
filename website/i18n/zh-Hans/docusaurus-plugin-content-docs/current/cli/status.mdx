@@ -1,0 +1,30 @@
+---
+sidebar_position: 3
+title: "status"
+description: "显示工作区状态、活动 run 与下一个有效 selector"
+---
+
+# `researchspec status`
+
+显示工作区状态、活动 run 与下一个有效 selector
+
+- **分组**：流程控制面（Control plane）
+- **工作区**：`required`
+- **影响**：`read`
+- **相关命令**：[`instructions`](./instructions)、[`show`](./show)、[`list`](./list)
+
+## 使用场景
+
+恢复工作或检查活动 run、frontier 节点、待处理的 Gate/Decision，以及已安装工具或插件时，首先运行。
+
+#### 输入结构
+
+无命令载荷。读取最近的当前工作区并返回有界快照。
+
+
+### 示例
+
+```bash
+researchspec status
+researchspec status --json
+```

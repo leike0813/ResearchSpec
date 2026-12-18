@@ -1,0 +1,49 @@
+---
+sidebar_position: 1
+title: "init"
+description: "初始化或重新配置 ResearchSpec 工作区"
+---
+
+# `researchspec init [path]`
+
+初始化或重新配置 ResearchSpec 工作区
+
+- **分组**：初始化与更新（Bootstrap）
+- **工作区**：`none`
+- **影响**：`write`
+- **相关命令**：[`update`](./update)、[`status`](./status)
+
+## 使用场景
+
+在项目目录中运行一次，用于创建 researchspec/ 并向你的 AI Agent 投影 researchspec-navigate 入口。不会启动任何研究任务。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--tools <ids>` | 否 | 以 all、none 或逗号分隔的工具 ID 替换选择 |
+| `--delivery <mode>` | 否 | skills、commands 或 both |
+| `--literature-adapters <ids>` | 否 | 以 all、none 或逗号分隔的文献 Adapter ID 替换选择 |
+| `--procedure-search <mode>` | 否 | offline 或 hybrid；显式 hybrid 会准备可选的本地检索资源 |
+| `--paper-humanizer-guard <mode>` | 否 | on 或 off；省略则保留已配置的偏好 |
+
+#### 输入结构
+
+可选的完整初始化选择；位置参数 path 默认为当前目录。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `path` | `directory path` | 否 | 要初始化或重新配置的项目根目录。 |
+| `--tools` | `all \| none \| comma-separated tool IDs` | 否 | 期望的完整 Agent 工具选择。 |
+| `--delivery` | `skills \| commands \| both` | 否 | 生成的 Agent 表面模式；省略则保留现有值。 |
+| `--literature-adapters` | `all \| none \| comma-separated Adapter IDs` | 否 | 期望的完整可选文献 Adapter 选择。 |
+| `--procedure-search` | `offline \| hybrid` | 否 | 选择检索模式；显式 hybrid 授权可选的用户缓存 runtime/模型准备。 |
+| `--paper-humanizer-guard` | `on \| off` | 否 | 启用或禁用项目级写作 Guard（新工作区默认开启）。 |
+
+
+### 示例
+
+```bash
+researchspec init .
+researchspec init . --tools codex
+researchspec init . --tools claude,cursor --procedure-search hybrid
+researchspec init . --tools codex --literature-adapters zotero-library
+```

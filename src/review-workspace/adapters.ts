@@ -73,6 +73,7 @@ interface V2ProjectionContext extends ProjectionContext {
   blocks: ReviewBlock[];
   assets?: ReviewWorkspaceV2["assets"];
   itemLocations?: NonNullable<ReviewWorkspaceV2["document"]["item_locations"]>;
+  bilingual?: ReviewWorkspaceV2["document"]["bilingual"];
 }
 
 function v2Projection(input: V2ProjectionContext, legacy: ReviewWorkspaceDescriptor): ReviewWorkspaceV2 {
@@ -80,7 +81,7 @@ function v2Projection(input: V2ProjectionContext, legacy: ReviewWorkspaceDescrip
   if (input.frozen.files.find((file) => file.path === input.manuscript.path)?.sha256 !== legacy.manuscript.sha256) throw new Error("Frozen source hash does not match the manuscript.");
   return assembleReviewWorkspace({
     frozen: input.frozen, format: legacy.manuscript.format, adapter: legacy.adapter, title: legacy.title,
-    blocks: input.blocks, assets: input.assets, items: legacy.items, itemLocations: input.itemLocations, workflow: legacy.workflow,
+    blocks: input.blocks, assets: input.assets, items: legacy.items, itemLocations: input.itemLocations, workflow: legacy.workflow, bilingual: input.bilingual,
   });
 }
 

@@ -1,19 +1,21 @@
 ---
 sidebar_position: 13
 title: "pack"
-description: "Create a deterministic bounded schema 2 context bundle"
+description: "Export a deterministic bounded workspace context bundle as a ZIP"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec pack`
 
-Create a deterministic bounded schema 2 context bundle
+Export a deterministic bounded workspace context bundle as a ZIP
 
 - **Group**: Context
 - **Workspace**: `required`
 - **Effect**: `write`
 - **Related**: [`handoff`](./handoff), [`check`](./check)
+
+## When to use
+
+Run when sharing or archiving bounded workflow context (excludes run-private work and external deliverable file bytes).
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -28,3 +30,11 @@ A required ZIP output and an optional bounded context scope.
 | --- | --- | --- | --- |
 | `--output` | `ZIP path` | yes | Destination archive path. |
 | `--scope` | `all \| specs \| profiles \| runs \| changes \| run:<id> \| change:<id>` | no | Bundle scope; defaults to all. |
+
+
+### Examples
+
+```bash
+researchspec pack --output context.zip
+researchspec pack --scope run:run-01 --output run-01-context.zip
+```

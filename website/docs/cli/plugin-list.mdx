@@ -1,19 +1,21 @@
 ---
 sidebar_position: 18
 title: "plugin list"
-description: "List bundled domain Skill plugins"
+description: "List available or workspace-installed domain Skill plugins"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec plugin list`
 
-List bundled domain Skill plugins
+List available or workspace-installed domain Skill plugins
 
 - **Group**: Domain Skills
 - **Workspace**: `optional`
 - **Effect**: `read`
 - **Related**: [`plugin show`](./plugin-show), [`plugin install`](./plugin-install)
+
+## When to use
+
+Run to browse available discipline and tool domains (works without a workspace) or check currently installed domains.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -28,3 +30,11 @@ Optional discovery filters.
 | --- | --- | --- | --- |
 | `--installed` | `boolean` | no | Show only workspace-selected domains. |
 | `--summary` | `boolean` | no | Use compact discovery metadata. |
+
+
+### Examples
+
+```bash
+researchspec plugin list --summary
+researchspec plugin list --installed
+```

@@ -6,6 +6,7 @@ import { sha256 } from "../src/core/workspace/write-plan.js";
 import {
   annotationCandidateReviewWorkspaceV2,
   assembleReviewWorkspace,
+  pairReviewDocuments,
   paperHumanizerComparisonReviewWorkspaceV2,
   paperHumanizerReviewWorkspaceV2,
   reviewBlocksFromMarkdown,
@@ -22,15 +23,18 @@ export const REVIEW_PREVIEW_CASES = [
   { id: "humanizer-plan-fallback", label: "润色方案 · 原始来源" },
   { id: "humanizer-candidate-rendered", label: "候选稿比较 · 排版正文" },
   { id: "humanizer-candidate-fallback", label: "候选稿比较 · 原始来源" },
+  { id: "bilingual", label: "双语逐段对照 · 原文与译文" },
   { id: "empty", label: "空白 Markdown 批注" },
 ] as const;
 
 export type ReviewPreviewCase = typeof REVIEW_PREVIEW_CASES[number]["id"];
 
-const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const png = readFileSync(path.resolve("harness/fixtures", "green-space.png"));
 const imagePath = "figures/green-space.png";
-const imageAsset = { id: "green-space", mime: "image/png" as const, base64: png, source_path: imagePath };
-const article = `# 城市绿地与社区睡眠：一项观察性研究
+const imageAsset = { id: "green-space", mime: "image/png" as const, base64: png.toString("base64"), source_path: imagePath };
+const article = `# 城市绿地与社区睡眠：一项虚构样稿
+
+本稿仅用于离线审阅预览。以下论文、图表、数值和审阅意见均为虚构。
 
 本稿汇总社区问卷与绿地覆盖率的关联证据。**请把关联和因果解释分开**；量表、自报暴露以及失访都可能影响估计。
 
@@ -42,18 +46,27 @@ const article = `# 城市绿地与社区睡眠：一项观察性研究
 
 参与者由社区卫生中心转发招募信息，问卷在 2025 年春季收集。绿地暴露按住址周围 500 米缓冲区计算；没有收集夜间噪声、轮班工作和长期迁居史。分析使用年龄与性别调整的线性模型，未对缺失值作插补。
 
-| 变量 | 有效样本 | 测量方式 |
-| --- | ---: | --- |
-| 睡眠评分 | 318 | 自报量表 |
-| 绿地覆盖 | 304 | 遥感缓冲区 |
+表 1（虚构样稿）列出三个城区的描述统计，仅用于检查多行表格的阅读与批注布局。
+
+| 城区 | 人数 | 平均年龄（岁） | 绿地覆盖率 | 睡眠评分 |
+| --- | ---: | ---: | ---: | ---: |
+| 东城区 | 108 | 41.3 | 32.4% | 7.1 |
+| 西城区 | 114 | 43.7 | 28.1% | 7.0 |
+| 南城区 | 96 | 39.8 | 26.9% | 6.9 |
 
 模型写作 $Y = β_0 + β_1 G + ε$，其中 G 是绿地覆盖率。该公式描述估计关系，不构成因果识别。
+
+$$
+Y_i = β_0 + β_1 G_i + β_2 A_i + β_3 S_i + ε_i
+$$
+
+其中 $G_i$ 是绿地覆盖率，$A_i$ 是年龄，$S_i$ 是性别指示变量。完整模型同样只描述估计关系。
 
 ## 结果
 
 调整后，绿地覆盖率每增加十个百分点，睡眠评分平均提高 0.18 分；95% 置信区间为 0.03 至 0.33。分层分析的区间更宽，部分跨越零。我们没有完成预注册的夜间噪声敏感性分析。
 
-![三个城区的绿地覆盖示意图](${imagePath})
+![图 1（虚构样稿）：三城区绿地覆盖率与睡眠评分](${imagePath})
 
 ## 讨论
 
@@ -122,7 +135,7 @@ format: html
 [^limit]: 横断面设计不能确定暴露和结局的时间顺序。
 `;
 const renderedSourceHashes = {
-  article: "085983ae1c5e2eaf4b2d78e7a409fe906deeb3a9c5f6768d26481b30352aa1de",
+  article: "e2e10c98aef72007658f13b4beeaaa6193aa5bd495414693978e725c97f364db",
   base: "03688d86eeac160879ef11548440f94097cd3f9312b7abf2078896864c0412f5",
   candidate: "7c88581a0d0acf677703d63b059615e9f154d984d2e7df9d93f8ff224aed0349",
 };
@@ -170,17 +183,17 @@ export function reviewWorkspacePreviewSamples(): Record<ReviewPreviewCase, Revie
     const raw = mode === "fallback";
     const articleId = `article-${mode}` as ReviewPreviewCase;
     const articleBlocks = raw ? fallback(article, "paper.md") : rendered(article, "paper.md");
-    const annotationIds = ["A-001", "A-002", "A-003", "A-004", "A-005"];
-    const annotationPhrases = ["横断面设计", "没有收集夜间噪声", "部分跨越零", "没有完成预注册", "可推广性"];
+    const annotationIds = ["A-001", "A-002", "A-003", "A-004", "A-005", "A-006"];
+    const annotationPhrases = ["横断面设计", "没有收集夜间噪声", "部分跨越零", "没有完成预注册", "可推广性", "图 1（虚构样稿）"];
     cases[articleId] = annotationCandidateReviewWorkspaceV2({
       workspaceId: `preview-${articleId}`, title: raw ? "文章修订 · 来源回退" : "文章修订 · 排版审阅", manuscript: { path: "paper.md", content: article },
-      frozen: frozen(articleId, "paper.md", { "paper.md": article, [imagePath]: Buffer.from(png, "base64") }),
+      frozen: frozen(articleId, "paper.md", { "paper.md": article, [imagePath]: png }),
       blocks: articleBlocks, assets: raw ? [] : [imageAsset],
       itemLocations: annotationIds.map((id, index) => place(articleBlocks, id, annotationPhrases[index])),
       candidate: {
         schema_version: "1", annotation_set_id: "preview-article", intake_session_id: "preview-article", manuscript: { path: "paper.md", sha256: sha256(article) },
         raw_sources: [{ source_id: "feedback", path: "feedback.md", sha256: sha256("fictional feedback"), format: "markdown_feedback", media_type: "text/markdown" }],
-        annotations: annotationIds.map((id, index) => ({ annotation_id: id, raw_body: ["请明确横断面设计的限制。", "请说明未测混杂因素。", "分层结果的不确定性应保留。", "未完成分析不能写成已有证据。", "讨论中的推广范围需要收窄。"][index], source_pointer: `/feedback/${String(index)}`, source_ref: { kind: "review_delta" as const, source_id: "feedback", delta_id: `D-${String(index + 1)}` }, target: { kind: "document" as const }, agent_interpretation: "对照原稿核查并保留证据边界", expected_action: ["限定结论", "补充限制", "保留区间", "标明缺口", "收窄推广"][index], semantic_impact: { level: "ordinary" as const }, clarification: null })),
+        annotations: annotationIds.map((id, index) => ({ annotation_id: id, raw_body: ["请明确横断面设计的限制。", "请说明未测混杂因素。", "分层结果的不确定性应保留。", "未完成分析不能写成已有证据。", "讨论中的推广范围需要收窄。", "请确认图注标明虚构样稿数据，并说明阴影区间的含义。"][index], source_pointer: `/feedback/${String(index)}`, source_ref: { kind: "review_delta" as const, source_id: "feedback", delta_id: `D-${String(index + 1)}` }, target: { kind: "document" as const }, agent_interpretation: "对照原稿核查并保留证据边界", expected_action: ["限定结论", "补充限制", "保留区间", "标明缺口", "收窄推广", "完善图表说明"][index], semantic_impact: { level: "ordinary" as const }, clarification: null })),
       },
     });
 
@@ -204,6 +217,35 @@ export function reviewWorkspacePreviewSamples(): Record<ReviewPreviewCase, Revie
       blocks: candidateBlocks, baseBlocks, itemLocations: plan.items.map((item, index) => place(candidateBlocks, item.item_id, comparePhrases[index])), plan,
     });
   }
+  const bilingualSource = String.raw`# Urban Green Space and Sleep
+
+We compared self-reported sleep quality with green-space coverage for 318 residents. This cross-sectional analysis describes an association and does not identify a causal effect.
+
+$$Y_i = \beta_0 + \beta_1 G_i + \varepsilon_i$$
+
+The model adjusts for age and sex. Night noise and shift work were not measured.
+`;
+  const bilingualTranslation = String.raw`# 城市绿地与睡眠
+
+我们比较了 318 名居民的自报睡眠质量与居住地绿地覆盖率。这项横断面分析描述关联，不能识别因果效应。
+
+$$Y_i = \beta_0 + \beta_1 G_i + \varepsilon_i$$
+
+模型调整了年龄和性别。夜间噪声与轮班工作未被测量。
+`;
+  const sourceBlocks = reviewBlocksFromMarkdown(bilingualSource, "paper.en.md");
+  const translationBlocks = reviewBlocksFromMarkdown(bilingualTranslation, "paper.zh.md");
+  const paired = pairReviewDocuments({ blocks: sourceBlocks, assets: [] }, { blocks: translationBlocks, assets: [] }, {
+    source_language: "en",
+    translation_language: "zh-Hans",
+    translation_path: "paper.zh.md",
+    rows: sourceBlocks.map((block, index) => ({ source: [block.id], translation: [translationBlocks[index].id] })),
+  });
+  cases.bilingual = assembleReviewWorkspace({
+    frozen: frozen("bilingual", "paper.en.md", { "paper.en.md": bilingualSource, "paper.zh.md": bilingualTranslation }),
+    format: "markdown", adapter: "annotation-intake", title: "双语逐段对照 · 离线样稿",
+    blocks: paired.blocks, assets: paired.assets, bilingual: paired.bilingual,
+  });
   const emptyText = "# 空白审阅\n\n这份 Markdown 审阅件没有预置 Agent 项。请选中正文中的词语，添加一条自己的批注并导出。\n";
   cases.empty = assembleReviewWorkspace({ frozen: frozen("empty", "blank.md", { "blank.md": emptyText }), format: "markdown", adapter: "annotation-intake", title: "空白 Markdown 批注", blocks: rendered(emptyText, "blank.md") });
   return Object.fromEntries(REVIEW_PREVIEW_CASES.map(({ id }) => [id, cases[id]])) as Record<ReviewPreviewCase, ReviewWorkspaceV2>;
@@ -227,13 +269,18 @@ export function renderReviewWorkspacePreview(sourceHtml: string, sample: ReviewW
       select.append(option);
     }
     select.value = ${JSON.stringify(selected)};
+    select.className = 'select-compact';
     select.addEventListener('change', () => { location.href = new URL(select.value + '.html', location.href).href; });
     const label = document.createElement('label');
-    label.className = 'file-button';
-    label.textContent = '开发样例 ';
+    label.className = 'preview-switcher';
+    label.style.display = 'inline-flex';
+    label.style.alignItems = 'center';
+    select.style.maxWidth = 'min(18vw, 200px)';
     label.append(select);
     const header = document.querySelector('header');
-    header.insertBefore(label, header.querySelector('.spacer'));
+    const anchor = header.querySelector('.grow');
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(label, anchor);
+    else header.append(label);
     const bytes = Uint8Array.from(atob('${encoded}'), char => char.charCodeAt(0));
     const transfer = new DataTransfer();
     transfer.items.add(new File([bytes], 'preview.json', { type: 'application/json' }));

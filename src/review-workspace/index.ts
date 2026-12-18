@@ -4,6 +4,7 @@ export * from "./v2.js";
 export * from "./prepare.js";
 export * from "./render.js";
 export * from "./host.js";
+export * from "./formats.js";
 export * from "./handoff.js";
 export * from "./instructions.js";
 export * from "./revision-master.js";

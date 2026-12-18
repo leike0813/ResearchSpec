@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { link, lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { networkInterfaces } from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
@@ -31,6 +32,23 @@ export interface ReviewSession {
   close(): Promise<void>;
 }
 
+export function reviewLanAddresses(): string[] {
+  const addresses = Object.values(networkInterfaces()).flatMap((entries) => entries ?? [])
+    .filter((entry) => entry.family === "IPv4" && !entry.internal && /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(entry.address))
+    .map((entry) => entry.address);
+  return [...new Set(addresses)];
+}
+
+function sessionAddress(scope: "local" | "lan", address?: string): string {
+  if (scope === "local" && address === undefined) return "127.0.0.1";
+  if (scope !== "lan") throw new Error("Choose local or lan. Only lan accepts an address.");
+  const candidates = reviewLanAddresses();
+  if (!candidates.length) throw new Error("No private IPv4 interface is available for LAN review.");
+  if (address && candidates.includes(address)) return address;
+  if (address === undefined && candidates.length === 1) return candidates[0];
+  throw new Error(`Select one private interface with --address: ${candidates.join(", ")}`);
+}
+
 function inlineJson(value: unknown): string {
   return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 }
@@ -40,12 +58,21 @@ function bridge(workspace: unknown, resultPath: string, token: string): string {
   return `<script>
   window.researchspecReviewSession = (() => {
     let pending = null;
+    // HTTP on a LAN lacks the secure-context randomUUID API.
+    function uuid() {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      bytes[6] = (bytes[6] & 15) | 64;
+      bytes[8] = (bytes[8] & 63) | 128;
+      const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      return [hex.slice(0,8), hex.slice(8,12), hex.slice(12,16), hex.slice(16,20), hex.slice(20)].join('-');
+    }
     return {
+      uuid,
       workspace: ${inlineJson(workspace)}, resultPath: ${inlineJson(resultPath)},
       async submit(result) {
         // Export timestamps and result identities are created once per attempt, including retries.
         const content = JSON.stringify({...result, exported_at: null, result_id: null});
-        if (!pending || pending.content !== content) pending = {content, body: JSON.stringify({submission_id: crypto.randomUUID(), result})};
+        if (!pending || pending.content !== content) pending = {content, body: JSON.stringify({submission_id: uuid(), result})};
         const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 30000);
         try {
           const response = await fetch('/result', {method:'POST', headers:{'Content-Type':'application/json','X-Review-Token':${inlineJson(token)}}, body:pending.body, signal:controller.signal});
@@ -91,7 +118,11 @@ export async function startReviewSession(input: {
   projectRoot: string;
   workspacePath: string;
   assetPath: string;
+  scope: "local" | "lan";
+  address?: string;
 }): Promise<ReviewSession> {
+  const host = sessionAddress(input.scope, input.address);
+  const page = input.scope === "lan" ? `/review/${randomBytes(24).toString("hex")}/` : "/";
   const root = await realpath(input.projectRoot);
   const workspacePath = path.resolve(input.workspacePath);
   await assertPathWithinRoot(root, workspacePath);
@@ -185,7 +216,7 @@ export async function startReviewSession(input: {
   };
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     if (request.headers.host !== new URL(origin).host) throw new SessionError(403, "invalid_host");
-    if (request.method === "GET" && request.url === "/") return send(response, 200, html, true);
+    if (request.method === "GET" && request.url === page) return send(response, 200, html, true);
     if (request.method !== "POST" || request.url !== "/result") throw new SessionError(404, "unknown_review_route");
     if (request.headers.origin !== origin || request.headers["x-review-token"] !== token || request.headers["content-type"] !== "application/json") {
       throw new SessionError(403, "review_request_forbidden");
@@ -206,11 +237,11 @@ export async function startReviewSession(input: {
   await new Promise<void>((resolve, reject) => {
     const fail = (error: Error) => reject(new Error(`Cannot open review session${state ? ` on retained port ${String(state.port)}` : ""}: ${error.message}`, { cause: error }));
     server.once("error", fail);
-    server.listen(state?.port ?? 0, "127.0.0.1", () => { server.off("error", fail); resolve(); });
+    server.listen(state?.port ?? 0, host, () => { server.off("error", fail); resolve(); });
   });
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("Review server has no TCP address.");
-  origin = `http://127.0.0.1:${String(address.port)}`;
+  origin = `http://${host}:${String(address.port)}`;
   let closing: Promise<void> | undefined;
   const close = () => {
     if (closing) return closing;
@@ -225,7 +256,7 @@ export async function startReviewSession(input: {
     if (!state) await publish(statePath, JSON.stringify({ ...identity, port: address.port }) + "\n", true);
   } catch (error) { await close(); throw error; }
   return {
-    url: origin + "/", resultPath, historyDir, close,
+    url: origin + page, resultPath, historyDir, close,
     waitForResult(options = {}) {
       const timeout = options.timeoutMs ?? 600_000;
       if (!Number.isFinite(timeout) || timeout < 1 || timeout > 2_147_483_647) return Promise.reject(new Error("Invalid review wait timeout."));

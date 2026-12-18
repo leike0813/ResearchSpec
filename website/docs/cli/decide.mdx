@@ -1,19 +1,21 @@
 ---
 sidebar_position: 15
 title: "decide"
-description: "Resolve a Gate, Decision, or project change choice"
+description: "Record a human verdict on a Gate, graph Decision, or project change"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec decide <selector>`
 
-Resolve a Gate, Decision, or project change choice
+Record a human verdict on a Gate, graph Decision, or project change
 
 - **Group**: Governance
 - **Workspace**: `required`
 - **Effect**: `write`
 - **Related**: [`instructions`](./instructions), [`show`](./show), [`archive`](./archive)
+
+## When to use
+
+Run when a human explicitly confirms a formal Gate verdict, overrides a failed Gate, chooses a graph branch, or resolves a proposed spec change.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -40,3 +42,12 @@ Constraints:
 
 - Exactly one selector-specific option group is valid.
 - --override cannot be combined with --verdict.
+
+
+### Examples
+
+```bash
+researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"
+researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"
+researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"
+```

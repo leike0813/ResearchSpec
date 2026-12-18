@@ -1,0 +1,40 @@
+---
+sidebar_position: 13
+title: "pack"
+description: "将有界工作区上下文包以确定性的 ZIP 导出"
+---
+
+# `researchspec pack`
+
+将有界工作区上下文包以确定性的 ZIP 导出
+
+- **分组**：交接与打包（Context）
+- **工作区**：`required`
+- **影响**：`write`
+- **相关命令**：[`handoff`](./handoff)、[`check`](./check)
+
+## 使用场景
+
+在共享或归档有界工作流上下文时运行（不包含 run 私有工作和外部交付物文件字节）。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--output <zip>` | 是 | 输出 ZIP 路径 |
+| `--scope <scope>` | 否 | all、specs、profiles、runs、changes、run:&lt;id> 或 change:&lt;id> |
+
+#### 输入结构
+
+必需的 ZIP 输出与可选的有界上下文范围。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `--output` | `ZIP path` | 是 | 目标归档路径。 |
+| `--scope` | `all \| specs \| profiles \| runs \| changes \| run:<id> \| change:<id>` | 否 | 打包范围；默认为 all。 |
+
+
+### 示例
+
+```bash
+researchspec pack --output context.zip
+researchspec pack --scope run:run-01 --output run-01-context.zip
+```

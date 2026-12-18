@@ -1,0 +1,42 @@
+{
+  "sidebar.docs.category.Guides": {
+    "message": "使用指南",
+    "description": "The label for category Guides in sidebar docs"
+  },
+  "sidebar.docs.category.CLI Reference": {
+    "message": "CLI 命令参考",
+    "description": "The label for category CLI Reference in sidebar docs"
+  },
+  "sidebar.docs.category.Reference": {
+    "message": "权威参考",
+    "description": "The label for category Reference in sidebar docs"
+  },
+  "sidebar.docs.category.Bootstrap": {
+    "message": "初始化与更新",
+    "description": "The label for category Bootstrap in sidebar docs"
+  },
+  "sidebar.docs.category.Control plane": {
+    "message": "流程控制面",
+    "description": "The label for category Control plane in sidebar docs"
+  },
+  "sidebar.docs.category.Inspection": {
+    "message": "发现与检查",
+    "description": "The label for category Inspection in sidebar docs"
+  },
+  "sidebar.docs.category.Recovery": {
+    "message": "诊断与缓存",
+    "description": "The label for category Recovery in sidebar docs"
+  },
+  "sidebar.docs.category.Context": {
+    "message": "交接与打包",
+    "description": "The label for category Context in sidebar docs"
+  },
+  "sidebar.docs.category.Governance": {
+    "message": "审批与变更",
+    "description": "The label for category Governance in sidebar docs"
+  },
+  "sidebar.docs.category.Domain Skills": {
+    "message": "领域技能插件",
+    "description": "The label for category Domain Skills in sidebar docs"
+  }
+}

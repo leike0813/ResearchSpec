@@ -1,0 +1,40 @@
+---
+sidebar_position: 4
+title: "instructions"
+description: "加载 procedure、profile、run、node、Gate、Decision 或 change 的可执行契约"
+---
+
+# `researchspec instructions <selector>`
+
+加载 procedure、profile、run、node、Gate、Decision 或 change 的可执行契约
+
+- **分组**：流程控制面（Control plane）
+- **工作区**：`required`
+- **影响**：`read`
+- **相关命令**：[`status`](./status)、[`start`](./start)、[`advance`](./advance)、[`decide`](./decide)
+
+## 使用场景
+
+在执行 Procedure 或执行任何 graph 动作前运行；返回前置条件、输入/输出角色、阻塞项与必需的确认。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--input <materials.yaml\|json>` | 否 | 可选的独立 Procedure 输入与计划输出绑定 |
+
+#### 输入结构
+
+一个精确的 procedure 或 graph 控制/检查 selector。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `selector` | `procedure:... \| profile:... \| run:... \| node:<run>/<node>[@round] \| gate:... \| decision:... \| change:...` | 是 | 需要其动作契约的 Procedure 或当前 graph 条目。 |
+| `--input` | `YAML/JSON material bindings` | 否 | 仅用于独立 Procedure 上下文：inputs[&#123;role,path&#125;\|&#123;role,value&#125;]，planned outputs[&#123;role,path&#125;]。省略数组表示未检查；空数组检查声明的省略。 |
+
+
+### 示例
+
+```bash
+researchspec instructions procedure:deep-research --json
+researchspec instructions profile:academic-paper --json
+researchspec instructions node:run-01/draft --json
+```

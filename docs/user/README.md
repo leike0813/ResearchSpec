@@ -1,15 +1,22 @@
 # 用户文档
 
-第一次接触项目，先读[用户使用模型](usage-model.md)：从研究目标出发，调用适用能力、交付成果，
-再用普通任务笔记保存持续工作的必要进展。需要正式流程控制时，再看 profile entry、graph 授权、
-frontier、Gate、Decision、handoff 和完成条件。
+第一次接触 ResearchSpec，建议按以下顺序阅读：
 
-- [CLI handbook](cli-handbook.md)：从 typed catalog 生成的完整命令参数；
-- [Procedure 发现](procedure-discovery.md)：自然语言检索、本地语义发现、缓存和离线回退；
-- [Agent 项目入口矩阵](agent-entry-matrix.md)：各宿主的规则文件、发现回退与验证边界；
-- [交互式论文审阅工作台](review-workspace.md)：本地批注、修订意见和正式确认之间的边界；
-- [Zotero 文献系统 Adapter](literature-adapters.md)：可选文献能力及安全边界；
-- [软件著作权登记材料](software-copyright-materials.md)：R11 一般交存的本地制作、复核和填报。
+## 1. 核心使用方式
 
-遇到具体 workspace 时，以 `status --json` 和 `instructions <selector> --json` 返回的当前动作
-合同为准。
+- [用户使用模型](usage-model.md)：从研究目标出发，理解何时直接交付（Standalone）、何时启动流程控制（Graph），以及人机确认边界
+- [CLI 手册](cli-handbook.md)：从 typed catalog 生成的 16 个顶层命令完整参数、输入格式、JSON 信封与使用示例
+
+## 2. 能力发现与环境配置
+
+- [Procedure 发现](procedure-discovery.md)：自然语言检索、离线 BM25 vs. 可选本地多语言语义检索（hybrid）、共享缓存与回退
+- [Agent 项目入口矩阵](agent-entry-matrix.md)：36 个受支持 AI Agent 宿主的规则文件位置、交付形式与诊断限制
+- [Zotero 文献系统 Adapter](literature-adapters.md)：可选的七个 Zotero 文献库 Skill 接入与安全边界
+
+## 3. 专题工作流与工作台
+
+- [交互式论文审阅工作台](review-workspace.md)：通用 `review-workspace.v2` 与 `revision-master` 审阅工作台的使用方式、冻结机制与导出回流
+- [专利任务](patent-workflows.md)：专利检索、分析、交底、中国专利申请（CNIPA XML ZIP）、审查意见答复与研究转专利
+- [软件著作权登记材料](software-copyright-materials.md)：中国软件著作权 R11 一般交存材料的本地制作、复核与填报
+
+> 遇到具体工作区时，始终以 `researchspec status --json` 与 `researchspec instructions <selector> --json` 返回的实时动作合同为准。

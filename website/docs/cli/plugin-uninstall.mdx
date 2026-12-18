@@ -1,19 +1,21 @@
 ---
 sidebar_position: 21
 title: "plugin uninstall"
-description: "Remove selected plugins from the current workspace"
+description: "Remove selected domain plugins from the current workspace"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec plugin uninstall <plugin-ids...>`
 
-Remove selected plugins from the current workspace
+Remove selected domain plugins from the current workspace
 
 - **Group**: Domain Skills
 - **Workspace**: `required`
 - **Effect**: `write`
 - **Related**: [`plugin list`](./plugin-list), [`plugin install`](./plugin-install)
+
+## When to use
+
+Run when a domain plugin is no longer needed in the workspace.
 
 #### Input shape
 
@@ -22,3 +24,10 @@ One or more installed domain IDs.
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `plugin-ids` | `domain ID[]` | yes | Exact selections to remove. |
+
+
+### Examples
+
+```bash
+researchspec plugin uninstall intellectual-property-materials
+```

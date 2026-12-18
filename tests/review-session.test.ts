@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdir, mkdtemp, readFile, readdir, rename, rmdir, symlink, writeFile } from "node:fs/promises";
@@ -25,7 +25,7 @@ async function fixture(revisionMaster = false) {
   const workspace = revisionMaster ? revision : generic;
   const workspacePath = path.join(dir, "workspace.json");
   await writeFile(workspacePath, JSON.stringify(workspace));
-  const input = { projectRoot: root, workspacePath, assetPath: path.resolve("review-workspace", revisionMaster ? "revision-master.html" : "index.html") };
+  const input = { projectRoot: root, workspacePath, scope: "local" as const, assetPath: path.resolve("review-workspace", revisionMaster ? "revision-master.html" : "index.html") };
   const result = (number = 1) => revisionMaster
     ? createRevisionMasterResult({ workspace: revision, revision: number })
     : createReviewWorkspaceResultV2({ workspace: generic, revision: number, exportedAt: new Date().toISOString() });
@@ -65,6 +65,10 @@ for (const revisionMaster of [false, true]) {
 void test("session rejects altered snapshots, unexpected origins, paths and oversized requests", async (t) => {
   const f = await fixture();
   t.after(() => f.session.close());
+  for (const address of ["0.0.0.0", "127.0.0.1", "203.0.113.1"]) {
+    await assert.rejects(startReviewSession({ ...f.input, scope: "lan", address }), /private/);
+  }
+  await assert.rejects(startReviewSession({ ...f.input, address: "10.0.0.1" }), /lan/);
   const body = { submission_id: randomUUID(), result: f.result() };
   assert.equal((await f.post(body, { Origin: "https://unrelated.example" })).status, 403);
   assert.equal((await f.post(body, { "X-Review-Token": "wrong" })).status, 403);
@@ -82,6 +86,33 @@ void test("session rejects altered snapshots, unexpected origins, paths and over
   assert.equal((await f.post({ ...body, padding: "x".repeat(64 * 1024 * 1024) })).status, 413);
   assert.deepEqual(await readdir(f.session.historyDir), []);
 });
+
+// Only bind a real network interface when the tester explicitly supplies one.
+const lanAddress = process.env.REVIEW_TEST_LAN_ADDRESS;
+for (const revisionMaster of [false, true]) {
+  void test(`private review link and credentials rotate on restart (${revisionMaster ? "revision-master" : "v2"})`, { skip: !lanAddress }, async (t) => {
+    const f = await fixture(revisionMaster);
+    await f.session.close();
+    const input = { ...f.input, scope: "lan" as const, address: lanAddress };
+    const first = await startReviewSession(input);
+    t.after(() => first.close());
+    const firstHtml = await (await fetch(first.url)).text();
+    await first.close();
+    const current = await startReviewSession(input);
+    t.after(() => current.close());
+    const { origin, hostname } = new URL(current.url);
+    assert.equal(hostname, lanAddress);
+    assert.equal((await fetch(origin)).status, 404);
+    assert.equal((await fetch(first.url)).status, 404);
+    const post = (html: string) => fetch(origin + "/result", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json", "X-Review-Token": html.match(/'X-Review-Token':"([a-f0-9]+)"/)?.[1] ?? "" },
+      body: JSON.stringify({ submission_id: randomUUID(), result: f.result() }),
+    });
+    assert.equal((await post(firstHtml)).status, 403);
+    assert.equal((await post(await (await fetch(current.url)).text())).status, 200);
+  });
+}
 
 void test("session preserves results on publication failure and allows repairing the identical export", async (t) => {
   const f = await fixture();
@@ -167,8 +198,10 @@ void test("session never replaces an unrelated existing result file", async () =
 void test("Node session entry reports ready and committed files to a waiting Agent", { timeout: 15_000 }, async (t) => {
   const f = await fixture();
   await f.session.close();
-  const child = spawn(process.execPath, [fileURLToPath(new URL("../src/review-workspace/session-cli.js", import.meta.url)),
-    "--project-root", f.root, "--workspace", f.input.workspacePath, "--asset", f.input.assetPath, "--wait"], { stdio: ["ignore", "pipe", "pipe"] });
+  const args = [fileURLToPath(new URL("../src/review-workspace/session-cli.js", import.meta.url)),
+    "--project-root", f.root, "--workspace", f.input.workspacePath, "--asset", f.input.assetPath];
+  assert.equal(spawnSync(process.execPath, args, { timeout: 5000 }).status, 1);
+  const child = spawn(process.execPath, [...args, "--scope", "local", "--wait"], { stdio: ["ignore", "pipe", "pipe"] });
   t.after(() => { child.kill(); });
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   const readyLine = await lines.next();

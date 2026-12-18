@@ -1,19 +1,21 @@
 ---
 sidebar_position: 8
 title: "list"
-description: "List procedures, tools, profiles, runs, nodes, changes, or diagnostics"
+description: "List procedures, supported tools, profiles, runs, nodes, changes, or diagnostics"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec list [type]`
 
-List procedures, tools, profiles, runs, nodes, changes, or diagnostics
+List procedures, supported tools, profiles, runs, nodes, changes, or diagnostics
 
 - **Group**: Inspection
 - **Workspace**: `optional`
 - **Effect**: `read`
 - **Related**: [`show`](./show), [`status`](./status)
+
+## When to use
+
+Run to discover matching capabilities by natural-language query (works even outside a workspace), list the 36 supported AI tools, or browse runs.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -31,3 +33,12 @@ An optional collection type with cursor pagination.
 | `--limit` | `integer 1..50` | no | Page size; procedures default to 10, other collections to 20. |
 | `--cursor` | `opaque base64url cursor` | no | Cursor returned by the immediately preceding page for the same unchanged collection. |
 | `--query` | `string` | no | Original Chinese, English or mixed natural-language request, used only with procedures. |
+
+
+### Examples
+
+```bash
+researchspec list procedures --query "systematic review screening" --json
+researchspec list tools
+researchspec list profiles
+```

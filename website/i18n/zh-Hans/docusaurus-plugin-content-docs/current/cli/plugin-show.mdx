@@ -1,0 +1,39 @@
+---
+sidebar_position: 19
+title: "plugin show"
+description: "显示单个领域插件的元数据、包含的 Skill 与出处"
+---
+
+# `researchspec plugin show <plugin-id>`
+
+显示单个领域插件的元数据、包含的 Skill 与出处
+
+- **分组**：领域技能插件（Domain Skills）
+- **工作区**：`optional`
+- **影响**：`read`
+- **相关命令**：[`plugin list`](./plugin-list)、[`plugin install`](./plugin-install)
+
+## 使用场景
+
+在安装领域插件之前运行，检查其 Procedure、上游来源与许可边界。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--summary` | 否 | 输出紧凑的 Skill 描述，不带完整出处信息 |
+
+#### 输入结构
+
+一个领域插件 ID。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `plugin-id` | `domain ID` | 是 | 可用或可恢复的已安装领域。 |
+| `--summary` | `boolean` | 否 | 省略完整出处信息。 |
+
+
+### 示例
+
+```bash
+researchspec plugin show intellectual-property-materials --summary
+researchspec plugin show bioinformatics
+```

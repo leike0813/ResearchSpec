@@ -1,0 +1,53 @@
+---
+sidebar_position: 15
+title: "decide"
+description: "记录人类对 Gate、graph Decision 或 project change 的裁决"
+---
+
+# `researchspec decide <selector>`
+
+记录人类对 Gate、graph Decision 或 project change 的裁决
+
+- **分组**：审批与变更（Governance）
+- **工作区**：`required`
+- **影响**：`write`
+- **相关命令**：[`instructions`](./instructions)、[`show`](./show)、[`archive`](./archive)
+
+## 使用场景
+
+当人类明确确认正式 Gate 裁决、覆盖失败的 Gate、选择 graph 分支或决定一个提案的 spec change 时运行。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--decision <choice>` | 否 | accept、reject、defer 或 supersede |
+| `--actor-name <name>` | 否 | 人类操作者姓名 |
+| `--reason <text>` | 否 | 决策理由 |
+| `--verdict <verdict>` | 否 | Gate 裁决：pass、pass_with_conditions 或 fail |
+| `--choice <choice>` | 否 | 已确认的本地 Decision 选项 |
+| `--override` | 否 | 批准覆盖当前失败的 Gate |
+| `--evidence-role <role>` | 否 | 用作 Gate 证据的所属 handoff 角色 |
+
+#### 输入结构
+
+一个 selector 特定的甲方决策；选项组不可混用。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `change:<id>` | `--decision + --actor-name + optional --reason` | 否 | 项目变更结果：accept、reject、defer 或 supersede。 |
+| `gate:<run>/<gate>` | `--verdict + --actor-name + optional --reason` | 否 | 追加 pass、pass_with_conditions 或 fail。 |
+| `gate:<run>/<gate>` | `--override + --actor-name + --reason` | 否 | 批准覆盖当前失败的 Gate。 |
+| `decision:<run>/<decision>` | `--choice + --actor-name + optional --reason` | 否 | 记录已确认的分支选择。 |
+
+约束：
+
+- 恰好一个 selector 特定的选项组有效。
+- --override 不能与 --verdict 组合。
+
+
+### 示例
+
+```bash
+researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"
+researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"
+researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"
+```
