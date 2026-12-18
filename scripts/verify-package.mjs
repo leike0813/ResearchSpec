@@ -255,7 +255,7 @@ try {
 
 async function verifyTarballFiles(files) {
   const required = [
-    "package.json", "README.md", "CHANGELOG.md", "SECURITY.md", "LICENSE", "NOTICE",
+    "package.json", "README.md", "README.zh-CN.md", "CHANGELOG.md", "SECURITY.md", "LICENSE", "NOTICE",
     "hooks/paper-humanizer/guard.md", "hooks/paper-humanizer/inject.cjs",
     "hooks/paper-humanizer/LICENSE",
     "LICENSES/MIT.txt", "LICENSES/CC-BY-NC-4.0.txt", "LICENSES/CC-BY-SA-4.0.txt", "LICENSES/Apache-2.0.txt", "LICENSES/AGPL-3.0.txt",
@@ -376,7 +376,7 @@ async function verifyTarballFiles(files) {
   );
   assert(adapterOpaqueFiles.length === 14, `Tarball Zotero opaque runtime metadata count mismatch: ${String(adapterOpaqueFiles.length)}`);
 
-  const allowed = /^(?:package\.json|README\.md|CHANGELOG\.md|SECURITY\.md|LICENSE|NOTICE|LICENSES\/[^/]+|docs\/.*|hooks\/paper-humanizer\/(?:guard\.md|inject\.cjs|LICENSE)|artifacts\/(?:README\.md|release\/mvp-release-checklist\.md)|review-workspace\/(?:index|v1|revision-master)\.html|dist\/src\/.*\.(?:js|d\.ts)|skills\/.*|literature-adapters\/.*|semantic-search\/runtime\/(?:package|package-lock)\.json)$/;
+  const allowed = /^(?:package\.json|README(?:\.zh-CN)?\.md|CHANGELOG\.md|SECURITY\.md|LICENSE|NOTICE|LICENSES\/[^/]+|docs\/.*|hooks\/paper-humanizer\/(?:guard\.md|inject\.cjs|LICENSE)|artifacts\/(?:README\.md|release\/mvp-release-checklist\.md)|review-workspace\/(?:index|v1|revision-master)\.html|dist\/src\/.*\.(?:js|d\.ts)|skills\/.*|literature-adapters\/.*|semantic-search\/runtime\/(?:package|package-lock)\.json)$/;
   const retired = /^dist\/src\/adapters\/companion\/workflows\/(?:archive|check|context|explore|next|submit)\.js$/;
   for (const file of files) {
     assert(allowed.test(file), `Tarball contains a path outside the release allowlist: ${file}`);
@@ -442,7 +442,7 @@ async function verifyPackagedDocumentation(installedPackageRoot, packagedFiles) 
 
   const markdown = new MarkdownIt();
   const fileSet = new Set(packagedFiles);
-  const pages = packagedFiles.filter((file) => /^docs\/.*\.md$/.test(file) || ["README.md", "CHANGELOG.md", "SECURITY.md"].includes(file));
+  const pages = packagedFiles.filter((file) => /^docs\/.*\.md$/.test(file) || ["README.md", "README.zh-CN.md", "CHANGELOG.md", "SECURITY.md"].includes(file));
   for (const page of pages) {
     const content = await readFile(path.join(installedPackageRoot, page), "utf8");
     const relativeLinks = markdownRepositoryLinks(markdown, content);
