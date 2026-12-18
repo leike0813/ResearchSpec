@@ -3,8 +3,6 @@ sidebar_position: 22
 title: "plugin update"
 description: "Refresh selected plugins, or all when IDs are omitted"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec plugin update [plugin-ids...]`
 
@@ -15,6 +13,10 @@ Refresh selected plugins, or all when IDs are omitted
 - **Effect**: `write`
 - **Related**: [`plugin list`](./plugin-list), [`plugin show`](./plugin-show)
 
+## When to use
+
+Run after upgrading ResearchSpec to refresh installed domain plugin manifests and projections.
+
 #### Input shape
 
 Zero or more installed domain IDs.
@@ -22,3 +24,11 @@ Zero or more installed domain IDs.
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `plugin-ids` | `domain ID[]` | no | Specific selections to refresh; omission updates all selected domains. |
+
+
+### Examples
+
+```bash
+researchspec plugin update
+researchspec plugin update intellectual-property-materials
+```

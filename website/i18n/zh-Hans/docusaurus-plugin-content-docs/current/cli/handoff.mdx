@@ -1,0 +1,57 @@
+---
+sidebar_position: 12
+title: "handoff"
+description: "查看或替换映射边界交付物的 run handoff"
+---
+
+# `researchspec handoff <run-selector>`
+
+查看或替换映射边界交付物的 run handoff
+
+- **分组**：交接与打包（Context）
+- **工作区**：`required`
+- **影响**：`conditional-write`
+- **相关命令**：[`pack`](./pack)、[`status`](./status)
+
+## 使用场景
+
+用于检查或更新为某个 graph run 记录的外部交付物路径与语义角色。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--input <handoff.yaml\|json>` | 否 | 语义输入、输出以及可选的 Markdown 正文 |
+
+#### 输入结构
+
+通过 --input 提供的可选 YAML 或 JSON 替换载荷；省略时命令会渲染当前 handoff。
+
+运行时 schema：`RunHandoffSchema`。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `inputs` | `HandoffInput[]` | 是 | 输入角色描述符；每项可增加 source_instance_id。 |
+| `outputs` | `HandoffOutput[]` | 是 | 输出角色描述符；每项可增加 intended_consumer。 |
+| `body` | `Markdown string` | 否 | 写在生成 frontmatter 之后的正文。 |
+| `role` | `non-empty string` | 是 | 在其输入或输出列表中的唯一语义角色。 |
+| `type` | `non-empty string` | 是 | 工件或信息类型。 |
+| `path` | `safe project-relative path` | 是 | 外部边界文件或目录；绝不能是 researchspec 权威文件。 |
+| `purpose` | `non-empty string` | 是 | 生产者或消费者为何需要此角色。 |
+| `format` | `qmd \| html \| docx \| pdf \| latex \| latex-project` | 否 | 适用时声明的稿件/渲染格式。 |
+| `renderer` | `quarto` | 否 | 存在时需要 format。 |
+| `path_kind` | `file \| directory` | 否 | 目录仅允许用于 latex-project。 |
+| `entry_path` | `relative .tex path` | 否 | latex-project 必填。 |
+| `limits` | `string[]` | 否 | 已知限制或排除项。 |
+| `notes` | `string` | 否 | 额外的角色特定上下文。 |
+
+约束：
+
+- 输入角色与输出角色各自必须唯一。
+- qmd 路径以 .qmd 结尾；单文件 latex 路径以 .tex 结尾；latex-project 需要目录和 .tex 的 entry_path。
+
+
+### 示例
+
+```bash
+researchspec handoff run:run-01
+researchspec handoff run:run-01 --input handoff.yaml
+```

@@ -1,0 +1,43 @@
+---
+sidebar_position: 20
+title: "plugin install"
+description: "选择领域插件并将其投影到当前工作区"
+---
+
+# `researchspec plugin install <plugin-ids...>`
+
+选择领域插件并将其投影到当前工作区
+
+- **分组**：领域技能插件（Domain Skills）
+- **工作区**：`required`
+- **影响**：`write`
+- **相关命令**：[`plugin list`](./plugin-list)、[`plugin show`](./plugin-show)、[`plugin uninstall`](./plugin-uninstall)、[`plugin update`](./plugin-update)
+
+## 使用场景
+
+在预览（--dry-run）并确认领域选择后运行；非交互调用需要 --yes。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--summary` | 否 | 输出汇总的写入计划影响 |
+
+#### 输入结构
+
+一个或多个明确的领域 ID。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `plugin-ids` | `domain ID[]` | 是 | 要选择并投影的精确领域。 |
+| `--summary` | `boolean` | 否 | 输出汇总的写入计划影响。 |
+
+约束：
+
+- 非交互执行还需要全局 --yes 标志。
+
+
+### 示例
+
+```bash
+researchspec plugin install intellectual-property-materials --dry-run --yes
+researchspec plugin install intellectual-property-materials --yes
+```

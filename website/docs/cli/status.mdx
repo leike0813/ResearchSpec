@@ -1,20 +1,30 @@
 ---
 sidebar_position: 3
 title: "status"
-description: "Show derived schema 2 run/node status"
+description: "Show workspace state, active runs, and next valid selectors"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec status`
 
-Show derived schema 2 run/node status
+Show workspace state, active runs, and next valid selectors
 
 - **Group**: Control plane
 - **Workspace**: `required`
 - **Effect**: `read`
 - **Related**: [`instructions`](./instructions), [`show`](./show), [`list`](./list)
 
+## When to use
+
+Run first when resuming work or inspecting active runs, frontier nodes, pending Gates/Decisions, and installed tools or plugins.
+
 #### Input shape
 
 No command payload. Reads the nearest current workspace and returns a bounded snapshot.
+
+
+### Examples
+
+```bash
+researchspec status
+researchspec status --json
+```

@@ -1,0 +1,34 @@
+---
+sidebar_position: 22
+title: "plugin update"
+description: "刷新选定的插件；省略 ID 时刷新全部"
+---
+
+# `researchspec plugin update [plugin-ids...]`
+
+刷新选定的插件；省略 ID 时刷新全部
+
+- **分组**：领域技能插件（Domain Skills）
+- **工作区**：`required`
+- **影响**：`write`
+- **相关命令**：[`plugin list`](./plugin-list)、[`plugin show`](./plugin-show)
+
+## 使用场景
+
+在升级 ResearchSpec 后运行，以刷新已安装领域插件的 manifest 与投影。
+
+#### 输入结构
+
+零个或多个已安装的领域 ID。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `plugin-ids` | `domain ID[]` | 否 | 要刷新的具体选择；省略则更新所有已选领域。 |
+
+
+### 示例
+
+```bash
+researchspec plugin update
+researchspec plugin update intellectual-property-materials
+```

@@ -3,8 +3,6 @@ sidebar_position: 11
 title: "doctor search-cache"
 description: "Inspect or explicitly clear the shared local semantic search cache"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec doctor search-cache`
 
@@ -14,6 +12,10 @@ Inspect or explicitly clear the shared local semantic search cache
 - **Workspace**: `none`
 - **Effect**: `conditional-write`
 - **Related**: [`doctor`](./doctor), [`update`](./update)
+
+## When to use
+
+Run from any directory to check how much space the optional local embedding cache uses, or to clear it cleanly.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -33,3 +35,12 @@ Constraints:
 
 - The cache is shared across projects; clearing it makes hybrid discovery fall back to offline until resources are explicitly prepared again.
 - Inspection is read-only. Cleanup never downloads, runs inference, installs dependencies or changes workspace configuration.
+
+
+### Examples
+
+```bash
+researchspec doctor search-cache
+researchspec doctor search-cache --clear --dry-run
+researchspec doctor search-cache --clear --yes
+```

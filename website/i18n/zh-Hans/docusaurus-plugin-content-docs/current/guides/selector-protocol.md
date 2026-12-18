@@ -1,31 +1,39 @@
 ---
-sidebar_position: 5
+sidebar_position: 8
 title: Selector 协议
-description: 用稳定 selector 定位 Procedure、profile、run、node 和 change
+description: 用精确 selector 定位 Procedure、profile、run、node、Gate、Decision 与 change
 ---
 
 # Selector 协议
 
-先用 `researchspec status --json` 获取精确 machine ID，再用 `researchspec instructions <selector> --json` 查看该对象的动作契约。
+在受控 Graph 工作区中，切勿根据目录名或修改时间猜测对象 ID。始终先运行 `researchspec status --json` 获取精确 selector，再通过 `researchspec instructions <selector> --json` 查看动作合同。
 
-## `show` 支持的 selector
+## `show` 支持的 Selector
 
-`researchspec show <selector>` 精确查看一个对象：
+`researchspec show <selector>` 用于查看单个对象的详细元数据：
 
-| Selector | 对象 |
+| Selector | 查看对象 |
 | --- | --- |
 | `procedure:<procedure-id>` | Procedure 卡片 |
-| `profile:<profile-id>` | Graph profile |
-| `run:<run-id>` | Frozen graph run |
-| `node:<run-id>/<node-id>[@round]` | Node instance |
-| `change:<change-id>` | Project change |
+| `profile:<profile-id>` | Graph profile 模板 |
+| `run:<run-id>` | 冻结的 Graph run |
+| `node:<run-id>/<node-id>[@round]` | Node 实例 |
+| `change:<change-id>` | Project change 提案 |
 
-`show` 不接受 stable spec、tool、Gate 或 Decision selector。
+## `instructions` 支持的 Selector
 
-## `instructions` selector
+`researchspec instructions <selector>` 返回当前对象的可执行合同：
+- `procedure:<procedure-id>`
+- `profile:<profile-id>`
+- `run:<run-id>`
+- `node:<run-id>/<node-id>[@round]`
+- `gate:<run-id>/<gate-id>[@round]`
+- `decision:<run-id>/<decision-id>[@round]`
+- `change:<change-id>`
 
-支持 `procedure:<id>`、`profile:<id>`、`run:<id>`、`node:<run>/<node>[@round]`、`gate:<run>/<gate>[@round]`、`decision:<run>/<decision>[@round]` 和 `change:<id>`。
+## 其他命令使用的 Selector
 
-Stable spec 和 tool 有自己的检查 selector，例如 `spec:project`、`spec:sources`、`spec:claims`、`spec:manuscript` 和 `tool:<tool-id>`，供 `list`、`check` 等检查命令使用，不属于 `show`。
-
-`handoff` 接受 `run:<run-id>`。多个对象可能匹配时，不要根据目录名、相似文件名或最新时间推断 selector。读取命令不修改项目文件；mutation command 会校验所选 owner 的语义输入。
+- **`decide`**：接受 `gate:<run>/<gate>[@round]`、`decision:<run>/<decision>[@round]` 与 `change:<change-id>`。
+- **`handoff`**：接受 `run:<run-id>`。
+- **`check`**：接受 `all`、`specs`、`profiles`、`runs`、`changes`、`handoffs`、`tools`、`plugins`、`literature-adapters` 或 `procedure:<procedure-id>`。
+- **`list`**：接受 `procedures`、`tools`、`profiles`、`runs`、`nodes`、`changes` 或 `diagnostics`。

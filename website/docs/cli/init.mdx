@@ -3,8 +3,6 @@ sidebar_position: 1
 title: "init"
 description: "Initialize or reconfigure a ResearchSpec workspace"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec init [path]`
 
@@ -14,6 +12,10 @@ Initialize or reconfigure a ResearchSpec workspace
 - **Workspace**: `none`
 - **Effect**: `write`
 - **Related**: [`update`](./update), [`status`](./status)
+
+## When to use
+
+Run once in a project folder to set up researchspec/ and project the researchspec-navigate entry into your AI agent(s). Does not start any research task.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -34,3 +36,14 @@ Optional complete bootstrap selections; the path positional argument defaults to
 | `--delivery` | `skills \| commands \| both` | no | Generated Agent surface mode; omission preserves an existing value. |
 | `--literature-adapters` | `all \| none \| comma-separated Adapter IDs` | no | Complete desired optional literature Adapter selection. |
 | `--procedure-search` | `offline \| hybrid` | no | Choose retrieval mode; explicit hybrid authorizes optional user-cache runtime/model preparation. |
+| `--paper-humanizer-guard` | `on \| off` | no | Enable or disable the project-level writing guard (defaults to on for fresh workspaces). |
+
+
+### Examples
+
+```bash
+researchspec init .
+researchspec init . --tools codex
+researchspec init . --tools claude,cursor --procedure-search hybrid
+researchspec init . --tools codex --literature-adapters zotero-library
+```

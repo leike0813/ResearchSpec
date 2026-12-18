@@ -1,76 +1,72 @@
 ---
-title: Workflow
-description: Understand standalone work, graph runs, handoffs, Gates, and Decisions
+sidebar_position: 1
+title: Workflow Model
+description: Understand standalone work, governed graph runs, handoffs, Gates, and Decisions
 ---
 
-# Workflow
+# Workflow Model
 
-ResearchSpec uses one file-based protocol:
+ResearchSpec lets you choose the lightest workflow that fits your task: **Standalone mode** for everyday research deliverables, and **Graph mode** when you need formal checkpoints, branching, parallel stages, or multi-round revisions.
+
+## Choosing Standalone vs. Graph
+
+| Criteria | Standalone Mode | Graph Mode |
+| --- | --- | --- |
+| **Best for** | Literature synthesis, drafting, polishing, single-pass patent/copyright prep | Full peer review, multi-round revision, systematic screening, formal multi-stage pipelines |
+| **Control plane** | None (writes only outside `researchspec/`) | Frozen `graph.yaml`, `run.yaml`, `nodes/*.yaml`, `handoff.md` |
+| **Cross-session resume** | Task note at `work/researchspec-notes/<task-id>.md` | `researchspec status --json` -> `instructions <selector>` |
+| **Formal Gates / Decisions** | Not used | Human confirmation required via `decide` |
+
+If an unfinished Graph run already exists for the same task, `status --json` takes precedence over standalone task notes. A completed historical run never blocks a new standalone task.
+
+---
+
+## Standalone Mode
+
+1. Describe your research goal to your AI Agent.
+2. `researchspec-navigate` discovers a Procedure (`list procedures --query`), inspects it (`show`), and loads its contract (`instructions procedure:<id>`).
+3. Before writing substantive manuscript prose, the Agent reviews existing files, aligns scope/venue/format/citation requirements, and checks evidence limits.
+4. Outputs are written to ordinary paths outside `researchspec/` (e.g., `work/` or `manuscript/`).
+5. For sustained tasks, the main Agent updates `work/researchspec-notes/<task-id>.md` with the goal, files, completed work, evidence limits, open questions, and next step.
+
+You can optionally check standalone material bindings with `instructions procedure:<id> --input materials.yaml` and `check procedure:<id> --input delivered.yaml`.
+
+---
+
+## Governed Graph Mode
+
+When a task requires formal controls, ResearchSpec runs the deterministic file protocol:
 
 ```text
-status -> instructions <selector> -> start / decide / advance -> status
+status --json -> instructions <selector> --json -> start / decide / advance -> status --json
 ```
 
-`init` prepares the workspace but starts no academic work.
+### 1. Root Confirmation & Frozen Graph
 
-## Standalone work
-
-Ordinary research that needs no formal control runs in standalone mode. A Procedure
-writes ordinary files outside `researchspec/` and returns their paths. It creates no
-run, node, handoff, Gate, or Decision.
-
-Sustained ordinary work continues from the task note at
-`work/researchspec-notes/<task-id>.md`. The note records the goal, the inputs and
-outputs, the finished work and its evidence limits, the open questions, and the next
-step. It is not a run record: it cannot prove that a run, node, or Gate completed, and
-`status` and `check` do not scan it.
-
-## Graph work
-
-A graph run is needed when the task requires a formal Gate or Decision, parallel work
-with a join, repeated revision rounds, or auditable workflow state.
-
-Before a root run starts, the Agent presents a profile entry summary with the
-prerequisites, the boundary outputs, the formal Gates, the Decisions, and the cost.
-Your confirmation authorizes the nodes, repeated rounds, and bound child runs declared
-by the frozen graph of that root run.
+Before starting a root run, the Agent presents a **profile entry summary** showing prerequisites, boundary outputs, formal Gates, Decisions, and expected cost. Your confirmation authorizes the frozen graph of that root run:
 
 ```text
 researchspec/runs/<run-id>/
   run.yaml
-  graph.yaml
-  handoff.md
-  nodes/<node-instance>.yaml
+  graph.yaml      # Frozen scheduling authority for this run
+  handoff.md      # Directly editable boundary input/output mapping
+  nodes/
+    <node>.yaml   # Per-node execution & Gate/Decision records
 ```
 
-`graph.yaml` is the frozen scheduling authority for that run. The CLI derives the
-current frontier from it and from the node records.
+Child-profile nodes create a uniquely bound child run that inherits the parent graph's run authorization without asking for a second run-level start confirmation, while still asking for every Gate and Decision inside the child.
 
-## Boundary deliverables
+### 2. Boundary Deliverables & Handoffs
 
-Papers, reports, reviews, figures, and data are ordinary project files outside
-`researchspec/`. ResearchSpec does not copy, hash-bind, or manage their lifecycle.
-Each handoff records the role, type, path, and purpose of every boundary file, plus
-the source run of an input and the intended consumer of an output. Paths are safe
-project-relative paths outside `researchspec/`.
+Manuscripts, reports, reviews, figures, and datasets live outside `researchspec/`. ResearchSpec never copies, hash-binds, or owns those files. Instead, `handoff.md` maps each deliverable's `role`, `type`, safe project-relative `path`, `purpose`, and limits.
 
-## Gates and Decisions
+### 3. Gates, Decisions, and `advance`
 
-A Gate records an academic checkpoint. An agent or validator may prepare findings,
-but the verdict comes from a human and is written with `decide gate:<run>/<gate>`.
-`pass`, `pass_with_conditions`, and `fail` never complete the owning node.
+- **Formal Gate**: An agent or checker may gather evidence, but only a human supplies the verdict (`pass`, `pass_with_conditions`, or `fail`) via `decide gate:<run>/<gate> --verdict ... --actor-name "..."`.
+- **Failed-Gate Override**: Requires a separate confirmation with `--override`, `--actor-name`, and `--reason`.
+- **Graph Decision**: Branch choices are confirmed one by one with `decide decision:<run>/<decision> --choice ... --actor-name "..."`.
+- **Completing a Node**: Recording a Gate or Decision never completes the execution node—the Agent must still submit outputs and run `advance node:<run>/<node> --input advance.yaml`.
 
-A failed Gate can be overridden only with a separate confirmation, a reason, and a
-Decision identity. Graph Decisions are confirmed one by one, and recording a choice
-opens the matching branch and nothing else.
+### 4. Stable Specs & Project Changes
 
-```text
-decide gate:<run-id>/<gate-id> --verdict pass --actor-name "Your Name"
-advance node:<run-id>/<node-id>
-```
-
-Child-profile nodes create one uniquely bound child run without a second run-level
-confirmation. The child inherits the graph authorization, keeps its own frozen graph,
-node files, and handoff, and still asks for every Gate and Decision inside it.
-
-Old or unknown workspaces are reported as unsupported and are left unchanged.
+Confirmed research commitments live in `researchspec/specs/` (`project.md`, `sources.yaml`, `claims.yaml`, `manuscript.yaml`). High-impact updates to confirmed specs go through `propose <change-id>` -> `decide change:<id>` -> apply edits to specs & `check specs` -> `archive <change-id>`.

@@ -1,0 +1,69 @@
+---
+sidebar_position: 5
+title: "start"
+description: "启动已确认的根 graph run 或已授权的子图"
+---
+
+# `researchspec start <profile-id|node-selector>`
+
+启动已确认的根 graph run 或已授权的子图
+
+- **分组**：流程控制面（Control plane）
+- **工作区**：`required`
+- **影响**：`write`
+- **相关命令**：[`status`](./status)、[`instructions`](./instructions)
+
+## 使用场景
+
+仅在任务需要正式 Gate、Decision、并行/汇合步骤或修订轮次时，并在确认 profile entry 摘要后运行。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--input <start.yaml\|json>` | 否 | schema 2 根 Start 输入 |
+| `--confirmed-by <name>` | 否 | 确认此次精确根 run 的人 |
+
+#### 输入结构
+
+带 --input 的已确认根 profile selector，或用于继承子 run 的合格节点 selector。
+
+运行时 schema：`GraphRunStartCommandSchema`。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `selector` | `<profile-id> \| profile:<profile-id> \| node:<run>/<subgraph>[@round]` | 是 | 根 profile 或精确的待处理子图启动。 |
+| `schema_version` | `literal "2"` | 是 | Graph run 命令 schema。 |
+| `confirmed_at` | `RFC 3339 timestamp with offset` | 是 | 精确根 run 确认的时间。 |
+| `entry_id` | `stable ID` | 是 | Graph 入口 ID。 |
+| `entry_node_id` | `graph node ID` | 是 | 已确认的入口节点。 |
+| `prerequisites` | `non-empty string[]` | 是 | 已确认的前置条件；没有时也需为空数组。 |
+| `handoff_inputs` | `RunHandoffInputEntry[]` | 是 | 已确认的输入角色；每项使用下方描述符字段，并可附带 source_run_id。 |
+| `planned_outputs` | `HandoffOutput[]` | 是 | 已确认的输出角色；每项使用下方描述符字段，并可附带 intended_consumer。 |
+| `formal_gates` | `stable ID[]` | 是 | 已确认的正式 Gate ID。 |
+| `route_ref` | `converter-owned route reference` | 否 | 当 profile entry 声明路由摘要时，将根启动绑定到已确认的路由摘要。 |
+| `manuscript_delivery` | `ManuscriptDeliveryContext` | 否 | 仅当其节点需要已确认的 QMD/Quarto 交付上下文时提供的子格式 run 快照。 |
+| `cost` | `{ effort, interaction }` | 是 | 非空的工作量与交互摘要。 |
+| `handoff descriptor.role` | `non-empty string` | 是 | 在其输入或输出列表中的唯一语义角色。 |
+| `handoff descriptor.type` | `non-empty string` | 是 | 工件或信息类型。 |
+| `handoff descriptor.path` | `safe project-relative path` | 是 | 外部边界文件或目录；绝不能是 researchspec 权威文件。 |
+| `handoff descriptor.purpose` | `non-empty string` | 是 | 生产者或消费者为何需要此角色。 |
+| `handoff descriptor.format` | `qmd \| html \| docx \| pdf \| latex \| latex-project` | 否 | 适用时声明的稿件/渲染格式。 |
+| `handoff descriptor.renderer` | `quarto` | 否 | 存在时需要 format。 |
+| `handoff descriptor.path_kind` | `file \| directory` | 否 | 目录仅允许用于 latex-project。 |
+| `handoff descriptor.entry_path` | `relative .tex path` | 否 | latex-project 必填。 |
+| `handoff descriptor.limits` | `string[]` | 否 | 已知限制或排除项。 |
+| `handoff descriptor.notes` | `string` | 否 | 额外的角色特定上下文。 |
+| `--confirmed-by` | `non-empty human name` | 否 | 仅根 profile selector 需要。 |
+
+约束：
+
+- 根 profile selector 需要 --input 与 --confirmed-by。
+- 节点 selector 继承父 run 授权并拒绝 --confirmed-by；对交付敏感的子节点可接受 --input。
+- handoff 输入角色与计划输出角色各自必须唯一。
+
+
+### 示例
+
+```bash
+researchspec start profile:academic-paper --input start.yaml --confirmed-by "Alice"
+researchspec start node:run-01/literature_child
+```

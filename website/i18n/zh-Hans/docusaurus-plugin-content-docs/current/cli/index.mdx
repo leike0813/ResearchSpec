@@ -1,0 +1,41 @@
+---
+sidebar_position: 0
+title: CLI 命令参考
+description: 全部 16 个 ResearchSpec CLI 命令、全局选项、JSON 信封与退出码的完整参考
+---
+
+# CLI 命令参考
+
+> 由强类型公共 CLI 目录生成。请勿手动编辑此目录中的页面。
+
+ResearchSpec 提供 **16 个顶层命令**。大多数日常学术工作都由你的 AI Agent 通过 `researchspec-navigate` 完成；CLI 负责工作区初始化、按需能力发现、校验以及受控的 graph 状态转换。
+
+## 运行时协议速览
+
+- **初始化与健康检查**：`init` -> `check all --strict` -> `doctor`
+- **按需发现（无需工作区即可运行）**：`list procedures --query "..."` -> `show procedure:<id>` -> `instructions procedure:<id>`
+- **受控 graph 循环**：`status --json` -> `instructions <selector> --json` -> `start` / `decide` / `advance` -> `status --json`
+
+## 全局选项
+
+| 选项 | 用途 |
+| --- | --- |
+| `--cwd <path>` | 覆盖项目工作目录 |
+| `--workspace <path>` | 显式指定 `researchspec` 工作区目录 |
+| `--json` | 输出单个机器可读 JSON 信封（`schema_version: "1"`） |
+| `--dry-run` | 预览计划写入，不修改文件 |
+| `--force` | 刷新 manifest 拥有的生成文件 |
+| `--yes` | 确认低风险的非交互提示 |
+| `--quiet` | 抑制非必要的面向人的输出 |
+
+## 退出码
+
+| 代码 | 含义 |
+| --- | --- |
+| `0` | 成功 |
+| `1` | 工作区缺失/不受支持、未找到条目或提示被取消 |
+| `2` | 用法或输入校验错误 |
+| `3` | 写入、manifest 归属冲突或缓存错误 |
+| `4` | CLI 启动或意外内部错误 |
+
+对于运行时动态契约（当前项目中有效的 selector、前置条件、必需输入与确认门槛），始终运行 `researchspec status --json` 与 `researchspec instructions <selector> --json`。

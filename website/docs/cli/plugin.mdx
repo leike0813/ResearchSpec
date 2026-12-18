@@ -1,20 +1,31 @@
 ---
 sidebar_position: 17
 title: "plugin"
-description: "Inspect and manage bundled domain Skill plugins"
+description: "Discover, inspect, install, and update domain Skill plugins"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec plugin`
 
-Inspect and manage bundled domain Skill plugins
+Discover, inspect, install, and update domain Skill plugins
 
 - **Group**: Domain Skills
 - **Workspace**: `optional`
 - **Effect**: `conditional-write`
 - **Related**: [`plugin list`](./plugin-list), [`plugin show`](./plugin-show), [`plugin install`](./plugin-install), [`plugin uninstall`](./plugin-uninstall), [`plugin update`](./plugin-update)
 
+## When to use
+
+Use subcommands to browse the 63 curated discipline/tool domains and project selected domains into your workspace.
+
 #### Input shape
 
 No direct payload. Select one of the plugin subcommands.
+
+
+### Examples
+
+```bash
+researchspec plugin list --summary
+researchspec plugin show intellectual-property-materials
+researchspec plugin install intellectual-property-materials --yes
+```

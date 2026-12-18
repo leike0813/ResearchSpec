@@ -1,47 +1,53 @@
 ---
 sidebar_position: 2
-title: 技能与 Procedure
-description: 唯一的 Navigate 入口与按需 Procedure 目录
+title: 技能、Procedure 与宿主
+description: 单一 Navigate 入口、隐藏的 436 个 Procedure 目录、36 个受支持 AI 宿主与托管子代理配置
 ---
 
-# 技能与 Procedure
+# 技能、Procedure 与宿主
 
-ResearchSpec 在宿主的基础 Skill 目录中只提供一个固定入口：`researchspec-navigate`。它处理跨能力请求、恢复任务和用户沟通，并按需发现和加载能力。
+ResearchSpec 只安装 **1 个固定入口（`researchspec-navigate`）**，其余能力全部按需发现，从而保持你的 AI 宿主目录整洁。
+
+## 唯一固定入口：`researchspec-navigate`
+
+`researchspec-navigate` 是唯一投影到宿主工具目录中的基础 Skill（或命令包装，取决于 `--delivery`）。它负责处理自然语言请求、路由模糊或跨能力目标、维护任务笔记，并执行人工确认边界。
+
+对于经过审查的宿主，`researchspec init` 还会安装：
+- **项目入口规则**（例如 Codex/OpenCode 的 `AGENTS.md` 托管区域、Claude Code 的 `.claude/rules/researchspec.md`、Cursor 的 `.cursor/rules/researchspec.mdc`），让宿主在新会话中注意到 ResearchSpec。
+- **默认写作 Guard**（`researchspec/hooks/paper-humanizer/`），可通过 `--paper-humanizer-guard on|off` 开关。
+
+## 按需 Procedure 目录（共 436 个）
+
+ResearchSpec 不向 Agent 上下文塞入几百个 Skill，而是从内置与插件注册表派生一个运行时 **Procedure 目录**：
 
 ```bash
-researchspec list procedures --query "systematic review screening"
-researchspec show procedure:<procedure-id>
-researchspec instructions procedure:<procedure-id>
+researchspec list procedures --query "systematic review screening" --json
+researchspec show procedure:sr-screener --json
+researchspec instructions procedure:sr-screener --json
 ```
 
-发现从用户原始自然语言请求开始，支持中文、英文或混合表达。Procedure 目录由已有注册表在运行时派生，不另存一份注册表。
+该目录包含：
+- **5 个 ARSU 工作流**：
+  - `deep-research` — 系统性文献检索、获取与证据综合
+  - `academic-paper` — 从研究问题到章节的分步论文撰写
+  - `academic-paper-reviewer` — 结构化、可追溯的稿件同行评议
+  - `academic-pipeline` — 调研、写作、审阅与修订的跨阶段编排
+  - `sr-screener` — 系统综述筛选、排除审计与 PRISMA 报告（*需要 POSIX 文件锁；Windows 请使用 WSL*）
+- **Companion 工作流**（`propose`、`decide`、`verify`）与 **77 个核心能力**（文献分级、主张审计、引用核查、`paper-humanizer`、`review-response`、专利流程等）
+- **领域插件 Procedure**（仅在显式安装对应插件域并校验 manifest hash 后激活）
 
-## 五个 ARSU 工作流
+## 支持的 AI 宿主（36 个目标）
 
-| 工作流 | 用途 |
-| --- | --- |
-| `deep-research` | 系统性文献发现、获取与综合 |
-| `academic-paper` | 从研究问题逐步撰写论文 |
-| `academic-paper-reviewer` | 对稿件进行结构化审阅 |
-| `academic-pipeline` | 编排研究、写作、审阅和修订 |
-| `sr-screener` | 系统综述筛选、排除复核和 PRISMA 报告 |
+运行 `researchspec list tools` 可查看全部 **36 个注册目标**，包括 `codex`、`claude`、`cursor`、`antigravity`、`gemini`、`github-copilot`、`opencode`、`cline`、`kilocode`、`kimi`、`trae`、`qoder`、`qwen`、`devin`（`windsurf` 别名）、`continue`、`factory`、`hermes`、`junie`、`kiro`、`lingma`、`vibe`、`oh-my-pi`、`pi`、`rovodev`、`roocode`、`zcode`、`agents` 等。
 
-准备或更新 `sr-screener` 工作目录需要 POSIX 文件锁。Windows 用户可在 WSL 中运行该流程。
+## 托管子代理配置
 
-五个 ARSU 工作流、三个 Companion 工作流、核心能力和插件扩展都是隐藏的 Procedure，不会投影到宿主 Skill 目录。插件 Procedure 只有在选择领域、确认可用并验证 manifest hash 后才会加载；其内容是静态审阅材料，ResearchSpec 不执行它。
+在支持项目级自定义子代理的 24 个宿主上，还会收到两个非入口配置：
+- `researchspec-executor` — 执行符合条件的纯 LLM 产出节点
+- `researchspec-reviewer` — 执行符合条件的纯 LLM 检查/观察节点
 
-## 可选 Zotero Adapter
+子代理从不与用户对话，也不直接修改 ResearchSpec CLI 状态；它们将结构化简报返回给 Navigate，由 Navigate 在执行任何 CLI 修改前校验产出。
 
-选择 `zotero-library` 会增加七个文献 Skill。它需要 Zotero 和 [Zotero-Agents 插件](https://github.com/leike0813/zotero-agents)：
+## 可选 Zotero 文献适配器
 
-| Adapter Skill | 用途 |
-| --- | --- |
-| `zotero-library-agent` | 路由和协调文献库任务 |
-| `zotero-library-query` | 检索当前文献库内容并给出有来源依据的回答 |
-| `zotero-literature-acquisition` | 发现、评估和导入文献 |
-| `zotero-literature-analysis` | 分析文献并保留来源证据 |
-| `zotero-research-synthesis` | 将文献综合为研究背景 |
-| `zotero-library-curation` | 规划并执行已批准的文献库维护 |
-| `zotero-bridge-cli` | Zotero 底层操作和命令发现 |
-
-支持项目级自定义 Agent 的宿主还会得到 `researchspec-executor` 与 `researchspec-reviewer` 两个非入口配置。Navigate 仅在 activation packet 建议时使用，并验证 worker 返回结果后才执行 CLI 状态变更。
+选择 `--literature-adapters zotero-library` 会增加七个专用 Skill（`zotero-library-agent`、`zotero-library-query`、`zotero-literature-acquisition`、`zotero-literature-analysis`、`zotero-research-synthesis`、`zotero-library-curation`、`zotero-bridge-cli`）。详见 [文献适配器](/guides/literature)。

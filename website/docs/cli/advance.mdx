@@ -1,19 +1,21 @@
 ---
 sidebar_position: 6
 title: "advance"
-description: "Validate and complete one eligible graph node"
+description: "Validate outputs and complete an eligible graph node"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec advance <node-selector>`
 
-Validate and complete one eligible graph node
+Validate outputs and complete an eligible graph node
 
 - **Group**: Control plane
 - **Workspace**: `required`
 - **Effect**: `write`
 - **Related**: [`status`](./status), [`instructions`](./instructions)
+
+## When to use
+
+Run after a graph node's deliverables and any required Gate/Decision confirmations are recorded, to mark the node complete and advance the frontier.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -30,3 +32,10 @@ An eligible graph node selector and its output submission.
 | `node-selector` | `node:<run>/<node>[@round]` | yes | Exact eligible node instance. |
 | `--input` | `YAML/JSON with outputs[]` | yes | Declared output role/path submissions. |
 | `--actor-name` | `non-empty string` | no | Action executor. |
+
+
+### Examples
+
+```bash
+researchspec advance node:run-01/draft --input advance.yaml --actor-name "Alice"
+```

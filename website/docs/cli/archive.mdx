@@ -1,19 +1,21 @@
 ---
 sidebar_position: 16
 title: "archive"
-description: "Archive an applied, rejected, deferred, or superseded project change"
+description: "Archive a finalized project change after resolution"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec archive <change-id>`
 
-Archive an applied, rejected, deferred, or superseded project change
+Archive a finalized project change after resolution
 
 - **Group**: Governance
 - **Workspace**: `required`
 - **Effect**: `write`
 - **Related**: [`list`](./list), [`show`](./show)
+
+## When to use
+
+Run after a proposed change has been applied to stable specs (or rejected/deferred/superseded) to close it out cleanly.
 
 #### Input shape
 
@@ -22,3 +24,10 @@ One project change ID.
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `change-id` | `safe change ID` | yes | Applied, rejected, deferred, or superseded change to archive. |
+
+
+### Examples
+
+```bash
+researchspec archive refine-scope
+```

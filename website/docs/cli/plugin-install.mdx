@@ -1,19 +1,21 @@
 ---
 sidebar_position: 20
 title: "plugin install"
-description: "Select and project plugins into the current workspace"
+description: "Select and project domain plugins into the current workspace"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec plugin install <plugin-ids...>`
 
-Select and project plugins into the current workspace
+Select and project domain plugins into the current workspace
 
 - **Group**: Domain Skills
 - **Workspace**: `required`
 - **Effect**: `write`
 - **Related**: [`plugin list`](./plugin-list), [`plugin show`](./plugin-show), [`plugin uninstall`](./plugin-uninstall), [`plugin update`](./plugin-update)
+
+## When to use
+
+Run after previewing (--dry-run) and confirming domain selection; non-interactive calls require --yes.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -31,3 +33,11 @@ One or more explicit domain IDs.
 Constraints:
 
 - Non-interactive execution also requires the global --yes flag.
+
+
+### Examples
+
+```bash
+researchspec plugin install intellectual-property-materials --dry-run --yes
+researchspec plugin install intellectual-property-materials --yes
+```

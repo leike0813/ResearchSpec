@@ -1,0 +1,48 @@
+---
+sidebar_position: 2
+title: "update"
+description: "刷新选定的生成 Agent 文件"
+---
+
+# `researchspec update [path]`
+
+刷新选定的生成 Agent 文件
+
+- **分组**：初始化与更新（Bootstrap）
+- **工作区**：`required`
+- **影响**：`write`
+- **相关命令**：[`init`](./init)、[`status`](./status)、[`doctor`](./doctor)
+
+## 使用场景
+
+在升级 CLI 后运行，或在不变动研究文件的情况下切换交付模式、Zotero Adapter、混合检索或写作 Guard。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--tools <ids>` | 否 | 刷新/添加工具子集 |
+| `--delivery <mode>` | 否 | skills、commands 或 both |
+| `--literature-adapters <ids>` | 否 | 替换选定的文献 Adapter |
+| `--procedure-search <mode>` | 否 | offline 或 hybrid；显式 hybrid 会准备或刷新可选的本地检索资源 |
+| `--paper-humanizer-guard <mode>` | 否 | on 或 off；省略则保留已配置的偏好 |
+
+#### 输入结构
+
+针对现有当前工作区的可选替换或扩展选择。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `path` | `directory path` | 否 | 包含该工作区的项目根目录。 |
+| `--tools` | `all \| none \| comma-separated tool IDs` | 否 | 刷新或添加该工具子集。 |
+| `--delivery` | `skills \| commands \| both` | 否 | 替换生成的交付模式；省略则保留当前意图。 |
+| `--literature-adapters` | `all \| none \| comma-separated Adapter IDs` | 否 | 替换选定的 Adapter 集合。 |
+| `--procedure-search` | `offline \| hybrid` | 否 | 省略时保留选择；显式 hybrid 会准备或刷新本地检索资源。 |
+| `--paper-humanizer-guard` | `on \| off` | 否 | 启用或禁用项目级写作 Guard；省略则保留当前意图。 |
+
+
+### 示例
+
+```bash
+researchspec update
+researchspec update --procedure-search hybrid
+researchspec update --literature-adapters none
+```

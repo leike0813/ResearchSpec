@@ -1,205 +1,259 @@
 # ResearchSpec
 
-ResearchSpec helps an Agent carry out academic and patent research tasks through reusable capabilities and ordinary project files. The user describes a research goal; the Agent finds suitable capabilities, delivers usable results, and saves the progress needed to continue. Formal graph runs provide Gates, Decisions, parallel work, revision rounds, and auditable state when the task calls for them.
+**Let any AI Agent complete academic research, paper writing, peer review, patents, and software copyright work through shared specifications, reusable capabilities, and traceable files.**
 
-Version `0.1.0` is the first npm release candidate. See the [release checklist](artifacts/release/mvp-release-checklist.md) for its current status.
+[English](README.md) · [简体中文](README.zh-CN.md) · [English Docs](https://leike0813.github.io/ResearchSpec/) · [中文文档站](https://leike0813.github.io/ResearchSpec/zh-Hans/) · [User Usage Model](docs/user/usage-model.md) · [CLI Handbook](docs/user/cli-handbook.md) · [Changelog](CHANGELOG.md)
 
-## 安装与快速入门
+> **Current release (v0.1.2):** Published on npm ([`researchspec`](https://www.npmjs.com/package/researchspec)). Install directly with `npm install --global researchspec`; no source build is required.
 
-运行 CLI 需要 Node.js 22 或 24。npm 发布前可在源码目录用 pnpm 10 安装依赖并构建。
+---
+
+## What Is ResearchSpec For?
+
+Typical AI workflows for paper writing, literature reviews, or patent materials run into three pain points:
+1. **Capabilities break when you switch tools**: Many research Skills are tied to a specific host (such as Claude Code or Codex), so they cannot be reused across tools or teams.
+2. **Context gets flooded and instructions drift**: Stuffing dozens or hundreds of research instructions into the Agent context makes hosts choose the wrong capability or ignore constraints.
+3. **Key conclusions get scattered across chat logs**: Research questions, accepted sources, core claims, human approvals, and revision rounds lack unified file records, so a new session struggles to continue the work.
+
+**ResearchSpec's approach**:
+- Installs only **1 fixed entry** (`researchspec-navigate`) into your AI Agent, without polluting the host Skill list;
+- When a research request comes in, Navigate matches the most suitable step from **436 on-demand Procedures** and **63 discipline/tool plugin domains** using built-in retrieval, and loads the complete execution specification on demand;
+- Papers, reports, review comments, disclosures, and other outputs are all written into your own ordinary project directories. **You do not have to run a complex workflow every time**—everyday tasks directly deliver files and continue across sessions via task notes; an auditable Graph workflow is started only when you need **human approval (Gate), branch selection (Decision), parallel joins, or multi-round revisions**.
+
+### What Out-of-the-Box Capabilities Does It Include?
+
+| Area | Covered Scenarios | Core Workflows / Capabilities |
+| --- | --- | --- |
+| **Deep Literature Research** | Literature discovery, screening, evidence grading, PRISMA systematic review reports | `deep-research`, `sr-screener` |
+| **Paper Writing & Polishing** | From topic/outline to chapter drafting, formatting, default writing Guard (removes AI tone) | `academic-paper`, `paper-humanizer` |
+| **Peer Review & Reviewer Response** | Multi-perspective structured review, reviewer comment breakdown, and item-by-item response workboard | `academic-paper-reviewer`, `review-response` |
+| **Cross-Stage Research Pipeline** | Cross-stage coordination across research -> writing -> review -> revision | `academic-pipeline` |
+| **Browser Visual Review** | Freeze manuscripts and images; local/trusted-LAN annotation, bilingual comparison, and review tracking | [Interactive Paper Review Workbench](docs/user/review-workspace.md) |
+| **Patents & Software Copyright Materials** | Patent search/intelligence/comparison/OA response, disclosure, CNIPA XML filing package, software copyright R11 | [Patent Workflows](docs/user/patent-workflows.md) · [Software Copyright Materials](docs/user/software-copyright-materials.md) |
+| **63 Discipline & Tool Plugins** | Bioinformatics, pharma, chemistry, materials, finance, history, education, etc. (organized by ANZSRC 2020) | `researchspec plugin list --summary` |
+| **Zotero Library (Optional)** | Read/write your Zotero library via the `zotero-library` Adapter (requires Zotero-Agents) | [Literature Adapters](docs/user/literature-adapters.md) |
+| **36 AI Agent Hosts** | Codex, Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode, etc. | [Agent Entry Matrix](docs/user/agent-entry-matrix.md) |
+
+---
+
+## How to Install
+
+### Requirements
+
+| Component | Requirement | Notes |
+| --- | --- | --- |
+| **Node.js** | **22 or 24** (`>=22`) | Node 20 is end-of-life |
+| **npm** | Included with Node.js | Used for global installation of the published package |
+| **AI Agent Host** | Any supported host | e.g., Codex, Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode, etc. |
+
+### Option 1: Global npm Install (Recommended)
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm build
-npm link
+npm install --global researchspec
+researchspec --version
 ```
 
-发布后可以通过 `npm install --global researchspec` 安装。安装后创建一个研究项目。
+(If you use `pnpm`, you can also run `pnpm add --global researchspec`, or run temporarily with `npx researchspec`.)
+
+### Option 2: Install from Source (Development or Unreleased Branches Only)
+
+If you need local development or want to try source changes not yet published to npm (requires an additional installation of `pnpm 10.13.1` and `git`):
 
 ```bash
+git clone https://github.com/leike0813/ResearchSpec.git
+cd ResearchSpec
+corepack enable
+pnpm install --frozen-lockfile
+pnpm build
+pnpm install:stable
 researchspec --version
-mkdir my-research
-cd my-research
+```
+
+`pnpm install:stable` first packs a standalone tarball and then installs it globally, so subsequent `pnpm build` runs in the source directory will not break the global CLI; if you need changes to take effect immediately, you can use `npm link` instead.
+
+---
+
+## Agent-Oriented Installation and Configuration Instructions
+
+If you are using an AI Agent that supports terminal and file operations (such as Codex, Claude Code, Cursor, Antigravity, OpenCode, etc.), **just send the repository URL (or package name `researchspec`) and your target project path to the Agent**, and it can complete installation and configuration by following the standard steps below.
+
+### 1. Prompt Template to Copy to the User Directly
+
+> Please install and configure ResearchSpec for me:
+> - Repository: `https://github.com/leike0813/ResearchSpec.git`
+> - AI tool I want to use: `<e.g. codex / claude / cursor / antigravity>`
+> - Research project directory to initialize: `<e.g. /path/to/my-research or current directory>`
+>
+> Please first check `node -v` (>=22), install `researchspec` according to the "Agent-Oriented Installation and Configuration Instructions" section in that repository's `README.md`, ask me to confirm optional configuration, and then finish workspace initialization and verification.
+
+### 2. Agent Execution Steps (Runbook)
+
+After receiving the request above, the Agent should execute in the following order:
+
+1. **Check the runtime environment**
+   - Check `node -v` (must be Node 22 or 24, and `>=22`) and `npm -v`.
+   - Check whether `researchspec --version` is already installed; if it is not installed or needs to be upgraded to the latest version, prefer npm installation.
+2. **Install or update the CLI**
+   - **Default path (published package)**:
+     ```bash
+     npm install --global researchspec
+     ```
+   - **Only when the user explicitly requests installing an unpublished Git branch/local change, or the current environment cannot access npm and can only pull from source**, build and install from source (requires `pnpm` 10.13.1):
+     ```bash
+     git clone https://github.com/leike0813/ResearchSpec.git
+     cd ResearchSpec
+     corepack enable
+     pnpm install --frozen-lockfile
+     pnpm build
+     pnpm install:stable
+     ```
+   - Verify basic commands are available:
+     ```bash
+     researchspec --version
+     researchspec list tools --json
+     ```
+3. **Confirm optional configuration with the user before initialization**
+   - **Target host (`--tools`)**: Confirm the tool ID used by the target project (common values include `codex`, `claude`, `cursor`, `antigravity`, `gemini`, `opencode`, `github-copilot`, `trae`, `kimi`; run `researchspec list tools` to see all 36 IDs).
+   - **Delivery mode (`--delivery`)**: Defaults to `skills`; options are `skills`, `commands`, and `both`.
+   - **Procedure search mode (`--procedure-search`)**: Defaults to `offline` (zero downloads, immediately available). **Do not automatically pass `hybrid` without explicit user consent**—`hybrid` downloads about 140 MB of multilingual models and an independent CPU runtime into the user's shared cache directory.
+   - **Zotero integration (`--literature-adapters`)**: Disabled by default. Add `--literature-adapters zotero-library` only when the user has already installed Zotero and [Zotero-Agents](https://github.com/leike0813/zotero-agents) and explicitly needs to connect to the library.
+   - **Writing Guard (`--paper-humanizer-guard`)**: Defaults to `on`; if the user does not need automatic injection of writing prompts to prevent AI tone, set it to `off`.
+4. **Initialize and verify the target research workspace**
+   - Run in the user's target project directory (using `codex` as an example below; replace parameters according to the user's confirmations):
+     ```bash
+     mkdir -p /path/to/my-research
+     cd /path/to/my-research
+     researchspec init . --tools codex --yes
+     researchspec check all --strict
+     researchspec doctor
+     ```
+   - If the user requests offline/non-interactive hybrid search, then explicitly execute `--procedure-search hybrid`; if a domain plugin is needed (such as the patent disclosure/software copyright `intellectual-property-materials`), first run `researchspec plugin install <domain-id> --dry-run --yes` to preview, obtain confirmation, and then install.
+5. **Report results to the user**
+   - Report the installed `researchspec` version, target project path, generated entry paths (such as `.agents/skills/researchspec-navigate` and `researchspec/`), verification results (`check` / `doctor`), and remind the user: **you can now open an AI Agent directly in that project directory and describe your first research task in natural language**.
+
+---
+
+## How to Use
+
+### Step 1: Initialize Your Research Directory
+
+Run the initialization command in your research project folder (interactive mode will guide you through selecting tools and options; you can also specify them directly with flags):
+
+```bash
+mkdir my-research && cd my-research
 researchspec init . --tools codex
 researchspec check all --strict
 ```
 
-在该项目目录打开 Codex，用自然语言说明目标。
+`init` does two things (**note: it only prepares the environment and does not start any academic work**):
+1. Creates the `researchspec/` workspace (including `config.yaml`, four initial blank specifications under `specs/`, preset `profiles/`, and the default writing guard).
+2. Projects the single fixed entry `researchspec-navigate` into the host directory you selected (for example Codex's `.agents/skills/researchspec-navigate/`, Claude Code's `.claude/skills/researchspec-navigate/`, etc.).
 
-> 请帮我梳理生成式 AI 对高校写作教学的影响。先找近年的研究，说明主要发现、证据限制和仍有争议的问题，再给我一份可继续修改的综述提纲。
+### Step 2: Start Working in Natural Language (Two Working Modes)
 
-## 它解决什么问题
+Open your AI Agent (such as Codex, Claude Code, Cursor, etc.) in the initialized project directory—**you do not need to memorize CLI commands first**; simply state your goal in natural language.
 
-AI Agent 驱动的学术研究面临三个核心问题：
+#### Mode A: Everyday Standalone Mode (Recommended for Most Tasks)
 
-1. **平台锁定**：研究 Skills（文献综述、论文写作、同行评议等）往往被实现为特定 Agent 平台（Claude Code、Codex 等）的专有指令，无法跨平台复用
-2. **状态碎片化**：研究意图、文献来源、论证主张、Gate 决策散落在聊天记录中，缺乏可审计的单点真相
-3. **人工决策不可追溯**：关键范围、贡献、方法论的选择往往通过自然语言对话隐式完成，难以复核和演进
+Suitable for literature research, first-draft writing, revision, peer review, single-pass patent/software copyright production, and other tasks that **do not need formal approval workflows**. The Agent automatically matches and loads capabilities through `researchspec-navigate` and writes results directly into ordinary project directories (such as `work/`, `manuscript/`):
 
-ResearchSpec 的应对方案：
+> **Try saying this to the Agent:**
+> - "Please help me survey the impact of generative AI on university writing instruction. First find recent studies, explain the main findings, evidence limitations, and controversies, and then give me a review outline I can continue to revise."
+> - "Please help me polish `draft/paper.md` according to the target journal's requirements, check argumentation and citation completeness, and show me the plan before polishing."
+> - "Please help me prepare China software copyright registration R11 general deposit materials for the code in this repository."
 
-- **研究任务优先**：用户直接表达目标；Navigate 按需发现适用能力，普通工作先交付成果并用任务笔记延续
-- **按需 Procedure**：研究能力仍以文件包分发，但宿主只常驻 Navigate；CLI 在选定后加载完整内容，不依赖平台私有运行时
-- **CLI 为中心的执行框架**：CLI 是 run/node 运行状态的唯一修改入口；Agent 执行能力节点、维护研究规格、外部语义交付物和 handoff，不直接编辑 run/node 状态
-- **文件合约 (File Contracts)**：研究意图、来源、claims、稿件结构、graph profile、run/node state、handoff 与 project change 都有明确的 Markdown / YAML / JSON owner
+For sustained ordinary work, the main Agent records progress, materials, and next steps in `work/researchspec-notes/<task-id>.md`, so you can continue in a new session without starting a Graph.
 
-## 灵感来源
+#### Mode B: Governed Workflow Mode (Graph Run, Suitable for Formal Research and Multi-Round Iteration)
 
-ResearchSpec 的设计深受 **[OpenSpec](https://github.com/Fission-AI/OpenSpec)** spec-driven 开发模式的启发：
-
-- **已确认承诺写入 specs**：接受的研究范围、主张、限制与交付要求存放在 `specs/`；探索草稿留在普通工作文件
-- **变更隔离**：高影响修改以可审阅的 project change 文档包存在于 `changes/`；接受 change 不会自动修改 stable specs
-- **决策 first-class**：Human-in-the-loop 不依赖聊天记录；正式 Gate、override 和分支选择写入所属 node instance 文件
-
-Specs 帮助保存已确认的约束和决定；研究工件是实际交付，价值要由研究结果的可用性和证据质量检验。
-
-## 🔗 与 Zotero-Agents 的集成
-
-**ResearchSpec 提供可选的 [Zotero-Agents](https://github.com/leike0813/zotero-agents) 集成。**
-
-Zotero-Agents 是面向 Zotero 文献管理生态的 Agent 自动化框架。ResearchSpec 的 `zotero-library` Adapter 提供七个 Skill：`zotero-library-agent` 负责宽泛路由，Query、Acquisition、Analysis、Synthesis 与 Curation 五个任务 Skill 各自处理有界意图，`zotero-bridge-cli` 提供精确操作和恢复机制。
-
-交互式 `init` 会在选择 Agent 工具后询问是否安装该 Adapter；非交互使用 `--literature-adapters zotero-library`。它要求用户已安装 Zotero 及 Zotero-Agents 插件。明确选择后，`init` 优先从 GitHub 获取最新稳定版适配器，获取或校验失败时自动使用内置快照。在线版本可能早于 ResearchSpec 的逐版审计。`update` 离线复用已选版本。ResearchSpec 不探测、不启动也不安装 Zotero 或插件。Zotero 保持文献数据的唯一权威，ResearchSpec 保持工作流状态的唯一权威。
-
-> **详情参见 [Zotero-Agents 项目](https://github.com/leike0813/zotero-agents) 及 [文献系统适配器文档](docs/user/literature-adapters.md)。**
-
-## 吸纳的上游开源项目
-
-ResearchSpec 不是从零构建——它吸纳并整合了多个优秀上游项目的 Skills，通过可复现的转换器管道 (converter pipeline) 将上游内容转化为 agent-neutral 格式发布。
-
-### 核心 ARSU Skills
-
-| 上游项目 | 生成的 Skills | 说明 |
-|---|---|---|
-| **Academic Research Skills (ARS)** / **Academic Research Skills Universal (ARSU)** | `deep-research`、`academic-paper`、`academic-paper-reviewer`、`academic-pipeline`、`sr-screener` | 覆盖深度研究、论文写作、同行评议、跨阶段协调，以及系统综述的文献筛选、排除复核和 PRISMA 报告 |
-
-### 领域 Skill 插件（经审查转换的第三方上游项目）
-
-专利能力吸纳 [patent-disclosure-skill](https://github.com/handsomestWei/patent-disclosure-skill)
-的九项业务，拆成十八个可复用阶段，提供五个独立 graph 以及 `research-to-patent`、
-`patent-informed-paper` 两个组合。交底、申请、案卷和研究转专利随可选的「知识产权材料」工具域提供。
-专利检索、情报辅助论文和审查意见答复随基础安装提供。见[专利任务](docs/user/patent-workflows.md)。
-
-| 上游项目 | 版本 | 经审查输出的 Skills 数量 | 覆盖领域 |
-|---|---|---|---|
-| **ToolUniverse** | v1.5.10 | 130 | 28 个 ANZSRC 学科组 + 2 个工具领域 |
-| **Scientific Agent Skills** | v2.72.0 | 68 | 32 个 ANZSRC 学科组 + 5 个工具领域 |
-| **Materials-Science-Skills-For-LLM** | snapshot-fafd3ab | 7 | 材料工程、高分子与材料化学、计算建模与模拟 |
-| **FinRobot** | snapshot-2717499 | 6 | 银行金融与投资、会计审计 |
-| **HistAgent** | snapshot-47bbe21 | 3 | 历史研究、遗产档案与博物馆研究 |
-| **Education Agent Skills** | v3.1.0 | 136 | 课程与教学法、教育系统、特殊教育研究 |
-| **Software Copyright Materials Skill** | v4.4.0 | 1 | 知识产权材料，见[软件著作权登记材料](docs/user/software-copyright-materials.md) |
-
-上游内容通过不可变审计和独立转换器管道处理，生产准入由经审阅的决策与内容身份约束。不同来源采用保留指令文本、复制已审阅资源或重新创作执行流程的方式；分发内容保留相应出处记录、许可和署名。
-
-## 初始化与恢复
-
-`init` 只创建 schema `"2"` workspace、graph profiles、四份 stable specs 和 Navigate Agent
-投影，不会启动学术工作。旧或未知 workspace 会被报告为 unsupported，且不会被读取、迁移
-或修改。
-
-持续的普通研究工作由 Navigate 主 Agent 用 `work/researchspec-notes/<task-id>.md` 记录目标、材料、
-已完成内容和下一步；新会话可据此继续，不需要为保存或恢复普通工作启动 graph。只有正式
-Gate/Decision、并行汇合、重复轮次和可审计状态才需要 graph。具体边界见[用户使用模型](docs/user/usage-model.md)。
-
-ResearchSpec 默认只投影 `researchspec-navigate`。它自带从 typed catalog 生成的 CLI handbook 和 ARSU route reference：主文件负责完整控制流程，详细参数与路由表按需读取。五个 ARSU 工作流、其余三个 Companion、注册的 core capability 和经审查的领域插件都属于隐藏 Procedure，按需发现。Procedure 匹配只提供候选；Agent 仍需核对其与当前任务、输入和授权边界是否相符：
-
-```bash
-researchspec list procedures --query "系统综述的文献筛选"
-researchspec show 'procedure:<id>'
-researchspec instructions 'procedure:<id>'
-```
-
-可选的 [Zotero 文献系统 Adapter](docs/user/literature-adapters.md) 会额外安装七个 Skill、项目级 `.zotero-bridge` runtime 和配置模板。需要访问馆藏时先安装 [Zotero-Agents](https://github.com/leike0813/zotero-agents)，再显式选择：
-
-```bash
-researchspec init . --tools codex --literature-adapters zotero-library
-```
-
-`update --literature-adapters none` 可取消选择；未修改的托管文件会被移除，发生 drift 的文件会保留并报告。初始化及状态检查阶段不与 Zotero 通信。
-
-可选 ResearchSpec 维护的[领域插件](docs/developer/domain-plugins.md)让 workspace 选择经审查的 Procedure 与 graph profile，不向宿主目录批量投影 Skills。用户按稳定 domain 选择；维护者 converter 拥有上游出处和依赖。插件不能修改 stable specs、run/node state、handoff、Gate、Decision 或 graph transition。
-
-这里的“可选”控制 workspace 投影；安装 CLI 仍会下载包含全部插件和 Adapter 资源的离线包。能力包的 `operational` 是已编写完整执行流程的成熟度声明；真实 Agent 的证据质量和交付可用性仍需单独演练、人工签收。
-
-`init/update` 默认给经审查的宿主安装项目级写作 guard：完整 guard 与无依赖 publisher 投影到
-`researchspec/hooks/paper-humanizer/`，并在宿主原生 hooks 配置中登记归属条目，不受
-`--delivery` 模式影响。`--paper-humanizer-guard on|off` 显式开关，省略时保留当前选择（没有
-该字段的现有 workspace 视为 `on`）。用户原有 hooks 与宿主 trust 保持不变；静态检查不证明
-宿主实际加载。支持范围与协议见[写作 guard](docs/developer/paper-humanizer-hooks.md)。
-
-## 运行时协议
-
-正式 graph run 按以下协议运行：
+When a task needs **human confirmation milestones (Gate)**, **branch selection (Decision)**, **parallelism and joins**, **multi-round review and revision**, or **auditable state**, the Agent first shows you a workflow entry summary (prerequisites, expected outputs, Gates that need confirmation, and cost estimates). It starts a formal run only after you confirm:
 
 ```text
-researchspec --help
-→ researchspec <command> --help
-→ status --json
-→ instructions <selector> --json
-→ start profile:<id> / decide gate:|decision:|change: / advance node:<run>/<node>
-→ status --json
+researchspec status --json                 # Check current progress and available selectors
+  -> researchspec instructions <selector>  # Read the execution contract for the current node/Gate
+  -> start / decide / advance              # Write state via the CLI and advance to the next step
+  -> researchspec status --json            # Re-confirm the latest progress
 ```
 
-前两层提供静态发现，不授权运行时动作。完整命令、选项和 selector 说明见
-[CLI handbook](docs/user/cli-handbook.md)。当问题涉及当前 workspace 时，Agent 先读取 status，
-再请求当前 selector 的 instructions。
+- **Where formal files are written**: Papers, reports, graphs, patent packages, etc. are all stored in ordinary project paths outside `researchspec/`; `handoff` only records their roles and relative paths.
+- **Human-Agent boundary**: AI handles research, writing, and checking, but every **Gate verdict**, **branch Decision**, **root run start**, **domain plugin installation**, and **alternate-model review** must be explicitly confirmed by a human.
 
-Selector family 包括 `procedure:`、`profile:`、`run:`、`node:`、`gate:`、`decision:` 和 `change:`。CLI 是 run/node 文件中 Gate、Decision、frontier 和 transition 的唯一写入者；
-ARSU producer 负责 `researchspec/` 外的语义文件和自己的 handoff。`doctor` 只读诊断当前
-owner，不执行修复事务。
+### Step 3: Enable Advanced Features on Demand
 
-## Codex 安装范围
+- **Domain Skill Plugins (63 domains / 436 Procedures)**: All offline packages are included when you install the CLI; activate them into the current project on demand:
+  ```bash
+  researchspec list procedures --query "your natural-language research request"
+  researchspec plugin list --summary
+  researchspec plugin show intellectual-property-materials
+  researchspec plugin install intellectual-property-materials --yes
+  ```
+- **Hybrid Semantic Search (Chinese-English cross-language discovery)**: The default `offline` mode uses tokenization + a Chinese-English concept lexicon + weighted BM25, ready with zero downloads; if you need higher cross-language recall, you can explicitly enable local CPU embedding search (on first use it downloads about 140 MB of models and an independent runtime into the user's OS cache):
+  ```bash
+  researchspec update --procedure-search hybrid
+  researchspec doctor search-cache
+  ```
+- **Zotero Library Integration (Optional)**: First install Zotero and [Zotero-Agents](https://github.com/leike0813/zotero-agents), then enable seven dedicated Zotero Skills in the project (can be removed at any time with `update --literature-adapters none`):
+  ```bash
+  researchspec init . --tools codex --literature-adapters zotero-library
+  ```
+- **Interactive Browser Review Workbench**: During writing and reviewer-response workflows, the Agent proactively asks whether to open the browser annotation workbench (`review-workspace.v2` / `revision-master`), supporting local `127.0.0.1` or trusted-LAN access. See [Interactive Paper Review Workbench](docs/user/review-workspace.md).
+- **Default Writing Guard**: `init` / `update` enable a project-level writing Guard (`researchspec/hooks/paper-humanizer/`) by default for reviewed hosts, which can be toggled with `--paper-humanizer-guard off|on`. See [Writing Guard Notes](docs/developer/paper-humanizer-hooks.md).
 
-Codex Skills 为项目级，位于 `.agents/skills/`；不再生成 `$CODEX_HOME/prompts` 自定义提示。Kimi Code 使用 `.kimi-code/skills/`，旧 `.kimi/skills/` 仅作为迁移来源。`init/update` 的 `--delivery` 可选 `skills`、`commands` 或 `both`，新 workspace 默认 `skills`。
+---
 
-隔离评估：
+## Common CLI Commands Cheat Sheet
 
-```bash
-export CODEX_HOME="$PWD/.codex-home"
-researchspec init . --tools codex
-```
+ResearchSpec provides **16 top-level commands** (run `researchspec --help` or `researchspec <command> --help` at any time to view options and examples; see the [CLI Handbook](docs/user/cli-handbook.md) for full parameters):
 
-从相同环境运行 Codex。仓库维护者可以使用内部试用 playbook；这些材料不包含在 npm 包中。
+| Category | Commands | Purpose |
+| --- | --- | --- |
+| **Initialization & Update** | `init`, `update` | Prepare the workspace and Agent entry, update projections and optional configuration |
+| **Discovery & Inspection** | `list`, `show`, `check`, `doctor` | Search Procedures, view the 36 supported hosts, validate specifications, run read-only diagnostics |
+| **Workflow Control** | `status`, `instructions`, `start`, `advance` | View state, load the current contract, start runs, and advance nodes |
+| **Delivery & Specification Evolution** | `handoff`, `pack`, `propose`, `decide`, `archive` | Maintain deliverable mappings, export context packages, manage specification changes and human Gate/Decision |
+| **Domain Plugins** | `plugin` (`list`/`show`/`install`/`uninstall`/`update`) | Discover and manage 63 discipline/tool plugin domains |
 
-## CLI 命令
+---
 
-ResearchSpec 保持 16 个顶层命令。使用 `researchspec --help` 查看当前命令集合，
-使用 `researchspec <command> --help` 查看具体语法；完整静态参考见
-[CLI handbook](docs/user/cli-handbook.md)。当前可执行动作及其 payload、确认和执行策略始终以
-workspace 的 `status` 与 `instructions <selector>` 为准。
+## Absorbed Upstream Open-Source Projects
 
-## 隐私与安全
+Through a reproducible audit and converter pipeline, ResearchSpec organizes multiple excellent upstream projects into agent-neutral capability packages while preserving each project's provenance and license notices in distribution:
 
-- ResearchSpec CLI 无运行时 LLM API 集成，不发送遥测
-- Agent 工具可能有自己的网络、模型和遥测行为，请单独审查
-- `handoff` 只引用外部边界文件；`pack` 排除 run 私有 work 和外部文件字节
-- 研究内容保留在项目内，除非用户或 Agent 工具主动导出或传输
-- 正式 Gate、failed-Gate override、scope、claim、structure 和 branch 选择均需人工确认
+- **Core ARSU Workflows** ([ARS](https://github.com/leike0813/ResearchSpec) / ARSU): `deep-research`, `academic-paper`, `academic-paper-reviewer`, `academic-pipeline`, `sr-screener`
+- **Patents & Intellectual Property** ([patent-disclosure-skill](https://github.com/handsomestWei/patent-disclosure-skill), Chinese Patent Helper, Software Copyright Materials Skill v4.4.0): Patent search/intelligence/OA response are included with the base installation; disclosure, application, CNIPA filing, docket, research-to-patent, and software copyright R11 are provided via the optional `intellectual-property-materials` domain
+- **Discipline & Tool Domain Plugins**: ToolUniverse (v1.5.10, 130 Skills), Scientific Agent Skills (v2.72.0, 68 Skills), Education Agent Skills (v3.1.0, 136 Skills), Materials-Science-Skills-For-LLM (7 Skills), FinRobot (6 Skills), HistAgent (3 Skills)
+- **Zotero Literature Adapter (Optional)**: [Zotero-Agents](https://github.com/leike0813/zotero-agents)
 
-详见 [SECURITY.md](SECURITY.md)。
+---
 
-## 文档
+## Privacy & Security
 
-- **文档站**: [https://leike0813.github.io/ResearchSpec/](https://leike0813.github.io/ResearchSpec/) (中文: [zh-Hans](https://leike0813.github.io/ResearchSpec/zh-Hans/))
-- [文档入口](docs/README.md)
-- [用户使用模型](docs/user/usage-model.md)
-- [CLI handbook](docs/user/cli-handbook.md)
-- [开发者文档](docs/developer/README.md)
-- [维护者文档](docs/maintainer/README.md)
+- ResearchSpec CLI **does not integrate any runtime LLM API and sends no telemetry**; all research content remains inside the local project directory.
+- For the network, model, and telemetry behavior of host AI tools themselves, review them separately.
+- `pack` excludes run-private working files and external deliverable bytes when exporting context; `handoff` only saves relative paths and role descriptions.
+- See [SECURITY.md](SECURITY.md) for details.
 
-## 许可证
+## Documentation Navigation
 
-ResearchSpec 使用混合许可证模型：
+- **Online Documentation Site**: [English](https://leike0813.github.io/ResearchSpec/) | [简体中文](https://leike0813.github.io/ResearchSpec/zh-Hans/)
+- **In-Repository Documentation**:
+  - [Documentation Home](docs/README.md) · [User Documentation Index](docs/user/README.md)
+  - [User Usage Model](docs/user/usage-model.md) · [CLI Handbook](docs/user/cli-handbook.md)
+  - [Procedure Discovery & Hybrid Search](docs/user/procedure-discovery.md) · [Agent Entry Matrix](docs/user/agent-entry-matrix.md)
+  - [Interactive Paper Review Workbench](docs/user/review-workspace.md) · [Zotero Literature Adapters](docs/user/literature-adapters.md)
+  - [Patent Workflows](docs/user/patent-workflows.md) · [Software Copyright Registration Materials](docs/user/software-copyright-materials.md)
+  - [Developer Documentation](docs/developer/README.md) · [Domain Plugin Mechanism](docs/developer/domain-plugins.md) · [Maintainer Documentation](docs/maintainer/README.md)
 
-- ResearchSpec 原创框架和 Companion 材料以 **MIT** 许可发布
-- 捆绑和生成的 ARSU 衍生材料以 **CC BY-NC 4.0** 许可发布，保留 Cheng-I Wu 的上游署名
-- 内置 Zotero 适配器快照以 **AGPL-3.0-only** 许可发布，保留固定来源和衍生记录
-- Education Agent Skills 域资产以 **CC BY-SA 4.0** 改编，保留 Gareth Manning 署名及每个 Skill 中的修改声明
-- ToolUniverse、Scientific Agent Skills、Materials-Science-Skills-For-LLM、FinRobot、HistAgent 域资产保留每个生成 Skill 的 `LICENSE`、`NOTICE` 或 `NOTICE.md` 中记录的 Skill 级许可和出处
+## License & Version History
 
-完整组合包不得被描述为不受限制的商业使用。有关材料边界，参见 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和 [LICENSES](LICENSES/)。商业使用需独立权利审查，可能需上游许可。
+ResearchSpec uses a mixed licensing model:
 
-## 发布状态
+- Original ResearchSpec framework and Companion materials are released under the **MIT** license
+- Bundled and generated ARSU-derived materials are released under the **CC BY-NC 4.0** license, preserving Cheng-I Wu's upstream attribution
+- The bundled Zotero Adapter snapshot is released under the **AGPL-3.0-only** license, preserving pinned sources and derivation records
+- Education Agent Skills domain assets are adapted under **CC BY-SA 4.0**, preserving Gareth Manning's attribution and the modification notices in each Skill
+- ToolUniverse, Scientific Agent Skills, Materials-Science-Skills-For-LLM, FinRobot, and HistAgent domain assets preserve the licenses and provenance recorded in each generated Skill directory's `LICENSE`, `NOTICE`, or `NOTICE.md`
 
-ResearchSpec 尚未发布，当前授权状态为 `BLOCKED`。首个 `0.1.0` 通过独立准备流程产出经验证的 npm tarball，再由维护者手动发布；后续版本可通过独立的受信任发布流程发布。发布不随合并自动发生：只有在[发布检查清单](artifacts/release/mvp-release-checklist.md)中的技术 Gate、托管 Node/OS 矩阵、管理控制和人工内部试用全部完成后，维护者才会授权发布。
+The complete combined package must not be described as unrestricted commercial use; see [LICENSE](LICENSE), [NOTICE](NOTICE), and [LICENSES](LICENSES/) for details. Commercial use requires separate rights review and may require obtaining upstream licenses.
+
+Version change records are in [CHANGELOG.md](CHANGELOG.md); release verification and check instructions are in the [Release Checklist](artifacts/release/mvp-release-checklist.md).

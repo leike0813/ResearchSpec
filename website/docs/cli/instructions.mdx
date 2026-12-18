@@ -1,19 +1,21 @@
 ---
 sidebar_position: 4
 title: "instructions"
-description: "Show procedure, profile, run, node, Gate, Decision, or change instructions"
+description: "Load the executable contract for a procedure, profile, run, node, Gate, Decision, or change"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec instructions <selector>`
 
-Show procedure, profile, run, node, Gate, Decision, or change instructions
+Load the executable contract for a procedure, profile, run, node, Gate, Decision, or change
 
 - **Group**: Control plane
 - **Workspace**: `required`
 - **Effect**: `read`
 - **Related**: [`status`](./status), [`start`](./start), [`advance`](./advance), [`decide`](./decide)
+
+## When to use
+
+Run before executing a Procedure or taking any graph action; returns prerequisites, input/output roles, blockers, and required confirmations.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -27,3 +29,12 @@ One exact procedure or graph control/inspection selector.
 | --- | --- | --- | --- |
 | `selector` | `procedure:... \| profile:... \| run:... \| node:<run>/<node>[@round] \| gate:... \| decision:... \| change:...` | yes | Procedure or current graph item whose action contract is needed. |
 | `--input` | `YAML/JSON material bindings` | no | Standalone Procedure context only: inputs[&#123;role,path&#125;\|&#123;role,value&#125;], planned outputs[&#123;role,path&#125;]. Omitted arrays are uninspected; empty arrays inspect declared omissions. |
+
+
+### Examples
+
+```bash
+researchspec instructions procedure:deep-research --json
+researchspec instructions profile:academic-paper --json
+researchspec instructions node:run-01/draft --json
+```

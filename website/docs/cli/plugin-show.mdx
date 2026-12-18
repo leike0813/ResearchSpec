@@ -1,19 +1,21 @@
 ---
 sidebar_position: 19
 title: "plugin show"
-description: "Show bundled plugin metadata and provenance"
+description: "Show metadata, included Skills, and provenance for one domain plugin"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec plugin show <plugin-id>`
 
-Show bundled plugin metadata and provenance
+Show metadata, included Skills, and provenance for one domain plugin
 
 - **Group**: Domain Skills
 - **Workspace**: `optional`
 - **Effect**: `read`
 - **Related**: [`plugin list`](./plugin-list), [`plugin install`](./plugin-install)
+
+## When to use
+
+Run before installing a domain plugin to inspect its Procedures, upstream source, and license boundary.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -27,3 +29,11 @@ One domain plugin ID.
 | --- | --- | --- | --- |
 | `plugin-id` | `domain ID` | yes | Available or recoverable installed domain. |
 | `--summary` | `boolean` | no | Omit full provenance. |
+
+
+### Examples
+
+```bash
+researchspec plugin show intellectual-property-materials --summary
+researchspec plugin show bioinformatics
+```

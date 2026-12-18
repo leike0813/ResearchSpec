@@ -158,9 +158,28 @@ function registerCommands(program: Command, run: Runner): void {
 function createProgram(): Command {
   const program = new Command()
     .name("researchspec")
-    .description("Agent-neutral, file-based research contract framework")
+    .description("Agent-neutral framework for academic research, paper writing, peer review, and patent/IP workflows")
     .version(readPackageVersion(), "-v, --version")
-    .addHelpText("after", "\nFull documentation: https://leike0813.github.io/ResearchSpec/\n中文文档: https://leike0813.github.io/ResearchSpec/zh-Hans/\n");
+    .addHelpText("after", [
+      "",
+      "Quick start:",
+      "  1. researchspec init . --tools codex        # Initialize workspace and project researchspec-navigate",
+      "  2. Open your AI agent and describe your research goal in plain language.",
+      "  3. researchspec check all --strict          # Verify workspace health at any time",
+      "",
+      "Common workflows:",
+      '  Discover capabilities   researchspec list procedures --query "<your goal>"',
+      "  Supported AI tools      researchspec list tools",
+      "  Domain plugins          researchspec plugin list --summary",
+      "  Governed graph loop     status -> instructions <selector> -> start | decide | advance -> status",
+      "",
+      "Exit codes:",
+      "  0  success   1  workspace/item error   2  usage/validation   3  write conflict   4  internal/startup",
+      "",
+      "Full documentation: https://leike0813.github.io/ResearchSpec/",
+      "中文文档: https://leike0813.github.io/ResearchSpec/zh-Hans/",
+      "",
+    ].join("\n"));
   return applyGlobalCliOptions(program).showHelpAfterError();
 }
 

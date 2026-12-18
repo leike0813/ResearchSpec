@@ -1,0 +1,30 @@
+---
+sidebar_position: 10
+title: "doctor"
+description: "对工作区文件、入口、hook 与插件运行只读诊断"
+---
+
+# `researchspec doctor`
+
+对工作区文件、入口、hook 与插件运行只读诊断
+
+- **分组**：诊断与缓存（Recovery）
+- **工作区**：`required`
+- **影响**：`read`
+- **相关命令**：[`check`](./check)、[`status`](./status)、[`doctor search-cache`](./doctor-search-cache)
+
+## 使用场景
+
+当 Agent 投影、入口规则、hook 或工作区文件似乎缺失、发生漂移或被遮蔽时运行；从不自动修复文件。
+
+#### 输入结构
+
+无命令载荷。运行完整的当前工作区诊断报告。
+
+
+### 示例
+
+```bash
+researchspec doctor
+researchspec doctor --json
+```

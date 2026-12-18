@@ -1,0 +1,46 @@
+---
+sidebar_position: 11
+title: "doctor search-cache"
+description: "检查或显式清理共享的本地语义检索缓存"
+---
+
+# `researchspec doctor search-cache`
+
+检查或显式清理共享的本地语义检索缓存
+
+- **分组**：诊断与缓存（Recovery）
+- **工作区**：`none`
+- **影响**：`conditional-write`
+- **相关命令**：[`doctor`](./doctor)、[`update`](./update)
+
+## 使用场景
+
+可在任意目录运行，查看可选本地嵌入缓存占用了多少空间，或将其干净地清理。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--clear` | 否 | 清理所有可识别的检索资源；影响共享此缓存的每个项目 |
+
+#### 输入结构
+
+检查共享语义检索缓存，无需工作区；显式 --clear 请求清理。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `--clear` | `boolean` | 否 | 删除跨版本可识别的模型、runtime、索引与暂存条目；保留未知文件与项目偏好。 |
+| `--yes` | `boolean` | 否 | 无需交互提示即确认显式清理；非交互清理必须提供。 |
+| `--dry-run` | `boolean` | 否 | 预览清理，不进行确认、删除、创建锁或创建目录。 |
+
+约束：
+
+- 缓存跨项目共享；清理后混合发现会回退到离线模式，直到再次显式准备资源。
+- 检查为只读操作。清理从不下载、运行推理、安装依赖或更改工作区配置。
+
+
+### 示例
+
+```bash
+researchspec doctor search-cache
+researchspec doctor search-cache --clear --dry-run
+researchspec doctor search-cache --clear --yes
+```

@@ -1,0 +1,33 @@
+---
+sidebar_position: 16
+title: "archive"
+description: "在决议后归档一个已完成的项目变更"
+---
+
+# `researchspec archive <change-id>`
+
+在决议后归档一个已完成的项目变更
+
+- **分组**：审批与变更（Governance）
+- **工作区**：`required`
+- **影响**：`write`
+- **相关命令**：[`list`](./list)、[`show`](./show)
+
+## 使用场景
+
+在提案的 change 已应用到稳定规约（或被拒绝/推迟/被取代）后运行，以干净地关闭它。
+
+#### 输入结构
+
+一个 project change ID。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `change-id` | `safe change ID` | 是 | 要归档的已应用、已拒绝、已推迟或被取代的 change。 |
+
+
+### 示例
+
+```bash
+researchspec archive refine-scope
+```

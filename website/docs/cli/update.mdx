@@ -3,8 +3,6 @@ sidebar_position: 2
 title: "update"
 description: "Refresh selected generated agent files"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec update [path]`
 
@@ -14,6 +12,10 @@ Refresh selected generated agent files
 - **Workspace**: `required`
 - **Effect**: `write`
 - **Related**: [`init`](./init), [`status`](./status), [`doctor`](./doctor)
+
+## When to use
+
+Run after upgrading the CLI, or to switch delivery mode, Zotero Adapter, hybrid search, or writing guard without touching research files.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -34,3 +36,13 @@ Optional replacement or extension selections for an existing current workspace.
 | `--delivery` | `skills \| commands \| both` | no | Replace the generated delivery mode; omission preserves current intent. |
 | `--literature-adapters` | `all \| none \| comma-separated Adapter IDs` | no | Replace the selected Adapter set. |
 | `--procedure-search` | `offline \| hybrid` | no | Preserve selection when omitted; explicit hybrid prepares or refreshes local search resources. |
+| `--paper-humanizer-guard` | `on \| off` | no | Enable or disable the project-level writing guard; omission preserves current intent. |
+
+
+### Examples
+
+```bash
+researchspec update
+researchspec update --procedure-search hybrid
+researchspec update --literature-adapters none
+```

@@ -1,19 +1,21 @@
 ---
 sidebar_position: 12
 title: "handoff"
-description: "Render or replace one directly editable run handoff"
+description: "View or replace a run handoff mapping boundary deliverables"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec handoff <run-selector>`
 
-Render or replace one directly editable run handoff
+View or replace a run handoff mapping boundary deliverables
 
 - **Group**: Context
 - **Workspace**: `required`
 - **Effect**: `conditional-write`
 - **Related**: [`pack`](./pack), [`status`](./status)
+
+## When to use
+
+Run to inspect or update the external deliverable paths and semantic roles recorded for a graph run.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -45,3 +47,11 @@ Constraints:
 
 - Input roles and output roles must each be unique.
 - qmd paths end in .qmd; single-file latex paths end in .tex; latex-project requires a directory and .tex entry_path.
+
+
+### Examples
+
+```bash
+researchspec handoff run:run-01
+researchspec handoff run:run-01 --input handoff.yaml
+```

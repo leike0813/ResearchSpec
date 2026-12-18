@@ -1,19 +1,21 @@
 ---
 sidebar_position: 14
 title: "propose"
-description: "Create an adaptable project change document package"
+description: "Propose a high-impact update to confirmed stable specs"
 ---
-import Tabs from "@theme/Tabs";
-import TabItem from "@theme/TabItem";
 
 # `researchspec propose <change-id>`
 
-Create an adaptable project change document package
+Propose a high-impact update to confirmed stable specs
 
 - **Group**: Governance
 - **Workspace**: `required`
 - **Effect**: `write`
 - **Related**: [`decide`](./decide), [`show`](./show), [`check`](./check)
+
+## When to use
+
+Run when confirmed research questions, accepted sources, core claims, or manuscript structure need a reviewable change before editing specs.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -29,3 +31,10 @@ A safe change ID, target stable specs, and optional supporting documents.
 | `change-id` | `safe kebab-case ID` | yes | New project change directory and selector identity. |
 | `--targets` | `comma-separated project.md \| sources.yaml \| claims.yaml \| manuscript.yaml` | yes | Stable specs whose meaning may change. |
 | `--with` | `comma-separated design \| tasks \| delta` | no | Optional supporting documents; duplicates are ignored. |
+
+
+### Examples
+
+```bash
+researchspec propose refine-scope --targets project.md,claims.yaml --with delta
+```

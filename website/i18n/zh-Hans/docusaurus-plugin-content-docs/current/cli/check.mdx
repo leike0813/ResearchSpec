@@ -1,0 +1,42 @@
+---
+sidebar_position: 7
+title: "check"
+description: "校验工作区契约、投影或 Procedure 材料绑定"
+---
+
+# `researchspec check [target]`
+
+校验工作区契约、投影或 Procedure 材料绑定
+
+- **分组**：发现与检查（Inspection）
+- **工作区**：`required`
+- **影响**：`read`
+- **相关命令**：[`status`](./status)、[`doctor`](./doctor)、[`show`](./show)
+
+## 使用场景
+
+在 init 之后、archiving/packing 之前运行，或与 procedure:&lt;id> --input 一起使用，以在不修改文件的情况下验证角色/路径契约。
+
+| 选项 | 必填 | 说明 |
+| --- | --- | --- |
+| `--strict` | 否 | 将警告视为失败 |
+| `--input <materials.yaml\|json>` | 否 | 为 procedure:&lt;id> 显式指定输入与已交付输出绑定 |
+
+#### 输入结构
+
+可选的工作区校验目标，或显式的建议性 Procedure 材料检查。
+
+| 字段或选项 | 类型 | 必填 | 含义 |
+| --- | --- | --- | --- |
+| `target` | `all \| specs \| profiles \| runs \| changes \| handoffs \| tools \| plugins \| literature-adapters \| procedure:<id>` | 否 | 校验范围；默认为 all。 |
+| `--strict` | `boolean` | 否 | 将警告视为失败。 |
+| `--input` | `YAML/JSON material bindings` | 否 | 仅 procedure:&lt;id> 需要；inputs[&#123;role,path&#125;\|&#123;role,value&#125;]，outputs[&#123;role,path&#125;]。 |
+
+
+### 示例
+
+```bash
+researchspec check all --strict
+researchspec check literature-adapters
+researchspec check procedure:academic-paper --input materials.yaml --json
+```

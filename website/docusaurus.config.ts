@@ -5,7 +5,7 @@ import { cliSidebar } from "./sidebars.cli";
 
 const config: Config = {
   title: "ResearchSpec",
-  tagline: "Agent-neutral, spec-driven academic research framework",
+  tagline: "Agent-neutral workflow framework for academic research, writing, peer review, and IP workflows",
   favicon: "img/logo.svg",
 
   url: "https://leike0813.github.io",
@@ -65,6 +65,21 @@ const config: Config = {
           label: "Documentation",
         },
         {
+          to: "/installation",
+          label: "Installation",
+          position: "left",
+        },
+        {
+          to: "/quick-start",
+          label: "Quick Start",
+          position: "left",
+        },
+        {
+          to: "/cli",
+          label: "CLI",
+          position: "left",
+        },
+        {
           type: "localeDropdown",
           position: "right",
         },
@@ -79,15 +94,36 @@ const config: Config = {
       style: "dark",
       links: [
         {
-          title: "Docs",
+          title: "Getting Started",
           items: [
+            {
+              label: "Introduction",
+              to: "/",
+            },
+            {
+              label: "Installation",
+              to: "/installation",
+            },
             {
               label: "Quick Start",
               to: "/quick-start",
             },
+          ],
+        },
+        {
+          title: "Documentation",
+          items: [
+            {
+              label: "Workflow Guide",
+              to: "/guides/workflow",
+            },
             {
               label: "CLI Reference",
               to: "/cli",
+            },
+            {
+              label: "FAQ",
+              to: "/faq",
             },
           ],
         },
