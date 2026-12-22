@@ -317,17 +317,17 @@
   border: 1px solid var(--border-card);
   border-radius: var(--radius-paper);
   box-shadow: var(--elev-paper);
-  padding: clamp(28px, 3.2vw, 48px) clamp(24px, 4.2vw, 56px) 72px;
+  padding: clamp(24px, 2.8vw, 38px) clamp(22px, 3.8vw, 48px) 54px;
   font-family: var(--font-display);
   font-size: calc(16px * var(--paper-zoom));
-  line-height: var(--leading-paper);
+  line-height: 1.68;
   color: var(--fg);
   position: relative;
   overflow-wrap: anywhere;
 }
 .paper-sheet.comparing {
   max-width: 1180px;
-  padding: 28px 32px 64px;
+  padding: 22px 28px 48px;
 }
 .paper-meta-top {
   font-family: var(--font-body);
@@ -338,8 +338,8 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding-bottom: 12px;
-  margin-bottom: 20px;
+  padding-bottom: 8px;
+  margin-bottom: 14px;
   border-bottom: 1px solid var(--border);
 }
 .paper-sheet h1, .paper-sheet h2, .paper-sheet h3, .paper-sheet h4 {
@@ -349,11 +349,11 @@
   line-height: 1.4;
   color: var(--fg);
 }
-.paper-sheet h1 { font-size: 1.62em; margin: 0 0 14px; }
-.paper-sheet h2 { font-size: 1.28em; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--paper-h2-border-color); }
-.paper-sheet h3 { font-size: 1.12em; margin: 22px 0 8px; }
-.paper-sheet h4 { font-size: 1.02em; margin: 16px 0 6px; color: var(--fg-2); }
-.paper-sheet p { margin: 0.45em 0; }
+.paper-sheet h1 { font-size: 1.62em; margin: 0 0 10px; }
+.paper-sheet h2 { font-size: 1.28em; margin: 20px 0 7px; padding-bottom: 4px; border-bottom: 1px solid var(--paper-h2-border-color); }
+.paper-sheet h3 { font-size: 1.12em; margin: 16px 0 5px; }
+.paper-sheet h4 { font-size: 1.02em; margin: 12px 0 4px; color: var(--fg-2); }
+.paper-sheet p { margin: 0.28em 0; }
 
 #paper .review-block {
   position: relative;
@@ -361,8 +361,8 @@
   transition: background-color var(--motion-fast) var(--ease-standard);
 }
 #paper .review-block:not(.inline) {
-  margin: 0 0 12px;
-  padding: 4px 8px;
+  margin: 0 0 7px;
+  padding: 2px 8px;
   margin-left: -8px;
   margin-right: -8px;
 }
@@ -478,7 +478,7 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
   font-size: 12px;
   line-height: 1.5;
 }
-#paper .table { overflow-x: auto; margin: 14px 0; }
+#paper .table { overflow-x: auto; margin: 10px 0; }
 #paper table {
   width: 100%;
   border-collapse: collapse;
@@ -504,6 +504,10 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
 #paper .flash { background: var(--accent-tint); }
 #paper ::selection { background: var(--accent-tint); }
 ::highlight(note) { background: var(--accent-tint); }
+::highlight(review-range) {
+  background: var(--hl-user-active);
+  text-decoration: underline 2px var(--hl-user-line);
+}
 
 /* Manuscript Highlights */
 #paper mark {
@@ -876,6 +880,27 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
   padding: 7px 10px;
   line-height: 1.5;
 }
+.popover-range {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+}
+.popover-range-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.popover-range-status { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.popover-range-actions { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.popover-range-actions .btn-xs { padding: 2px 6px; }
+.popover-range-tip { font-size: 10.5px; line-height: 1.4; color: var(--meta); }
 .popover-field label {
   display: block;
   font-size: 12px;
@@ -940,6 +965,44 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
   overflow-wrap: anywhere;
 }
 .overlap-item-btn:hover { background: var(--bg); }
+
+.range-handles { pointer-events: none; }
+.range-handle {
+  position: fixed;
+  z-index: 47;
+  width: 16px;
+  padding: 0;
+  transform: translateX(-50%);
+  border: 0;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+  pointer-events: auto;
+}
+.range-handles.dragging .range-handle { pointer-events: none; }
+.range-handle span {
+  display: block;
+  width: 3px;
+  height: 100%;
+  margin: 0 auto;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--surface-paper);
+}
+.range-handle::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface-paper);
+}
+.range-handle:hover span, .range-handle:focus-visible span { width: 4px; background: var(--accent-deep); }
+.range-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .dialog-head {
   display: flex;

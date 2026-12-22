@@ -84,6 +84,7 @@ export async function readFrozenSource(workRoot: string, workspaceId: string, re
 const IMAGE_MIME: Record<string, ReviewWorkspaceV2["assets"][number]["mime"] | undefined> = {
   ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp",
 };
+export const REVIEW_IMAGE_EXTENSIONS = Object.keys(IMAGE_MIME);
 
 const imageId = (file: string) => "img-" + hash(file).slice(0, 16);
 

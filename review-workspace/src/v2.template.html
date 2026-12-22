@@ -221,6 +221,18 @@
       <button type="button" class="icon-btn" id="composer-x" aria-label="取消批注"></button>
     </div>
     <div class="popover-quote od-clamp-2" id="excerpt"></div>
+    <div class="popover-range">
+      <div class="popover-range-head">
+        <span>批注范围</span>
+        <span class="popover-range-status" id="range-status"></span>
+      </div>
+      <div class="popover-range-actions">
+        <button type="button" class="btn btn-ghost btn-xs" id="composer-whole">整段</button>
+        <button type="button" class="btn btn-ghost btn-xs" id="composer-reselect">重新选择</button>
+        <button type="button" class="btn btn-ghost btn-xs" id="composer-range-reset">撤销范围</button>
+      </div>
+      <div class="popover-range-tip" id="range-drag-tip" hidden>拖动高亮两端微调，或聚焦端点用 ← / → 移动</div>
+    </div>
     <div class="popover-field">
       <label for="body">批注内容</label>
       <textarea id="body" aria-label="批注正文" placeholder="输入审阅意见或修改建议…"></textarea>
@@ -240,6 +252,10 @@
   </dialog>
 
   <button id="selection-action" class="selection-toolbar-btn" type="button" hidden><span>添加批注</span></button>
+  <div id="range-handles" class="range-handles" hidden aria-label="批注范围端点">
+    <button id="range-start" role="slider" class="range-handle range-start" type="button" aria-label="调整批注起点"><span aria-hidden="true"></span></button>
+    <button id="range-end" role="slider" class="range-handle range-end" type="button" aria-label="调整批注终点"><span aria-hidden="true"></span></button>
+  </div>
   <div id="overlap-menu" class="overlap-menu" hidden role="menu" aria-label="选择此处批注"></div>
   <div class="toast-region" aria-live="polite"><div id="toast" class="toast-pill" role="status" hidden></div></div>
 

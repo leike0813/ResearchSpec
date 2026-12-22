@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
 import { reviewWorkspacePreviewSamples } from "../harness/review-workspace-preview.js";
@@ -123,3 +124,60 @@ for (const revisionMaster of [false, true]) {
     assert.equal((await readdir(session.historyDir)).filter((file) => !file.includes("receipt")).length, 1);
   });
 }
+
+void test("text handles, range edits and unfinished drafts survive browser restart", { timeout: 45_000 }, async (t) => {
+  const chrome = await chromeBinary();
+  if (!chrome) {
+    assert.notEqual(process.env.REQUIRE_REVIEW_BROWSER, "1");
+    return t.skip("No installed Chrome");
+  }
+  const root = await mkdtemp(path.join(tmpdir(), "rs-edit-"));
+  const file = path.join(root, "review.html");
+  const source = await readFile("review-workspace/index.html", "utf8");
+  const probe = `<script>
+    (async () => {
+      const check = (condition, label) => { if (!condition) throw Error(label); };
+      importWorkspace(${JSON.stringify(reviewWorkspacePreviewSamples().empty)});
+      const block = STATE.workspace.document.blocks.find(b => b.kind === 'paragraph');
+      const current = () => STATE.comments[0];
+      if (current()) {
+        check(composer.open && $('body').value === 'unfinished', 'editor restored');
+        check(current().body === 'initial' && $('excerpt').textContent === block.text.slice(1,5), 'uncommitted range restored separately');
+        $('confirm').click();
+        check(current().anchor.start === 1 && current().anchor.end === 5 && STATE.comments.length === 1, 'range edit');
+        $('undo').click();
+        check(current().anchor.start === 0 && current().body === 'initial', 'undo edit');
+        document.title = 'restored';
+        return;
+      }
+      addText(block.id, 0, 6);
+      $('body').value = 'initial';
+      $('body').dispatchEvent(new Event('input'));
+      $('confirm').click();
+      commitComment(current().anchor, current());
+      const target = wraps.get(block.id).querySelector('[data-text-target]');
+      const range = document.createRange();
+      range.setStart(target.querySelector('mark').firstChild, 1);
+      range.collapse(true);
+      const rect = range.getBoundingClientRect();
+      const event = {bubbles:true, pointerId:7, clientX:rect.left+1, clientY:rect.top+rect.height/2};
+      $('range-start').dispatchEvent(new PointerEvent('pointerdown', event));
+      window.dispatchEvent(new PointerEvent('pointermove', event));
+      window.dispatchEvent(new PointerEvent('pointerup', event));
+      $('range-end').dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowLeft', bubbles:true}));
+      check($('excerpt').textContent === block.text.slice(1,5), 'drag and keyboard ' + $('excerpt').textContent);
+      $('body').value = 'unfinished';
+      const typing = setInterval(() => $('body').dispatchEvent(new Event('input')), 80);
+      await new Promise(resolve => setTimeout(resolve, 5300));
+      clearInterval(typing);
+      check(JSON.parse(localStorage.getItem(storageKey())).editor.body === 'unfinished', 'periodic save');
+      document.title = 'saved';
+    })().catch(error => document.title = error.message);
+  </script>`;
+  await writeFile(file, source.replace("</body>", () => probe + "</body>"));
+  for (const expected of ["saved", "restored"]) {
+    const { stdout }: { stdout: string } = await exec(chrome, ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"),
+      "--window-size=1280,900", "--virtual-time-budget=7000", "--dump-dom", pathToFileURL(file).href], { maxBuffer: 8 * 1024 * 1024, timeout: 20000 });
+    assert.equal(stdout.match(/<title>([^<]*)<\/title>/)?.[1], expected);
+  }
+});

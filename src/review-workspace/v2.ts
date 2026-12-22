@@ -251,9 +251,50 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
   }
 });
 
+const ReviewImagePointSchema = z.strictObject({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+});
+
+export const ReviewImageMarkSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("point"), x: z.number().min(0).max(1), y: z.number().min(0).max(1) }),
+  z.strictObject({
+    kind: z.literal("rectangle"), x: z.number().min(0).max(1), y: z.number().min(0).max(1),
+    width: z.number().positive().max(1), height: z.number().positive().max(1),
+  }).superRefine((mark, context) => {
+    if (mark.x + mark.width > 1 || mark.y + mark.height > 1) context.addIssue({ code: "custom", message: "Image rectangle must stay inside the image." });
+  }),
+  z.strictObject({ kind: z.literal("arrow"), from: ReviewImagePointSchema, to: ReviewImagePointSchema }).superRefine((mark, context) => {
+    if (mark.from.x === mark.to.x && mark.from.y === mark.to.y) context.addIssue({ code: "custom", message: "Image arrow requires distinct endpoints." });
+  }),
+  z.strictObject({
+    kind: z.literal("freehand"), points: z.array(ReviewImagePointSchema).min(2).max(2048),
+  }).superRefine((mark, context) => {
+    if (mark.points.every((point) => point.x === mark.points[0]?.x && point.y === mark.points[0]?.y)) context.addIssue({ code: "custom", message: "Image freehand mark requires distinct points." });
+  }),
+]);
+
+export const ReviewImageAnchorSchema = z.strictObject({
+  kind: z.literal("image"),
+  snapshot_id: Id,
+  block_id: Id,
+  exact_quote: z.string(),
+  prefix: z.string(),
+  suffix: z.string(),
+  resource_id: Id,
+  mark: ReviewImageMarkSchema,
+});
+
+const ReviewTextAnchorSchema = z.strictObject({ kind: z.literal("text"), snapshot_id: Id, block_id: Id, start: z.number().int().min(0), end: z.number().int().min(1), exact_quote: z.string().regex(/\S/), prefix: z.string(), suffix: z.string() });
+const ReviewWholeAnchorSchema = z.strictObject({ kind: z.literal("whole"), snapshot_id: Id, block_id: Id, exact_quote: z.string(), prefix: z.string(), suffix: z.string(), resource_id: Id.nullable() });
+
+/** Text and whole anchors retained by Revision Master. */
+export const ReviewLegacyAnchorSchema = z.discriminatedUnion("kind", [ReviewTextAnchorSchema, ReviewWholeAnchorSchema]);
+
 export const ReviewAnchorSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("text"), snapshot_id: Id, block_id: Id, start: z.number().int().min(0), end: z.number().int().min(1), exact_quote: z.string().regex(/\S/), prefix: z.string(), suffix: z.string() }),
-  z.strictObject({ kind: z.literal("whole"), snapshot_id: Id, block_id: Id, exact_quote: z.string(), prefix: z.string(), suffix: z.string(), resource_id: Id.nullable() }),
+  ReviewTextAnchorSchema,
+  ReviewWholeAnchorSchema,
+  ReviewImageAnchorSchema,
 ]);
 
 export const ReviewUserCommentSchema = z.strictObject({
@@ -292,7 +333,9 @@ export const ReviewWorkspaceResultV2Schema = z.strictObject({
     if (anchor.kind === "text") {
       if (anchor.end <= anchor.start || block.text.slice(anchor.start, anchor.end) !== anchor.exact_quote) context.addIssue({ code: "custom", message: "Selected quote does not match block text.", path: ["comments", index, "anchor"] });
       if (!block.text.slice(0, anchor.start).endsWith(anchor.prefix) || !block.text.slice(anchor.end).startsWith(anchor.suffix)) context.addIssue({ code: "custom", message: "Selected context does not match block text.", path: ["comments", index, "anchor"] });
-    } else if (anchor.exact_quote !== block.text || anchor.resource_id !== block.resource_id) {
+    } else if (anchor.kind === "whole") {
+      if (anchor.exact_quote !== block.text || anchor.resource_id !== block.resource_id) context.addIssue({ code: "custom", message: "Whole-block context does not match.", path: ["comments", index, "anchor"] });
+    } else if (block.kind !== "image" || anchor.exact_quote !== block.text || anchor.resource_id !== block.resource_id) {
       context.addIssue({ code: "custom", message: "Whole-block context does not match.", path: ["comments", index, "anchor"] });
     }
   }

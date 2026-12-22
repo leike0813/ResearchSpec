@@ -7,6 +7,10 @@ import test from "node:test";
 
 import {
   ReviewBlockSchema,
+  ReviewAnchorSchema,
+  ReviewImageAnchorSchema,
+  ReviewImageMarkSchema,
+  ReviewLegacyAnchorSchema,
   ReviewWorkspaceResultV2Schema,
   ReviewWorkspaceV2Schema,
   assembleReviewWorkspace,
@@ -24,6 +28,7 @@ import {
   reviewBlocksFromHostHtml,
   reviewResponseReviewWorkspaceV2,
   validateReviewResultAgainstWorkspace,
+  RevisionMasterFeedbackSchema,
 } from "../src/review-workspace.js";
 
 void test("frozen source capture compares included files and images without changing originals", async () => {
@@ -67,6 +72,43 @@ void test("v2 result is a complete frozen snapshot with zero Agent items and che
   assert.equal(ReviewWorkspaceResultV2Schema.safeParse({ ...result, schema_version: "1" }).success, false);
   assert.equal(ReviewWorkspaceV2Schema.safeParse({ ...workspace, document: { blocks: [blocks[0], blocks[0]] } }).success, false);
   assert.equal(ReviewWorkspaceV2Schema.safeParse({ ...workspace, assets: [{ id: "missing", mime: "image/png", base64: "aGVsbG8=", source_path: "paper.md" }], document: { blocks: [{ ...blocks[0], kind: "image", resource_id: "other" }] } }).success, false);
+});
+
+void test("v2 image anchors carry normalized point, rectangle, arrow, and freehand marks while Revision Master keeps text and whole anchors", () => {
+  const text = "Figure note\n\n![Plot](plot.png)\n";
+  const blocks = reviewBlocksFromMarkdown(text, "paper.md", { "plot.png": "plot" });
+  const image = blocks.find((block) => block.kind === "image" && block.resource_id === "plot");
+  assert.ok(image);
+  assert.ok(image.resource_id);
+  const workspace = assembleReviewWorkspace({
+    frozen: { workspace_id: "image-marks", entry_path: "paper.md", files: [{ path: "paper.md", sha256: "a".repeat(64) }], capture_limitations: [] },
+    format: "markdown", adapter: "annotation-intake", title: "Image review", blocks,
+    assets: [{ id: "plot", mime: "image/png", base64: "aGVsbG8=", source_path: "paper.md" }],
+  });
+  const context = { kind: "image" as const, snapshot_id: workspace.snapshot_id, block_id: image.id, exact_quote: image.text, prefix: "", suffix: "", resource_id: image.resource_id };
+  const marks = [
+    { kind: "point" as const, x: 0.25, y: 0.5 },
+    { kind: "rectangle" as const, x: 0.1, y: 0.2, width: 0.3, height: 0.4 },
+    { kind: "arrow" as const, from: { x: 0.1, y: 0.1 }, to: { x: 0.9, y: 0.8 } },
+    { kind: "freehand" as const, points: [{ x: 0.1, y: 0.2 }, { x: 0.2, y: 0.3 }, { x: 0.35, y: 0.25 }] },
+  ];
+  const comments = marks.map((mark, index) => ({ comment_id: `U${String(index + 1)}`, origin: "user" as const, body: `Mark ${String(index + 1)}`, anchor: ReviewImageAnchorSchema.parse({ ...context, mark }) }));
+  const result = createReviewWorkspaceResultV2({ workspace, revision: 1, exportedAt: "2026-09-29T10:00:00+08:00", comments });
+  const validated = validateReviewResultAgainstWorkspace(result, workspace);
+  assert.deepEqual(validated.comments.map((comment) => comment.anchor.kind === "image" ? comment.anchor.mark.kind : "not-image"), ["point", "rectangle", "arrow", "freehand"]);
+  const first = validated.comments[0];
+  assert.ok(first?.anchor.kind === "image");
+  assert.equal(ReviewAnchorSchema.safeParse(comments[0]?.anchor).success, true);
+  assert.equal(ReviewLegacyAnchorSchema.safeParse(comments[0]?.anchor).success, false);
+  assert.equal(RevisionMasterFeedbackSchema.safeParse({
+    dispositions: [], annotations: [{ feedback_id: "F1", scope_id: "round", target_id: "comment:A", note: "Image", anchor: comments[0]?.anchor }],
+    confirmations: [], seen: [], focus_requests: [], overall_note: [],
+  }).success, false);
+  assert.equal(ReviewImageMarkSchema.safeParse({ kind: "freehand", points: [{ x: 0.2, y: 0.2 }, { x: 0.2, y: 0.2 }] }).success, false);
+  assert.equal(ReviewImageMarkSchema.safeParse({ kind: "freehand", points: [{ x: 0.2, y: 0.2 }] }).success, false);
+  assert.equal(ReviewImageMarkSchema.safeParse({ kind: "rectangle", x: 0.8, y: 0.1, width: 0.3, height: 0.2 }).success, false);
+  assert.equal(ReviewImageMarkSchema.safeParse({ kind: "arrow", from: { x: 0.2, y: 0.2 }, to: { x: 0.2, y: 0.2 } }).success, false);
+  assert.equal(ReviewWorkspaceResultV2Schema.safeParse({ ...result, comments: [{ ...first, anchor: { ...first.anchor, block_id: blocks[0]?.id } }] }).success, false);
 });
 
 void test("all three v2 projections retain original Agent evidence against one frozen source", () => {

@@ -1,7 +1,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { link, lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { networkInterfaces } from "node:os";
+import { setTimeout as delay } from "node:timers/promises";
+import { homedir, networkInterfaces } from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
@@ -15,6 +16,7 @@ const MAX_BODY = 64 * 1024 * 1024;
 const Submission = z.strictObject({ submission_id: z.uuid(), result: z.unknown() });
 const SessionState = z.strictObject({
   schema_version: z.literal("1"), workspace_id: z.string(), snapshot_id: z.string(),
+  session_id: z.uuid().optional(),
   port: z.number().int().min(1).max(65535),
 });
 
@@ -22,9 +24,13 @@ export interface ReviewResultReceipt {
   submission_id: string;
   result_path: string;
   history_path: string;
+  cursor: number;
 }
 
 export interface ReviewSession {
+  readonly closed: boolean;
+  sessionId: string;
+  cursor: number;
   url: string;
   resultPath: string;
   historyDir: string;
@@ -66,6 +72,23 @@ function bridge(workspace: unknown, resultPath: string, token: string): string {
       const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
       return [hex.slice(0,8), hex.slice(8,12), hex.slice(12,16), hex.slice(16,20), hex.slice(20)].join('-');
     }
+    let stale = false;
+    function warn() {
+      if (stale) return;
+      stale = true;
+      const message = document.createElement('div');
+      message.setAttribute('role','alert');
+      message.style.cssText = 'position:fixed;inset:auto 0 0;pointer-events:none;z-index:99999;background:Canvas;color:CanvasText;padding:12px;text-align:center';
+      message.textContent = '审阅版本已更新，请保留当前草稿后刷新页面。';
+      document.body.append(message);
+    }
+    setInterval(async () => {
+      if (stale || document.hidden) return;
+      try {
+        const response = await fetch('/current', {headers:{'X-Review-Token':${inlineJson(token)}}});
+        if (response.status === 409) warn();
+      } catch { /* The same session can resume. */ }
+    }, 10000);
     return {
       uuid,
       workspace: ${inlineJson(workspace)}, resultPath: ${inlineJson(resultPath)},
@@ -77,6 +100,7 @@ function bridge(workspace: unknown, resultPath: string, token: string): string {
         try {
           const response = await fetch('/result', {method:'POST', headers:{'Content-Type':'application/json','X-Review-Token':${inlineJson(token)}}, body:pending.body, signal:controller.signal});
           const receipt = await response.json();
+          if (response.status === 409 && receipt.error === 'stale_review') warn();
           if (!response.ok) throw new Error(receipt.error || 'Result could not be saved');
           pending = null;
           return receipt;
@@ -113,36 +137,32 @@ class SessionError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
 
-/** Serves only a frozen review and writes advisory result files, never semantic or workflow state. */
-export async function startReviewSession(input: {
-  projectRoot: string;
-  workspacePath: string;
-  assetPath: string;
-  scope: "local" | "lan";
-  address?: string;
-}): Promise<ReviewSession> {
-  const host = sessionAddress(input.scope, input.address);
-  const page = input.scope === "lan" ? `/review/${randomBytes(24).toString("hex")}/` : "/";
-  const root = await realpath(input.projectRoot);
-  const workspacePath = path.resolve(input.workspacePath);
-  await assertPathWithinRoot(root, workspacePath);
-  const artifactRoot = path.dirname(workspacePath);
-  if (artifactRoot === root || path.relative(root, artifactRoot).split(path.sep)[0] === "researchspec") {
-    throw new Error("Review session files must stay in a task directory outside researchspec/.");
-  }
-  if (path.basename(workspacePath) !== "workspace.json") throw new Error("Retain the review as workspace.json before opening a session.");
-  const raw: unknown = JSON.parse(await readFile(workspacePath, "utf8"));
-  const generic = ReviewWorkspaceV2Schema.safeParse(raw);
-  const workspace = generic.success ? generic.data : RevisionMasterWorkspaceSchema.parse(raw);
-  const validate = (candidate: unknown) => generic.success
-    ? validateReviewResultAgainstWorkspace(candidate, workspace)
-    : validateRevisionMasterResult(candidate, workspace);
-  const resultPath = path.join(artifactRoot, "result.json");
-  const historyDir = path.join(artifactRoot, "results");
-  const statePath = path.join(artifactRoot, "review-session.json");
-  const token = randomBytes(24).toString("hex");
-  const identity = { schema_version: "1" as const, workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id };
+type Source = { workspacePath: string; assetPath: string };
+const Publication = z.strictObject({
+  workspacePath: z.string(), assetPath: z.string(), workspace_id: z.string(), snapshot_id: z.string(), task_id: z.string().nullable(), token: z.string(),
+});
+const Grant = z.strictObject({
+  root: z.string(), host: z.string(), port: SessionState.shape.port, page: z.string(), task: z.string(),
+});
+const Receipt = z.strictObject({
+  submission_id: z.uuid(), result_path: z.string(), history_path: z.string(), cursor: z.number().int().positive(),
+});
 
+function privateDirectory(id: string) {
+  return path.join(homedir(), ".researchspec", "review-sessions", z.uuid().parse(id));
+}
+
+async function grantFor(root: string, id: string) {
+  const grant = Grant.parse(JSON.parse(await readFile(path.join(privateDirectory(id), "grant.json"), "utf8")));
+  if (grant.root !== root) throw new Error("Review session belongs to another project.");
+  return grant;
+}
+
+async function readPublication(id: string) {
+  return Publication.parse(JSON.parse(await readFile(path.join(privateDirectory(id), "current.json"), "utf8")));
+}
+
+function storage(root: string) {
   const safe = async (target: string) => {
     await assertPathWithinRoot(root, target);
     const info = await lstat(target).catch((error: unknown) => {
@@ -167,11 +187,28 @@ export async function startReviewSession(input: {
       else await rename(temporary, target);
     } finally { await unlink(temporary).catch(() => undefined); }
   };
-  const previous = await readOptional(statePath);
-  const state = previous === undefined ? undefined : SessionState.parse(JSON.parse(previous) as unknown);
-  if (state && (state.workspace_id !== workspace.workspace_id || state.snapshot_id !== workspace.snapshot_id)) {
-    throw new Error("Review session belongs to a different frozen snapshot.");
+
+  return { readOptional, publish };
+}
+
+async function snapshot(root: string, input: Source & { token?: string }) {
+  const workspacePath = path.resolve(input.workspacePath);
+  await assertPathWithinRoot(root, workspacePath);
+  const artifactRoot = path.dirname(workspacePath);
+  if (artifactRoot === root || path.relative(root, artifactRoot).split(path.sep)[0] === "researchspec") {
+    throw new Error("Review session files must stay in a task directory outside researchspec/.");
   }
+  if (path.basename(workspacePath) !== "workspace.json") throw new Error("Retain the review as workspace.json before opening a session.");
+  const raw: unknown = JSON.parse(await readFile(workspacePath, "utf8"));
+  const generic = ReviewWorkspaceV2Schema.safeParse(raw);
+  const workspace = generic.success ? generic.data : RevisionMasterWorkspaceSchema.parse(raw);
+  const validate = (candidate: unknown) => generic.success
+    ? validateReviewResultAgainstWorkspace(candidate, workspace)
+    : validateRevisionMasterResult(candidate, workspace);
+  const resultPath = path.join(artifactRoot, "result.json");
+  const historyDir = path.join(artifactRoot, "results");
+  const token = input.token ?? randomBytes(24).toString("hex");
+  const { readOptional } = storage(root);
   const previousResult = await readOptional(resultPath);
   if (previousResult !== undefined) validate(JSON.parse(previousResult) as unknown);
   await assertPathWithinRoot(root, historyDir);
@@ -183,17 +220,124 @@ export async function startReviewSession(input: {
   html = html.replace("connect-src 'none'", "connect-src 'self'")
     .replace("<script>", () => `${bridge(generic.success ? workspace : null, resultPath, token)}<script>`);
 
-  const receipts: ReviewResultReceipt[] = [];
+  const source = { workspacePath, assetPath: path.resolve(input.assetPath), workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id,
+    task_id: "context" in workspace ? workspace.context.task_id : null, token };
+  return { source, html, token, resultPath, historyDir, validate };
+}
+
+export async function publishReviewSnapshot(projectRoot: string, id: string, input: Source) {
+  const root = await realpath(projectRoot);
+  await grantFor(root, id);
+  const current = await readPublication(id);
+  const next = await snapshot(root, input);
+  if (current.task_id !== next.source.task_id) throw new Error("Cannot switch review tasks or protocols within a session.");
+  if (current.workspacePath === next.source.workspacePath || current.workspace_id === next.source.workspace_id) {
+    throw new Error("Publish a new frozen workspace in a separate directory.");
+  }
+  const dir = privateDirectory(id);
+  await storage(dir).publish(path.join(dir, "current.json"), JSON.stringify(next.source));
+  return { result_path: next.resultPath, workspace_path: next.source.workspacePath };
+}
+
+export async function revokeReviewSession(projectRoot: string, id: string) {
+  await grantFor(await realpath(projectRoot), id);
+  const dir = privateDirectory(id);
+  await unlink(path.join(dir, "grant.json"));
+  await unlink(path.join(dir, "current.json"));
+}
+
+function events(task: string, id: string) {
+  return path.join(task, "review-events-" + id + ".json");
+}
+
+async function readEvents(root: string, file: string) {
+  const content = await storage(root).readOptional(file);
+  return content ? z.array(Receipt).parse(JSON.parse(content)) : [];
+}
+
+export async function waitForReviewSubmission(projectRoot: string, id: string, after = 0, timeoutMs = 600_000, signal?: AbortSignal) {
+  const root = await realpath(projectRoot);
+  if (!Number.isSafeInteger(after) || after < 0 || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1) throw new Error("Invalid cursor or timeout.");
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    signal?.throwIfAborted();
+    const grant = await grantFor(root, id);
+    const saved = await readEvents(root, events(grant.task, id));
+    if (after > saved.length) throw new Error("Unknown review cursor.");
+    const receipt = saved[after];
+    if (receipt) {
+      await assertPathWithinRoot(root, receipt.history_path);
+      await assertPathWithinRoot(root, receipt.result_path);
+      if (receipt.cursor !== after + 1 || path.basename(receipt.history_path) !== receipt.submission_id + ".json") throw new Error("Invalid review event.");
+      return receipt;
+    }
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new Error("Review wait timed out.");
+    await delay(Math.min(500, remaining), undefined, { signal });
+  }
+}
+
+export async function resumeReviewSession(projectRoot: string, id: string) {
+  const root = await realpath(projectRoot);
+  const grant = await grantFor(root, id);
+  const source = await readPublication(id);
+  return openSession(root, id, grant, source);
+}
+
+export async function startReviewSession(input: Source & {
+  projectRoot: string; scope: "local" | "lan"; address?: string;
+}): Promise<ReviewSession> {
+  const host = sessionAddress(input.scope, input.address);
+  const root = await realpath(input.projectRoot);
+  const task = path.dirname(path.resolve(input.workspacePath));
+  if (path.basename(input.workspacePath) !== "workspace.json") throw new Error("Expected workspace.json");
+  const previous = await storage(root).readOptional(path.join(task, "review-session.json"));
+  const state = previous === undefined ? undefined : SessionState.parse(JSON.parse(previous));
+  if (state?.session_id) {
+    const grant = await grantFor(root, state.session_id).catch((error: unknown) => {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    });
+    if (grant) {
+      if (grant.task !== task || grant.host !== host) throw new Error("Revoke the current grant before changing network access.");
+      return resumeReviewSession(root, state.session_id);
+    }
+  }
+  const page = input.scope === "lan" ? `/review/${randomBytes(24).toString("hex")}/` : "/";
+  return openSession(root, randomUUID(), { root, task, host, port: state?.session_id ? 0 : state?.port ?? 0, page }, input, state);
+}
+
+async function openSession(root: string, id: string, grant: z.infer<typeof Grant>, input: Source | z.infer<typeof Publication>, previous?: z.infer<typeof SessionState>): Promise<ReviewSession> {
+  const { task, host, page } = grant;
+  const resume = "snapshot_id" in input;
+  if (host !== "127.0.0.1") sessionAddress("lan", host);
+  const load = async (source: Source | z.infer<typeof Publication>) => {
+    const next = await snapshot(root, source);
+    if ("snapshot_id" in source && !isDeepStrictEqual(next.source, source)) throw new Error("Frozen workspace identity changed.");
+    return next;
+  };
+  let active = await load(input);
+  if (previous && (previous.workspace_id !== active.source.workspace_id || previous.snapshot_id !== active.source.snapshot_id)) {
+    throw new Error("Review session belongs to a different frozen snapshot.");
+  }
+  const { publish, readOptional } = storage(root);
+  const dir = privateDirectory(id);
+  const eventPath = events(task, id);
+  const saved = await readEvents(root, eventPath);
+  const refresh = async () => {
+    await grantFor(root, id);
+    const source = await readPublication(id);
+    if (!isDeepStrictEqual(source, active.source)) active = await load(source);
+    return active;
+  };
+  const firstNew = saved.length;
   const waiters = new Set<() => void>();
   let closed = false;
   let queue: Promise<unknown> = Promise.resolve();
   let origin = "";
-  const notify = (receipt: ReviewResultReceipt) => {
-    if (receipts.some((saved) => saved.submission_id === receipt.submission_id)) return;
-    receipts.push(receipt);
-    for (const wake of waiters) wake();
-  };
-  const receive = async (submission: z.infer<typeof Submission>): Promise<ReviewResultReceipt> => {
+  const receive = async (submission: z.infer<typeof Submission>, token: string): Promise<ReviewResultReceipt> => {
+    const currentSnapshot = await refresh();
+    if (token !== currentSnapshot.token) throw new SessionError(409, "stale_review");
+    const { validate, historyDir, resultPath } = currentSnapshot;
     const { submission_id: id } = submission;
     let result;
     try {
@@ -202,27 +346,39 @@ export async function startReviewSession(input: {
     const content = JSON.stringify(result, null, 2) + "\n";
     const historyPath = path.join(historyDir, `${id}.json`);
     const receiptPath = path.join(historyDir, `${id}.receipt.json`);
-    const receipt: ReviewResultReceipt = { submission_id: id, result_path: resultPath, history_path: historyPath };
+    const receipt = { submission_id: id, result_path: resultPath, history_path: historyPath, cursor: saved.length + 1 };
+    const prior = saved.find((event) => event.submission_id === id);
+    if (prior && prior.history_path !== historyPath) throw new SessionError(409, "submission_identity_conflict");
     const existing = await readOptional(historyPath);
     if (existing !== undefined && !isDeepStrictEqual(JSON.parse(existing) as unknown, result)) throw new SessionError(409, "submission_identity_conflict");
-    if (existing !== undefined && await readOptional(receiptPath) !== undefined) { notify(receipt); return receipt; }
+    if (prior) return prior;
     if (existing === undefined) await publish(historyPath, content, true);
-    const current = await readOptional(resultPath);
-    if (current !== undefined) validate(JSON.parse(current) as unknown);
-    await publish(resultPath, content);
-    await publish(receiptPath, JSON.stringify(receipt) + "\n", true);
-    notify(receipt);
+    if (await readOptional(receiptPath) === undefined) {
+      const current = await readOptional(resultPath);
+      if (current !== undefined) validate(JSON.parse(current) as unknown);
+      await publish(resultPath, content);
+      await publish(receiptPath, JSON.stringify(receipt) + "\n", true);
+    }
+    await publish(eventPath, JSON.stringify([...saved, receipt]) + "\n");
+    saved.push(receipt);
+    for (const wake of waiters) wake();
     return receipt;
   };
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     if (request.headers.host !== new URL(origin).host) throw new SessionError(403, "invalid_host");
-    if (request.method === "GET" && request.url === page) return send(response, 200, html, true);
+    if (request.method === "GET" && request.url === page) return send(response, 200, (await refresh()).html, true);
+    if (request.method === "GET" && request.url === "/current" && request.headers["x-review-token"]) {
+      return send(response, request.headers["x-review-token"] === (await refresh()).token ? 200 : 409, {});
+    }
     if (request.method !== "POST" || request.url !== "/result") throw new SessionError(404, "unknown_review_route");
-    if (request.headers.origin !== origin || request.headers["x-review-token"] !== token || request.headers["content-type"] !== "application/json") {
+    if (request.headers.origin !== origin || typeof request.headers["x-review-token"] !== "string" || request.headers["content-type"] !== "application/json") {
       throw new SessionError(403, "review_request_forbidden");
     }
+    const token = request.headers["x-review-token"];
+    if (!/^[a-f0-9]{48}$/.test(token)) throw new SessionError(403, "review_request_forbidden");
+    if (token !== (await refresh()).token) throw new SessionError(409, "stale_review");
     const submission = await readSubmission(request);
-    const operation = queue.then(() => receive(submission));
+    const operation = queue.then(() => receive(submission, token));
     queue = operation.catch(() => undefined);
     send(response, 200, await operation);
   };
@@ -235,17 +391,19 @@ export async function startReviewSession(input: {
   server.requestTimeout = 30_000;
   server.headersTimeout = 15_000;
   await new Promise<void>((resolve, reject) => {
-    const fail = (error: Error) => reject(new Error(`Cannot open review session${state ? ` on retained port ${String(state.port)}` : ""}: ${error.message}`, { cause: error }));
+    const fail = (error: Error) => reject(new Error(`Cannot open review session${grant.port ? ` on retained port ${String(grant.port)}` : ""}: ${error.message}`, { cause: error }));
     server.once("error", fail);
-    server.listen(state?.port ?? 0, host, () => { server.off("error", fail); resolve(); });
+    server.listen(grant.port, host, () => { server.off("error", fail); resolve(); });
   });
   const address = server.address();
   if (!address || typeof address === "string") throw new Error("Review server has no TCP address.");
   origin = `http://${host}:${String(address.port)}`;
+  let checkGrant: NodeJS.Timeout | undefined;
   let closing: Promise<void> | undefined;
   const close = () => {
     if (closing) return closing;
     closed = true;
+    clearInterval(checkGrant);
     for (const wake of waiters) wake();
     const stopped = new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     server.closeAllConnections();
@@ -253,14 +411,24 @@ export async function startReviewSession(input: {
     return closing;
   };
   try {
-    if (!state) await publish(statePath, JSON.stringify({ ...identity, port: address.port }) + "\n", true);
+    if (!resume) {
+      await mkdir(dir, { recursive: true, mode: 0o700 });
+      const files = storage(dir);
+      await files.publish(path.join(dir, "current.json"), JSON.stringify(active.source), true);
+      await files.publish(path.join(dir, "grant.json"), JSON.stringify({ ...grant, port: address.port }), true);
+      const { workspace_id, snapshot_id } = active.source;
+      const state = { schema_version: "1", session_id: id, port: address.port, workspace_id, snapshot_id };
+      await publish(path.join(task, "review-session.json"), JSON.stringify(state) + "\n", !previous);
+    }
+    checkGrant = setInterval(() => { void grantFor(root, id).catch(() => close()); }, 1000);
   } catch (error) { await close(); throw error; }
   return {
-    url: origin + page, resultPath, historyDir, close,
+    sessionId: id, get closed() { return closed; }, get cursor() { return saved.length; },
+    url: origin + page, get resultPath() { return active.resultPath; }, get historyDir() { return active.historyDir; }, close,
     waitForResult(options = {}) {
       const timeout = options.timeoutMs ?? 600_000;
       if (!Number.isFinite(timeout) || timeout < 1 || timeout > 2_147_483_647) return Promise.reject(new Error("Invalid review wait timeout."));
-      const index = options.after === undefined ? -1 : receipts.findIndex((receipt) => receipt.submission_id === options.after);
+      const index = options.after === undefined ? firstNew - 1 : saved.findIndex((receipt) => receipt.submission_id === options.after);
       if (options.after !== undefined && index < 0) return Promise.reject(new Error("Unknown review receipt in this session."));
       return new Promise<ReviewResultReceipt>((resolve, reject) => {
         const finish = (error?: Error, receipt?: ReviewResultReceipt) => {
@@ -270,7 +438,7 @@ export async function startReviewSession(input: {
         const abort = () => finish(new Error("Review wait cancelled."));
         const wake = () => {
           if (closed) return finish(new Error("Review session closed."));
-          if (receipts[index + 1]) finish(undefined, receipts[index + 1]);
+          if (saved[index + 1]) finish(undefined, saved[index + 1]);
         };
         const timer = setTimeout(() => finish(new Error("Review wait timed out.")), timeout);
         waiters.add(wake); options.signal?.addEventListener("abort", abort, { once: true });

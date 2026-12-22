@@ -56,39 +56,60 @@ ResearchSpec should not become:
   own the output.
 
 The optional interactive manuscript review workspace serves frozen
-`review-workspace.v2` documents. Before every launch or restart of either
-workbench the coordinator must ask for local-only or trusted LAN access and
-wait for a fresh choice. Local binds 127.0.0.1. LAN binds one assigned private
-IPv4 address with a fresh secret link. Explain that HTTP is unencrypted and
-anyone on the network with the link may read and submit. Close the session
-after review. The prepared HTML remains usable offline. After browser selection the coordinator uses
-`review_workspace.prepare_args` from the selected instructions or
-`show procedure:academic-paper` for ordinary annotation. The packaged tool
-captures explicitly selected files inside the project, outside `researchspec/`,
-and returns the retained `workspace_path`, warnings and `session_args`.
-Preparation never starts a listener. Check degraded content before launch. The browser keeps drafts locally, and an explicit export posts an advisory
+`review-workspace.v2` documents. Both workbenches use the same task-grant and
+receipt-cursor protocol. When the first review session is created the
+coordinator asks once for local-only or trusted LAN access, then waits. Local
+binds 127.0.0.1. LAN binds one chosen private IPv4 address and link. Explain
+that HTTP is unencrypted. The address, link, and grant persist across pauses,
+resumes, refreshes, and publications, so anyone who retains a LAN link can read
+later frozen snapshots and submit feedback until revocation. On completion, or before
+any network or address change, run `--session ID --revoke` and discard the
+link. A network change requires a fresh choice and a new grant.
+
+After browser selection the coordinator uses `review_workspace.prepare_args`
+from the selected instructions or `show procedure:academic-paper` for ordinary
+annotation. The generic tool automatically embeds readable local images
+referenced by the manuscript inside the project and outside `researchspec/`.
+Pass included files and Revision Master images with `--source`. Inspect warnings
+before launch. Prepared offline HTML remains usable. Preparation returns the
+retained `workspace_path`, warnings and `session_args` and never starts a listener.
+The first `session_args` run plus `--scope local|lan [--address IP]` returns
+`review_ready` with `session_id`, `url`, `result_path`, `history_dir` and
+`cursor`. Pause or restart resumes the same fixed URL with
+`--project-root ROOT --session ID --resume`. A new preparation publishes its
+snapshot with the new `session_args` plus `--session ID --publish`, and the
+reviewer preserves unsent work and refreshes the same URL. A separate
+`--session ID --wait-once [--after CURSOR]` command returns one `review_saved`
+receipt with its next `cursor`, then exits. Use it only when the host can wake
+the coordinator, otherwise read the fixed files when the user returns.
+
+The generic page automatically embeds local referenced images, autosaves its
+browser-local draft after a brief pause and every five seconds during continuous
+input, including annotation
+edits, uses compact paragraph spacing, supports reselecting or dragging text
+boundaries within one block, and offers point, rectangle, arrow and freehand
+marks on captured images. An explicit export posts an advisory
 `review-workspace-result.v2` snapshot to a task-local receiver. The receiver
 validates the retained workspace, writes `result.json` beside `workspace.json`,
 and preserves every complete submission under `results/`. It does not apply the
 result or fall back to download automatically. The workspace never rerenders
 changed source, relocates annotations, installs host tools, or owns manuscript,
 capture, SQLite, handoff, Gate, Decision, node, or other ResearchSpec workflow
-mutations. The retained
-`review-workspace/v1.html` page and the v1 contract keep existing v1 drafts and
-results on their original path; v1 and v2 are never mixed. Browser failure falls
-back to the same review in Agent dialogue.
+mutations. The retained `review-workspace/v1.html` page and the v1 contract keep
+existing v1 drafts and results on their original path. v1 and v2 are never
+mixed. Browser failure falls back to the same review in Agent dialogue.
 
 review-response additionally offers the independent
 `revision-master-review-workspace.v1` workbench at
 `review-workspace/revision-master.html`, delivered with its package-local
 `workbench/` read-only projection, receipt DDL, and write guidance. Its retained
-workspace, fixed result, complete history, and session state stay in the owning
-task directory. The session receives the original package template as its
+workspace, fixed result, complete history, and task session anchor stay in the
+owning task directory. The session receives the original package template as its
 asset; the prepared embedded HTML is the offline fallback. It carries
 four handoffs: coverage mapping, whole workboard, current strategy, and round
 revision/response, and exports `revision-master-review-result.v1`. Internal
 confirmation is explicit and scoped to coverage, the whole board, or the current
-strategy; a round seen marker is separate. The Agent validates each returned
+strategy. A round seen marker is separate. The Agent validates each returned
 result against its retained snapshot and per-scope dependencies, applies
 accepted feedback through package-local semantic writes, and commits the
 successful processing receipt with that semantic write in one task transaction.
@@ -128,8 +149,10 @@ The locked direction is:
   At the first substantive revision judgment and before handing over a draft,
   proposal or revision for review, proactively offer browser annotation alongside
   dialogue, including when there are no Agent suggestions. Prepare only after
-  selection or an applicable task preference. Network scope always needs a new
-  choice. Freeze Markdown, text, QMD, HTML, LaTeX projects or files, DOCX and PDF
+  selection or an applicable task preference. Choose network scope once per task
+  review grant and reuse it across pauses, restarts and publication. Revoke on
+  completion or before a network/address change. Freeze Markdown, text, QMD, HTML,
+  LaTeX projects or files, DOCX and PDF
   before review. For bilingual review retain both originals, ordered passage
   groups and language tags. Review remains advisory and retains source and
   authorization checks.

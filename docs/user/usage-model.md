@@ -208,20 +208,30 @@ Reviewer 获得独立上下文；producer 只在隔离或并行确有帮助时�
 `annotation-intake` v2；有实际注释候选时投影其证据，没有时可以提供零 Agent 项的正文批注。
 通用稿件审阅覆盖 Markdown、纯文本、Quarto、HTML、LaTeX 单文件及项目、DOCX 和 PDF。
 双语审阅时原文和译文逐段配对，双方均可批注，结果保留语言和对应关系。
-确认使用浏览器后，Agent 按 `review_workspace.prepare_args` 准备稿件，核对缺图、公式和未展开的引用。
+确认使用浏览器后，Agent 按 `review_workspace.prepare_args` 准备稿件，核对无法解析的图片、公式和未展开的引用。通用准备会自动嵌入稿件引用且路径可读取的本地图片，不需要逐张手写 `--source`。
 普通稿件也可通过 `researchspec show procedure:academic-paper --json` 查看入口。准备工具只保存冻结件，
 返回启动参数。用户无需安装本地 JavaScript 包或编写脚本。
 
-两套工作台每次启动或重启前，主 Agent 都要询问仅本机还是可信局域网，等待本次答复。
-本机只监听 `127.0.0.1`。局域网只绑定一个本机私网 IPv4 地址，每次生成新的专属链接。
-Agent 须说明 HTTP 未加密，能访问该网络且持有链接的人可以阅读稿件和提交结果。
+两套工作台使用相同的任务授权和回执机制，各自保留会话。任务首次创建审阅会话时，主 Agent 询问仅本机还是可信
+局域网并等待选择。本机只监听 `127.0.0.1`。局域网只绑定一个本机私网 IPv4 地址。Agent 须说明 HTTP
+未加密，地址、链接和授权跨暂停、重启、刷新及后续发布保留，持有局域网链接且网络可达的人也能读取
+后来发布的冻结稿件并提交反馈，直到撤销。
+
+首次 `session_args` 加 `--scope local|lan [--address IP]` 后输出 `review_ready` 的 `session_id`、
+`url` 和 `cursor`。暂停或重启使用 `--project-root ROOT --session ID --resume`。新准备
+`session_args` 加 `--session ID --publish` 在同一固定地址发布当前冻结稿。每次接收结果使用独立后台
+`--session ID --wait-once [--after CURSOR]`，输出 `review_saved` 后退出并给出下一游标。只有宿主能在
+后台命令完成时唤醒 Agent 才使用该等待方式，否则在用户返回后直接读取固定文件。完成审阅或改变网络、
+地址前执行 `--session ID --revoke` 并丢弃链接。网络变化必须重新取得选择并创建新授权。
+
 通用 `review-workspace.v2` 与独立的
 `revision-master-review-workspace.v1` 都无需手动导入 JSON。通用工作区先保存为 `workspace.json` 再
-启动；revision-master 会话使用原始包模板，准备 API 返回的嵌入版 HTML 只作离线备用。浏览器只保存
-本地草稿；用户显式提交后，服务校验保留的工作区并在 `workspace.json` 同目录写入 `result.json`，
-完整历史写入 `results/<submission-id>.json`，页面显示约定路径供 Agent 读取。清晰标注的备用下载和
-离线 HTML 仍可用，
-提交失败不会自动下载。会话复用 `review-session.json` 的端口以保留草稿；端口冲突时报告而不静默换端口。
+启动，revision-master 会话使用原始包模板，准备 API 返回的嵌入版 HTML 只作离线备用。通用页面在暂停输入后保存浏览器草稿，
+连续编辑时每 5 秒保存一次，包含未完成的批注。正文采用紧凑段距，支持单区块内重选或拖动
+文字选区，并支持在图片上添加点、矩形、箭头和自由画笔标记。用户显式提交后，服务校验保留的工作区并在
+`workspace.json` 同目录写入 `result.json`，完整历史写入 `results/<submission-id>.json`，页面显示约定
+路径供 Agent 读取。清晰标注的备用下载和离线 HTML 仍可用，提交失败不会自动下载。固定端口冲突时报告
+而不静默换地址。
 revision-master 工作台承载四个交接点：
 
 - comment atomization 完成后审阅意见覆盖与遗漏；

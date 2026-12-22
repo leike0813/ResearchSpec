@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
-import { ReviewAssetSchema, ReviewAnchorSchema, ReviewBlockSchema } from "./v2.js";
+import { ReviewAssetSchema, ReviewBlockSchema, ReviewLegacyAnchorSchema } from "./v2.js";
 
 const Id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
 const Text = z.string().min(1);
@@ -80,7 +80,7 @@ export const RevisionMasterScopeSchema = z.strictObject({
 const Feedback = { feedback_id: Id, scope_id: Id, target_id: Text, note: z.string() };
 export const RevisionMasterFeedbackSchema = z.strictObject({
   dispositions: z.array(z.strictObject({ ...Feedback, action: z.enum(["include", "exclude", "adjust", "defer"]) })),
-  annotations: z.array(z.strictObject({ ...Feedback, anchor: ReviewAnchorSchema.nullable() })),
+  annotations: z.array(z.strictObject({ ...Feedback, anchor: ReviewLegacyAnchorSchema.nullable() })),
   confirmations: z.array(z.strictObject({ ...Feedback, kind: z.enum(["coverage", "board", "strategy"]), members: z.array(Text) })),
   seen: z.array(z.strictObject(Feedback)),
   focus_requests: z.array(z.strictObject(Feedback)),

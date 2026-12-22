@@ -7,9 +7,10 @@ import { promisify } from "node:util";
 
 import { unzipSync } from "fflate";
 
+import { resolveBoundaryPath } from "../core/runtime/boundary-path.js";
 import { readReviewPandocAst, reviewBlocksFromHostHtml, reviewBlocksFromHostLatex } from "./host.js";
-import { prepareReviewImages, readFrozenSource, reviewImageIndex, type FrozenSourceSet } from "./prepare.js";
-import { reviewBlocksFromMarkdown, reviewBlocksFromPandocAst } from "./render.js";
+import { isReviewImage, prepareReviewImages, readFrozenSource, reviewImageIndex, REVIEW_IMAGE_EXTENSIONS, type FrozenSourceSet } from "./prepare.js";
+import { localImagePath, reviewBlocksFromMarkdown, reviewBlocksFromPandocAst, reviewImageReferencesFromMarkdown, reviewImageReferencesFromPandocAst } from "./render.js";
 import type { ReviewBlock, ReviewWorkspaceV2 } from "./v2.js";
 
 const execFileAsync = promisify(execFile);
@@ -47,6 +48,74 @@ export interface PrepareReviewDocumentInput {
   frozen: FrozenSourceSet;
   sourcePath?: string;
   format: ReviewDocumentFormat;
+}
+
+export interface ReviewSourceDocument {
+  path: string;
+  format: ReviewDocumentFormat;
+  latexEntry?: string;
+}
+
+const LATEX_IMAGE_COMMANDS = new Set(["includegraphics"]);
+const LATEX_INCLUDE_COMMANDS = new Set(["input", "include"]);
+
+/** Only follow image references in the documents selected for this review. */
+export async function discoverReviewSourceFiles(input: {
+  projectRoot: string;
+  documents: ReviewSourceDocument[];
+}): Promise<string[]> {
+  const discovered = new Set<string>();
+  for (const document of input.documents) {
+    const { format } = document;
+    const latex = format === "latex" || format === "latex-project";
+    if (!latex && !["markdown", "quarto", "qmd", "html"].includes(format)) continue;
+    const file = await resolveBoundaryPath(input.projectRoot, document.path, "consume-input");
+    let references: string[];
+    if (format === "html") {
+      references = reviewImageReferencesFromPandocAst(await readReviewPandocAst("html", file.absolutePath));
+    } else {
+      const source = utf8(await readFile(file.absolutePath), file.relativePath);
+      references = latex ? latexImages(source) : reviewImageReferencesFromMarkdown(source);
+    }
+    const base = path.posix.dirname(document.latexEntry ?? document.path);
+    for (const reference of new Set(references)) {
+      const decoded = localImagePath(reference);
+      if (!decoded) continue;
+      const names = latex && !path.posix.extname(decoded)
+        ? REVIEW_IMAGE_EXTENSIONS.map(extension => decoded + extension) : [decoded];
+      for (const name of names) {
+        const candidate = path.posix.join(base, name);
+        if (!isReviewImage(candidate)) continue;
+        const target = await resolveBoundaryPath(input.projectRoot, candidate, "consume-input").catch(() => undefined);
+        if (target) {
+          discovered.add(target.relativePath);
+          break;
+        }
+      }
+    }
+  }
+  return [...discovered].sort();
+}
+
+function latexImages(source: string): string[] {
+  const references: string[] = [];
+  let cursor = 0;
+  while (cursor < source.length) {
+    if (source[cursor] === "%" && !isEscapedLatexCharacter(source, cursor)) {
+      const newline = source.indexOf("\n", cursor);
+      if (newline < 0) break;
+      cursor = newline + 1;
+      continue;
+    }
+    if (source[cursor] !== "\\" || isEscapedLatexCharacter(source, cursor)) {
+      cursor += 1;
+      continue;
+    }
+    const image = parseLatexReference(source, cursor, LATEX_IMAGE_COMMANDS);
+    if (image?.target.trim()) references.push(image.target);
+    cursor = image?.end ?? cursor + 1;
+  }
+  return references;
 }
 
 export async function prepareReviewDocument(input: PrepareReviewDocumentInput): Promise<{
@@ -91,7 +160,7 @@ export async function prepareReviewDocument(input: PrepareReviewDocumentInput): 
       return withTempDocument(".docx", source.bytes, async (docxPath) => {
         const embedded = docxImages(source.bytes, source.path);
         const ast = await readReviewPandocAst("docx", docxPath);
-        const blocks = reviewBlocksFromPandocAst(ast, source.path, embedded.imageIds);
+        const blocks = reviewBlocksFromPandocAst(ast, source.path, embedded.imageIds, [], "embedded");
         const ids = referencedImages(blocks);
         return { blocks, assets: embedded.assets.filter((asset) => ids.has(asset.id)) };
       });
@@ -307,11 +376,34 @@ function resolveFrozenFile(frozen: FrozenSourceSet, fromPath: string, target: st
 }
 
 function parseLatexInclude(source: string, start: number): { end: number; target: string; text: string } | null {
+  return parseLatexReference(source, start, LATEX_INCLUDE_COMMANDS);
+}
+
+function parseLatexReference(
+  source: string,
+  start: number,
+  accepted: ReadonlySet<string>,
+): { end: number; target: string; text: string } | null {
   let cursor = start + 1;
   while (cursor < source.length && /[A-Za-z@]/.test(source[cursor] ?? "")) cursor += 1;
   const command = source.slice(start + 1, cursor);
-  if (command !== "input" && command !== "include") return null;
+  if (!accepted.has(command)) return null;
+  if (source[cursor] === "*") cursor += 1;
   while (cursor < source.length && /\s/.test(source[cursor] ?? "")) cursor += 1;
+  if (source[cursor] === "[") {
+    cursor += 1;
+    let depth = 1;
+    while (cursor < source.length && depth > 0) {
+      if (source[cursor] === "\\") {
+        cursor += 2;
+        continue;
+      }
+      if (source[cursor] === "[") depth += 1;
+      if (source[cursor] === "]") depth -= 1;
+      cursor += 1;
+    }
+    while (cursor < source.length && /\s/.test(source[cursor] ?? "")) cursor += 1;
+  }
   if (source[cursor] !== "{") return { end: cursor, target: "", text: source.slice(start, cursor) };
   const open = cursor;
   cursor += 1;

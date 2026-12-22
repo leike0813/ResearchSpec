@@ -207,7 +207,7 @@ void test("manuscript procedure packets expose the shared annotation-intake revi
     assert.equal(packet.review_workspace?.descriptor_schema, "review-workspace.v2", label);
     assert.equal(packet.review_workspace?.result_schema, "review-workspace-result.v2", label);
     assert.equal(packet.review_workspace?.asset_path, sharedAsset, label);
-    assert.deepEqual(packet.review_workspace?.prompt, { owner: "coordinator", offer: ["browser", "dialogue"], before_each_launch: ["local", "lan"] });
+    assert.deepEqual(packet.review_workspace?.prompt, { owner: "coordinator", offer: ["browser", "dialogue"], task_network_choice: ["local", "lan"] });
     assert.ok(packet.completion.coordinator_review);
   };
   for (const id of ["generation-manuscript-drafting", "transform-revision-roadmap-parsing", "transform-revision-patching"]) {

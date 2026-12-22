@@ -123,18 +123,20 @@ const selected = only ? TARGETS.filter((item) => item.id === only) : TARGETS;
 if (selected.length === 0) throw new Error(`Unknown target: ${String(only)}`);
 
 for (const target of selected) {
-  const [template, pageCss, pageJs] = await Promise.all([
+  const [template, pageCss, pageJs, marksCss, marksJs] = await Promise.all([
     readFile(path.join(srcDir, target.template), "utf8"),
     readFile(path.join(srcDir, target.css), "utf8"),
     readFile(path.join(srcDir, target.js), "utf8"),
+    target.id === "v2" ? readFile(path.join(srcDir, "image-marks.css"), "utf8") : "",
+    target.id === "v2" ? readFile(path.join(srcDir, "image-marks.js"), "utf8") : "",
   ]);
   const assembled = normalizeText(
     template
       .replace("/* __SHARED_TOKENS_CSS__ */", () => sharedTokensCss)
       .replace("/* __SHARED_UI_CSS__ */", () => sharedUiCss)
-      .replace("/* __PAGE_CSS__ */", () => normalizeText(pageCss).trimEnd())
+      .replace("/* __PAGE_CSS__ */", () => normalizeText(pageCss + "\n" + marksCss).trimEnd())
       .replace("/* __SHARED_UI_JS__ */", () => sharedUiJs)
-      .replace("/* __PAGE_JS__ */", () => normalizeText(pageJs).trimEnd()),
+      .replace("/* __PAGE_JS__ */", () => normalizeText(marksJs + "\n" + pageJs).trimStart().trimEnd()),
   );
   validateAssembled(assembled, target);
   if (check) {
