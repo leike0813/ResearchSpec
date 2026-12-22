@@ -38,7 +38,7 @@ Read the exact turn range from the dialogue-log reference. Never accept summarie
 5. Re-audit triggers:
    - Proposed Zone 3 -> re-read the dialogue with the hypothesis "this is actually Zone 2"; confirm Zone 3 only if the counter-reading fails.
    - Aggregate > 24/30 -> treat as suspect and re-audit.
-6. Cross-model scoring requires explicit user consent first (provider, model, and raw-dialogue content class identified). Without consent log `[CROSS-MODEL-SKIPPED]`. With consent, report any dimension disagreement > 2 points as `cross_model_divergence`; never average silently.
+6. Only the coordinator may request a host-native second opinion after the user confirms the effective model, raw-dialogue content category and cost for this run and node. Without that authorization or a suitable native worker, record `[CROSS-MODEL-SKIPPED]`. Report dimension differences above two points as `cross_model_divergence`. Do not average them or transfer a prior model's evaluation results to a different model.
 
 ## Anti-Sycophancy Discipline
 

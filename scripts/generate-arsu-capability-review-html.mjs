@@ -9,7 +9,7 @@ const ROOT = process.cwd();
 const ARS = path.join(ROOT, "vendor", "ars");
 const CAPABILITIES = path.join(ROOT, "skills", "capabilities");
 const PROFILE_ROOT = path.join(ROOT, "skills", "arsu", "profiles");
-const DEFAULT_ANCHOR = process.env.ARSU_ANCHOR ?? "v3.24.4-23807f9";
+const DEFAULT_ANCHOR = process.env.ARSU_ANCHOR ?? "v3.24.6-b6452dd";
 const OUT = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, "audits", "arsu", DEFAULT_ANCHOR, "artifacts", "arsu-mode-capability-review.html");
 
 const esc = (text) => String(text ?? "")
@@ -21,7 +21,7 @@ const readCap = (rel) => readFileSync(path.join(CAPABILITIES, rel), "utf8");
 
 const doc = (rel, kind, purpose) => ({ rel, kind, purpose });
 const skillDoc = (skill) => doc(path.join(skill, "SKILL.md"), "SKILL", `${skill} 根 Skill：mode 选择、agent 团队、编排与契约总入口`);
-const modeRegistryDoc = doc("MODE_REGISTRY.md", "REGISTRY", "全 ARS 27 个 mode 的单一事实源：spectrum / 输出 / oversight / triggers");
+const modeRegistryDoc = doc("MODE_REGISTRY.md", "REGISTRY", "ARS 各 mode 的单一事实源：spectrum / 输出 / oversight / triggers");
 const md = (name) => name.endsWith(".md") ? name : `${name}.md`;
 const agent = (skill, name, purpose) => doc(path.join(skill, "agents", md(name)), "AGENT", purpose);
 const ref = (skill, name, purpose) => doc(path.join(skill, "references", md(name)), "REFERENCE", purpose);
@@ -544,9 +544,24 @@ const GRAPH_PROFILES = Object.fromEntries(profileRegistry.profiles.map((entry) =
   return [profile.profile_id, {
     title: profile.profile_id,
     profile_version: profile.profile_version,
-    nodes: profile.nodes.map((node) => ({ ...node, gate_id: gateByOwner.get(node.node_id) })),
+    nodes: profile.nodes.map((node) => ({
+      ...node,
+      gate_id: gateByOwner.get(node.node_id),
+      binding: profile.subgraphs.find((child) => child.subgraph_id === node.subgraph_id),
+    })),
   }];
 }));
+
+function childNodes(binding) {
+  const profile = GRAPH_PROFILES[binding.profile_id];
+  const reachable = new Set([binding.entry_node_id]);
+  for (const id of reachable) {
+    for (const node of profile.nodes) {
+      if (node.prerequisites.includes(id)) reachable.add(node.node_id);
+    }
+  }
+  return profile.nodes.filter((node) => reachable.has(node.node_id));
+}
 
 // ---------- find actual profile node IDs for a capability ----------
 const capabilityNodeIds = new Map();
@@ -557,8 +572,8 @@ for (const [profileId, profile] of Object.entries(GRAPH_PROFILES)) {
       list.push(`${profileId}:${node.node_id}`);
       capabilityNodeIds.set(node.capability_id, list);
     }
-    if (node.kind === "subgraph" && GRAPH_PROFILES[node.subgraph_id]) {
-      for (const child of GRAPH_PROFILES[node.subgraph_id].nodes) {
+    if (node.binding) {
+      for (const child of childNodes(node.binding)) {
         if (child.kind === "capability") {
           const list = capabilityNodeIds.get(child.capability_id) ?? [];
           list.push(`${profileId}:${node.node_id}/${child.node_id}`);
@@ -639,8 +654,8 @@ function convertedSection(def, modeId) {
         }
       } else if (node.kind === "gate") {
         cards.push(`<details class="node gate"><summary><span class="node-id">${esc(node.node_id)}</span><span class="cap-id">gate</span><span class="cap-title">${esc(node.gate_id ?? "gate")}</span><span class="meta">profile:${esc(def.profile)}</span></summary><div class="node-meta">正式 Gate 节点；由 graph profile 的 gates 声明 policy 与 verdicts，人类通过 <code>researchspec decide</code> 确认。</div></details>`);
-      } else if (node.kind === "subgraph" && GRAPH_PROFILES[node.subgraph_id]) {
-        cards.push(`<details class="node subgraph" open><summary><span class="node-id">${esc(node.node_id)}</span><span class="cap-id">subgraph</span><span class="cap-title">${esc(GRAPH_PROFILES[node.subgraph_id].title)}</span><span class="meta">profile:${esc(def.profile)}</span></summary><div class="node-meta">子图节点，展开为子 profile 的 capability 节点：</div>${GRAPH_PROFILES[node.subgraph_id].nodes.map((child) => child.kind === "capability" ? capabilityCard(child.capability_id, [`${node.node_id}/${child.node_id}`], `subgraph ${node.subgraph_id}`) : `<details class="node gate"><summary><span class="node-id">${esc(node.node_id)}/${esc(child.node_id)}</span><span class="cap-id">gate</span><span class="cap-title">${esc(child.gate_id ?? "gate")}</span></summary><div class="node-meta">子图内正式 Gate。</div></details>`).join("\n")}</details>`);
+      } else if (node.binding) {
+        cards.push(`<details class="node subgraph" open><summary><span class="node-id">${esc(node.node_id)}</span><span class="cap-id">subgraph</span><span class="cap-title">${esc(node.binding.profile_id)}</span><span class="meta">profile:${esc(def.profile)}</span></summary><div class="node-meta">子图节点，展开为子 profile 的 capability 节点：</div>${childNodes(node.binding).map((child) => child.kind === "capability" ? capabilityCard(child.capability_id, [`${node.node_id}/${child.node_id}`], `subgraph ${node.subgraph_id}`) : `<details class="node gate"><summary><span class="node-id">${esc(node.node_id)}/${esc(child.node_id)}</span><span class="cap-id">gate</span><span class="cap-title">${esc(child.gate_id ?? "gate")}</span></summary><div class="node-meta">子图内正式 Gate。</div></details>`).join("\n")}</details>`);
       }
     }
     const note = def.note ? `<div class="note">${esc(def.note)}</div>` : "";

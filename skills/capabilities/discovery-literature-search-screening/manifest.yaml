@@ -40,6 +40,22 @@ knowledge_refs:
     path: knowledge/corpus-iron-rules.md
     content_hash: ca05a8be5093e45a68d201642dc0bfb719e46817879c6d9007952bb7d0f38b32
     license: CC BY-NC 4.0
+  - knowledge_id: semantic-scholar-api-protocol
+    path: knowledge/semantic-scholar-api-protocol.md
+    content_hash: 031e4c9762244143d0758d44ea6a5a0c0905fb62b7521d25a6d1327f218546ba
+    license: CC BY-NC 4.0
+  - knowledge_id: openalex-api-protocol
+    path: knowledge/openalex-api-protocol.md
+    content_hash: 2819cb356aa9caa8a8753119e0b565a1ac12264cc2070da6ba2714266a8d93b5
+    license: CC BY-NC 4.0
+  - knowledge_id: crossref-api-protocol
+    path: knowledge/crossref-api-protocol.md
+    content_hash: 29778f9784bcdc115b2b353ad907f6f1f598076aa359f720419542116eb2777f
+    license: CC BY-NC 4.0
+  - knowledge_id: arxiv-api-protocol
+    path: knowledge/arxiv-api-protocol.md
+    content_hash: d89bbb04b6e41f7b9264dacbc19acb18c5b6ba2425f18a8edc6a0df8cc055845
+    license: CC BY-NC 4.0
 gate_policy: required
 provenance:
   origin: ars-derived
@@ -47,6 +63,10 @@ provenance:
     - CAP-M1-01
     - KP-M1-03
     - KP-M1-04
+    - KP-M5-16
+    - KP-M5-17
+    - KP-M5-18
+    - KP-M5-19
   upstream_sources:
     - path: authoring/ars/m1-research/capabilities/01_literature_search_screening.dr-variant.md
       sha256: 7d8f93dda16738b1fd66127148003222a40dc7191918a0c05cf059653ec82dea

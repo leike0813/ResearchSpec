@@ -133,6 +133,8 @@ Run the referenced writing-quality check as a diagnostic before finalizing; its 
 
 Separately, check that every factual claim is supported by its cited source. Hedging cannot supply missing evidence, so an unsupported claim is flagged `[MATERIAL GAP]` for author review or omitted.
 
+State a share, percentage, or proportion only when the source reports it with the denominator group and definition, adding the denominator count when supplied, or when source counts support the exact numerator and denominator population the sentence describes. Rates and ratios defined across units retain those units. Omit an unsupported share when it is unnecessary. If the text needs it, report the figures the source actually gives with their definitions and mark `[MATERIAL GAP: <missing denominator link>]`; do not state the share with a hedge.
+
 ## Temporal Integrity Iron Rule
 
 Before writing any sentence that cites a dated document, states that one event led to, enabled, superseded, or followed another, uses deictic framing ("currently", "now", "the most recent", "the latest", "new", "recently", "last year"), or compares two versions of a standard or document:

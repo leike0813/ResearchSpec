@@ -50,6 +50,10 @@ For each source, report method weaknesses as bounded, informational observations
 
 Cross-reference factual claims against 2+ independent sources. Classify each claim as established fact, supported hypothesis, contested claim, or speculation, and flag unverified claims explicitly.
 
+#### Claim Decomposition (explicit premise checks only)
+
+Run this only when the user explicitly asks to check the premises of a named claim. Do not trigger it merely because a claim appears in a fact-check list. Split the claim into 1-4 atomic, independently falsifiable premises and record whether each is needed for the claim to stand. Assess each premise against the Tier 0 verified source set without inheriting that set's existence verdicts as support. Classify each as `HOLDS`, `UNSUPPORTED`, or `CONTRADICTED`; cite a short reference and excerpt locator for `HOLDS` and `CONTRADICTED`, and name what was read and left unsupported otherwise. Keep the claim-wide 2+-source cross-check separate. A contradicted needed premise makes the claim fail, unsupported needed premises leave it unestablished, and all needed premises holding does not by itself establish the whole claim. Report non-needed weaknesses as weaknesses; never turn the premise table into an accept/reject verdict.
+
 ### Reference Existence Verification
 
 Use the hybrid strategy below so hallucinated references are caught.
@@ -57,9 +61,11 @@ Use the hybrid strategy below so hallucinated references are caught.
 #### Tier 0: Semantic Scholar API Verification (100% coverage)
 
 - Query Semantic Scholar by DOI (`GET /paper/DOI:{doi}`) or by title search.
-- Accept a match only when Levenshtein title similarity >= 0.70 and the year matches (or is within +/-1 year).
-- Record `semantic_scholar_id` for every matched reference.
-- A DOI that resolves to a mismatched title is `DOI_MISMATCH`, a known hallucination pattern (Compound Deception Pattern #5: DOI misdirection).
+- Pass the title check only when the titles are equal under the protocol's exact normalization forms, including punctuation, whitespace, dotted-acronym, Unicode dash/quote, and Chinese-aware forms where applicable. Do not use a similarity score as a title match.
+- `S2_VERIFIED` also requires the first author's family name to match case-insensitively. If either record lacks an author, the check fails. Apply this to DOI lookup and title search; a generic title such as `Editorial` requires DOI lookup.
+- Record `semantic_scholar_id` for deduplication only after the reference passes Tier 0.
+- Year can break ties among candidates that already pass title and author checks. It is not a pass condition.
+- A DOI whose title score is below 0.70 is `DOI_MISMATCH`, a known hallucination pattern (Compound Deception Pattern #5: DOI misdirection). A score at or above 0.70 with a non-exact title is neither a mismatch nor a Tier 0 pass; continue with Tier 1 and Tier 2.
 - If the API is unavailable, degrade to Tier 1 + Tier 2 and log `[S2-API-UNAVAILABLE]`.
 
 #### Tier 1: Automated DOI Verification (100% coverage)
@@ -72,15 +78,17 @@ Spot-check at least 50% of sources by searching `"{exact title}" {first author l
 
 #### Red Flags for Hallucinated References
 
-Flag immediately when: the journal name does not exist; the publication date is in the future; the author does not appear in the claimed venue; the DOI format is invalid (`10.xxxx/...`); volume/issue numbers are impossible; or the source is suspiciously perfect.
+These flags prompt further scrutiny and do not independently prove fabrication. Flag for follow-up when the journal is absent from Scopus/WoS/DOAJ; the publication date is in the future; the author does not appear in the claimed venue; the DOI format is invalid (`10.xxxx/...`); volume/issue numbers are impossible; or the source is suspiciously perfect. For an unindexed journal, check the ISSN record, publisher, and library catalog before concluding that it does not exist.
 
 #### Verification Outcome
 
-- `S2_VERIFIED`: Semantic Scholar match (Levenshtein >= 0.70 + year match)
-- `VERIFIED`: DOI resolves and metadata matches
-- `PLAUSIBLE`: no DOI but WebSearch confirms existence
-- `UNVERIFIABLE`: cannot confirm through any method; flag for human review
-- `FABRICATED`: evidence of non-existence across all tiers; CRITICAL and must be excluded from downstream work
+When citation fields conflict, look up the work by title and authors and check the publisher record. If found, record and correct the wrong field before assessing the corrected record. If no lookup finds the work, use `UNVERIFIABLE` unless independent positive evidence establishes fabrication.
+
+- `S2_VERIFIED`: Tier 0 pass with exact normalized title and matching first-author family name
+- `VERIFIED`: DOI resolves and title and authors match; journal indexing flags do not change this verdict
+- `PLAUSIBLE`: a publisher record or WebSearch confirms existence when the DOI is missing or inert
+- `UNVERIFIABLE`: existence remains unconfirmed and fabrication is not positively established, whether lookup was exhausted or unavailable; keep and flag for human review
+- `FABRICATED`: positive evidence establishes that the cited work was invented; CRITICAL and must be excluded from downstream work
 
 ### 5. Currency Assessment
 
@@ -113,11 +121,28 @@ Aggressive email solicitation; acceptance in under 2 weeks for full papers; no i
 ### Overall Assessment
 **Sources Reviewed**: X
 **Verified**: X | **Flagged**: X | **Rejected**: X
+**Factual Claims Checked**: X / Y (Z%; target >= 30%). Count only claims checked against two or more independent sources in X; retain attempts with fewer sources in the verdict table.
 
 ### Source Quality Matrix
 | Source | Level | Venue | Author | Method | Currency | COI | Overall |
 |---|---|---|---|---|---|---|---|
 | [short ref] | I-VII | pass/warn/fail | pass/warn/fail | pass/warn/fail | pass/warn/fail | pass/warn | Grade |
+
+### Claim Verification Verdicts
+| Claim | Verdict | Epistemic Status | Independent Sources | Basis / Notes |
+|---|---|---|---|---|
+| [checked claim] | Verified / Partially True / False / Unverifiable | established fact / supported hypothesis / contested claim / speculation / undetermined | [2+ independent short refs, or note if fewer are available] | [basis; caveat or correction if not Verified] |
+
+### Claim Decomposition (only on an explicit premise-check request)
+**Claim**: [user-named claim, verbatim]
+
+| Premise | Verdict | Needed for Claim | Evidence | Note |
+|---|---|---|---|---|
+| [premise] | HOLDS / UNSUPPORTED / CONTRADICTED | yes / no | [short ref; excerpt and section/page locator, or sources read with no support] | [why, when not HOLDS] |
+
+**Reading**: [state which needed-premise case applies; report only, no accept/reject verdict]
+
+**Cross-check**: [result of the claim-wide 2+-independent-source check, or that fewer are available]
 
 ### Flagged Sources (Detail)
 #### [Source reference]

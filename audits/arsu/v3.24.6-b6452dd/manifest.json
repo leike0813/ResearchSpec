@@ -1,0 +1,40 @@
+{
+  "upstream": {
+    "submodule_path": "vendor/ars",
+    "repository_url": "https://github.com/Imbad0202/academic-research-skills",
+    "version": "v3.24.6",
+    "commit": "b6452dd7294ca0c34eded07bc8e5fac723528359"
+  },
+  "extraction": {
+    "index_sha256": "1d766aa550eb949c04d00c2af62e2be743181ef461c7b91a854a336979322a26",
+    "artifact_count": 131,
+    "pass": 131,
+    "fail": 0,
+    "error": 0
+  },
+  "conversion": {
+    "registry_sha256": "724c13f2655c9774e13fe7150b6ef61396b53fe6ebcb71315c19da90b03b273c",
+    "capability_count": 57,
+    "operational_count": 57,
+    "packages_tree_sha256": "894343f6c8ec2e9407084ffdf8847439cf63a605728e8c7a22dee532de921bdb"
+  },
+  "review": {
+    "parity_report_sha256": "f58d73edf1e97cbe1a7d99fe3b91858c1a184830f268e0ab850c018e57f055d6",
+    "section_coverage": 0.9452538012478496,
+    "rule_coverage": 0.9694004547388005,
+    "below_section_threshold": [],
+    "below_rule_threshold": [],
+    "output_missing": [],
+    "flow_retained": [],
+    "review_html_sha256": "06907ed825ea407fcfc3b885d7a98412ab5f6f0266cf24aae5c782571f33ee70",
+    "assessment_html_sha256": "c8342e07373ac4fae9d9510b9b58b6fd1281dbd6594b53a571e5912b28978f78",
+    "gap_review_html_sha256": "7724d1423140d6727b7368feb1bfec739a00f645cb202207452e07e92c79c39a"
+  },
+  "maintenance": {
+    "skill_sha256": "c256297cba434c2100955decdb25834fffa574b18fbd0989deb4db5f3200e286",
+    "record_sha256": "21011d72d6c1a7ef71276a22e04cc10884513b43c0d677081ba299f9dd5b61c7"
+  },
+  "schema_version": "1",
+  "anchor_id": "v3.24.6-b6452dd",
+  "created_at": "2026-12-22T17:03:21.405Z"
+}

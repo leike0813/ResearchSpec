@@ -791,9 +791,9 @@ schemas are allowed only when the Skill actually uses and documents them.
 ARSU is a skill package and converter project. ResearchSpec is the framework
 layer that should eventually own it.
 
-The ARS maintenance target is `v3.24.4` at
-`23807f987024f2e038d12fd9e4e5d2a7cc228674`; its audit lives under
-`audits/arsu/v3.24.4-23807f9/`. Follow `.agents/skills/arsu-maintenance/SKILL.md`
+The ARS maintenance target is `v3.24.6` at
+`b6452dd7294ca0c34eded07bc8e5fac723528359`; its audit lives under
+`audits/arsu/v3.24.6-b6452dd/`. Follow `.agents/skills/arsu-maintenance/SKILL.md`
 for incremental extraction, conversion and semantic review. ResearchSpec owns
 the current revision-patch contract; upstream revision authorization and
 role-scoped reviewer criteria are adapted without importing upstream passport,
@@ -804,6 +804,14 @@ The academic-paper preset binds intake configuration to drafting and abstract
 nodes through their optional `writing_configuration` role. Output-language pair
 and abstract cardinality travel as ordinary configuration material; omission
 uses the declared default, and conflicting supplied declarations stop visibly.
+
+The academic pipeline exports the writing child's first citation report as
+`initial_citation_report`. Completing revision unlocks `citation-recheck`;
+format consumes only its `checked_manuscript`. Resolve repeated outputs by
+round even when an older handoff was updated later. Recheck if any revision
+changed citations or references or the history is incomplete. The coordinator
+obtains one confirmation before formatting if acceptance is unclear or the
+checked manuscript or references differ from the accepted copy.
 
 The seven deterministic ARS checker packages use ResearchSpec-authored
 report computations and read-only recomputation validators under

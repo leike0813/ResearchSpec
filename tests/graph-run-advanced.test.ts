@@ -48,7 +48,7 @@ async function startGraphChildRun(input: Omit<Parameters<typeof startGraphChildR
 }
 import { loadGraphWorkspaceIndex } from "../src/core/runtime/graph-workspace-index.js";
 import { GRAPH_PROFILE, graphTestCapabilityRegistry, graphTestCapabilityRegistryForGraph, graphTestCapabilityRegistryForGraphs, sha256, writeBaseWorkspace } from "./helpers/graph-workspace.js";
-import { ACADEMIC_PIPELINE_GRAPH_PROFILE_TEXT } from "../src/arsu-converter/workflow/graph-profiles/academic-pipeline.js";
+import { ACADEMIC_PIPELINE_GRAPH_PROFILE, ACADEMIC_PIPELINE_GRAPH_PROFILE_TEXT } from "../src/arsu-converter/workflow/graph-profiles/academic-pipeline.js";
 import { RESEARCH_MAIN_GRAPH_PROFILE_TEXT } from "../src/arsu-converter/workflow/graph-profiles/research-main.js";
 
 const TIME_0 = "2026-08-15T12:00:00+08:00";
@@ -486,30 +486,50 @@ void test("revision rounds use distinct node files and scan without duplicate di
   }
 });
 
-void test("node-output input resolution honors explicit from_role and the applicable round", () => {
-  const graph = parseCapabilityGraphProfile({
-    ...REVISION_PROFILE,
-    nodes: REVISION_PROFILE.nodes.map((node) => node.node_id === "report" ? {
-      ...node,
-      input_bindings: [{ role: "manuscript", source: "node_output", from_node_id: "revision", from_role: "revised_manuscript" }],
-    } : node),
+void test("pipeline exits revision through citation recheck and formats only the checked copy", () => {
+  const graph = parseCapabilityGraphProfile(ACADEMIC_PIPELINE_GRAPH_PROFILE);
+  const run: Parameters<typeof evaluateGraphFrontier>[0] = {
+    schema_version: "2", run_id: "run-1", profile_id: graph.profile_id, profile_version: graph.profile_version,
+    profile_sha256: "a".repeat(64), entry_id: "main", entry_node_id: "research", status: "active",
+    started_at: TIME_0, authorization_origin: "human",
+    start_confirmation: { confirmed_by: "researcher", confirmed_at: TIME_0, prerequisites: [], expected_outputs: [], formal_gates: [], cost: { effort: "low", interaction: "low" } },
+  };
+  const nodes: Parameters<typeof resolveGraphNodeInputs>[0]["nodes"][number][] = [];
+  const completed = (nodeId: string, round?: number) => ({
+    schema_version: "2" as const, node_instance_id: `run-1.${nodeId}.${String(round ?? 0)}`, run_id: run.run_id, node_id: nodeId,
+    round, state: "complete" as const, updated_at: TIME_0, outputs: [], gate_attempts: [], decisions: [],
   });
-  const inputs = resolveGraphNodeInputs({
-    run: {
-      schema_version: "2", run_id: "run-1", profile_id: graph.profile_id, profile_version: graph.profile_version,
-      profile_sha256: "a".repeat(64), entry_id: "main", entry_node_id: "revision", status: "active",
-      started_at: TIME_0, authorization_origin: "human",
-      start_confirmation: { confirmed_by: "researcher", confirmed_at: TIME_0, prerequisites: [], expected_outputs: [], formal_gates: [], cost: { effort: "low", interaction: "low" } },
-    },
-    graph,
-    handoff: { schema_version: "2", run_id: "run-1", updated_at: TIME_0, inputs: [], outputs: [] },
-    nodes: [
-      { schema_version: "2", node_instance_id: "run-1.revision.r1", run_id: "run-1", node_id: "revision", round: 1, state: "complete", updated_at: "2026-08-15T12:10:00+08:00", outputs: [{ role: "revised_manuscript", path: "round-1.md" }], gate_attempts: [], gate_overrides: [], decisions: [] },
-      { schema_version: "2", node_instance_id: "run-1.revision.r2", run_id: "run-1", node_id: "revision", round: 2, state: "complete", updated_at: "2026-08-15T12:20:00+08:00", outputs: [{ role: "revised_manuscript", path: "round-2.md" }], gate_attempts: [], gate_overrides: [], decisions: [] },
-    ],
-    nodeId: "report",
+  const inputs = (nodeId: string, round?: number) => resolveGraphNodeInputs({
+    run, graph, nodes, nodeId, round,
+    handoff: { schema_version: "2", run_id: run.run_id, updated_at: TIME_0, inputs: [], outputs: [] },
   });
-  assert.deepEqual(inputs, [{ role: "manuscript", source: "node_output", path: "round-2.md", from_node_id: "revision" }]);
+  nodes.push({ ...completed("write"), outputs: [{ role: "initial_citation_report", path: "initial.md" }] });
+  for (const round of [1, 2]) {
+    nodes.push({
+      ...completed("revision", round),
+      // A late handoff edit in the first round must not supersede the second revision.
+      updated_at: round === 1 ? "2026-08-15T12:30:00+08:00" : TIME_0,
+      outputs: [
+        { role: "manuscript_draft", path: `draft-${String(round)}.md` },
+        { role: "response_to_reviewers", path: `response-${String(round)}.md` },
+      ],
+    }, completed("re-review", round), {
+      ...completed("round-outcome", round),
+      decisions: [{ decision_id: "revision-outcome", choice: round === 1 ? "continue" : "complete", decided_by: "author", decided_at: TIME_0 }],
+    });
+    const frontier = evaluateGraphFrontier(run, graph, nodes);
+    assert.equal(frontier.eligible_node_ids.includes("citation-recheck"), round === 2);
+    assert.ok(!frontier.pending_subgraph_starts.some((node) => node.node_id === "format"));
+  }
+  assert.equal(inputs("re-review", 1)[0].path, "draft-1.md");
+  assert.deepEqual(Object.fromEntries(inputs("citation-recheck").map((item) => [item.role, item.path])), {
+    manuscript_draft: "draft-2.md", revision_response: "response-2.md", initial_citation_report: "initial.md",
+  });
+  nodes.push({ ...completed("citation-recheck"), outputs: [
+    { role: "checked_manuscript", path: "checked.md" }, { role: "citation_compliance_report", path: "audit.md" },
+  ] });
+  assert.ok(evaluateGraphFrontier(run, graph, nodes).pending_subgraph_starts.some((node) => node.node_id === "format"));
+  assert.equal(inputs("format")[0].path, "checked.md");
 });
 
 void test("frozen profile hash is used for run identity", () => {

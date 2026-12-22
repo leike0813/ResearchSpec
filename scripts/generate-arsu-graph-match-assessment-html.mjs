@@ -5,7 +5,7 @@ import process from "node:process";
 import { SCREENING_MODE_MAP } from "./arsu-screening-mode-map.mjs";
 
 const ROOT = process.cwd();
-const DEFAULT_ANCHOR = process.env.ARSU_ANCHOR ?? "v3.24.4-23807f9";
+const DEFAULT_ANCHOR = process.env.ARSU_ANCHOR ?? "v3.24.6-b6452dd";
 const AUDIT_ARTIFACTS = path.join(ROOT, "audits", "arsu", DEFAULT_ANCHOR, "artifacts");
 const ARS = path.join(ROOT, "vendor", "ars");
 const CAPABILITIES = path.join(ROOT, "skills", "capabilities");
@@ -384,7 +384,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ARSU 27 Modes × Capability Graph 匹配性自评估</title>
+<title>ARSU ${MODE_RESULTS.length} Modes × Capability Graph 匹配性自评估</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--line:#e3e7ee;--line-strong:#cfd6e2;--ink:#1c2433;--ink-soft:#49566b;--muted:#7a8699;--accent:#2b4c8c;--ok:#2e7d4f;--ok-soft:#eef7f1;--bad:#b23b3b;--bad-soft:#fdf1f0;--warn:#8c6d1f;--warn-soft:#fbf6e5;--deep:#0f6b5c;--paper:#2b4c8c;--reviewer:#7a3fb8;--pipeline:#b36b00}
 *{box-sizing:border-box}
@@ -460,8 +460,8 @@ footer{padding:20px 22px 40px;color:var(--muted);font-size:12px;max-width:1800px
 </head>
 <body>
 <header class="app">
-<div class="eyebrow">Self Assessment · ARS 27 modes × capability graph matching</div>
-<h1>ARSU 27 Modes 与转换后 Graph 的流程/指令匹配性自评估</h1>
+<div class="eyebrow">Self Assessment · ARS ${MODE_RESULTS.length} modes × capability graph matching</div>
+<h1>ARSU ${MODE_RESULTS.length} Modes 与转换后 Graph 的流程/指令匹配性自评估</h1>
 <p class="subtitle">数据来自 <code>audits/arsu/&lt;anchor&gt;/artifacts/arsu-mode-capability-review.html</code>：按 mode 统计上游必读/选读行数，并用关键字符串锚点核对上游指令是否在转换后的 capability SKILL 或 knowledge 中保留。该评估是审阅辅助，不是自动化语义等价证明。</p>
 <div class="summary">
   <div class="sum-card"><span>Mode 总数</span><b>${MODE_RESULTS.length}</b></div>
@@ -477,7 +477,7 @@ footer{padding:20px 22px 40px;color:var(--muted);font-size:12px;max-width:1800px
 </div>
 </header>
 <details class="overview" open>
-<summary>27 modes 一览表（必读/选读行数 · 转换节点行数 · 锚点保留率）</summary>
+<summary>${MODE_RESULTS.length} modes 一览表（必读/选读行数 · 转换节点行数 · 锚点保留率）</summary>
 <table class="overview-table"><thead><tr><th>Route</th><th>Mode</th><th>必读 文档/行数</th><th>选读 文档/行数</th><th>转换节点/行数</th><th>锚点保留率</th><th>缺口</th></tr></thead><tbody>${overviewRows}</tbody></table>
 </details>
 <nav class="tabbar" id="tabbar">${groupedTabs}</nav>

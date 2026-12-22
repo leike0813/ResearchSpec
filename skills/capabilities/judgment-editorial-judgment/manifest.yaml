@@ -51,5 +51,5 @@ provenance:
     - KP-M3-06
   upstream_sources:
     - path: authoring/ars/m3-integrity-review/capabilities/03_editorial_judgment.reviewer-variant.md
-      sha256: 9690e570d081bfcdef6da23fb93064af4028c9d6b766fcbcf0cf0981463d492f
+      sha256: 649f5766403aad8b659584bc1999aff8f9e1f2e85cc56e6c221d6d48aea22280
 license: CC BY-NC 4.0

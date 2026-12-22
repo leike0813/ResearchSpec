@@ -315,6 +315,16 @@ handoff，自己的 Gates、Decisions 与其它独立 consent 仍照常处理。
 `review`、`revision`、`re-review`、`format` 或 `final-integrity` 进入；冻结图只投影所选
 入口可达的切片。每个新 run 的 revision/re-review 从 round 1 开始，不继承旧 run 的状态或决定。
 
+完整流水线启动时，为写作子图的初审报告 `initial_citation_report`、复核报告
+`citation_compliance_report` 和含参考文献的复核稿 `checked_manuscript` 分别安排输出路径。
+修订决定选择 `complete` 后，`citation-recheck` 读取末轮稿件、回复及初审报告。
+只要任一轮改过引文或参考文献，或无法核实全部轮次，就重新核查。能证明全程未改时，
+报告记录依据，原样交付稿件。保留初审报告与纠正记录。
+
+协调 Agent 在排版前比对复核稿和评审接受的版本，包括参考文献。两者一致可直接排版。
+如有差异或接受状态不明，展示差异和审阅状态，取得用户一次确认后再排版。
+排版只使用复核稿。单独排版可从 `academic-paper` 的 `format` 入口提供稿件。
+
 `deep-research:quick` 仍完成研究问题、方法、文献、质量分级、证据综合和报告六个节点，只是不设置 formal Gate；`deep-research:full` 在研究问题后保留该 Gate。写作图通过 handoff 接收注释书目和综合报告；pipeline 会把 research child 的同名输出显式交给 write child。
 
 ## 5. Handoff 连接图与真实文件

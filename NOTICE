@@ -14,8 +14,8 @@ ResearchSpec contains material adapted from Academic Research Skills (ARS):
 
 - Copyright: Copyright (c) 2026 Cheng-I Wu
 - Source: https://github.com/Imbad0202/academic-research-skills
-- Release: v3.24.4
-- Revision: 23807f987024f2e038d12fd9e4e5d2a7cc228674
+- Release: v3.24.6
+- Revision: b6452dd7294ca0c34eded07bc8e5fac723528359
 - Vendored source: `vendor/ars`
 - Upstream sr-screener maintainer: erfanz97 (see `skills/arsu/sr-screener/NOTICE.md`).
 - License: Creative Commons Attribution-NonCommercial 4.0 International

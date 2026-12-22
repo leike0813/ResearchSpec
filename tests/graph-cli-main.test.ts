@@ -253,6 +253,7 @@ void test("source-compiled CLI consumes writing handoffs and forwards research c
         { role: "annotated_bibliography", type: "markdown", path: "pipeline/bibliography.md", purpose: "Annotated bibliography." },
         { role: "synthesis_report", type: "markdown", path: "pipeline/synthesis.md", purpose: "Synthesis report." },
         { role: "manuscript_draft", type: "markdown", path: "pipeline/draft.md", purpose: "Draft manuscript." },
+        { role: "initial_citation_report", type: "markdown", path: "pipeline/initial-citations.md", purpose: "First citation audit." },
       ],
       formal_gates: ["research-gate"],
       cost: { effort: "high", interaction: "long_horizon" },

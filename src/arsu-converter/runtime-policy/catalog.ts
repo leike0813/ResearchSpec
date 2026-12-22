@@ -1,6 +1,6 @@
 import type { RuntimePolicyCatalog, RuntimePolicyCatalogEntry } from "./types.js";
 
-export const RUNTIME_POLICY_SOURCE_COMMIT = "23807f987024f2e038d12fd9e4e5d2a7cc228674";
+export const RUNTIME_POLICY_SOURCE_COMMIT = "b6452dd7294ca0c34eded07bc8e5fac723528359";
 
 const active = (source_path: string, rationale: string, adaptation: RuntimePolicyCatalogEntry["adaptation"] = "paragraphs"): RuntimePolicyCatalogEntry => ({
   source_path,
@@ -29,7 +29,7 @@ const unavailable = (
 
 export const ARSU_RUNTIME_POLICY_CATALOG = {
   schema_version: "researchspec.arsu.runtime-policy.v1",
-  catalog_id: "ars-v3.24.4-agent-neutral-runtime",
+  catalog_id: "ars-v3.24.6-agent-neutral-runtime",
   source_commit: RUNTIME_POLICY_SOURCE_COMMIT,
   excluded_non_runtime_paths: [
     "academic-pipeline/references/changelog.md",

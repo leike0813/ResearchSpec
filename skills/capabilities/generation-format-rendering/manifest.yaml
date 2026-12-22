@@ -1,7 +1,8 @@
 schema_version: "1"
 capability_id: generation-format-rendering
 title: Format Rendering
-description: Converts the final manuscript into declared output formats.
+description: Formats the coordinator-confirmed reviewed copy into declared
+  output formats and reports quality warnings without editing content.
 maturity: operational
 class: generation
 node_kind: producer
@@ -29,7 +30,7 @@ validators:
 knowledge_refs:
   - knowledge_id: latex-template
     path: knowledge/latex-template.md
-    content_hash: fbfdcabc42e18ffb3b1d0f2e8ac0abdd9108424a7962806f1ad6bf6fbc62b88d
+    content_hash: b90be47d2447f7f8c4417650d437269cdcc608219af3a42f277efedf1fa79275
     license: CC BY-NC 4.0
   - knowledge_id: submission-guide
     path: knowledge/submission-guide.md
@@ -44,5 +45,5 @@ provenance:
     - KP-M4-05
   upstream_sources:
     - path: authoring/ars/m4-revision-finalize/capabilities/03_format_rendering.md
-      sha256: 4cc81e36a8c7f9fdc96db77ba294edfc9428639c4a1cbdfb1d46dcb215a99891
+      sha256: 940823c45419b8aacc7f32e97df6ef0e3a88e60f2bf9037b434aae7791f7dfeb
 license: CC BY-NC 4.0

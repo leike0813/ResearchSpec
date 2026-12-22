@@ -29,6 +29,8 @@ ARS 吸收 · Phase B/M3 · 完整性验证与评审团能力、知识包提取�
 | `academic-paper-reviewer/references/top_journals_by_field.md`（全文） | KP-M3-10 | 新增 |
 | `shared/references/claim_strength_ladder.md`（全文） | KP-M3-11 | 新增 |
 | `academic-pipeline/references/plagiarism_detection_protocol.md`（全文） | KP-M3-12 | 新增 |
+| `academic-paper-reviewer/SKILL.md` L252-259（可选撤稿附件） | procedures/m3/review-synthesis.md | 语义适配；用户清单预显 DOI 后授权，清单变更重确认，不打包网络脚本 |
+| `academic-paper-reviewer/agents/*` 与 `academic-paper/agents/peer_reviewer_agent.md` v3.24.6 增量 | CAP-M3-03/04/05/07 | eic L124-133、domain/perspective/DA L125-133、methodology L112/L151-159、peer L166/L374-381/L460/L465/L515/L530 |
 
 ## 未提取依赖
 

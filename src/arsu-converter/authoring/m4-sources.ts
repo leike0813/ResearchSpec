@@ -47,7 +47,7 @@ export const M4_AUTHORING_SOURCES: readonly CapabilityAuthoringSource[] = [
     procedure_path: "src/arsu-converter/authoring/procedures/m4/format-rendering.md",
     capability_id: "generation-format-rendering",
     title: "Format Rendering",
-    description: "Converts the final manuscript into declared output formats.",
+    description: "Formats the coordinator-confirmed reviewed copy into declared output formats and reports quality warnings without editing content.",
     class: "generation",
     node_kind: "producer",
     execution_type: "mixed",

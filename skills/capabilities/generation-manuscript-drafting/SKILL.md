@@ -93,6 +93,8 @@ If a style profile is available, apply it as a soft guide. Discipline convention
 
 Run the diagnostics in the writing-quality knowledge pack (`knowledge/writing-quality.md`) before returning; its *Priority and scope* paragraph governs (author and venue requirements first; its presets are prompts for judgment, not vocabulary bans, punctuation quotas, or paragraph templates). Resolve the clarity and precision problems it surfaces. Separately, check that every factual claim is supported by its cited source: hedging cannot supply missing evidence, so an unsupported claim is flagged `[MATERIAL GAP]` for author review or omitted.
 
+For every share, percentage, or proportion, use the source's reported share and denominator, or compute it only when the source's counts establish both numerator and denominator for the stated group. Cite the source and its definition, or omit the unsupported share and report the figures that the source does provide.
+
 Apply the paragraph-shape and transition guidance from the academic-writing style knowledge pack where it helps the argument; it is a common shape, not a mandate.
 
 Acronym check (advisory): define each acronym at its first use within each scope — the body, the L2 abstract, and the L1 abstract are separate scopes. This node performs only a semantic self-check. When the caller supplies a deterministic acronym report, fix the findings that apply with targeted edits; if no deterministic checker is available in the environment, report the acronym check as `not_checked` and never claim a checker ran. The report is advisory and does not block a handoff or change a verdict.
@@ -160,6 +162,8 @@ When review feedback is an input:
 | 1 | Reviewer | critical | must_fix | will_address | B0007/replace_block | Added the authorized methods detail |
 | 2 | Reviewer | major | should_fix | wont_address | — | No manuscript edit; reason preserved in author decision record |
 ```
+
+Record for every operation whether it adds, removes, or changes visible citation text or a reference-list entry. The downstream revision response must preserve that record so the citation re-check can establish whether all rounds left citations unchanged or must review the full manuscript.
 
 ## Review-criteria continuity
 
@@ -255,6 +259,7 @@ The run carries an optional `output_language_pair` onward as exchange material �
 
 - Confirmed citation style and working source format compliance throughout; evidence markers and protected source structures are unchanged.
 - Every factual claim has at least one citation.
+- Every share, percentage, or proportion is supported by source counts and an explicit denominator, or is omitted.
 - Abstract accurately reflects the draft content.
 - References section matches in-text citations (no orphans).
 - Word count within declared limits.

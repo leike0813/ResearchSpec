@@ -15,7 +15,7 @@ description: Maintain the upstream ARS project absorption path through analysis,
 
 ## 输入与前置条件
 
-- 已 pin 的 `vendor/ars` 子模块（当前维护版本：`v3.24.4` @ `23807f987024f2e038d12fd9e4e5d2a7cc228674`）。
+- 已 pin 的 `vendor/ars` 子模块（当前维护版本：`v3.24.6` @ `b6452dd7294ca0c34eded07bc8e5fac723528359`）。
 - 项目依赖安装完成（`pnpm install`）。
 - 工作区干净或仅包含本次维护改动；子模块必须处于预期 commit。
 - 生成链路可用：`pnpm extraction:index`、`pnpm arsu:author`、`pnpm capability:parity`、`pnpm capability:review-html`、`pnpm capability:assessment-html`。
@@ -31,7 +31,7 @@ description: Maintain the upstream ARS project absorption path through analysis,
 
 ## 锚点命名
 
-`<version>-<short_commit>`，例如 `v3.24.4-23807f9`。目录：
+`<version>-<short_commit>`，例如 `v3.24.6-b6452dd`。目录：
 
 ```
 audits/arsu/<anchor>/

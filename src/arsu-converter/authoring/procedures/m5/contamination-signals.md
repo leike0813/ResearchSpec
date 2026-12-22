@@ -10,6 +10,11 @@ use status matched/unmatched with queried_by id/title, or unreachable/skipped
 with queried_by null. Manual acquisition remains an explicit exemption;
 missing and unreachable observations do not become false signals.
 
+Treat resolver-matched observations as valid only when the host applied the
+exact normalized title, identifier, and applicable author checks in the
+citation-existence contract. A title-similarity threshold alone, an inapplicable
+arXiv title lookup, or a title-only arXiv miss is not a positive match signal.
+
 1. Compute bounded contamination signals from corpus and model-output evidence;
    report the exact input surface and resolver state used.
 2. Do not infer contamination from style alone, and do not turn an unavailable,

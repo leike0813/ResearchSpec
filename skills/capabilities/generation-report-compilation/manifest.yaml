@@ -37,7 +37,7 @@ knowledge_refs:
     license: CC BY-NC 4.0
   - knowledge_id: writing-quality-check
     path: knowledge/writing-quality-check.md
-    content_hash: 806af317958b050604602f6f5e5298fd80bb20b5bc35b55539979ff96eaa5feb
+    content_hash: 6332f5c8695f9d198fed1d87ce2dd41d00f09f422c7e91baaf0056a31db4f1b7
     license: CC BY-NC 4.0
 gate_policy: required
 provenance:
@@ -48,5 +48,5 @@ provenance:
     - KP-M2-07
   upstream_sources:
     - path: authoring/ars/m2-writing/capabilities/04_drafting.rr-variant.md
-      sha256: 145752dc27339127606499d28ffae333fece49658766b1eeab9335f3c8e0b034
+      sha256: 5bc207a136148eb9d8f32cff17064f05ca1d7bbb2e2d816407bc73310fb49446
 license: CC BY-NC 4.0
