@@ -35,7 +35,6 @@
     "skills",
     "hooks/paper-humanizer",
     "review-workspace/index.html",
-    "review-workspace/v1.html",
     "review-workspace/revision-master.html",
     "literature-adapters",
     "semantic-search/runtime/package.json",

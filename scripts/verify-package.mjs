@@ -326,7 +326,7 @@ async function verifyTarballFiles(files) {
     "skills/plugins/vendor-bundles/software-copyright-materials-skill.json",
     "skills/plugins/extensions/capabilities/plugin-software-copyright-materials/manifest.yaml",
     "skills/plugins/extensions/profiles/plugin-software-copyright-materials.yaml",
-    "skills/arsu/researchspec-contracts.json", "artifacts/release/mvp-release-checklist.md", "review-workspace/index.html", "review-workspace/v1.html", "review-workspace/revision-master.html", "dist/src/cli/bin.js", "dist/src/annotation-intake.js", "dist/src/annotation-intake.d.ts", "dist/src/review-workspace.js", "dist/src/review-workspace.d.ts", "dist/src/review-workspace/session-cli.js", "dist/src/review-workspace/prepare-cli.js",
+    "skills/arsu/researchspec-contracts.json", "artifacts/release/mvp-release-checklist.md", "review-workspace/index.html", "review-workspace/revision-master.html", "dist/src/cli/bin.js", "dist/src/annotation-intake.js", "dist/src/annotation-intake.d.ts", "dist/src/review-workspace.js", "dist/src/review-workspace.d.ts", "dist/src/review-workspace/session-cli.js", "dist/src/review-workspace/prepare-cli.js",
   ];
   for (const root of [
     "skills/plugins/vendors/software-copyright-materials-skill/software-copyright-materials",
@@ -376,7 +376,7 @@ async function verifyTarballFiles(files) {
   );
   assert(adapterOpaqueFiles.length === 14, `Tarball Zotero opaque runtime metadata count mismatch: ${String(adapterOpaqueFiles.length)}`);
 
-  const allowed = /^(?:package\.json|README(?:\.zh-CN)?\.md|CHANGELOG\.md|SECURITY\.md|LICENSE|NOTICE|LICENSES\/[^/]+|docs\/.*|hooks\/paper-humanizer\/(?:guard\.md|inject\.cjs|LICENSE)|artifacts\/(?:README\.md|release\/mvp-release-checklist\.md)|review-workspace\/(?:index|v1|revision-master)\.html|dist\/src\/.*\.(?:js|d\.ts)|skills\/.*|literature-adapters\/.*|semantic-search\/runtime\/(?:package|package-lock)\.json)$/;
+  const allowed = /^(?:package\.json|README(?:\.zh-CN)?\.md|CHANGELOG\.md|SECURITY\.md|LICENSE|NOTICE|LICENSES\/[^/]+|docs\/.*|hooks\/paper-humanizer\/(?:guard\.md|inject\.cjs|LICENSE)|artifacts\/(?:README\.md|release\/mvp-release-checklist\.md)|review-workspace\/(?:index|revision-master)\.html|dist\/src\/.*\.(?:js|d\.ts)|skills\/.*|literature-adapters\/.*|semantic-search\/runtime\/(?:package|package-lock)\.json)$/;
   const retired = /^dist\/src\/adapters\/companion\/workflows\/(?:archive|check|context|explore|next|submit)\.js$/;
   for (const file of files) {
     assert(allowed.test(file), `Tarball contains a path outside the release allowlist: ${file}`);

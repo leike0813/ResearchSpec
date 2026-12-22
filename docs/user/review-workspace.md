@@ -6,7 +6,7 @@
 
 两套工作台使用相同的任务授权和回执机制，各自保留会话。网络范围只在任务首次创建审阅会话时选择一次，暂停、重启和后续换稿都复用该授权。
 
-paper-humanizer 方案审阅、已核验候选稿比较以及 annotation-intake 修订使用通用 `review-workspace.v2` 页面（`review-workspace/index.html`，可能来自具体 capability package），保留工作区须先保存为 `workspace.json` 再启动会话；review-response 的语义审阅使用独立的 `revision-master-review-workspace.v1` 业务工作台（`review-workspace/revision-master.html`）。两者互不混用，已经交付的旧审阅件仍按其原路径处理；通用 v2 结果可包含图片标记，Revision Master 的结果契约保持不变。
+paper-humanizer 方案审阅、已核验候选稿比较以及 annotation-intake 修订使用通用 `review-workspace.v2` 页面（`review-workspace/index.html`，可能来自具体 capability package），保留工作区须先保存为 `workspace.json` 再启动会话；review-response 的语义审阅使用独立的 `revision-master-review-workspace.v1` 业务工作台（`review-workspace/revision-master.html`）。两者互不混用。通用 v2 结果可包含图片标记，Revision Master 的结果契约保持不变。
 
 “冻结”是这套流程的核心。准备阶段，Agent 把入口稿以及所有本地解析到的、构成审阅内容的手稿文件和图片复制到 `researchspec/` 之外的一个普通工作目录，记录按路径排序的 SHA-256 清单、入口路径和一个新的工作区标识。此后无论原稿是否被改动，页面始终显示并批注这份冻结版本。工作区 JSON 只携带可见的静态正文、公式和本地图片，不包含项目脚本，也不包含源文件树的可执行副本。工作区可以包含零个或多个 Agent 审阅项，因此也能用于纯用户批注。
 
@@ -45,6 +45,8 @@ node <session_tool_path> --project-root ROOT --session ID --wait-once [--after C
 输出中的 `cursor` 是持续游标，下一次等待从该值继续。只在宿主能在后台命令完成时唤醒主 Agent 时使用。否则你返回对话后，Agent 直接读取 `result_path` 或历史文件，并在需要时重新启动一次等待。
 
 ## 页面与渲染
+
+打开会话链接即可阅读稿件。离线打开通用工作台时，使用工具栏的「导入」选择 `workspace.json`。
 
 页面支持六套离线视觉主题（暖纸默认、清纸、墨线、苔原、深海、石墨），可在顶栏主题菜单中实时切换，不刷新页面也不丢失阅读位置、选区或本地草稿；主题偏好仅保存在当前浏览器，不写入审阅结果或项目文件，存储不可用或读取到未知主题时自动回退为暖纸。
 
@@ -121,10 +123,6 @@ Markdown、QMD、单文件 LaTeX 和 LaTeX project 沿用现有捕获、安全�
 choice 仍需重新读取当前 selector 的 `instructions --json`，在对话中单独取得人工确认后通过 CLI
 执行；工作台不会改动 graph、handoff 或 `researchspec/`，也不具备任何 CLI 权限。浏览器不可用时，
 Agent 在对话中按相同候选范围和确认边界完成同一审阅。
-
-## v1 恢复
-
-`review-workspace.v1` 及其结果仍按原有契约处理。新版页面会拒绝导入 v1 并说明恢复方式：未完成的 v1 草稿用保留的 `review-workspace/v1.html` 页面按原身份规则重新打开，此前导出的 v1 结果直接交给 Agent 走 v1 流程。v1 与 v2 不会混用，也不做迁移或隐式转换。
 
 ## 维护者本地预览
 

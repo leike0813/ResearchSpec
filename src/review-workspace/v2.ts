@@ -121,7 +121,8 @@ export const ReviewAlignmentSchema = z.strictObject({
   })).min(1),
 });
 
-export const ReviewDocumentFormatSchema = z.enum(["markdown", "quarto", "qmd", "latex", "latex-project", "plain", "html", "docx", "pdf"]);
+export const ReviewTextFormatSchema = z.enum(["markdown", "quarto", "latex", "latex-project", "plain"]);
+export const ReviewDocumentFormatSchema = z.enum([...ReviewTextFormatSchema.options, "qmd", "html", "docx", "pdf"]);
 
 export const ReviewWorkspaceV2Schema = z.strictObject({
   schema_version: z.literal("2"),
@@ -289,7 +290,7 @@ const ReviewTextAnchorSchema = z.strictObject({ kind: z.literal("text"), snapsho
 const ReviewWholeAnchorSchema = z.strictObject({ kind: z.literal("whole"), snapshot_id: Id, block_id: Id, exact_quote: z.string(), prefix: z.string(), suffix: z.string(), resource_id: Id.nullable() });
 
 /** Text and whole anchors retained by Revision Master. */
-export const ReviewLegacyAnchorSchema = z.discriminatedUnion("kind", [ReviewTextAnchorSchema, ReviewWholeAnchorSchema]);
+export const ReviewTextOrWholeAnchorSchema = z.discriminatedUnion("kind", [ReviewTextAnchorSchema, ReviewWholeAnchorSchema]);
 
 export const ReviewAnchorSchema = z.discriminatedUnion("kind", [
   ReviewTextAnchorSchema,

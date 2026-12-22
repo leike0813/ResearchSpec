@@ -12,58 +12,48 @@
 }
 .file-button:focus-within { box-shadow: var(--focus-ring); }
 
-.welcome-card {
-  background: var(--surface-paper);
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  color: var(--fg-2);
+  font-size: 13px;
+  letter-spacing: .12em;
+  pointer-events: none;
+  animation: show-loading 180ms ease-out 160ms backwards;
+}
+#loading:not([hidden]) + .app-header { visibility: hidden; }
+.loading-sheet {
+  display: grid;
+  gap: 7px;
+  width: 58px;
+  padding: 16px 10px;
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-md);
+  border-radius: 6px;
+  background: var(--surface-paper);
   box-shadow: var(--elev-paper);
-  margin: 10vh auto;
-  max-width: min(92vw, 480px);
-  padding: 36px 32px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
 }
-.welcome-card h2 {
-  margin: 4px 0 0;
-  font-family: var(--font-paper-heading);
-  font-size: 20px;
-  font-weight: var(--paper-h-weight);
-  color: var(--fg);
+.loading-sheet i {
+  height: 3px;
+  background: var(--accent);
+  border-radius: 2px;
+  transform-origin: left;
+  animation: ink-line 1.65s ease-in-out infinite;
 }
-.welcome-card p {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--muted);
-  line-height: 1.6;
+.loading-sheet i:nth-child(2) { animation-delay: .13s; }
+.loading-sheet i:nth-child(3) { animation-delay: .26s; }
+.loading-sheet i:last-child { animation-delay: .39s; width: 65%; }
+@keyframes show-loading { from { opacity: 0; } }
+@keyframes ink-line {
+  0%, 85%, 100% { transform: scaleX(.24); opacity: .22; }
+  36%, 58% { transform: scaleX(1); opacity: 1; }
 }
-.welcome-card code {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--code-inline-bg);
+@media (prefers-reduced-motion: reduce) {
+  #loading, .loading-sheet i { animation: none; }
 }
-.welcome-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-tint);
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.welcome-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-.welcome-actions a { text-decoration: none; }
 
 .submit-banner-hint { color: var(--muted); }
 
@@ -1038,16 +1028,6 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.legacy-dialog h2 { margin: 0 0 10px; font-family: var(--font-paper-heading); font-size: 18px; }
-.legacy-dialog p { margin: 8px 0; font-size: 13.5px; color: var(--fg-2); max-width: 56ch; }
-.legacy-dialog code {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--code-inline-bg);
-}
-
 /* Responsive Breakpoints */
 @media (max-width: 1200px) {
   :root { --left-w: 224px; --right-w: 340px; }

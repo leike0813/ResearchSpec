@@ -10,7 +10,7 @@ import {
   ReviewAnchorSchema,
   ReviewImageAnchorSchema,
   ReviewImageMarkSchema,
-  ReviewLegacyAnchorSchema,
+  ReviewTextOrWholeAnchorSchema,
   ReviewWorkspaceResultV2Schema,
   ReviewWorkspaceV2Schema,
   assembleReviewWorkspace,
@@ -99,7 +99,7 @@ void test("v2 image anchors carry normalized point, rectangle, arrow, and freeha
   const first = validated.comments[0];
   assert.ok(first?.anchor.kind === "image");
   assert.equal(ReviewAnchorSchema.safeParse(comments[0]?.anchor).success, true);
-  assert.equal(ReviewLegacyAnchorSchema.safeParse(comments[0]?.anchor).success, false);
+  assert.equal(ReviewTextOrWholeAnchorSchema.safeParse(comments[0]?.anchor).success, false);
   assert.equal(RevisionMasterFeedbackSchema.safeParse({
     dispositions: [], annotations: [{ feedback_id: "F1", scope_id: "round", target_id: "comment:A", note: "Image", anchor: comments[0]?.anchor }],
     confirmations: [], seen: [], focus_requests: [], overall_note: [],
@@ -129,6 +129,7 @@ void test("all three v2 projections retain original Agent evidence against one f
   assert.equal(annotation.items[0]?.source_text, "保留雪\n原文");
   const humanizer = paperHumanizerReviewWorkspaceV2({ ...shared, plan: { summary: "Review", user_constraints: [], items: [{ item_id: "H1", finding_ids: [], locators: ["Intro"], operation: "Clarify", expected_effect: "Clarity", preservation_constraints: [], risk: "low", recommendation: "include", disposition: "pending" }] } });
   assert.equal(humanizer.items[0]?.recommendation.action, "Clarify");
+  assert.equal(ReviewWorkspaceV2Schema.safeParse({ ...humanizer, items: [...humanizer.items, ...humanizer.items] }).success, false);
   const response = reviewResponseReviewWorkspaceV2({ ...shared, workboard: { items: [{ comment_id: "R1", title: "Check", source_text: "Comment", source_pointer: "/1", target_locations: ["Intro"], status: "open", priority: "high", evidence_gap: "", user_confirmation_needed: false, next_action: "Check" }] } });
   assert.equal(response.items[0]?.source_text, "Comment");
   assert.throws(() => annotationCandidateReviewWorkspaceV2({ ...shared, manuscript: { ...shared.manuscript, content: manuscript + "changed" }, candidate }), /hash/);

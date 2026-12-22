@@ -17,7 +17,6 @@ const TARGETS = [
       /connect-src 'none'/,
       /review-workspace\.v2/,
       /review-workspace-result\.v2/,
-      /href="\.\/v1\.html"/,
       /\/\/ @browser-check:start/,
       /\/\/ @browser-check:end/,
     ],

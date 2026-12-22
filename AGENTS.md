@@ -95,9 +95,8 @@ and preserves every complete submission under `results/`. It does not apply the
 result or fall back to download automatically. The workspace never rerenders
 changed source, relocates annotations, installs host tools, or owns manuscript,
 capture, SQLite, handoff, Gate, Decision, node, or other ResearchSpec workflow
-mutations. The retained `review-workspace/v1.html` page and the v1 contract keep
-existing v1 drafts and results on their original path. v1 and v2 are never
-mixed. Browser failure falls back to the same review in Agent dialogue.
+mutations. Generic manuscript review accepts only v2 workspaces and results.
+Browser failure falls back to the same review in Agent dialogue.
 
 review-response additionally offers the independent
 `revision-master-review-workspace.v1` workbench at

@@ -3,16 +3,9 @@ import { z } from "zod";
 
 import { AnnotationSetCandidateSchema, type AnnotationSetCandidate } from "../core/contracts/annotation.js";
 import { sha256 } from "../core/workspace/write-plan.js";
-import {
-  ReviewWorkspaceDescriptorSchema,
-  ReviewWorkspaceResultSchema,
-  type ReviewDisposition,
-  type ReviewWorkspaceDescriptor,
-  type ReviewWorkspaceItem,
-  type ReviewWorkspaceResult,
-} from "./contracts.js";
+import type { ReviewDisposition, ReviewWorkspaceItem } from "./contracts.js";
 import { assembleReviewWorkspace, type FrozenSourceSet } from "./prepare.js";
-import type { ReviewBlock, ReviewWorkspaceV2 } from "./v2.js";
+import type { ReviewBlock, ReviewTextFormatSchema, ReviewWorkspaceV2 } from "./v2.js";
 
 const NonEmptySchema = z.string().trim().min(1);
 
@@ -55,8 +48,7 @@ export const ReviewResponseWorkboardSchema = z.strictObject({
 export interface ReviewManuscriptInput {
   path: string;
   content: string;
-  format?: ReviewWorkspaceDescriptor["manuscript"]["format"];
-  entryPath?: string;
+  format?: z.infer<typeof ReviewTextFormatSchema>;
   expectedSha256?: string;
 }
 
@@ -65,10 +57,8 @@ interface ProjectionContext {
   title: string;
   manuscript: ReviewManuscriptInput;
   selector?: string;
-  formalAction?: ReviewWorkspaceDescriptor["workflow"]["formal_action"];
-}
+  formalAction?: ReviewWorkspaceV2["workflow"]["formal_action"];
 
-interface V2ProjectionContext extends ProjectionContext {
   frozen: FrozenSourceSet;
   blocks: ReviewBlock[];
   assets?: ReviewWorkspaceV2["assets"];
@@ -76,36 +66,33 @@ interface V2ProjectionContext extends ProjectionContext {
   bilingual?: ReviewWorkspaceV2["document"]["bilingual"];
 }
 
-function v2Projection(input: V2ProjectionContext, legacy: ReviewWorkspaceDescriptor): ReviewWorkspaceV2 {
-  if (input.frozen.workspace_id !== input.workspaceId || input.frozen.entry_path !== input.manuscript.path) throw new Error("Frozen source identity does not match the manuscript.");
-  if (input.frozen.files.find((file) => file.path === input.manuscript.path)?.sha256 !== legacy.manuscript.sha256) throw new Error("Frozen source hash does not match the manuscript.");
+function checkSource(frozen: FrozenSourceSet, manuscript: ReviewManuscriptInput, required?: string) {
+  const actual = sha256(manuscript.content);
+  if ((required !== undefined && required !== actual) ||
+      (manuscript.expectedSha256 !== undefined && manuscript.expectedSha256 !== actual) ||
+      frozen.files.find(file => file.path === manuscript.path)?.sha256 !== actual) {
+    throw new Error(`Frozen source hash does not match ${manuscript.path}.`);
+  }
+}
+
+function project(input: ProjectionContext, adapter: ReviewWorkspaceV2["adapter"], items: ReviewWorkspaceItem[], requiredHash?: string, comparison?: ReviewWorkspaceV2["document"]["comparison"]) {
+  const { frozen, manuscript, title, blocks, assets, itemLocations, bilingual } = input;
+  if (frozen.workspace_id !== input.workspaceId || frozen.entry_path !== manuscript.path) throw new Error("Frozen source identity does not match the manuscript.");
+  checkSource(frozen, manuscript, requiredHash);
   return assembleReviewWorkspace({
-    frozen: input.frozen, format: legacy.manuscript.format, adapter: legacy.adapter, title: legacy.title,
-    blocks: input.blocks, assets: input.assets, items: legacy.items, itemLocations: input.itemLocations, workflow: legacy.workflow, bilingual: input.bilingual,
+    frozen, format: manuscript.format ?? inferFormat(manuscript.path), adapter, title, blocks, assets,
+    items, itemLocations, bilingual, comparison,
+    workflow: { selector: input.selector, formal_action: input.formalAction },
   });
 }
 
-export function annotationCandidateReviewWorkspaceV2(input: V2ProjectionContext & { candidate: AnnotationSetCandidate }): ReviewWorkspaceV2 {
-  return v2Projection(input, annotationCandidateReviewWorkspace(input));
-}
-
-export function paperHumanizerReviewWorkspaceV2(input: V2ProjectionContext & { plan: z.input<typeof PaperHumanizerPlanSchema> }): ReviewWorkspaceV2 {
-  return v2Projection(input, paperHumanizerReviewWorkspace(input));
-}
-
-export function paperHumanizerComparisonReviewWorkspaceV2(input: V2ProjectionContext & {
+export function paperHumanizerComparisonReviewWorkspaceV2(input: ProjectionContext & {
   plan: z.input<typeof PaperHumanizerPlanSchema>;
   base: ReviewManuscriptInput;
   baseBlocks: ReviewBlock[];
 }): ReviewWorkspaceV2 {
-  const legacy = paperHumanizerReviewWorkspace(input);
-  if (input.frozen.workspace_id !== input.workspaceId || input.frozen.entry_path !== input.manuscript.path) throw new Error("Frozen candidate identity does not match the manuscript.");
   if (input.base.path === input.manuscript.path) throw new Error("Comparison base and candidate need distinct frozen paths.");
-  for (const manuscript of [input.base, input.manuscript]) {
-    if (input.frozen.files.find((file) => file.path === manuscript.path)?.sha256 !== sha256(manuscript.content)) {
-      throw new Error(`Frozen source hash does not match ${manuscript.path}.`);
-    }
-  }
+  checkSource(input.frozen, input.base);
   if (input.baseBlocks.length === 0 || input.baseBlocks.length !== input.blocks.length) throw new Error("Comparison block counts differ.");
   const rows = input.baseBlocks.map((base, index) => {
     const candidate = input.blocks[index];
@@ -118,24 +105,17 @@ export function paperHumanizerComparisonReviewWorkspaceV2(input: V2ProjectionCon
     ...input.baseBlocks.map((block) => ({ ...block, id: `before-${block.id}` })),
     ...input.blocks.map((block) => ({ ...block, id: `after-${block.id}` })),
   ];
-  return assembleReviewWorkspace({
-    frozen: input.frozen, format: legacy.manuscript.format, adapter: "paper-humanizer", title: legacy.title,
-    blocks, assets: input.assets, items: legacy.items,
-    itemLocations: input.itemLocations?.map((location) => ({ ...location, block_id: `after-${location.block_id}` })),
-    comparison: { base_path: input.base.path, rows }, workflow: legacy.workflow,
-  });
+  return project({
+    ...input, blocks,
+    itemLocations: input.itemLocations?.map(location => ({ ...location, block_id: `after-${location.block_id}` })),
+  }, "paper-humanizer", planItems(input.plan), undefined, { base_path: input.base.path, rows });
 }
 
-export function reviewResponseReviewWorkspaceV2(input: V2ProjectionContext & { workboard: z.input<typeof ReviewResponseWorkboardSchema> }): ReviewWorkspaceV2 {
-  return v2Projection(input, reviewResponseReviewWorkspace(input));
-}
-
-export function annotationCandidateReviewWorkspace(input: ProjectionContext & {
+export function annotationCandidateReviewWorkspaceV2(input: ProjectionContext & {
   candidate: AnnotationSetCandidate;
-}): ReviewWorkspaceDescriptor {
+}): ReviewWorkspaceV2 {
   const candidate = AnnotationSetCandidateSchema.parse(input.candidate);
-  const manuscript = manuscriptProjection(input.manuscript, candidate.manuscript.sha256);
-  return descriptor(input, "annotation-intake", manuscript, candidate.annotations.map((annotation) => ({
+  return project(input, "annotation-intake", candidate.annotations.map((annotation) => ({
     item_id: annotation.annotation_id,
     title: annotation.expected_action,
     source_text: annotation.raw_body,
@@ -155,14 +135,18 @@ export function annotationCandidateReviewWorkspace(input: ProjectionContext & {
       semantic_impact: annotation.semantic_impact,
       clarification: annotation.clarification,
     },
-  })));
+  })), candidate.manuscript.sha256);
 }
 
-export function paperHumanizerReviewWorkspace(input: ProjectionContext & {
+export function paperHumanizerReviewWorkspaceV2(input: ProjectionContext & {
   plan: z.input<typeof PaperHumanizerPlanSchema>;
-}): ReviewWorkspaceDescriptor {
-  const plan = PaperHumanizerPlanSchema.parse(input.plan);
-  return descriptor(input, "paper-humanizer", manuscriptProjection(input.manuscript), plan.items.map((item) => ({
+}): ReviewWorkspaceV2 {
+  return project(input, "paper-humanizer", planItems(input.plan));
+}
+
+function planItems(raw: z.input<typeof PaperHumanizerPlanSchema>): ReviewWorkspaceItem[] {
+  const plan = PaperHumanizerPlanSchema.parse(raw);
+  return plan.items.map((item) => ({
     item_id: item.item_id,
     title: item.operation,
     source_text: item.finding_ids.length > 0 ? item.finding_ids.join(", ") : item.operation,
@@ -183,14 +167,14 @@ export function paperHumanizerReviewWorkspace(input: ProjectionContext & {
       plan_summary: plan.summary,
       user_constraints: plan.user_constraints,
     },
-  })));
+  }));
 }
 
-export function reviewResponseReviewWorkspace(input: ProjectionContext & {
+export function reviewResponseReviewWorkspaceV2(input: ProjectionContext & {
   workboard: z.input<typeof ReviewResponseWorkboardSchema>;
-}): ReviewWorkspaceDescriptor {
+}): ReviewWorkspaceV2 {
   const workboard = ReviewResponseWorkboardSchema.parse(input.workboard);
-  return descriptor(input, "review-response", manuscriptProjection(input.manuscript), workboard.items.map((item) => ({
+  return project(input, "review-response", workboard.items.map((item) => ({
     item_id: item.comment_id,
     title: item.title,
     source_text: item.source_text,
@@ -213,69 +197,7 @@ export function reviewResponseReviewWorkspace(input: ProjectionContext & {
   })));
 }
 
-export function createReviewWorkspaceResult(input: {
-  workspace: ReviewWorkspaceDescriptor;
-  decisions?: Array<{ item_id: string; disposition: ReviewDisposition; note?: string; proposed_text?: string | null }>;
-  overallNote?: string;
-  exportedAt: string;
-}): ReviewWorkspaceResult {
-  const workspace = ReviewWorkspaceDescriptorSchema.parse(input.workspace);
-  const byId = new Map(input.decisions?.map((decision) => [decision.item_id, decision]));
-  return ReviewWorkspaceResultSchema.parse({
-    schema_version: "1",
-    workspace,
-    source_sha256: workspace.manuscript.sha256,
-    decisions: workspace.items.map((item) => {
-      const decision = byId.get(item.item_id);
-      return {
-        item_id: item.item_id,
-        disposition: decision?.disposition ?? item.initial_disposition,
-        note: decision?.note ?? "",
-        proposed_text: decision?.proposed_text ?? item.recommendation.proposed_text,
-      };
-    }),
-    overall_note: input.overallNote ?? "",
-    exported_at: input.exportedAt,
-  });
-}
-
-function descriptor(
-  input: ProjectionContext,
-  adapter: ReviewWorkspaceDescriptor["adapter"],
-  manuscript: ReviewWorkspaceDescriptor["manuscript"],
-  items: ReviewWorkspaceItem[],
-): ReviewWorkspaceDescriptor {
-  return ReviewWorkspaceDescriptorSchema.parse({
-    schema_version: "1",
-    workspace_id: input.workspaceId,
-    adapter,
-    title: input.title,
-    manuscript,
-    items,
-    workflow: {
-      selector: input.selector ?? null,
-      formal_action: input.formalAction ?? "none",
-      mutation_authority: "researchspec-cli-only",
-      handoff_instruction: "Return the exported result to the owning Agent. Re-read current instructions before any Gate, Decision, node, handoff, SQLite, or manuscript mutation.",
-    },
-  });
-}
-
-function manuscriptProjection(input: ReviewManuscriptInput, requiredSha256?: string): ReviewWorkspaceDescriptor["manuscript"] {
-  const actual = sha256(input.content);
-  const expected = requiredSha256 ?? input.expectedSha256;
-  if (expected !== undefined && expected !== actual) throw new Error("Review workspace manuscript hash does not match the supplied content.");
-  const format = input.format ?? inferFormat(input.path);
-  return {
-    path: input.path,
-    entry_path: input.entryPath ?? null,
-    format,
-    sha256: actual,
-    content: input.content,
-  };
-}
-
-function inferFormat(filePath: string): ReviewWorkspaceDescriptor["manuscript"]["format"] {
+function inferFormat(filePath: string): z.infer<typeof ReviewTextFormatSchema> {
   const extension = path.extname(filePath).toLowerCase();
   if (extension === ".qmd") return "quarto";
   if (extension === ".md" || extension === ".markdown") return "markdown";

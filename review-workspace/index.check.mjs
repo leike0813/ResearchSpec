@@ -8,11 +8,8 @@ import { runInNewContext } from "node:vm";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const v2Html = readFileSync(path.join(here, "index.html"), "utf8");
-const v1Html = readFileSync(path.join(here, "v1.html"), "utf8");
 
-// The retained v1 page keeps its own contract; the shipped page is the v2 one.
-for (const pattern of [/review-workspace\.v1/, /review-workspace-result\.v1/, /connect-src 'none'/]) assert.match(v1Html, pattern);
-for (const pattern of [/review-workspace\.v2/, /review-workspace-result\.v2/, /connect-src 'none'/, /href="\.\/v1\.html"/]) assert.match(v2Html, pattern);
+for (const pattern of [/review-workspace\.v2/, /review-workspace-result\.v2/, /connect-src 'none'/]) assert.match(v2Html, pattern);
 assert.doesNotMatch(v2Html, /<script\s+src=|<link\s+[^>]*href=/i);
 assert.doesNotMatch(v2Html, /innerHTML|insertAdjacentHTML|document\.write|eval\(/);
 
@@ -202,7 +199,7 @@ function dumpWithImport(payload, mode = "default") {
     var transfer=new DataTransfer();transfer.items.add(new File([bytes],'check.json',{type:'application/json'}));
     var picker=document.getElementById('file');picker.files=transfer.files;picker.dispatchEvent(new Event('change'));
     setTimeout(function(){
-      if(document.getElementById('legacy-dialog').open){document.title='LEGACY-OPEN';return;}
+      if(document.getElementById('loading').getClientRects().length) throw new Error('Review still loading');
       var paper=document.getElementById('paper');
       if(${mode === "images"}){
         const block = blockById('results-image');
@@ -313,7 +310,5 @@ if (!chrome) {
   const compareDom = dumpWithImport(compareFixture, "comparison");
   assert.ok(dumpWithImport(FIXTURE, "images").includes("<title>point,rectangle,arrow,freehand</title>"), "image marks export, restore and reopen from their cards");
   assert.match(compareDom, /<title>rows=1 changes=[1-9][0-9]* comments=2 sides=before-intro-1,after-intro-1<\/title>/, "comparison renders changed phrases and exports side-specific anchors");
-  const v1Dom = dumpWithImport({ schema_version: "1", workspace_id: "old", adapter: "paper-humanizer", title: "旧版", manuscript: { path: "paper.md", entry_path: null, format: "markdown", sha256: HASH, content: "旧稿" }, items: [] });
-  assert.ok(v1Dom.includes("<title>LEGACY-OPEN</title>"), "v1 input opens the recovery route");
   console.log("review-workspace page check: contract logic + real browser import OK");
 }

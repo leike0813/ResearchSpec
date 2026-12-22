@@ -30,7 +30,6 @@ Execute exactly one ResearchSpec capability node.
 - Load knowledge ID `assets-localization-messages-en.json` from `assets/localization/messages/en.json`.
 - Load knowledge ID `assets-localization-messages-zh-CN.json` from `assets/localization/messages/zh-CN.json`.
 - For an existing review workspace only, load knowledge ID `review-workspace-index.html` from `review-workspace/index.html`.
-- For an existing review workspace only, load knowledge ID `review-workspace-v1.html` from `review-workspace/v1.html`.
 - Load knowledge ID `workbench-review_workbench.py` from `workbench/review_workbench.py`.
 - Load knowledge ID `workbench-receipts.sql` from `workbench/receipts.sql`.
 - Load knowledge ID `workbench-README.md` from `workbench/README.md`.

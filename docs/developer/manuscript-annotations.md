@@ -192,4 +192,3 @@ Agent 接收结果后必须重新校验 source hash 与独立留存件，映射�
 完成合法的 Gate、Decision 或 node 动作。Markdown/QMD 只通过 DOM text nodes 做有限安全渲染；原始
 HTML 不执行。plain 和 LaTeX 可以源文本展示；业务工作台的目录同时提供已捕获的相关项目源文件。
 浏览器不编译项目。
-`review-workspace.v1` 及其结果仍按其原路径与身份规则处理，不与 v2 或 revision-master 契约混用。

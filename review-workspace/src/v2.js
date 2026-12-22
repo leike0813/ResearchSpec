@@ -562,7 +562,6 @@ $('banner-icon').append(rsIcon('alert', 15));
 $('submit-banner-icon').append(rsIcon('checkCircle', 15));
 $('copy-path-btn').prepend(rsIcon('copy', 12));
 $('close-submit-banner').append(rsIcon('x', 14));
-$('welcome-icon').append(rsIcon('book', 22));
 $('fold').append(rsIcon('fold', 14));
 $('closeL').append(rsIcon('x', 14));
 $('doc-search-ico').append(rsIcon('search', 14));
@@ -722,7 +721,6 @@ var blockMap = new Map(), assets = new Map(), wraps = new Map(), sections = new 
 var stops = [], undos = [], redos = [];
 var listed = [], decorated = new Map(), folded = false, anchorDraft = null, headingNodes = [];
 
-click('pick', function(){ $('file').click(); });
 click('details', function(){ $('info').showModal(); });
 click('closeModal', function(){ modal.close(); });
 click('fold', function(){ folded = !folded; renderOutline(); });
@@ -989,7 +987,6 @@ function loadDraft(){
 }
 
 function importWorkspace(raw){
-  if (isObject(raw) && raw.schema_version === '1') { $('legacy-dialog').showModal(); return; }
   if (isObject(raw) && raw.schema_version === '2' && isObject(raw.workspace)) { notify('这是导出的审阅结果，不是工作区。请导入 Agent 生成的 review-workspace.v2 工作区文件。'); return; }
   var workspace;
   try { workspace = validateWorkspace(raw); }
@@ -1052,7 +1049,6 @@ function importWorkspace(raw){
 }
 
 function openWorkspace(){
-  $('welcome').hidden = true;
   $('details').disabled = false;
   setText($('doc'), STATE.workspace.title);
   $('doc').title = STATE.workspace.title;
@@ -2319,11 +2315,16 @@ function handleHotkeys(event){
 $('file').addEventListener('change', async function(event){
   var file = event.target.files && event.target.files[0];
   if (!file) return;
-  var raw;
-  try { raw = JSON.parse(await file.text()); }
-  catch (_) { event.target.value = ''; notify('无法读取该文件：不是有效的 JSON。'); return; }
-  event.target.value = '';
-  importWorkspace(raw);
+  $('loading').hidden = false;
+  try {
+    var raw;
+    try { raw = JSON.parse(await file.text()); }
+    catch (_) { notify('无法读取该文件：不是有效的 JSON。'); return; }
+    importWorkspace(raw);
+  } finally {
+    event.target.value = '';
+    $('loading').hidden = true;
+  }
 });
 
 $('paper').addEventListener('mouseup', function(event){ if (!event.target.closest('button')) captureSelection(); });
@@ -2367,7 +2368,6 @@ $('clear').addEventListener('click', function(){
 });
 click('download', downloadResult);
 click('export', submitResult);
-click('legacy-close', function(){ $('legacy-dialog').close(); });
 document.addEventListener('keydown', handleHotkeys);
 document.addEventListener('click', toggleOverlapOnOutsideClick);
 document.addEventListener('selectionchange', function(){
@@ -2376,8 +2376,14 @@ document.addEventListener('selectionchange', function(){
   if ((!selection || selection.isCollapsed || selection.rangeCount === 0) && document.activeElement !== $('selection-action')) clearPending();
 });
 
-if (sessionBridge) {
-  var fileLabel = document.querySelector('label[for="file"]');
-  if (fileLabel) fileLabel.hidden = true;
-  importWorkspace(sessionBridge.workspace);
+try {
+  if (sessionBridge) {
+    document.querySelector('label[for="file"]').hidden = true;
+    importWorkspace(sessionBridge.workspace);
+    if (!STATE) setText($('doc'), '稿件加载失败，请刷新重试');
+  } else {
+    setText($('doc'), '请导入审阅件');
+  }
+} finally {
+  $('loading').hidden = true;
 }
