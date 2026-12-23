@@ -84,9 +84,9 @@ try {
   );
   await writeFile(path.join(installDirectory, "annotation-intake-consumer.mjs"), [
     "import { generateAnnotationReviewCopy } from 'researchspec/annotation-intake';",
-    "import { ReviewWorkspaceDescriptorSchema, startReviewSession } from 'researchspec/review-workspace';",
+    "import { ReviewWorkspaceV2Schema, startReviewSession } from 'researchspec/review-workspace';",
     "if (typeof generateAnnotationReviewCopy !== 'function') throw new Error('annotation intake API missing');",
-    "if (typeof ReviewWorkspaceDescriptorSchema.safeParse !== 'function') throw new Error('review workspace API missing');",
+    "if (typeof ReviewWorkspaceV2Schema.safeParse !== 'function') throw new Error('review workspace API missing');",
     "if (typeof startReviewSession !== 'function') throw new Error('review session API missing');",
     "",
   ].join("\n"), "utf8");
@@ -772,7 +772,9 @@ async function verifyInstalledAcademicPipelineJourney(bin, projectDirectory, env
     ["formatted_manuscript", "pipeline/formatted-manuscript.md"],
     ["integrity_report", "pipeline/integrity.md"],
   ];
-  const outputPaths = new Map(pipelineBoundaryOutputs);
+  const pipelinePlannedOutputs = [...pipelineBoundaryOutputs, ["initial_citation_report", "pipeline/initial-citations.md"]];
+  const outputPaths = new Map(pipelinePlannedOutputs);
+  outputPaths.set("citation_compliance_report", outputPaths.get("initial_citation_report"));
   outputPaths.set("working_manuscript", outputPaths.get("manuscript_draft"));
   outputPaths.set("response_markdown", outputPaths.get("response_to_reviewers"));
   const startInputPath = path.join(projectDirectory, "packaged-pipeline-start.json");
@@ -784,7 +786,7 @@ async function verifyInstalledAcademicPipelineJourney(bin, projectDirectory, env
     route_ref: entry.route_ref,
     prerequisites: [],
     handoff_inputs: [],
-    planned_outputs: pipelineBoundaryOutputs.map(([role, outputPath]) => ({ role, type: "markdown", path: outputPath, purpose: `Release verification ${role}.` })),
+    planned_outputs: pipelinePlannedOutputs.map(([role, outputPath]) => ({ role, type: "markdown", path: outputPath, purpose: `Release verification ${role}.` })),
     formal_gates: ["research-gate", "write-gate", "review-gate", "final-integrity-gate"],
     cost: { effort: "high", interaction: "long_horizon" },
   }, null, 2)}\n`, "utf8");
@@ -796,7 +798,7 @@ async function verifyInstalledAcademicPipelineJourney(bin, projectDirectory, env
   let fallbackOutputIndex = 0;
   const childRunIds = [];
 
-  async function submitNode(runId, nodeId, round) {
+  async function submitNode(runId, nodeId, round, pathOverrides = {}) {
     const nodeSelector = `node:${runId}/${nodeId}${round === undefined ? "" : `@${String(round)}`}`;
     const card = runJson(bin, ["instructions", nodeSelector, "--json"], projectDirectory, environment).data;
     assert(card?.kind === "node" && card.expected_output_roles?.length, `Installed pipeline node has no declared outputs: ${nodeSelector}`);
@@ -807,7 +809,7 @@ async function verifyInstalledAcademicPipelineJourney(bin, projectDirectory, env
     }
     const outputs = card.expected_output_roles.map(({ role }) => ({
       role,
-      path: outputPaths.get(role) ?? `pipeline/internal-${String(fallbackOutputIndex += 1)}-${role}.md`,
+      path: pathOverrides[role] ?? outputPaths.get(role) ?? `pipeline/internal-${String(fallbackOutputIndex += 1)}-${role}.md`,
     }));
     for (const output of outputs) {
       const outputPath = path.join(projectDirectory, output.path);
@@ -903,6 +905,7 @@ async function verifyInstalledAcademicPipelineJourney(bin, projectDirectory, env
   await completeChild("revision", revisionSteps(), 2);
   await completeChild("re-review", reviewSteps, 2);
   chooseDecision(rootRunId, "revision-outcome", 2, "complete");
+  await submitNode(rootRunId, "citation-recheck", undefined, { citation_compliance_report: "pipeline/citation-recheck.md" });
   await completeChild("format", [{ kind: "node", node_id: "format" }]);
   await submitNode(rootRunId, "final-integrity");
   confirmGate(rootRunId, "final-integrity-gate");
