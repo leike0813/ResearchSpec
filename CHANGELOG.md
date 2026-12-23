@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4
+
+- Absorbed ARS v3.24.6. The academic pipeline now exports the first citation report as `initial_citation_report` and unlocks `citation-recheck`, so formatting consumes only its checked manuscript.
+- Retired the generic v1 review workspace. The reader opens prepared v2 sessions directly, offline v2 import stays in the toolbar, and the v1 descriptors, result handling and recovery links are gone.
+- Added task-scoped review grants with browser-local draft recovery and point, rectangle, arrow and freehand image marks.
+- Navigate now takes implicit research requests ahead of overlapping personal Skills in initialized projects, while explicit choices, opt-outs and unrelated work stay with the host.
+- Refreshed the non-ARS vendor bundles: ToolUniverse v1.6.4, the patent disclosure snapshot with distillation, claim-chart, layout and examination-policy procedures, the paper-humanizer and revision-master workflows, and Chinese patent filing table-image support.
+
 ## 0.1.3
 
 - Expanded the generated CLI reference with per-command usage guidance, input shapes, and examples.
