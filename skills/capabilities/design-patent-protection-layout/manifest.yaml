@@ -34,7 +34,7 @@ knowledge_refs:
     license: MIT
   - knowledge_id: PD-KP-06
     path: knowledge/pd-kp-06-fence-layout.md
-    content_hash: a920dbf59f38b1bde653854527becc75ada3430f9e6a7ca310a114cc56fd156c
+    content_hash: c253be0ead6ddfac9a7eb689348580134dd4954a79e36ad9e6945dc7fbc3a13e
     license: MIT
   - knowledge_id: PD-KP-17
     path: knowledge/pd-kp-17-runtime-tools-rules.md
@@ -46,67 +46,119 @@ knowledge_refs:
     license: MIT
   - knowledge_id: contracts-patent-role-schemas.v1.md
     path: contracts/patent-role-schemas.v1.md
-    content_hash: 90aae1c8d8d36f14d78fc52562cd2fb8fc87d93a4cb0b0e4e9ad411c502219b1
+    content_hash: a214889a337b31c78ba6632cfcce1b51f4a02494e3d4b21d0caca407218bc4d6
     license: MIT
-  - knowledge_id: tools-fence-scorecard_lib.py
-    path: tools/fence/scorecard_lib.py
-    content_hash: b92fa79a6bd65d8802141ebecc12fb1ad8c394981719f26f9a9dacbdfc67c3fb
+  - knowledge_id: tools-scorecard_lib.py
+    path: tools/scorecard_lib.py
+    content_hash: d3c676c7c607e86c7093bcd9b31009d827e676a9efd9df85e7e1dd4e990fe6f3
     license: MIT
-  - knowledge_id: tools-fence-README.md
-    path: tools/fence/README.md
-    content_hash: 4f7b74f41c305e8d52046b035f5e90861934e8189cbba729c48a78c55fd75d70
+  - knowledge_id: tools-route_lib.py
+    path: tools/route_lib.py
+    content_hash: bfaebcaf774b0e52524767fb067903e686fff141243c220cc26a4aac046d97bf
     license: MIT
-  - knowledge_id: tools-fence-layout_lib.py
-    path: tools/fence/layout_lib.py
-    content_hash: 98931e52e67ef174de9c747a919bdddce1ed1a8306204984459cc427f31f08dc
+  - knowledge_id: tools-README.md
+    path: tools/README.md
+    content_hash: 9611fda5b44fa813e144f112041cf4f221e7d7e10847d972169721a6d3e3818d
     license: MIT
-  - knowledge_id: tools-fence-family_lib.py
-    path: tools/fence/family_lib.py
-    content_hash: 76ce7479c23c128413a801217f81e00a83a5ae29695b942b569287f276def751
+  - knowledge_id: tools-patent_type.py
+    path: tools/patent_type.py
+    content_hash: 24438a2fc915edb1cc48a3ec2d0c25b771d9eba919546c9acb7aa0b2cea2933e
     license: MIT
-  - knowledge_id: tools-fence-check_scorecard.py
-    path: tools/fence/check_scorecard.py
-    content_hash: c94b7b6111c35e3b7d7707249ab31a525d3c4adeeafc33e04c5b63a6dc0164ce
+  - knowledge_id: tools-layout_lib.py
+    path: tools/layout_lib.py
+    content_hash: 17c7a739e385f170b1adc7c960065fe4692029fcde32826250235ff80bda84ef
+    license: MIT
+  - knowledge_id: tools-import_core_docx.py
+    path: tools/import_core_docx.py
+    content_hash: ba9ca05d9c9cb5108653a0c77970dbe7cb65b13f957d67264bd7e50e02355d2b
     license: MIT
   - knowledge_id: tools-stdio_utf8.py
     path: tools/stdio_utf8.py
     content_hash: b66838457a55499568ffcce347e75b348ccccb2af4cd73f5799b16e4ed127e84
     license: MIT
-  - knowledge_id: tools-fence-check_layout.py
-    path: tools/fence/check_layout.py
-    content_hash: 3e6c190ac101da1d25f5a07d35ab9169e2d6d29e1244ce37c6178ec02019e98c
+  - knowledge_id: tools-docx_to_md.py
+    path: tools/docx_to_md.py
+    content_hash: f8b71404ee0a80eca78cc8aea754d6567841cc59e702b7fc3cde5e61c6d46b32
+    license: MIT
+  - knowledge_id: tools-html-fence_view.js
+    path: tools/html/fence_view.js
+    content_hash: 9bd23da90f4346d327617d10a46ea4b9a59d68928c58f775cc9f9da4a0f480b4
+    license: MIT
+  - knowledge_id: tools-html-fence_view.html
+    path: tools/html/fence_view.html
+    content_hash: 286e678c3dd1da4fcb425a577a84993b4f1561cd1ac49d95898e82c32c5537ea
+    license: MIT
+  - knowledge_id: tools-html-fence_view.css
+    path: tools/html/fence_view.css
+    content_hash: 0c925d38c6686be71c60be2a18fb828436b44998cf076c1ae2f592abf95b79b5
+    license: MIT
+  - knowledge_id: tools-family_lib.py
+    path: tools/family_lib.py
+    content_hash: ddf91ff53d760998d161273ad994fe8445e34f56ed56f7d887086bf75e8d4646
+    license: MIT
+  - knowledge_id: tools-emit_fence_html.py
+    path: tools/emit_fence_html.py
+    content_hash: d8885f6758cce3e70c1c0b8680e1e03b851b54fb128f4c57aebc671aff0bf641
+    license: MIT
+  - knowledge_id: tools-emit_briefs.py
+    path: tools/emit_briefs.py
+    content_hash: 56dacc0c277c86d291809801627affad50e0c5af4fe32e51873d1c99dec1542b
+    license: MIT
+  - knowledge_id: tools-crawl-requirements-cnipa.txt
+    path: tools/crawl/requirements-cnipa.txt
+    content_hash: e43a611cf3c9ad228fc7e4219bb8edabcc1d90f5bc58bff7d5669c5f83107635
+    license: MIT
+  - knowledge_id: tools-crawl-cnipa_epub_wait.yaml
+    path: tools/crawl/cnipa_epub_wait.yaml
+    content_hash: a0154a302a9240f92aecc6f4a5f957ebb265a812adcc80306b8364ec3da86733
+    license: MIT
+  - knowledge_id: tools-crawl-cnipa_epub_wait.py
+    path: tools/crawl/cnipa_epub_wait.py
+    content_hash: cf6ca82848ce57c73d352a0d5665bbacb9b25e33fbf355f9e7866da7d3727847
+    license: MIT
+  - knowledge_id: tools-crawl-cnipa_epub_search.py
+    path: tools/crawl/cnipa_epub_search.py
+    content_hash: 428da49899cc9816ca00fbffb385367792a9d136e687495a1fd7ac9266ae8baa
+    license: MIT
+  - knowledge_id: tools-crawl-cnipa_epub_crawler.py
+    path: tools/crawl/cnipa_epub_crawler.py
+    content_hash: ea73cae1c841ea499ca57cf65583d80cd857a962ff530ca6831b65004851ca90
+    license: MIT
+  - knowledge_id: tools-crawl-cnipa_epub_nav.py
+    path: tools/crawl/cnipa_epub_nav.py
+    content_hash: 91dac3bcee3ad9cbeddb2b73920a07366c2298ec7e38dc96dc031ad0ccdbbfaa
+    license: MIT
+  - knowledge_id: tools-browser.py
+    path: tools/browser.py
+    content_hash: e9cf0cdb77e01ec4d1013f2b1ab873265f146e94f17a29a3213c1db47a2a385a
+    license: MIT
+  - knowledge_id: tools-crawl-cnipa_epub_parse.py
+    path: tools/crawl/cnipa_epub_parse.py
+    content_hash: 105f798c3494cea2dd9f8457cb29f1fb68aa41297b820e05efeb5c306385a849
+    license: MIT
+  - knowledge_id: tools-check_scorecard.py
+    path: tools/check_scorecard.py
+    content_hash: caa50e8d6c209dfa352de8558da8a0b9b1269199ebb08f6e144f6ea9c011ed9a
+    license: MIT
+  - knowledge_id: tools-check_layout.py
+    path: tools/check_layout.py
+    content_hash: ab2ace9fb1f1881a9a7bbc3125e380b507488449468dee915a71b8286ad8740f
     license: MIT
   - knowledge_id: references-scorecards-README.md
     path: references/scorecards/README.md
-    content_hash: dbcd19062ec76a974be8c096f8f6d255ea51d93bbc705001bd66e03128fea993
+    content_hash: f9580f47d2fe2970c1bfd0a431f782b554dc74a69ebcf08d2d84a10feeb4aea5
     license: MIT
   - knowledge_id: references-scorecards-gbt42748_fence.yaml
     path: references/scorecards/gbt42748_fence.yaml
-    content_hash: 3810e30b161dcfa09ff1ea84e1dd5a5ce67ac97161fd0854a27c190e48cfdeae
-    license: MIT
-  - knowledge_id: references-schemas-structure.schema.yaml
-    path: references/schemas/structure.schema.yaml
-    content_hash: 8847d23d38ce5d2266c7bbc36544b2b297b10a1ba938f2da3887b0e7d83f7340
-    license: MIT
-  - knowledge_id: references-schemas-structure_lineart_compose.schema.yaml
-    path: references/schemas/structure_lineart_compose.schema.yaml
-    content_hash: 28b66c0c9d99d1d737c322a386c90d377c5089c646ca585f3322c900cac20156
-    license: MIT
-  - knowledge_id: references-schemas-structure_lineart_brief.schema.yaml
-    path: references/schemas/structure_lineart_brief.schema.yaml
-    content_hash: b9e8d4b5fc503781ef481c6c9e688ca9a2b9bc6486f53e127d8fbafa58eb894f
-    license: MIT
-  - knowledge_id: references-schemas-structure_callout_anchors.schema.yaml
-    path: references/schemas/structure_callout_anchors.schema.yaml
-    content_hash: f0ff1b5e134391fdc90e7905cb0700a0ac620c743bd448ebe98ec5ac4586f0ee
+    content_hash: fd7fc0b6d4c125f31dd8de16b6cf1f9474984504e0e7ab59e70cf8dfb78cfb9e
     license: MIT
   - knowledge_id: references-schemas-scorecard.schema.yaml
     path: references/schemas/scorecard.schema.yaml
-    content_hash: eea2714a09602b8686becaecf7ad7ec2884d1fe55cea56a0044307def311ea80
+    content_hash: c5690506bde7b42d009bee25bbba83b046b23e1f70da3661391b93ede8a81305
     license: MIT
   - knowledge_id: references-schemas-README.md
     path: references/schemas/README.md
-    content_hash: 1eb6a4ced423807a0b4eef4bd78de9b268c3381a8c3ea6189f276e1146682cb3
+    content_hash: 994b3c65855b36d476d6de8bed3190eeac5607b4b9318eac0010b94ad318f5e0
     license: MIT
   - knowledge_id: references-schemas-patent_file_index.schema.yaml
     path: references/schemas/patent_file_index.schema.yaml
@@ -114,35 +166,23 @@ knowledge_refs:
     license: MIT
   - knowledge_id: references-schemas-matrix.schema.yaml
     path: references/schemas/matrix.schema.yaml
-    content_hash: c608a323cb91066bb7737e16b910cb1a68c7e2d551b5403819399c48a8bca361
+    content_hash: 3f87c6749bd92cf4babfae70d76c9ff177700a3549471903ece3e5400c1b8d66
     license: MIT
-  - knowledge_id: references-schemas-formula_plan.schema.yaml
-    path: references/schemas/formula_plan.schema.yaml
-    content_hash: fa4b27ee273266f112cff8e5e65c199190d23d0bdc90f6fd9984987eb1c33b31
-    license: MIT
-  - knowledge_id: references-schemas-figure_plan.schema.yaml
-    path: references/schemas/figure_plan.schema.yaml
-    content_hash: 0b4268c00328a7517a7f6b9d0ec45e45210f6319ed1366982ce825c8c06cd23b
-    license: MIT
-  - knowledge_id: references-schemas-family_plan.schema.yaml
-    path: references/schemas/family_plan.schema.yaml
-    content_hash: d42ddb39a6790469ae65a726bd3e899ac69e17bb5258f1c5504450c081edd576
-    license: MIT
-  - knowledge_id: references-schemas-design_lineart_brief.schema.yaml
-    path: references/schemas/design_lineart_brief.schema.yaml
-    content_hash: 5ea85a6f398a3155b06e1edf26fce96ff65cbe5d0f726b4e128df8345a811c9c
+  - knowledge_id: references-schemas-family.schema.yaml
+    path: references/schemas/family.schema.yaml
+    content_hash: 6447a8d0803bac64afc1b03bebe5c73b745dd5e6b886d54abafaf2896b10bbb7
     license: MIT
   - knowledge_id: references-schemas-design_around.schema.yaml
     path: references/schemas/design_around.schema.yaml
-    content_hash: 89193787060ea780eeb3bc8fbe3768f29c0d29bd5dc253535ce9102857697484
+    content_hash: 76f7433c5baae80e373c2f416bdb9ee264fbf1f4b5164c47bf316697edc27b26
     license: MIT
   - knowledge_id: references-schemas-decompose.schema.yaml
     path: references/schemas/decompose.schema.yaml
-    content_hash: b455698889d5d1b9965afb3682e9041aa06174d5cfbd366045503265e26d9077
+    content_hash: 0ed80b1d76113f9b99c0e7e5702e0ae718fca3f70eeda1f215fe16fd41028e6e
     license: MIT
-  - knowledge_id: references-schemas-appearance.schema.yaml
-    path: references/schemas/appearance.schema.yaml
-    content_hash: ef0ab9aaa612f9e08e7e21bc94472b1e59ec0c702896760c8d3f54b0f2c73fa3
+  - knowledge_id: references-handoff.md
+    path: references/handoff.md
+    content_hash: 7a9dd242b45a8dbd0e969733ee7e0773685f24cbaa24caa638f368fc495ab910
     license: MIT
   - knowledge_id: tools-patent_files.py
     path: tools/patent_files.py
@@ -150,7 +190,7 @@ knowledge_refs:
     license: MIT
   - knowledge_id: NOTICE.md
     path: NOTICE.md
-    content_hash: f5a7add35ef089af7d3eed7692081e062baf1ecefad72c48805a2bfefe9f928b
+    content_hash: 55759f01709ecea4a5dafc354e211bd6d828cca26609d48564d8d4e2f1d51370
     license: MIT
   - knowledge_id: LICENSE
     path: LICENSE
@@ -166,5 +206,5 @@ provenance:
     - PD-KP-17
   upstream_sources:
     - path: authoring/patent-disclosure-skill/extracted/capabilities/13.md
-      sha256: 702dccc81899b6f18fbc634bd3fa17352b352570c12551d1f5803826d197516e
+      sha256: 4b48d0fc9b157f93d3b38b0d23226fc4bbda203e6605b9c5696ee6f96471d19d
 license: MIT

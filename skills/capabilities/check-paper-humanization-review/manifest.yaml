@@ -1,8 +1,8 @@
 schema_version: "1"
 capability_id: check-paper-humanization-review
 title: Paper Humanization Review
-description: Read-only diagnosis of AI-like prose patterns and a conservative
-  bounded revision plan for one manuscript.
+description: Read-only, context-sensitive diagnosis of AI-like prose patterns
+  and a conservative bounded plan for wording or approved paragraph-flow edits.
 maturity: operational
 class: verification
 node_kind: checker
@@ -36,11 +36,11 @@ validators:
 knowledge_refs:
   - knowledge_id: paper-humanizer-taxonomy
     path: knowledge/paper-humanizer-taxonomy.md
-    content_hash: 7382afc8814ee922867063d0b9ea2020d68313a1dc4abbc9cb3155a99b7b2381
+    content_hash: 1aa14e454794a34fe71e9717890722d892d353e050c3dd647ca0dc7e42c009ed
     license: MIT
   - knowledge_id: diagnostic-guidance
     path: knowledge/diagnostic-guidance.md
-    content_hash: 7e9348e3ca862707e70199cb8ebad171f39dc6e261c141b3946b198d7614cdd5
+    content_hash: 48a3b550b6ad40f5ea820c2546fdbf355b5e20e2663c8ebaccb2664f8cc0d169
     license: MIT
   - knowledge_id: academic-diagnostic-guidance
     path: knowledge/academic-diagnostic-guidance.md
@@ -48,7 +48,7 @@ knowledge_refs:
     license: MIT
   - knowledge_id: document-yaml-contract
     path: knowledge/document-yaml-contract.md
-    content_hash: 953ed9c15d832446b569428426c7e9914d938f2179639d1d726a8d02b9723096
+    content_hash: e6b507016ef2f382edd3a810a56a8fbaa4678a9642c1664f466484926a6b917b
     license: MIT
   - knowledge_id: review-workspace-index.html
     path: review-workspace/index.html
@@ -65,5 +65,5 @@ provenance:
     - PH-KP-02
   upstream_sources:
     - path: authoring/paper-humanizer/capabilities/01_review_workflow.md
-      sha256: a2bc1f63c46a7b69a7bdfbad38ee7320995faf28804bd0b263c1a29b4fd5c8c7
+      sha256: d650490381daafb1a9674fc2ee400c051395d0876eac10bc8e885cb348322d1d
 license: MIT

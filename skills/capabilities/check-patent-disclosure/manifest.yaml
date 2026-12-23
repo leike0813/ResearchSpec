@@ -45,7 +45,7 @@ knowledge_refs:
     license: MIT
   - knowledge_id: contracts-patent-role-schemas.v1.md
     path: contracts/patent-role-schemas.v1.md
-    content_hash: 90aae1c8d8d36f14d78fc52562cd2fb8fc87d93a4cb0b0e4e9ad411c502219b1
+    content_hash: a214889a337b31c78ba6632cfcce1b51f4a02494e3d4b21d0caca407218bc4d6
     license: MIT
   - knowledge_id: tools-structure_lineart_gate.py
     path: tools/structure_lineart_gate.py
@@ -111,21 +111,13 @@ knowledge_refs:
     path: references/schemas/structure_callout_anchors.schema.yaml
     content_hash: f0ff1b5e134391fdc90e7905cb0700a0ac620c743bd448ebe98ec5ac4586f0ee
     license: MIT
-  - knowledge_id: references-schemas-scorecard.schema.yaml
-    path: references/schemas/scorecard.schema.yaml
-    content_hash: eea2714a09602b8686becaecf7ad7ec2884d1fe55cea56a0044307def311ea80
-    license: MIT
   - knowledge_id: references-schemas-README.md
     path: references/schemas/README.md
-    content_hash: 1eb6a4ced423807a0b4eef4bd78de9b268c3381a8c3ea6189f276e1146682cb3
+    content_hash: 76165b9beb6bd23905be95e11223c586a3910713f1b13d55815ea87078ef1c2b
     license: MIT
   - knowledge_id: references-schemas-patent_file_index.schema.yaml
     path: references/schemas/patent_file_index.schema.yaml
     content_hash: 09cb810f603f0f6648c4603939adaa033a5e4eaa0f037dc60ecb0466e9bed8e1
-    license: MIT
-  - knowledge_id: references-schemas-matrix.schema.yaml
-    path: references/schemas/matrix.schema.yaml
-    content_hash: c608a323cb91066bb7737e16b910cb1a68c7e2d551b5403819399c48a8bca361
     license: MIT
   - knowledge_id: references-schemas-formula_plan.schema.yaml
     path: references/schemas/formula_plan.schema.yaml
@@ -135,21 +127,9 @@ knowledge_refs:
     path: references/schemas/figure_plan.schema.yaml
     content_hash: 0b4268c00328a7517a7f6b9d0ec45e45210f6319ed1366982ce825c8c06cd23b
     license: MIT
-  - knowledge_id: references-schemas-family_plan.schema.yaml
-    path: references/schemas/family_plan.schema.yaml
-    content_hash: d42ddb39a6790469ae65a726bd3e899ac69e17bb5258f1c5504450c081edd576
-    license: MIT
   - knowledge_id: references-schemas-design_lineart_brief.schema.yaml
     path: references/schemas/design_lineart_brief.schema.yaml
     content_hash: 5ea85a6f398a3155b06e1edf26fce96ff65cbe5d0f726b4e128df8345a811c9c
-    license: MIT
-  - knowledge_id: references-schemas-design_around.schema.yaml
-    path: references/schemas/design_around.schema.yaml
-    content_hash: 89193787060ea780eeb3bc8fbe3768f29c0d29bd5dc253535ce9102857697484
-    license: MIT
-  - knowledge_id: references-schemas-decompose.schema.yaml
-    path: references/schemas/decompose.schema.yaml
-    content_hash: b455698889d5d1b9965afb3682e9041aa06174d5cfbd366045503265e26d9077
     license: MIT
   - knowledge_id: references-schemas-appearance.schema.yaml
     path: references/schemas/appearance.schema.yaml
@@ -161,7 +141,7 @@ knowledge_refs:
     license: MIT
   - knowledge_id: NOTICE.md
     path: NOTICE.md
-    content_hash: f5a7add35ef089af7d3eed7692081e062baf1ecefad72c48805a2bfefe9f928b
+    content_hash: 55759f01709ecea4a5dafc354e211bd6d828cca26609d48564d8d4e2f1d51370
     license: MIT
   - knowledge_id: LICENSE
     path: LICENSE
@@ -177,5 +157,5 @@ provenance:
     - PD-KP-17
   upstream_sources:
     - path: authoring/patent-disclosure-skill/extracted/capabilities/07.md
-      sha256: fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82
+      sha256: d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14
 license: MIT

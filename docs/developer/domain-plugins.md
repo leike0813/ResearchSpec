@@ -36,7 +36,7 @@ vendor converter ──► vendor bundle/Skills ◄── source-neutral domain 
 - A **central assembler** validates all isolated vendor bundles against the source-neutral domain catalog and is the only writer of `skills/plugins/registry.json`.
 - The same Skill may be a direct member of several domains. Its bytes and global Skill ID remain unique.
 
-ToolUniverse v1.5.10 contributes 130 admitted Skills from a 229-Skill audit. Scientific Agent Skills
+ToolUniverse v1.6.4 contributes 130 admitted Skills from a 233-Skill audit. Scientific Agent Skills
 v2.72.0 contributes 68 reviewed vendor-prefixed Skills, with 177 audit records
 and 56 maintainer security decisions. Materials-Science-Skills-For-LLM
 `snapshot-fafd3ab` contributes seven curated Skills after resolving all twelve
@@ -87,8 +87,8 @@ Normal `plugin list`, direct `show` and `install`, JSON, status availability, ch
 
 Vendor converters are repo-local maintainer tools, not a public converter ABI. The ToolUniverse converter:
 
-- validates the pinned v1.5.10 source and complete 229-Skill audit;
-- admits 130 research Skills and excludes 99 surfaces under the reviewed production policy;
+- validates the pinned v1.6.4 source and complete 233-Skill audit;
+- admits 130 research Skills and excludes 103 surfaces under the reviewed production policy;
 - classifies every audited candidate reference as `required`, `related`, or `routing` with evidence;
 - places only reviewed `required` edges in the dependency graph;
 - normalizes frontmatter and progressive disclosure, retains reviewed resources, and adds license, notice, compatibility, and authority guidance;

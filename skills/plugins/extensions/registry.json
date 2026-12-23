@@ -3,63 +3,69 @@
   "registry_version": "0.7.0",
   "capabilities": [
     {
+      "capability_id": "analysis-patent-distillation",
+      "source_path": "analysis-patent-distillation",
+      "manifest_sha256": "6b215b43178ca2cc18cb1057b4f1c9503db3cc760b21f8bd44b4f72d71a350b0",
+      "source_root": "bundled"
+    },
+    {
       "capability_id": "analysis-patent-prior-art",
       "source_path": "analysis-patent-prior-art",
-      "manifest_sha256": "1624ced04795b61d20c28d8ae5d271338c7bcf28277e30a77926ebc0cc0c81dd",
+      "manifest_sha256": "1bf2b96bbf30500f82bb221bf145a944a81aacde501786eac6f9d99e90d78c43",
       "source_root": "bundled"
     },
     {
       "capability_id": "check-patent-application",
       "source_path": "check-patent-application",
-      "manifest_sha256": "058364c63d41d24dcad10e88c78725d58053540241fa42dcc9f1e2880796fe03",
+      "manifest_sha256": "7f4a9937d6eeecd475dadc9e1008d107acd92667c6a7d59c5e3b3235d271fab6",
       "source_root": "bundled"
     },
     {
       "capability_id": "check-patent-disclosure",
       "source_path": "check-patent-disclosure",
-      "manifest_sha256": "5a00cb914639dbbedabaa721e2f88b94ec10c55d70feadecdd292dc7c0e4ad0d",
+      "manifest_sha256": "01a8b02370c4ae59b79733816af8e44794b208212e6e15a1ba2e9d282441baff",
       "source_root": "bundled"
     },
     {
       "capability_id": "check-patent-docket",
       "source_path": "check-patent-docket",
-      "manifest_sha256": "1949bd755e302f33e823e4d3b7c09b7531dab3ee7bb41cf223a91372ab0099a7",
+      "manifest_sha256": "0f0f2ff414b830cdd163a0d7240188c439d290e1b50ad712c2e281de09e46ff9",
       "source_root": "bundled"
     },
     {
       "capability_id": "design-patent-intake",
       "source_path": "design-patent-intake",
-      "manifest_sha256": "9f116328b21fe999d6e92aa3d430212efac85d581709b4440f780d76ed64fa07",
+      "manifest_sha256": "69ba2fe87ef9741a2ccdffb837f60084802948a2769877a0132ad6d21b299c19",
       "source_root": "bundled"
     },
     {
       "capability_id": "design-patent-invention-mining",
       "source_path": "design-patent-invention-mining",
-      "manifest_sha256": "51541e8c0947b4b0de4387eafb2752cc0094c3347f77e2b83dd0ca323b496053",
+      "manifest_sha256": "96344370664a365f0b01dba0488f21bd761fc66674b33ca933a0e6f3f1cad180",
       "source_root": "bundled"
     },
     {
       "capability_id": "design-patent-protection-layout",
       "source_path": "design-patent-protection-layout",
-      "manifest_sha256": "fdae82b6c63d3186431162c80d87719d1902d47dbb4b7b5a386e1d02ff35bee9",
+      "manifest_sha256": "509ec30be45e37b5a89ebb298af4f108547c9a19225b087cee418c2c679495a4",
       "source_root": "bundled"
     },
     {
       "capability_id": "generation-chinese-patent-filing",
       "source_path": "generation-chinese-patent-filing",
-      "manifest_sha256": "a393d6ca926b964ef8acf142eff803c13661e78df39829d00757d00a207c3977",
+      "manifest_sha256": "95dac569ef7dabd7eb61f84f33b222ff891c6adbaa830bf2d703a2d02e91c778",
       "source_root": "bundled"
     },
     {
       "capability_id": "generation-patent-application",
       "source_path": "generation-patent-application",
-      "manifest_sha256": "c7559fddfbc33be552cdfda45c41b0a36f76f219d9f0f4d9cbfb09246551ddc9",
+      "manifest_sha256": "b338e14ea034870cde866083b13b23bcd2429a7043a27ee3db265e7c5a7b007a",
       "source_root": "bundled"
     },
     {
       "capability_id": "generation-patent-disclosure",
       "source_path": "generation-patent-disclosure",
-      "manifest_sha256": "9e71971d1da0d02cb5277b544289f18ed6000a213e7d294c8829859aa1a4ef53",
+      "manifest_sha256": "b04c82dc78f03bd28fe00aa6faf1c206e1cb7b97e8d674e48e67926f3187c362",
       "source_root": "bundled"
     },
     {
@@ -1180,7 +1186,7 @@
     {
       "capability_id": "plugin-tooluniverse-admet-prediction",
       "source_path": "capabilities/plugin-tooluniverse-admet-prediction",
-      "manifest_sha256": "898c5828c03619b94be7570c7934a6b16f0024ab7180394f7b7bbb6d15919e54"
+      "manifest_sha256": "5e0bfa85296cb1b6441e195f5312008b75ce17149ab5889e853473a500ef79be"
     },
     {
       "capability_id": "plugin-tooluniverse-adverse-event-detection",
@@ -1255,7 +1261,7 @@
     {
       "capability_id": "plugin-tooluniverse-clinical-risk-scoring",
       "source_path": "capabilities/plugin-tooluniverse-clinical-risk-scoring",
-      "manifest_sha256": "e24d2d4e1a4ab040546303a41fc2ecdf389ec9df7e858266fb088f9d3d71b33c"
+      "manifest_sha256": "49ee839a95afd1d6587cb2235e27dc5efaa7ece9c7ddbe0a87b97195b23dad80"
     },
     {
       "capability_id": "plugin-tooluniverse-clinical-trial-design",
@@ -1275,7 +1281,7 @@
     {
       "capability_id": "plugin-tooluniverse-computational-biophysics",
       "source_path": "capabilities/plugin-tooluniverse-computational-biophysics",
-      "manifest_sha256": "7ec3452653b212ace7f4397d7d587e46f6f51e2c7331673f2571fedad20e87cf"
+      "manifest_sha256": "5811025fabaeabd0c8f9eed9591332e238f65a53c458476f419de3bf4ec1d16d"
     },
     {
       "capability_id": "plugin-tooluniverse-crispr-screen-analysis",
@@ -1345,12 +1351,12 @@
     {
       "capability_id": "plugin-tooluniverse-drug-target-validation",
       "source_path": "capabilities/plugin-tooluniverse-drug-target-validation",
-      "manifest_sha256": "a081ddf36401a5e18f4266446e9063bf9df6d3f9b26dac9ff706f39c56ba5736"
+      "manifest_sha256": "02f59f761c9a9b7f048e819fc83cab87686c691ccf6881b68e838f666c87d6f0"
     },
     {
       "capability_id": "plugin-tooluniverse-ecology-biodiversity",
       "source_path": "capabilities/plugin-tooluniverse-ecology-biodiversity",
-      "manifest_sha256": "cf76f5f238259c8de106e53aa9210e1f4c0b8dd9e4f1ddbfdad4d15e8d66f181"
+      "manifest_sha256": "8e66167f71754013701478e6cc8cc6484fb327f06636d560a5160c5f0945d3e6"
     },
     {
       "capability_id": "plugin-tooluniverse-electron-microscopy",
@@ -1365,12 +1371,12 @@
     {
       "capability_id": "plugin-tooluniverse-epidemiological-analysis",
       "source_path": "capabilities/plugin-tooluniverse-epidemiological-analysis",
-      "manifest_sha256": "d52457cd2ee8a4ab203d4668883a0bcf1c4c3d5bac6f5f90c10018bc1a08db8b"
+      "manifest_sha256": "c3eb4bbff9430b0610f1e25484d5694d8f404e6e1654ee219720c86a94768bef"
     },
     {
       "capability_id": "plugin-tooluniverse-epigenomics",
       "source_path": "capabilities/plugin-tooluniverse-epigenomics",
-      "manifest_sha256": "98f751aac3a628a3a535fd1f5f681aa3e7e40d5764d8f5b410127196a29a1edd"
+      "manifest_sha256": "09511f57ee3b2d65029dea9a812ab12deafca049a63db67f49f80556ab9b3ee4"
     },
     {
       "capability_id": "plugin-tooluniverse-epigenomics-chromatin",
@@ -1400,7 +1406,7 @@
     {
       "capability_id": "plugin-tooluniverse-gene-enrichment",
       "source_path": "capabilities/plugin-tooluniverse-gene-enrichment",
-      "manifest_sha256": "ed8d9227ec289d7963ad0a1bd7a53e73504b0edcd9b46a4e155f8b643231365e"
+      "manifest_sha256": "ebfa568b6f92ce4913a27f88fd934a59a768fa10b3d0171a40bca444110bd703"
     },
     {
       "capability_id": "plugin-tooluniverse-gene-regulatory-networks",
@@ -1445,7 +1451,7 @@
     {
       "capability_id": "plugin-tooluniverse-image-analysis",
       "source_path": "capabilities/plugin-tooluniverse-image-analysis",
-      "manifest_sha256": "e99d989bc3fc8d5ba6ad02a364f10d399c06ae8953b19220777b47efcc864972"
+      "manifest_sha256": "a7f96fb2f5e5baf3b3f9fc43c4e170cd1877205e36a3b9d0a6a16c76e008bac6"
     },
     {
       "capability_id": "plugin-tooluniverse-immune-repertoire-analysis",
@@ -1470,7 +1476,7 @@
     {
       "capability_id": "plugin-tooluniverse-inorganic-physical-chemistry",
       "source_path": "capabilities/plugin-tooluniverse-inorganic-physical-chemistry",
-      "manifest_sha256": "3e10b74632bffbf22f50e83faae8c093e22b7d871c5aac161e268a579e2a7583"
+      "manifest_sha256": "479c316384e15e683d45e28b09e190601a592f8283a0a3daf181e1a23db744ff"
     },
     {
       "capability_id": "plugin-tooluniverse-kegg-disease-drug",
@@ -1505,12 +1511,12 @@
     {
       "capability_id": "plugin-tooluniverse-metabolomics-analysis",
       "source_path": "capabilities/plugin-tooluniverse-metabolomics-analysis",
-      "manifest_sha256": "d32c3af000a44e5ff048c4583ab7becbc0a44d8ca35537ae95aeb235b8d08bcd"
+      "manifest_sha256": "5eb08db1bce018eb112fc64e795ef2de2465879b72347c00eeb48329eb3b7b3d"
     },
     {
       "capability_id": "plugin-tooluniverse-metabolomics-pathway",
       "source_path": "capabilities/plugin-tooluniverse-metabolomics-pathway",
-      "manifest_sha256": "192cdce6bdc617f751caf4768e32335ebc81f5e4b9c7e09f6238f36da8bb87eb"
+      "manifest_sha256": "fb43dfd50bb2fdf95be51dcc18ebb75abd12cda9a83936a3419e40b89cd09a1e"
     },
     {
       "capability_id": "plugin-tooluniverse-metagenomics-analysis",
@@ -1550,7 +1556,7 @@
     {
       "capability_id": "plugin-tooluniverse-natural-product-dereplication",
       "source_path": "capabilities/plugin-tooluniverse-natural-product-dereplication",
-      "manifest_sha256": "88f0a29996a613d24b80c8cc4c86f9435875a76b707b9a463a81c2600b8fec43"
+      "manifest_sha256": "c50fe84b13d03d4f3eba277940035295442bf20ed2155156ae58175cffa0087f"
     },
     {
       "capability_id": "plugin-tooluniverse-network-pharmacology",
@@ -1605,7 +1611,7 @@
     {
       "capability_id": "plugin-tooluniverse-phylogenetics",
       "source_path": "capabilities/plugin-tooluniverse-phylogenetics",
-      "manifest_sha256": "0a02c2b5e79a6852ea84773017ca63ba35bb393e7738be4b6672f35718ba032b"
+      "manifest_sha256": "639d352fdc65a900624bc25c16a56e5c2c9f6cb4d6d0a669d29cc393d998be05"
     },
     {
       "capability_id": "plugin-tooluniverse-plant-genomics",
@@ -1635,7 +1641,7 @@
     {
       "capability_id": "plugin-tooluniverse-precision-oncology",
       "source_path": "capabilities/plugin-tooluniverse-precision-oncology",
-      "manifest_sha256": "58434a25410db5bfa8d66c74222db1f6bc46635626a3b878b400e295bf861bff"
+      "manifest_sha256": "55bde62168e177907ccf459d0ef1ffe804f721c0e3bd5ef4faebe0dfe1554d90"
     },
     {
       "capability_id": "plugin-tooluniverse-primer-design",
@@ -1680,7 +1686,7 @@
     {
       "capability_id": "plugin-tooluniverse-protein-structure-retrieval",
       "source_path": "capabilities/plugin-tooluniverse-protein-structure-retrieval",
-      "manifest_sha256": "767c02fd4ba4f576b756fbaa52136cc52177dbf2cb3c9c31d771cfada69dee12"
+      "manifest_sha256": "152c1d1772ed6131cc7c529b0344c0d60e1961b799f2a4c4117039256d53bce8"
     },
     {
       "capability_id": "plugin-tooluniverse-protein-therapeutic-design",
@@ -1690,7 +1696,7 @@
     {
       "capability_id": "plugin-tooluniverse-proteomics-analysis",
       "source_path": "capabilities/plugin-tooluniverse-proteomics-analysis",
-      "manifest_sha256": "f85a53500750ed9b7fddd07012ff3bcb4c26558bda34150081b002f43cb3b06b"
+      "manifest_sha256": "7885e55618a91c64e979f8f81bdea327145fc582fddb1b86ea5f8cc4fbb6abd0"
     },
     {
       "capability_id": "plugin-tooluniverse-proteomics-data-retrieval",
@@ -1725,7 +1731,7 @@
     {
       "capability_id": "plugin-tooluniverse-rnaseq-deseq2",
       "source_path": "capabilities/plugin-tooluniverse-rnaseq-deseq2",
-      "manifest_sha256": "2659667233fc75a72ded6e3974df24d973280d3a463f04924c10751a42e0a7c0"
+      "manifest_sha256": "e00dac6032b8fdf573015653faefb310ea70ed14a8157790b4a57dcd291cb44d"
     },
     {
       "capability_id": "plugin-tooluniverse-sequence-analysis",
@@ -1740,7 +1746,7 @@
     {
       "capability_id": "plugin-tooluniverse-single-cell",
       "source_path": "capabilities/plugin-tooluniverse-single-cell",
-      "manifest_sha256": "2909dd345d2ff50739a8f1e0811d07fc8add42f0140b4fb489d62798968cfd94"
+      "manifest_sha256": "d5d7509f4f9e4345583e012db7e00dba68b12b0cafe9fec4a353fa4cd6000f20"
     },
     {
       "capability_id": "plugin-tooluniverse-small-molecule-discovery",
@@ -1760,7 +1766,7 @@
     {
       "capability_id": "plugin-tooluniverse-statistical-modeling",
       "source_path": "capabilities/plugin-tooluniverse-statistical-modeling",
-      "manifest_sha256": "22c2a92e88584067f7bb45c0f6e003c93b07e0458194a123ba439ff397f8868b"
+      "manifest_sha256": "26cf15b6d3221285ee1d1ee8e4dc5a13623a6c6055bac4bb415854ec4844b7ce"
     },
     {
       "capability_id": "plugin-tooluniverse-stem-cell-organoid",
@@ -1785,7 +1791,7 @@
     {
       "capability_id": "plugin-tooluniverse-target-research",
       "source_path": "capabilities/plugin-tooluniverse-target-research",
-      "manifest_sha256": "d00a1e9bff5cae4cd107ad9da2b1efde0510fe5a8ca5ac717799c475b0f86339"
+      "manifest_sha256": "011d927abcdcb421f7e7005774f806fde22fbbf268b8ed8ff5dc0b84ab782850"
     },
     {
       "capability_id": "plugin-tooluniverse-toxicology",
@@ -1800,12 +1806,12 @@
     {
       "capability_id": "plugin-tooluniverse-variant-analysis",
       "source_path": "capabilities/plugin-tooluniverse-variant-analysis",
-      "manifest_sha256": "1ee3806c08bab70de39f1837de5d4c6867b525ff67c62f5123ac28f5b8698df2"
+      "manifest_sha256": "f180bb11ba312ea83cc2ffe8e71ae530dfb3b79d4054f68be390bdee84a0f27e"
     },
     {
       "capability_id": "plugin-tooluniverse-variant-functional-annotation",
       "source_path": "capabilities/plugin-tooluniverse-variant-functional-annotation",
-      "manifest_sha256": "4f356f290f859087251d0b160764ea3e354de033de3ab9f546ab83547f7e5ee7"
+      "manifest_sha256": "ea9c0dee3ec55df6feb31ac1d795faa2ed85b7c41932c1d39b62c905df47237e"
     },
     {
       "capability_id": "plugin-tooluniverse-variant-interpretation",
@@ -1825,7 +1831,7 @@
     {
       "capability_id": "transform-patent-docket-revision",
       "source_path": "transform-patent-docket-revision",
-      "manifest_sha256": "314cfc35197e0530dc6c8a2df288eed3bbb0bfc6254c3a7d1655a39203e4495d",
+      "manifest_sha256": "3bb45adfa1ab501f7dbce77da52083eec97fc0d4c679ea72a3de0ef5381a4cec",
       "source_root": "bundled"
     }
   ],
@@ -4395,6 +4401,7 @@
     {
       "domain_id": "intellectual-property-materials",
       "capabilities": [
+        "analysis-patent-distillation",
         "analysis-patent-prior-art",
         "check-patent-application",
         "check-patent-disclosure",

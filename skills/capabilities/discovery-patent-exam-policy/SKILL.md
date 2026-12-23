@@ -4,7 +4,7 @@ description: "对照国知局近期口径出政策简报，说明对交底写法
 metadata:
   capability_id: discovery-patent-exam-policy
   node_kind: producer
-  execution_type: llm
+  execution_type: mixed
   gate_policy: none
   license: MIT
 ---
@@ -27,8 +27,18 @@ Execute exactly one ResearchSpec capability node.
 - When the stage prepares an examination-policy brief, load knowledge ID `PD-KP-14` from `knowledge/pd-kp-14-exam-policy-brief.md`.
 - When the stage resolves, validates or emits an ordinary-file index, load knowledge ID `contracts-patent-file-index.v1.md` from `contracts/patent-file-index.v1.md`.
 - When the stage needs the exact role and schema_ref for a handoff, load knowledge ID `contracts-patent-role-schemas.v1.md` from `contracts/patent-role-schemas.v1.md`.
+- Load knowledge ID `tools-README.md` from `tools/README.md`.
+- Load knowledge ID `tools-policy_contract.py` from `tools/policy_contract.py`.
+- Load knowledge ID `tools-html-policy_view.js` from `tools/html/policy_view.js`.
+- Load knowledge ID `tools-html-policy_view.html` from `tools/html/policy_view.html`.
+- Load knowledge ID `tools-html-policy_view.css` from `tools/html/policy_view.css`.
+- Load knowledge ID `tools-fetch_sources.py` from `tools/fetch_sources.py`.
+- Load knowledge ID `tools-cnipa_http.py` from `tools/cnipa_http.py`.
+- Load knowledge ID `tools-emit_policy_md.py` from `tools/emit_policy_md.py`.
+- Load knowledge ID `tools-emit_policy_html.py` from `tools/emit_policy_html.py`.
 - When researching examination-policy topics, load knowledge ID `references-sources.yaml` from `references/sources.yaml`.
 - When creating or validating a patent file index, load knowledge ID `references-schemas-patent_file_index.schema.yaml` from `references/schemas/patent_file_index.schema.yaml`.
+- Load knowledge ID `references-rule_ledger.yaml` from `references/rule_ledger.yaml`.
 - Load knowledge ID `tools-stdio_utf8.py` from `tools/stdio_utf8.py`.
 - When creating, validating, or projecting an ordinary patent file index for any stage, load knowledge ID `tools-patent_files.py` from `tools/patent_files.py`.
 - When auditing upstream or third-party attribution for this package, load knowledge ID `NOTICE.md` from `NOTICE.md`.
@@ -38,8 +48,18 @@ Execute exactly one ResearchSpec capability node.
 
 - Use `contracts/patent-file-index.v1.md` when the stage resolves, validates or emits an ordinary-file index, as directed by the Procedure.
 - Use `contracts/patent-role-schemas.v1.md` when the stage needs the exact role and schema_ref for a handoff, as directed by the Procedure.
+- `tools/README.md` is a package resource; use it as directed by the Procedure.
+- `tools/policy_contract.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/html/policy_view.js` is a package resource; use it as directed by the Procedure.
+- `tools/html/policy_view.html` is an optional local static review surface; it exports advisory working material and never owns workflow state.
+- `tools/html/policy_view.css` is a package resource; use it as directed by the Procedure.
+- `tools/fetch_sources.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/cnipa_http.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/emit_policy_md.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/emit_policy_html.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - Use `references/sources.yaml` when researching examination-policy topics, as directed by the Procedure.
 - Use `references/schemas/patent_file_index.schema.yaml` when creating or validating a patent file index, as directed by the Procedure.
+- `references/rule_ledger.yaml` is a package resource; use it as directed by the Procedure.
 - `tools/stdio_utf8.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - Use `tools/patent_files.py` when creating, validating, or projecting an ordinary patent file index for any stage, as directed by the Procedure.
 - Use `NOTICE.md` when auditing upstream or third-party attribution for this package, as directed by the Procedure.
@@ -127,6 +147,8 @@ Execute exactly one ResearchSpec capability node.
 5. 已公布但施行日未到的条目**单列一张表**，与现行条目分开，不写进正文结论。
 6. 写简报：主表、施行日历、对交底写法、对申请文件写法、另议。
 7. 写 `policy_brief`（普通文件），末尾加一节「建议的源修改」。
+
+经用户授权联网后，可用 `python tools/fetch_sources.py --into <快照目录>` 采集栏目和正文锚点。记录不可达来源与缺失时间段。按包内 schema 写出 POLICY JSON，先用 `python tools/emit_policy_html.py --json <文件> --check` 检查，再以 `--offline --into <目录>` 替换 `--check` 生成离线页。检查失败时回到逐条来源和生效日期核对，保留未决项。
 
 ## 要改能力包时怎么写
 

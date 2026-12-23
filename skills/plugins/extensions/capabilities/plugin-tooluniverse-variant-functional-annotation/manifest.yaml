@@ -51,5 +51,5 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-variant-functional-annotation/SKILL.md
-      sha256: 21d8f081ad7f592ff52a79d572a43bb9ac859ab84c1514b9c67f1e593ec85569
+      sha256: 5b170f0b98beb3fc83498a3499b658bb27f2ecac486b9ccdde04a1349760f014
 license: Apache-2.0

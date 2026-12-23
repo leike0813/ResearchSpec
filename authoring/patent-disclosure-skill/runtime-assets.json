@@ -1,6 +1,359 @@
 {
   "schema_version": "1",
   "groups": {
+    "patent-layout": [
+      {
+        "upstream_path": "LICENSE",
+        "source_path": "authoring/patent-disclosure-skill/resources/shared/LICENSE",
+        "output_path": "LICENSE",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": null,
+        "source_path": "authoring/patent-disclosure-skill/resources/shared/NOTICE.md",
+        "output_path": "NOTICE.md",
+        "license": "MIT",
+        "read_when": "when auditing upstream or third-party attribution for this package"
+      },
+      {
+        "upstream_path": "skills/patent-layout/references/handoff.md",
+        "source_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/handoff.md",
+        "output_path": "references/handoff.md",
+        "license": "MIT",
+        "read_when": "when receiving or emitting the claim-chart handoff bundle"
+      },
+      {
+        "upstream_path": "skills/patent-layout/references/schemas/decompose.schema.yaml",
+        "source_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/decompose.schema.yaml",
+        "output_path": "references/schemas/decompose.schema.yaml",
+        "license": "MIT",
+        "read_when": "when producing or validating the decompose structured artifact"
+      },
+      {
+        "upstream_path": "skills/patent-layout/references/schemas/design_around.schema.yaml",
+        "source_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/design_around.schema.yaml",
+        "output_path": "references/schemas/design_around.schema.yaml",
+        "license": "MIT",
+        "read_when": "when producing or validating the design_around structured artifact"
+      },
+      {
+        "upstream_path": "skills/patent-layout/references/schemas/family.schema.yaml",
+        "source_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/family.schema.yaml",
+        "output_path": "references/schemas/family.schema.yaml",
+        "license": "MIT",
+        "read_when": "when producing or validating the family structured artifact"
+      },
+      {
+        "upstream_path": "skills/patent-layout/references/schemas/matrix.schema.yaml",
+        "source_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/matrix.schema.yaml",
+        "output_path": "references/schemas/matrix.schema.yaml",
+        "license": "MIT",
+        "read_when": "when producing or validating the matrix structured artifact"
+      },
+      {
+        "upstream_path": null,
+        "source_path": "authoring/patent-disclosure-skill/resources/shared/schemas/patent_file_index.schema.yaml",
+        "output_path": "references/schemas/patent_file_index.schema.yaml",
+        "license": "MIT",
+        "read_when": "when creating or validating a patent file index"
+      },
+      {
+        "upstream_path": "skills/patent-layout/references/schemas/README.md",
+        "source_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/README.md",
+        "output_path": "references/schemas/README.md",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/references/schemas/scorecard.schema.yaml",
+        "source_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/scorecard.schema.yaml",
+        "output_path": "references/schemas/scorecard.schema.yaml",
+        "license": "MIT",
+        "read_when": "when producing or validating the scorecard structured artifact"
+      },
+      {
+        "upstream_path": "skills/patent-layout/references/scorecards/gbt42748_fence.yaml",
+        "source_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/scorecards/gbt42748_fence.yaml",
+        "output_path": "references/scorecards/gbt42748_fence.yaml",
+        "license": "MIT",
+        "read_when": "when scoring a disclosure against the fence scorecard"
+      },
+      {
+        "upstream_path": "skills/patent-layout/references/scorecards/README.md",
+        "source_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/scorecards/README.md",
+        "output_path": "references/scorecards/README.md",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/browser.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/browser.py",
+        "output_path": "tools/browser.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/check_layout.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/check_layout.py",
+        "output_path": "tools/check_layout.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/check_scorecard.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/check_scorecard.py",
+        "output_path": "tools/check_scorecard.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/crawl/cnipa_epub_crawler.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_crawler.py",
+        "output_path": "tools/crawl/cnipa_epub_crawler.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/crawl/cnipa_epub_nav.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_nav.py",
+        "output_path": "tools/crawl/cnipa_epub_nav.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/crawl/cnipa_epub_parse.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_parse.py",
+        "output_path": "tools/crawl/cnipa_epub_parse.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/crawl/cnipa_epub_search.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_search.py",
+        "output_path": "tools/crawl/cnipa_epub_search.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/crawl/cnipa_epub_wait.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_wait.py",
+        "output_path": "tools/crawl/cnipa_epub_wait.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/crawl/cnipa_epub_wait.yaml",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_wait.yaml",
+        "output_path": "tools/crawl/cnipa_epub_wait.yaml",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/crawl/requirements-cnipa.txt",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/requirements-cnipa.txt",
+        "output_path": "tools/crawl/requirements-cnipa.txt",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/docx_to_md.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/docx_to_md.py",
+        "output_path": "tools/docx_to_md.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/emit_briefs.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/emit_briefs.py",
+        "output_path": "tools/emit_briefs.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/emit_fence_html.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/emit_fence_html.py",
+        "output_path": "tools/emit_fence_html.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/family_lib.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/family_lib.py",
+        "output_path": "tools/family_lib.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/html/fence_view.css",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/html/fence_view.css",
+        "output_path": "tools/html/fence_view.css",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/html/fence_view.html",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/html/fence_view.html",
+        "output_path": "tools/html/fence_view.html",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/html/fence_view.js",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/html/fence_view.js",
+        "output_path": "tools/html/fence_view.js",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/import_core_docx.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/import_core_docx.py",
+        "output_path": "tools/import_core_docx.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/layout_lib.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/layout_lib.py",
+        "output_path": "tools/layout_lib.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": null,
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/patent_files.py",
+        "output_path": "tools/patent_files.py",
+        "license": "MIT",
+        "read_when": "when creating, validating, or projecting an ordinary patent file index for any stage"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/patent_type.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/patent_type.py",
+        "output_path": "tools/patent_type.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/README.md",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/README.md",
+        "output_path": "tools/README.md",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/route_lib.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/route_lib.py",
+        "output_path": "tools/route_lib.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/scorecard_lib.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/scorecard_lib.py",
+        "output_path": "tools/scorecard_lib.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-layout/tools/stdio_utf8.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/stdio_utf8.py",
+        "output_path": "tools/stdio_utf8.py",
+        "license": "MIT"
+      }
+    ],
+    "patent-distill": [
+      {
+        "upstream_path": "LICENSE",
+        "source_path": "authoring/patent-disclosure-skill/resources/shared/LICENSE",
+        "output_path": "LICENSE",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": null,
+        "source_path": "authoring/patent-disclosure-skill/resources/shared/NOTICE.md",
+        "output_path": "NOTICE.md",
+        "license": "MIT",
+        "read_when": "when auditing upstream or third-party attribution for this package"
+      },
+      {
+        "upstream_path": "skills/patent-distill/references/contract.yaml",
+        "source_path": "authoring/patent-disclosure-skill/resources/patent-distill/references/contract.yaml",
+        "output_path": "references/contract.yaml",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": null,
+        "source_path": "authoring/patent-disclosure-skill/resources/shared/schemas/patent_file_index.schema.yaml",
+        "output_path": "references/schemas/patent_file_index.schema.yaml",
+        "license": "MIT",
+        "read_when": "when creating or validating a patent file index"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/classify_distill.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/classify_distill.py",
+        "output_path": "tools/classify_distill.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/classify_inputs.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/classify_inputs.py",
+        "output_path": "tools/classify_inputs.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/distill_md.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/distill_md.py",
+        "output_path": "tools/distill_md.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/distill_paths.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/distill_paths.py",
+        "output_path": "tools/distill_paths.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/distill_spec.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/distill_spec.py",
+        "output_path": "tools/distill_spec.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/distill_validate.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/distill_validate.py",
+        "output_path": "tools/distill_validate.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/emit_distill_html.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/emit_distill_html.py",
+        "output_path": "tools/emit_distill_html.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/html/distill_view.css",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/html/distill_view.css",
+        "output_path": "tools/html/distill_view.css",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/html/distill_view.html",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/html/distill_view.html",
+        "output_path": "tools/html/distill_view.html",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/html/distill_view.js",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/html/distill_view.js",
+        "output_path": "tools/html/distill_view.js",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/init_distill.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/init_distill.py",
+        "output_path": "tools/init_distill.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": null,
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/patent_files.py",
+        "output_path": "tools/patent_files.py",
+        "license": "MIT",
+        "read_when": "when creating, validating, or projecting an ordinary patent file index for any stage"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/README.md",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/README.md",
+        "output_path": "tools/README.md",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/stdio_utf8.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/stdio_utf8.py",
+        "output_path": "tools/stdio_utf8.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-distill/tools/validate_distill.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/validate_distill.py",
+        "output_path": "tools/validate_distill.py",
+        "license": "MIT"
+      }
+    ],
     "patent-disclosure": [
       {
         "upstream_path": "LICENSE",
@@ -57,32 +410,11 @@
         "read_when": "when producing or validating the appearance structured artifact"
       },
       {
-        "upstream_path": "skills/patent-disclosure/references/schemas/decompose.schema.yaml",
-        "source_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/decompose.schema.yaml",
-        "output_path": "references/schemas/decompose.schema.yaml",
-        "license": "MIT",
-        "read_when": "when producing or validating the decompose structured artifact"
-      },
-      {
-        "upstream_path": "skills/patent-disclosure/references/schemas/design_around.schema.yaml",
-        "source_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/design_around.schema.yaml",
-        "output_path": "references/schemas/design_around.schema.yaml",
-        "license": "MIT",
-        "read_when": "when producing or validating the design_around structured artifact"
-      },
-      {
         "upstream_path": "skills/patent-disclosure/references/schemas/design_lineart_brief.schema.yaml",
         "source_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/design_lineart_brief.schema.yaml",
         "output_path": "references/schemas/design_lineart_brief.schema.yaml",
         "license": "MIT",
         "read_when": "when producing or validating the design_lineart_brief structured artifact"
-      },
-      {
-        "upstream_path": "skills/patent-disclosure/references/schemas/family_plan.schema.yaml",
-        "source_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/family_plan.schema.yaml",
-        "output_path": "references/schemas/family_plan.schema.yaml",
-        "license": "MIT",
-        "read_when": "when producing or validating the family_plan structured artifact"
       },
       {
         "upstream_path": "skills/patent-disclosure/references/schemas/figure_plan.schema.yaml",
@@ -99,13 +431,6 @@
         "read_when": "when producing or validating the formula_plan structured artifact"
       },
       {
-        "upstream_path": "skills/patent-disclosure/references/schemas/matrix.schema.yaml",
-        "source_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/matrix.schema.yaml",
-        "output_path": "references/schemas/matrix.schema.yaml",
-        "license": "MIT",
-        "read_when": "when producing or validating the matrix structured artifact"
-      },
-      {
         "upstream_path": null,
         "source_path": "authoring/patent-disclosure-skill/resources/shared/schemas/patent_file_index.schema.yaml",
         "output_path": "references/schemas/patent_file_index.schema.yaml",
@@ -117,13 +442,6 @@
         "source_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/README.md",
         "output_path": "references/schemas/README.md",
         "license": "MIT"
-      },
-      {
-        "upstream_path": "skills/patent-disclosure/references/schemas/scorecard.schema.yaml",
-        "source_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/scorecard.schema.yaml",
-        "output_path": "references/schemas/scorecard.schema.yaml",
-        "license": "MIT",
-        "read_when": "when producing or validating the scorecard structured artifact"
       },
       {
         "upstream_path": "skills/patent-disclosure/references/schemas/structure_callout_anchors.schema.yaml",
@@ -154,21 +472,8 @@
         "read_when": "when producing or validating the structure structured artifact"
       },
       {
-        "upstream_path": "skills/patent-disclosure/references/scorecards/gbt42748_fence.yaml",
-        "source_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/scorecards/gbt42748_fence.yaml",
-        "output_path": "references/scorecards/gbt42748_fence.yaml",
-        "license": "MIT",
-        "read_when": "when scoring a disclosure against the fence scorecard"
-      },
-      {
-        "upstream_path": "skills/patent-disclosure/references/scorecards/README.md",
-        "source_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/scorecards/README.md",
-        "output_path": "references/scorecards/README.md",
-        "license": "MIT"
-      },
-      {
         "upstream_path": "skills/patent-disclosure/tools/browser.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/browser.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/browser.py",
         "output_path": "tools/browser.py",
         "license": "MIT"
       },
@@ -210,43 +515,43 @@
       },
       {
         "upstream_path": "skills/patent-disclosure/tools/crawl/cnipa_epub_crawler.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_crawler.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_crawler.py",
         "output_path": "tools/crawl/cnipa_epub_crawler.py",
         "license": "MIT"
       },
       {
         "upstream_path": "skills/patent-disclosure/tools/crawl/cnipa_epub_nav.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_nav.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_nav.py",
         "output_path": "tools/crawl/cnipa_epub_nav.py",
         "license": "MIT"
       },
       {
         "upstream_path": "skills/patent-disclosure/tools/crawl/cnipa_epub_parse.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_parse.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_parse.py",
         "output_path": "tools/crawl/cnipa_epub_parse.py",
         "license": "MIT"
       },
       {
         "upstream_path": "skills/patent-disclosure/tools/crawl/cnipa_epub_search.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_search.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_search.py",
         "output_path": "tools/crawl/cnipa_epub_search.py",
         "license": "MIT"
       },
       {
         "upstream_path": "skills/patent-disclosure/tools/crawl/cnipa_epub_wait.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_wait.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_wait.py",
         "output_path": "tools/crawl/cnipa_epub_wait.py",
         "license": "MIT"
       },
       {
         "upstream_path": "skills/patent-disclosure/tools/crawl/cnipa_epub_wait.yaml",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_wait.yaml",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_wait.yaml",
         "output_path": "tools/crawl/cnipa_epub_wait.yaml",
         "license": "MIT"
       },
       {
         "upstream_path": "skills/patent-disclosure/tools/crawl/requirements-cnipa.txt",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/requirements-cnipa.txt",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/requirements-cnipa.txt",
         "output_path": "tools/crawl/requirements-cnipa.txt",
         "license": "MIT"
       },
@@ -257,45 +562,15 @@
         "license": "MIT"
       },
       {
+        "upstream_path": "skills/patent-disclosure/tools/distill_ref.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/distill_ref.py",
+        "output_path": "tools/distill_ref.py",
+        "license": "MIT"
+      },
+      {
         "upstream_path": "skills/patent-disclosure/tools/docx_to_md.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/docx_to_md.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/docx_to_md.py",
         "output_path": "tools/docx_to_md.py",
-        "license": "MIT"
-      },
-      {
-        "upstream_path": "skills/patent-disclosure/tools/fence/check_layout.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/check_layout.py",
-        "output_path": "tools/fence/check_layout.py",
-        "license": "MIT"
-      },
-      {
-        "upstream_path": "skills/patent-disclosure/tools/fence/check_scorecard.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/check_scorecard.py",
-        "output_path": "tools/fence/check_scorecard.py",
-        "license": "MIT"
-      },
-      {
-        "upstream_path": "skills/patent-disclosure/tools/fence/family_lib.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/family_lib.py",
-        "output_path": "tools/fence/family_lib.py",
-        "license": "MIT"
-      },
-      {
-        "upstream_path": "skills/patent-disclosure/tools/fence/layout_lib.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/layout_lib.py",
-        "output_path": "tools/fence/layout_lib.py",
-        "license": "MIT"
-      },
-      {
-        "upstream_path": "skills/patent-disclosure/tools/fence/README.md",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/README.md",
-        "output_path": "tools/fence/README.md",
-        "license": "MIT"
-      },
-      {
-        "upstream_path": "skills/patent-disclosure/tools/fence/scorecard_lib.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/scorecard_lib.py",
-        "output_path": "tools/fence/scorecard_lib.py",
         "license": "MIT"
       },
       {
@@ -379,7 +654,7 @@
       },
       {
         "upstream_path": "skills/patent-disclosure/tools/patent_type.py",
-        "source_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/patent_type.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/patent_type.py",
         "output_path": "tools/patent_type.py",
         "license": "MIT"
       },
@@ -607,9 +882,45 @@
         "license": "MIT"
       },
       {
+        "upstream_path": "skills/patent-application/tools/distill_ref.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/distill_ref.py",
+        "output_path": "tools/distill_ref.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-application/tools/divisional_md.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/divisional_md.py",
+        "output_path": "tools/divisional_md.py",
+        "license": "MIT"
+      },
+      {
         "upstream_path": "skills/patent-application/tools/emit_application_docx.py",
         "source_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/emit_application_docx.py",
         "output_path": "tools/emit_application_docx.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-application/tools/emit_divisional_html.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/emit_divisional_html.py",
+        "output_path": "tools/emit_divisional_html.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-application/tools/html/divisional_view.css",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/html/divisional_view.css",
+        "output_path": "tools/html/divisional_view.css",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-application/tools/html/divisional_view.html",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/html/divisional_view.html",
+        "output_path": "tools/html/divisional_view.html",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-application/tools/html/divisional_view.js",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/html/divisional_view.js",
+        "output_path": "tools/html/divisional_view.js",
         "license": "MIT"
       },
       {
@@ -1401,14 +1712,44 @@
       },
       {
         "upstream_path": "skills/patent-chart/tools/emit_chart.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/emit_chart_html.py",
+        "output_path": "tools/emit_chart_html.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": null,
         "source_path": "authoring/patent-disclosure-skill/runtime/shared/emit_chart.py",
         "output_path": "tools/emit_chart.py",
         "license": "MIT"
       },
       {
         "upstream_path": "skills/patent-chart/tools/highlights.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/highlights_html.py",
+        "output_path": "tools/highlights_html.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": null,
         "source_path": "authoring/patent-disclosure-skill/runtime/shared/highlights.py",
         "output_path": "tools/highlights.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-chart/tools/html/chart_view.css",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/chart_view.css",
+        "output_path": "tools/html/chart_view.css",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-chart/tools/html/chart_view.html",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/chart_view.html",
+        "output_path": "tools/html/chart_view.html",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-chart/tools/html/chart_view.js",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/chart_view.js",
+        "output_path": "tools/html/chart_view.js",
         "license": "MIT"
       },
       {
@@ -1425,7 +1766,7 @@
         "license": "MIT"
       },
       {
-        "upstream_path": "skills/patent-chart/tools/xlsx_minimal.py",
+        "upstream_path": null,
         "source_path": "authoring/patent-disclosure-skill/runtime/shared/xlsx_minimal.py",
         "output_path": "tools/xlsx_minimal.py",
         "license": "MIT"
@@ -1645,6 +1986,12 @@
       },
       {
         "upstream_path": "skills/patent-oa/tools/emit_chart.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/emit_chart_html.py",
+        "output_path": "tools/emit_chart_html.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": null,
         "source_path": "authoring/patent-disclosure-skill/runtime/shared/emit_chart.py",
         "output_path": "tools/emit_chart.py",
         "license": "MIT"
@@ -1657,8 +2004,32 @@
       },
       {
         "upstream_path": "skills/patent-oa/tools/highlights.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/highlights_html.py",
+        "output_path": "tools/highlights_html.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": null,
         "source_path": "authoring/patent-disclosure-skill/runtime/shared/highlights.py",
         "output_path": "tools/highlights.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-oa/tools/html/chart_view.css",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/chart_view.css",
+        "output_path": "tools/html/chart_view.css",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-oa/tools/html/chart_view.html",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/chart_view.html",
+        "output_path": "tools/html/chart_view.html",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-oa/tools/html/chart_view.js",
+        "source_path": "authoring/patent-disclosure-skill/runtime/shared/chart_view.js",
+        "output_path": "tools/html/chart_view.js",
         "license": "MIT"
       },
       {
@@ -1730,7 +2101,7 @@
         "license": "MIT"
       },
       {
-        "upstream_path": "skills/patent-oa/tools/xlsx_minimal.py",
+        "upstream_path": null,
         "source_path": "authoring/patent-disclosure-skill/runtime/shared/xlsx_minimal.py",
         "output_path": "tools/xlsx_minimal.py",
         "license": "MIT"
@@ -1751,6 +2122,12 @@
         "read_when": "when auditing upstream or third-party attribution for this package"
       },
       {
+        "upstream_path": "skills/patent-exam-policy/references/rule_ledger.yaml",
+        "source_path": "authoring/patent-disclosure-skill/resources/patent-exam-policy/references/rule_ledger.yaml",
+        "output_path": "references/rule_ledger.yaml",
+        "license": "MIT"
+      },
+      {
         "upstream_path": null,
         "source_path": "authoring/patent-disclosure-skill/resources/shared/schemas/patent_file_index.schema.yaml",
         "output_path": "references/schemas/patent_file_index.schema.yaml",
@@ -1765,15 +2142,159 @@
         "read_when": "when researching examination-policy topics"
       },
       {
+        "upstream_path": "skills/patent-exam-policy/tools/cnipa_http.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/cnipa_http.py",
+        "output_path": "tools/cnipa_http.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-exam-policy/tools/emit_policy_html.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/emit_policy_html.py",
+        "output_path": "tools/emit_policy_html.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-exam-policy/tools/emit_policy_md.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/emit_policy_md.py",
+        "output_path": "tools/emit_policy_md.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-exam-policy/tools/fetch_sources.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/fetch_sources.py",
+        "output_path": "tools/fetch_sources.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-exam-policy/tools/html/policy_view.css",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/html/policy_view.css",
+        "output_path": "tools/html/policy_view.css",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-exam-policy/tools/html/policy_view.html",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/html/policy_view.html",
+        "output_path": "tools/html/policy_view.html",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-exam-policy/tools/html/policy_view.js",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/html/policy_view.js",
+        "output_path": "tools/html/policy_view.js",
+        "license": "MIT"
+      },
+      {
         "upstream_path": null,
         "source_path": "authoring/patent-disclosure-skill/runtime/shared/patent_files.py",
         "output_path": "tools/patent_files.py",
         "license": "MIT",
         "read_when": "when creating, validating, or projecting an ordinary patent file index for any stage"
+      },
+      {
+        "upstream_path": "skills/patent-exam-policy/tools/policy_contract.py",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/policy_contract.py",
+        "output_path": "tools/policy_contract.py",
+        "license": "MIT"
+      },
+      {
+        "upstream_path": "skills/patent-exam-policy/tools/README.md",
+        "source_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/README.md",
+        "output_path": "tools/README.md",
+        "license": "MIT"
       }
     ]
   },
   "adaptations": [
+    {
+      "source": "skills/patent-layout/tools/README.md",
+      "target": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/README.md",
+      "reason": "uses package-local paths and keeps layout decisions with the user"
+    },
+    {
+      "source": "skills/patent-distill/tools/README.md",
+      "target": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/README.md",
+      "reason": "uses package-local paths and keeps layout decisions with the user"
+    },
+    {
+      "source": "skills/patent-layout/references/handoff.md",
+      "target": "authoring/patent-disclosure-skill/resources/patent-layout/references/handoff.md",
+      "reason": "uses package-local paths and keeps layout decisions with the user"
+    },
+    {
+      "source": "skills/patent-layout/references/scorecards/README.md",
+      "target": "authoring/patent-disclosure-skill/resources/patent-layout/references/scorecards/README.md",
+      "reason": "uses package-local paths and keeps layout decisions with the user"
+    },
+    {
+      "source": "skills/patent-disclosure/tools/browser.py",
+      "target": "authoring/patent-disclosure-skill/runtime/shared/browser.py",
+      "reason": "preserves the host HTTPS-first policy"
+    },
+    {
+      "source": "skills/patent-layout/tools/browser.py",
+      "target": "authoring/patent-disclosure-skill/runtime/shared/browser.py",
+      "reason": "preserves the host HTTPS-first policy"
+    },
+    {
+      "source": "skills/patent-reader/tools/browser.py",
+      "target": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/browser.py",
+      "reason": "preserves the host HTTPS-first policy"
+    },
+    {
+      "source": "skills/patent-search/tools/browser.py",
+      "target": "authoring/patent-disclosure-skill/runtime/patent-search/tools/browser.py",
+      "reason": "preserves the host HTTPS-first policy"
+    },
+    {
+      "source": "skills/patent-disclosure/tools/distill_ref.py",
+      "target": "authoring/patent-disclosure-skill/runtime/shared/distill_ref.py",
+      "reason": "keeps batch case references inside the selected archive"
+    },
+    {
+      "source": "skills/patent-application/tools/distill_ref.py",
+      "target": "authoring/patent-disclosure-skill/runtime/shared/distill_ref.py",
+      "reason": "keeps batch case references inside the selected archive"
+    },
+    {
+      "source": "skills/patent-layout/tools/emit_fence_html.py",
+      "target": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/emit_fence_html.py",
+      "reason": "renders locally without contacting GitHub for repository statistics"
+    },
+    {
+      "source": "skills/patent-distill/tools/emit_distill_html.py",
+      "target": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/emit_distill_html.py",
+      "reason": "renders locally without contacting GitHub for repository statistics"
+    },
+    {
+      "source": "skills/patent-exam-policy/tools/emit_policy_html.py",
+      "target": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/emit_policy_html.py",
+      "reason": "renders locally without contacting GitHub for repository statistics"
+    },
+    {
+      "source": "skills/patent-application/tools/emit_divisional_html.py",
+      "target": "authoring/patent-disclosure-skill/runtime/patent-application/tools/emit_divisional_html.py",
+      "reason": "renders locally without contacting GitHub for repository statistics"
+    },
+    {
+      "source": "skills/patent-chart/tools/emit_chart.py",
+      "target": "authoring/patent-disclosure-skill/runtime/shared/emit_chart_html.py",
+      "reason": "offline HTML delivery alongside the retained workbook renderer"
+    },
+    {
+      "source": "skills/patent-chart/tools/highlights.py",
+      "target": "authoring/patent-disclosure-skill/runtime/shared/highlights_html.py",
+      "reason": "offline HTML delivery alongside the retained workbook renderer"
+    },
+    {
+      "source": "skills/patent-oa/tools/emit_chart.py",
+      "target": "authoring/patent-disclosure-skill/runtime/shared/emit_chart_html.py",
+      "reason": "offline HTML delivery alongside the retained workbook renderer"
+    },
+    {
+      "source": "skills/patent-oa/tools/highlights.py",
+      "target": "authoring/patent-disclosure-skill/runtime/shared/highlights_html.py",
+      "reason": "offline HTML delivery alongside the retained workbook renderer"
+    },
     {
       "source": "skills/patent-search/tools/google_patents/results.py",
       "target": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/results.py",
@@ -1808,36 +2329,6 @@
       "source": "skills/patent-search/tools/search_config.py",
       "target": "authoring/patent-disclosure-skill/runtime/patent-search/tools/search_config.py",
       "reason": "maintains the domestic query defaults separately from the overseas configuration"
-    },
-    {
-      "source": "skills/patent-chart/tools/emit_chart.py",
-      "target": "authoring/patent-disclosure-skill/runtime/shared/emit_chart.py",
-      "reason": "the chart business owns the shared claim-level workbook renderer"
-    },
-    {
-      "source": "skills/patent-oa/tools/emit_chart.py",
-      "target": "authoring/patent-disclosure-skill/runtime/shared/emit_chart.py",
-      "reason": "the office-action stage reuses the chart renderer with its existing office-action worksheet"
-    },
-    {
-      "source": "skills/patent-chart/tools/xlsx_minimal.py",
-      "target": "authoring/patent-disclosure-skill/runtime/shared/xlsx_minimal.py",
-      "reason": "the chart business owns the shared workbook styles"
-    },
-    {
-      "source": "skills/patent-oa/tools/xlsx_minimal.py",
-      "target": "authoring/patent-disclosure-skill/runtime/shared/xlsx_minimal.py",
-      "reason": "the office-action worksheet uses the same workbook styles"
-    },
-    {
-      "source": "skills/patent-disclosure/tools/fence/README.md",
-      "target": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/README.md",
-      "reason": "documents package-relative layout tools and actual scorecard arguments under human graph control."
-    },
-    {
-      "source": "skills/patent-disclosure/references/scorecards/README.md",
-      "target": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/scorecards/README.md",
-      "reason": "scorecard guidance uses actual local tool paths and keeps scoring advisory."
     },
     {
       "source": "skills/patent-reader/tools/README.md",
@@ -1940,6 +2431,18 @@
       "reason": "repository maintenance metadata"
     },
     {
+      "path": "docs/badges/trendshift-python-weekly.png",
+      "reason": "root product and marketing image"
+    },
+    {
+      "path": "docs/badges/trendshift.png",
+      "reason": "root product and marketing image"
+    },
+    {
+      "path": "docs/sponsors/slot.jpg",
+      "reason": "root product and marketing image"
+    },
+    {
       "path": "docs/thanks.jpg",
       "reason": "root product and marketing image"
     },
@@ -1956,6 +2459,10 @@
       "reason": "root product and marketing image"
     },
     {
+      "path": "docs/效果例-专利布局.jpg",
+      "reason": "root product and marketing image"
+    },
+    {
       "path": "docs/效果例-初版生成.jpg",
       "reason": "root product and marketing image"
     },
@@ -1965,6 +2472,14 @@
     },
     {
       "path": "docs/效果例-实用新型专利线稿含部件序号引出线.png",
+      "reason": "root product and marketing image"
+    },
+    {
+      "path": "docs/效果例-政策简报.jpg",
+      "reason": "root product and marketing image"
+    },
+    {
+      "path": "docs/效果例-权利对照.jpg",
       "reason": "root product and marketing image"
     },
     {
@@ -2009,6 +2524,10 @@
     },
     {
       "path": "skills/patent-application/prompts/design_application.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-application/prompts/distill_ref.md",
       "reason": "procedure prompt converted into fixed stage procedures by authoring"
     },
     {
@@ -2068,6 +2587,10 @@
       "reason": "root entry, routing, or aggregate dependency list"
     },
     {
+      "path": "skills/patent-application/tests/fixtures/divisional_sample/分案核对稿.md",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
       "path": "skills/patent-application/tests/test_audit_claims.py",
       "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
     },
@@ -2076,7 +2599,15 @@
       "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
     },
     {
+      "path": "skills/patent-application/tests/test_distill_ref.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
       "path": "skills/patent-application/tests/test_emit_application_docx.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-application/tests/test_emit_divisional_html.py",
       "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
     },
     {
@@ -2292,31 +2823,7 @@
       "reason": "procedure prompt converted into fixed stage procedures by authoring"
     },
     {
-      "path": "skills/patent-disclosure/prompts/fence/decompose.md",
-      "reason": "procedure prompt converted into fixed stage procedures by authoring"
-    },
-    {
-      "path": "skills/patent-disclosure/prompts/fence/design_around.md",
-      "reason": "procedure prompt converted into fixed stage procedures by authoring"
-    },
-    {
-      "path": "skills/patent-disclosure/prompts/fence/dispatch.md",
-      "reason": "procedure prompt converted into fixed stage procedures by authoring"
-    },
-    {
-      "path": "skills/patent-disclosure/prompts/fence/guardrails.md",
-      "reason": "procedure prompt converted into fixed stage procedures by authoring"
-    },
-    {
-      "path": "skills/patent-disclosure/prompts/fence/matrix.md",
-      "reason": "procedure prompt converted into fixed stage procedures by authoring"
-    },
-    {
-      "path": "skills/patent-disclosure/prompts/fence/plan.md",
-      "reason": "procedure prompt converted into fixed stage procedures by authoring"
-    },
-    {
-      "path": "skills/patent-disclosure/prompts/fence/score.md",
+      "path": "skills/patent-disclosure/prompts/distill_ref.md",
       "reason": "procedure prompt converted into fixed stage procedures by authoring"
     },
     {
@@ -2353,6 +2860,10 @@
     },
     {
       "path": "skills/patent-disclosure/prompts/merger.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-disclosure/prompts/patent_mcp.md",
       "reason": "procedure prompt converted into fixed stage procedures by authoring"
     },
     {
@@ -2448,7 +2959,7 @@
       "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
     },
     {
-      "path": "skills/patent-disclosure/tests/test_fence.py",
+      "path": "skills/patent-disclosure/tests/test_distill_ref.py",
       "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
     },
     {
@@ -2496,6 +3007,10 @@
       "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
     },
     {
+      "path": "skills/patent-disclosure/tests/test_pptx_to_md.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
       "path": "skills/patent-disclosure/tests/test_source_parts.py",
       "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
     },
@@ -2534,6 +3049,50 @@
     {
       "path": "skills/patent-disclosure/tools/package.json",
       "reason": "npm dependency manifest for an optional renderer that stays user-managed"
+    },
+    {
+      "path": "skills/patent-distill/examples/README.md",
+      "reason": "example case and product image"
+    },
+    {
+      "path": "skills/patent-distill/prompts/delivery_confirm.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-distill/prompts/guardrails.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-distill/prompts/intake.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-distill/prompts/strategy_distill.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-distill/prompts/style_distill.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-distill/README.md",
+      "reason": "root entry, routing, or aggregate dependency list"
+    },
+    {
+      "path": "skills/patent-distill/SKILL.md",
+      "reason": "root entry, routing, or aggregate dependency list"
+    },
+    {
+      "path": "skills/patent-distill/tests/__init__.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-distill/tests/test_distill.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-distill/tests/test_emit_distill_html.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
     },
     {
       "path": "skills/patent-docket/assets/tracker_readme.md",
@@ -2698,6 +3257,130 @@
     {
       "path": "skills/patent-exam-policy/SKILL.md",
       "reason": "root entry, routing, or aggregate dependency list"
+    },
+    {
+      "path": "skills/patent-exam-policy/tests/fixtures/col99_snippet.html",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-exam-policy/tests/test_cnipa_http.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-exam-policy/tests/test_emit_policy.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/examples/example_desk_lamp_joint/README.md",
+      "reason": "example case and product image"
+    },
+    {
+      "path": "skills/patent-layout/examples/README.md",
+      "reason": "example case and product image"
+    },
+    {
+      "path": "skills/patent-layout/prompts/decompose.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-layout/prompts/delivery_confirm.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-layout/prompts/design_around.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-layout/prompts/dispatch.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-layout/prompts/guardrails.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-layout/prompts/intake.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-layout/prompts/matrix.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-layout/prompts/plan.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-layout/prompts/score.md",
+      "reason": "procedure prompt converted into fixed stage procedures by authoring"
+    },
+    {
+      "path": "skills/patent-layout/README.md",
+      "reason": "root entry, routing, or aggregate dependency list"
+    },
+    {
+      "path": "skills/patent-layout/SKILL.md",
+      "reason": "root entry, routing, or aggregate dependency list"
+    },
+    {
+      "path": "skills/patent-layout/tests/__init__.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/_fixtures.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/fixtures/decompose.yaml",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/fixtures/design_around.yaml",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/fixtures/family.yaml",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/fixtures/matrix.yaml",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/fixtures/scorecard.yaml",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/test_crawl_sync.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/test_emit_briefs.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/test_emit_fence_html.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/test_fence_html_browser.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/test_import_core_docx.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/test_layout.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/test_prompt_examples.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
+    },
+    {
+      "path": "skills/patent-layout/tests/test_scorecard.py",
+      "reason": "upstream test suite replaced by ResearchSpec copied-tree tests"
     },
     {
       "path": "skills/patent-map/data/ipc_subclasses_2026.01.csv",

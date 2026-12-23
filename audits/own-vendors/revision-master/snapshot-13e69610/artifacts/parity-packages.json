@@ -56,8 +56,8 @@
     {
       "capability_id": "design-review-response-workboard-planning",
       "maturity": "operational",
-      "skill_lines": 123,
-      "knowledge_refs": 12,
+      "skill_lines": 122,
+      "knowledge_refs": 11,
       "knowledge_artifacts": 4,
       "knowledge_coverage": 1,
       "knowledge_refs_referenced": 1,
@@ -76,8 +76,8 @@
     {
       "capability_id": "generation-review-response-round",
       "maturity": "operational",
-      "skill_lines": 148,
-      "knowledge_refs": 13,
+      "skill_lines": 147,
+      "knowledge_refs": 12,
       "knowledge_artifacts": 4,
       "knowledge_coverage": 1,
       "knowledge_refs_referenced": 1,

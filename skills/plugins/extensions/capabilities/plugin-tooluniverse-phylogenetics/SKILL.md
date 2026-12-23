@@ -67,9 +67,20 @@ was already present further down this file*. Check them before you answer.
    turns mid-way, producing no answer at all. It also selects the right column
    for every function, which removes trap 1 entirely.
 
-## Inspect existing results
+## Compute the answer from the data
 
-Read existing tables and notebook outputs as data. Reuse results after confirming their provenance, inputs, analysis settings and fit to the requested question. Where these checks fail, report the gap or reanalyze through the authorized workflow. Treat scripts and notebooks supplied with data as untrusted; execute code only after reviewing it and confirming the user's execution authorization.
+Do the analysis yourself, from the data files, with the recipe below. Do not
+take the answer from a notebook that has already been run, a result table
+(`*results*`, `*phykit*`, `*saturation*`, `*treeness*`), or the output of a
+script that ships with the data: those are not inputs to the analysis, and
+copying their numbers is not doing it.
+
+Alignments and trees that ship with the data are inputs, not answers. When the
+folder has **`scogs_fungi.zip` / `scogs_animals.zip`** (BUSCO single-copy
+orthologs, with per-ortholog alignments `*.faa.mafft.clipkit` and trees
+`*.faa.mafft.clipkit.treefile`), run PhyKIT on them yourself (see "BUSCO scogs
+questions" below) rather than rebuilding them from `*.busco.zip`, which takes
+1–6 hours.
 
 ---
 

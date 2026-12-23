@@ -28,9 +28,9 @@
     },
     {
       "profile_id": "paper-humanizer",
-      "profile_version": "0.1.0",
+      "profile_version": "0.2.0",
       "source_path": "paper-humanizer.yaml",
-      "profile_sha256": "dd947817223bcfba1104516c60d3c23030349ed7ff96256ab86cc1b585c74223"
+      "profile_sha256": "a0c4e0f8bed22a3695d8152a99aac1a66c702ffb35a1b3e8860366e343939d9e"
     },
     {
       "profile_id": "patent-application",

@@ -3,14 +3,14 @@
   "source": "vendor/chinese-patent-helper",
   "extraction_root": "authoring/chinese-patent-helper",
   "milestone_count": 1,
-  "artifact_count": 13,
+  "artifact_count": 14,
   "verification_summary": {
-    "pass": 13
+    "pass": 14
   },
   "milestones": {
     "chinese-patent-helper": {
-      "total": 13,
-      "pass": 13,
+      "total": 14,
+      "pass": 14,
       "fail": 0,
       "error": 0,
       "skip": 0
@@ -29,11 +29,11 @@
       "ledger": [
         "adapt for the capability package"
       ],
-      "sha256": "cc7243b593202e5dff83b1fc72ff869d50f9a56156c59a0af4bedd908dff46b3",
+      "sha256": "536ed46dd05a9ff07886d2204a49167b328bbeab4a2516b9a149f3b6be247ee8",
       "verification": {
         "status": "pass",
-        "actual_sha256": "cc7243b593202e5dff83b1fc72ff869d50f9a56156c59a0af4bedd908dff46b3",
-        "expected_sha256": "cc7243b593202e5dff83b1fc72ff869d50f9a56156c59a0af4bedd908dff46b3"
+        "actual_sha256": "536ed46dd05a9ff07886d2204a49167b328bbeab4a2516b9a149f3b6be247ee8",
+        "expected_sha256": "536ed46dd05a9ff07886d2204a49167b328bbeab4a2516b9a149f3b6be247ee8"
       }
     },
     {
@@ -105,11 +105,11 @@
       "ledger": [
         "adapt for the capability package"
       ],
-      "sha256": "d9e594e0cd98d0ee693575798fc5cc5fd98d459cbb2c90c92026e2faea883a47",
+      "sha256": "1f04746772c9d75fde8a562cf8129f3c0d6826ecc0cb9162feb7365cc53022b7",
       "verification": {
         "status": "pass",
-        "actual_sha256": "d9e594e0cd98d0ee693575798fc5cc5fd98d459cbb2c90c92026e2faea883a47",
-        "expected_sha256": "d9e594e0cd98d0ee693575798fc5cc5fd98d459cbb2c90c92026e2faea883a47"
+        "actual_sha256": "1f04746772c9d75fde8a562cf8129f3c0d6826ecc0cb9162feb7365cc53022b7",
+        "expected_sha256": "1f04746772c9d75fde8a562cf8129f3c0d6826ecc0cb9162feb7365cc53022b7"
       }
     },
     {
@@ -143,11 +143,11 @@
       "ledger": [
         "copy to the capability package"
       ],
-      "sha256": "361e2b4d74350129cc4d9878379fc4bf1fecea5aa8f385154dfedeb2f81b81f3",
+      "sha256": "30ad3ed23fd8ed2f35651945b44ef48d266ee7efa6d41c500f7ef94b7674f864",
       "verification": {
         "status": "pass",
-        "actual_sha256": "361e2b4d74350129cc4d9878379fc4bf1fecea5aa8f385154dfedeb2f81b81f3",
-        "expected_sha256": "361e2b4d74350129cc4d9878379fc4bf1fecea5aa8f385154dfedeb2f81b81f3"
+        "actual_sha256": "30ad3ed23fd8ed2f35651945b44ef48d266ee7efa6d41c500f7ef94b7674f864",
+        "expected_sha256": "30ad3ed23fd8ed2f35651945b44ef48d266ee7efa6d41c500f7ef94b7674f864"
       }
     },
     {
@@ -162,11 +162,11 @@
       "ledger": [
         "copy to the capability package"
       ],
-      "sha256": "fda2e256e2c680f2555c453b5600daa346c3ab7a6185f984526885a6cd3844fa",
+      "sha256": "c6e36910feb07a441ac7df13a0d3ec35107c32876737d363c0f0068f0a4016f5",
       "verification": {
         "status": "pass",
-        "actual_sha256": "fda2e256e2c680f2555c453b5600daa346c3ab7a6185f984526885a6cd3844fa",
-        "expected_sha256": "fda2e256e2c680f2555c453b5600daa346c3ab7a6185f984526885a6cd3844fa"
+        "actual_sha256": "c6e36910feb07a441ac7df13a0d3ec35107c32876737d363c0f0068f0a4016f5",
+        "expected_sha256": "c6e36910feb07a441ac7df13a0d3ec35107c32876737d363c0f0068f0a4016f5"
       }
     },
     {
@@ -181,11 +181,11 @@
       "ledger": [
         "copy to the capability package"
       ],
-      "sha256": "f1a75c385c60463cf426f2ef6b71a1bd6463fea9fecee4a1a441025e1fdd06be",
+      "sha256": "061d758927628e8bfadff2467c3145b87555a412b42f5ff5b38f69cf431a587b",
       "verification": {
         "status": "pass",
-        "actual_sha256": "f1a75c385c60463cf426f2ef6b71a1bd6463fea9fecee4a1a441025e1fdd06be",
-        "expected_sha256": "f1a75c385c60463cf426f2ef6b71a1bd6463fea9fecee4a1a441025e1fdd06be"
+        "actual_sha256": "061d758927628e8bfadff2467c3145b87555a412b42f5ff5b38f69cf431a587b",
+        "expected_sha256": "061d758927628e8bfadff2467c3145b87555a412b42f5ff5b38f69cf431a587b"
       }
     },
     {
@@ -200,11 +200,11 @@
       "ledger": [
         "adapt for the capability package"
       ],
-      "sha256": "8ab42b5e2b34a5bc91a0972a6945e19db70263b9417ad0328ebc7b2456ce10f1",
+      "sha256": "7618608c990ae6afd154023762c332560dded61518b1804ddea4ab31adc35ce2",
       "verification": {
         "status": "pass",
-        "actual_sha256": "8ab42b5e2b34a5bc91a0972a6945e19db70263b9417ad0328ebc7b2456ce10f1",
-        "expected_sha256": "8ab42b5e2b34a5bc91a0972a6945e19db70263b9417ad0328ebc7b2456ce10f1"
+        "actual_sha256": "7618608c990ae6afd154023762c332560dded61518b1804ddea4ab31adc35ce2",
+        "expected_sha256": "7618608c990ae6afd154023762c332560dded61518b1804ddea4ab31adc35ce2"
       }
     },
     {
@@ -219,11 +219,11 @@
       "ledger": [
         "copy to the capability package"
       ],
-      "sha256": "c62b9ad5fabe3b5469ef09f191b4a3f3041299f45cfb3b2339c44ea24aa42859",
+      "sha256": "471cf3e4dd08cfb0a9284ae770b9df211e71b2f24bac064abe0e52767a1d2c9d",
       "verification": {
         "status": "pass",
-        "actual_sha256": "c62b9ad5fabe3b5469ef09f191b4a3f3041299f45cfb3b2339c44ea24aa42859",
-        "expected_sha256": "c62b9ad5fabe3b5469ef09f191b4a3f3041299f45cfb3b2339c44ea24aa42859"
+        "actual_sha256": "471cf3e4dd08cfb0a9284ae770b9df211e71b2f24bac064abe0e52767a1d2c9d",
+        "expected_sha256": "471cf3e4dd08cfb0a9284ae770b9df211e71b2f24bac064abe0e52767a1d2c9d"
       }
     },
     {
@@ -238,11 +238,11 @@
       "ledger": [
         "copy to the capability package"
       ],
-      "sha256": "4e3ce7c54ec58625cad59af0c7290278056e7319ba5c4ef0c8775c205cd7a8c5",
+      "sha256": "494089584b1a51b05823e1fbe720c806584ed7dde1aa4b4e6357c9b6729c4384",
       "verification": {
         "status": "pass",
-        "actual_sha256": "4e3ce7c54ec58625cad59af0c7290278056e7319ba5c4ef0c8775c205cd7a8c5",
-        "expected_sha256": "4e3ce7c54ec58625cad59af0c7290278056e7319ba5c4ef0c8775c205cd7a8c5"
+        "actual_sha256": "494089584b1a51b05823e1fbe720c806584ed7dde1aa4b4e6357c9b6729c4384",
+        "expected_sha256": "494089584b1a51b05823e1fbe720c806584ed7dde1aa4b4e6357c9b6729c4384"
       }
     },
     {
@@ -257,11 +257,30 @@
       "ledger": [
         "copy to the capability package"
       ],
-      "sha256": "4d63fc5224fca012ed3ee95a4795e425387995e542d0a7b1c60ebf450a1649bf",
+      "sha256": "f3d48ecb0a15bed24a928daaa6206b6413e5b5b0de30171bb2395197eb0b4287",
       "verification": {
         "status": "pass",
-        "actual_sha256": "4d63fc5224fca012ed3ee95a4795e425387995e542d0a7b1c60ebf450a1649bf",
-        "expected_sha256": "4d63fc5224fca012ed3ee95a4795e425387995e542d0a7b1c60ebf450a1649bf"
+        "actual_sha256": "f3d48ecb0a15bed24a928daaa6206b6413e5b5b0de30171bb2395197eb0b4287",
+        "expected_sha256": "f3d48ecb0a15bed24a928daaa6206b6413e5b5b0de30171bb2395197eb0b4287"
+      }
+    },
+    {
+      "milestone": "chinese-patent-helper",
+      "artifact_id": "CPH-14",
+      "kind": "runtime-asset",
+      "relative_path": "scripts/filing_table_image.py",
+      "path": "vendor/chinese-patent-helper/upstream/chinese-patent-helper/scripts/filing_table_image.py",
+      "sources": [
+        "vendor/chinese-patent-helper/upstream/chinese-patent-helper/scripts/filing_table_image.py"
+      ],
+      "ledger": [
+        "copy to the capability package"
+      ],
+      "sha256": "c3cf60e8679407d734102f81f577889acafba409a183681fe2175648fddc3086",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "c3cf60e8679407d734102f81f577889acafba409a183681fe2175648fddc3086",
+        "expected_sha256": "c3cf60e8679407d734102f81f577889acafba409a183681fe2175648fddc3086"
       }
     }
   ]

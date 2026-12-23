@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
-  "artifact_count": 221,
+  "artifact_count": 254,
   "verification_summary": {
-    "pass": 221,
+    "pass": 254,
     "fail": 0
   },
   "milestones": [
@@ -24,26 +24,26 @@
       "source_hashes": [
         {
           "path": "skills/patent-disclosure/SKILL.md",
-          "sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82"
+          "sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14"
         },
         {
           "path": "skills/patent-disclosure/prompts/intake.md",
-          "sha256": "574f9a682f1ce3b12107c2e259851efa39db39465f40d95698a08a2aa231126c"
+          "sha256": "0b63d2b0378d8328d43ae393c77a6f0c3fd246c6efdb8d7b363fffe1bc04b102"
         },
         {
           "path": "skills/patent-disclosure/prompts/project_scan.md",
-          "sha256": "b2537d633db1210dce3c04ae178381646e41a38bec3bf6a6abdc3f0fc1d339d3"
+          "sha256": "5c7eea727e985836bbfab722f5de773a733017ec712bd58c2dfc0cb2e09a1744"
         }
       ],
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82",
+      "sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82",
-        "expected_sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82"
+        "actual_sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14",
+        "expected_sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14"
       }
     },
     {
@@ -61,26 +61,26 @@
       "source_hashes": [
         {
           "path": "skills/patent-disclosure/SKILL.md",
-          "sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82"
+          "sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14"
         },
         {
           "path": "skills/patent-disclosure/prompts/invention/patent_points_analyzer.md",
-          "sha256": "54233f9e9b0bc2de622fcd642bf9b9ca49f1a307c871b768d83d1f09d2745685"
+          "sha256": "446f50892dc79325ca4d09bb5550ee7adc6b8412ed9f0e584bb5940863f295b3"
         },
         {
           "path": "skills/patent-disclosure/prompts/project_scan.md",
-          "sha256": "b2537d633db1210dce3c04ae178381646e41a38bec3bf6a6abdc3f0fc1d339d3"
+          "sha256": "5c7eea727e985836bbfab722f5de773a733017ec712bd58c2dfc0cb2e09a1744"
         }
       ],
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82",
+      "sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82",
-        "expected_sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82"
+        "actual_sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14",
+        "expected_sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14"
       }
     },
     {
@@ -102,7 +102,7 @@
         },
         {
           "path": "skills/patent-search/prompts/patent_search.md",
-          "sha256": "169514828c657d59519816ba2253ab5aba7afa38ca80971600f1e07ea22377b8"
+          "sha256": "c754ec863209f5487158e24eeb69680f6d9f9b3f847cb311046a486a0d8061ba"
         },
         {
           "path": "skills/patent-search/prompts/derived_query.md",
@@ -135,11 +135,11 @@
       "source_hashes": [
         {
           "path": "skills/patent-reader/SKILL.md",
-          "sha256": "5a5ea8d7ca0bcf38789ab5561cf9863f156d9daf6a838b0879c6075615b5752e"
+          "sha256": "6aeb70dab4f069ed863a0a6e20db4c3ef3e539e6c5b7b6530353edc08f64563c"
         },
         {
           "path": "skills/patent-reader/prompts/patent_plain_reader.md",
-          "sha256": "a7d6d06ec419c02a4885da71794d873e26e0c2b9b6fe5f62346d099067514551"
+          "sha256": "6b719f12b37fc302abfc3d9c26b41db46e440f9952e225aaa2eae4e700910244"
         },
         {
           "path": "skills/patent-reader/prompts/type_hooks.md",
@@ -149,12 +149,12 @@
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "5a5ea8d7ca0bcf38789ab5561cf9863f156d9daf6a838b0879c6075615b5752e",
+      "sha256": "6aeb70dab4f069ed863a0a6e20db4c3ef3e539e6c5b7b6530353edc08f64563c",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "5a5ea8d7ca0bcf38789ab5561cf9863f156d9daf6a838b0879c6075615b5752e",
-        "expected_sha256": "5a5ea8d7ca0bcf38789ab5561cf9863f156d9daf6a838b0879c6075615b5752e"
+        "actual_sha256": "6aeb70dab4f069ed863a0a6e20db4c3ef3e539e6c5b7b6530353edc08f64563c",
+        "expected_sha256": "6aeb70dab4f069ed863a0a6e20db4c3ef3e539e6c5b7b6530353edc08f64563c"
       }
     },
     {
@@ -171,22 +171,22 @@
       "source_hashes": [
         {
           "path": "skills/patent-disclosure/SKILL.md",
-          "sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82"
+          "sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14"
         },
         {
           "path": "skills/patent-disclosure/prompts/prior_art_search.md",
-          "sha256": "ab0f65803064279cbaa8e65eb15ddf8dc1112d4a68231255f8a114b748af346b"
+          "sha256": "b2a818911c817347fa7b09d74c822500c4fbb68fecde97a00ee203ece2cc45f3"
         }
       ],
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82",
+      "sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82",
-        "expected_sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82"
+        "actual_sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14",
+        "expected_sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14"
       }
     },
     {
@@ -204,26 +204,26 @@
       "source_hashes": [
         {
           "path": "skills/patent-disclosure/SKILL.md",
-          "sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82"
+          "sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14"
         },
         {
           "path": "skills/patent-disclosure/prompts/invention/disclosure_builder.md",
-          "sha256": "2c7fcc7224e05c50b960942f8b51c1c65abec9ce9f58dc23ec604935c5f6e9da"
+          "sha256": "82cd1eeb0c87248fb97fe23700cbfe07b34d17a6d369a43bfb620587056d9772"
         },
         {
           "path": "skills/patent-disclosure/prompts/disclosure_preview.md",
-          "sha256": "d847333d23371b598294f5d4902dea0338cc4d6ffdfd53745f3946f3cd3f0f88"
+          "sha256": "79e2086a6907f55fd04eab5b668f5029cd98c0bf13b0b7f0989ed631bb5885ce"
         }
       ],
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82",
+      "sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82",
-        "expected_sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82"
+        "actual_sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14",
+        "expected_sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14"
       }
     },
     {
@@ -240,22 +240,22 @@
       "source_hashes": [
         {
           "path": "skills/patent-disclosure/SKILL.md",
-          "sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82"
+          "sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14"
         },
         {
           "path": "skills/patent-disclosure/prompts/disclosure_self_check.md",
-          "sha256": "4d2144e51f31688a54db1e6a516780e12ce29939afb375b625eb753802d916b4"
+          "sha256": "d82f5c0a26453931747d0bcfc2e54f5b6475ebfa6febfb866e4941967505dadb"
         }
       ],
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82",
+      "sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82",
-        "expected_sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82"
+        "actual_sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14",
+        "expected_sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14"
       }
     },
     {
@@ -273,7 +273,7 @@
       "source_hashes": [
         {
           "path": "skills/patent-application/SKILL.md",
-          "sha256": "15cf180bcc04c998b3cb46fe07e623c2a3c623d87919722b0e114da574b3f922"
+          "sha256": "0b2350e7fef11ff3d3af0e3ee551a148423c061d13781314a145ab261a936808"
         },
         {
           "path": "skills/patent-application/prompts/claim_strategy.md",
@@ -287,12 +287,12 @@
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "15cf180bcc04c998b3cb46fe07e623c2a3c623d87919722b0e114da574b3f922",
+      "sha256": "0b2350e7fef11ff3d3af0e3ee551a148423c061d13781314a145ab261a936808",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "15cf180bcc04c998b3cb46fe07e623c2a3c623d87919722b0e114da574b3f922",
-        "expected_sha256": "15cf180bcc04c998b3cb46fe07e623c2a3c623d87919722b0e114da574b3f922"
+        "actual_sha256": "0b2350e7fef11ff3d3af0e3ee551a148423c061d13781314a145ab261a936808",
+        "expected_sha256": "0b2350e7fef11ff3d3af0e3ee551a148423c061d13781314a145ab261a936808"
       }
     },
     {
@@ -310,7 +310,7 @@
       "source_hashes": [
         {
           "path": "skills/patent-application/SKILL.md",
-          "sha256": "15cf180bcc04c998b3cb46fe07e623c2a3c623d87919722b0e114da574b3f922"
+          "sha256": "0b2350e7fef11ff3d3af0e3ee551a148423c061d13781314a145ab261a936808"
         },
         {
           "path": "skills/patent-application/prompts/consistency.md",
@@ -318,18 +318,18 @@
         },
         {
           "path": "skills/patent-application/prompts/issues.md",
-          "sha256": "1a709ecd30d3a445520de0bf3a5b67d8afdd01e617645d6a56fa417ad07ee51b"
+          "sha256": "00c25583db7267eac9346c7a7cdbd487f644adf8d15adecce7cfa9249cdf7ecd"
         }
       ],
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "15cf180bcc04c998b3cb46fe07e623c2a3c623d87919722b0e114da574b3f922",
+      "sha256": "0b2350e7fef11ff3d3af0e3ee551a148423c061d13781314a145ab261a936808",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "15cf180bcc04c998b3cb46fe07e623c2a3c623d87919722b0e114da574b3f922",
-        "expected_sha256": "15cf180bcc04c998b3cb46fe07e623c2a3c623d87919722b0e114da574b3f922"
+        "actual_sha256": "0b2350e7fef11ff3d3af0e3ee551a148423c061d13781314a145ab261a936808",
+        "expected_sha256": "0b2350e7fef11ff3d3af0e3ee551a148423c061d13781314a145ab261a936808"
       }
     },
     {
@@ -421,26 +421,26 @@
       "source_hashes": [
         {
           "path": "skills/patent-chart/SKILL.md",
-          "sha256": "63e126866c7c0ffab2caab302d815f1eae38d372620c113491d4d2fdc6cf0ccc"
+          "sha256": "f744853e6242a9f7b65c9afacd611ef83bd6751c6ea9175882e4f1bb1253b02d"
         },
         {
           "path": "skills/patent-chart/prompts/fill_chart.md",
-          "sha256": "d29fd5a2a2d92dc8be1eed32493981138cf0bf26f55da5dc5cd7575db12b0f59"
+          "sha256": "3b04d29d8d7bc2da692abb205956097c233ef8000d6185508444c98f6b5a121f"
         },
         {
           "path": "skills/patent-chart/prompts/intake.md",
-          "sha256": "3452b774457cf5cc3f49c46a5b348b592733b2f8ca29fb8f5140a2af0916cd4d"
+          "sha256": "a4920489202288e042ebf7d1fdd06ad45169366fb8e1d36c4cb79b897463c82c"
         }
       ],
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "63e126866c7c0ffab2caab302d815f1eae38d372620c113491d4d2fdc6cf0ccc",
+      "sha256": "f744853e6242a9f7b65c9afacd611ef83bd6751c6ea9175882e4f1bb1253b02d",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "63e126866c7c0ffab2caab302d815f1eae38d372620c113491d4d2fdc6cf0ccc",
-        "expected_sha256": "63e126866c7c0ffab2caab302d815f1eae38d372620c113491d4d2fdc6cf0ccc"
+        "actual_sha256": "f744853e6242a9f7b65c9afacd611ef83bd6751c6ea9175882e4f1bb1253b02d",
+        "expected_sha256": "f744853e6242a9f7b65c9afacd611ef83bd6751c6ea9175882e4f1bb1253b02d"
       }
     },
     {
@@ -451,33 +451,38 @@
       "artifact_id": "PD-CAP-13",
       "name": "design-patent-protection-layout",
       "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/guardrails.md",
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/plan.md",
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/score.md"
+        "vendor/patent-disclosure-skill/skills/patent-layout/SKILL.md",
+        "vendor/patent-disclosure-skill/skills/patent-layout/prompts/guardrails.md",
+        "vendor/patent-disclosure-skill/skills/patent-layout/prompts/plan.md",
+        "vendor/patent-disclosure-skill/skills/patent-layout/prompts/score.md"
       ],
       "source_hashes": [
         {
-          "path": "skills/patent-disclosure/prompts/fence/guardrails.md",
-          "sha256": "702dccc81899b6f18fbc634bd3fa17352b352570c12551d1f5803826d197516e"
+          "path": "skills/patent-layout/SKILL.md",
+          "sha256": "4b48d0fc9b157f93d3b38b0d23226fc4bbda203e6605b9c5696ee6f96471d19d"
         },
         {
-          "path": "skills/patent-disclosure/prompts/fence/plan.md",
-          "sha256": "49220abd10efd58730bb1d730a4221b086e9790a6e945a7d35f55cbcd9d05351"
+          "path": "skills/patent-layout/prompts/guardrails.md",
+          "sha256": "0c637c902e1af550aab0b83387fe20ccc396dd48beb7f9ff21290cc1d123baf3"
         },
         {
-          "path": "skills/patent-disclosure/prompts/fence/score.md",
-          "sha256": "e95b07113feca1bc1495b4e45e6eca247e148e22a2673313866c720a26c36035"
+          "path": "skills/patent-layout/prompts/plan.md",
+          "sha256": "4c29b4d671facf7eb92418f1746f0260d09553bc457a2d7e89d9de0326ec09df"
+        },
+        {
+          "path": "skills/patent-layout/prompts/score.md",
+          "sha256": "433947cb5118142461fd98fc0c3d02023bdb088ba909171c3337f8c77ca390e2"
         }
       ],
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "702dccc81899b6f18fbc634bd3fa17352b352570c12551d1f5803826d197516e",
+      "sha256": "4b48d0fc9b157f93d3b38b0d23226fc4bbda203e6605b9c5696ee6f96471d19d",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "702dccc81899b6f18fbc634bd3fa17352b352570c12551d1f5803826d197516e",
-        "expected_sha256": "702dccc81899b6f18fbc634bd3fa17352b352570c12551d1f5803826d197516e"
+        "actual_sha256": "4b48d0fc9b157f93d3b38b0d23226fc4bbda203e6605b9c5696ee6f96471d19d",
+        "expected_sha256": "4b48d0fc9b157f93d3b38b0d23226fc4bbda203e6605b9c5696ee6f96471d19d"
       }
     },
     {
@@ -532,26 +537,26 @@
       "source_hashes": [
         {
           "path": "skills/patent-oa/SKILL.md",
-          "sha256": "cafc4ad2a21ee2054f54d42fe4710e2b9f1c612fca8d767c98c99d1d91a31a9d"
+          "sha256": "15e0f507a81ebddfce2a6e237a41659a989a0a242a794dc57d57085ff100be87"
         },
         {
           "path": "skills/patent-oa/prompts/respond_office_action.md",
-          "sha256": "a149254f70c42860904f0c6e69fc4c62297c6f960f41b0325f0cc413967c4e02"
+          "sha256": "b16356b75fb620e57cad58f23d488078b3f9a054c8fd5deac059fd78ff7c68a5"
         },
         {
           "path": "skills/patent-oa/prompts/guardrails.md",
-          "sha256": "63bf6d8326515f218d4fe20daa016a3c843d4ea33e2d91534b9b4b30348784a0"
+          "sha256": "56969a5ada25ed4ff89cb11d611de510edcc05fd662264dc11cc5f81b8a82b75"
         }
       ],
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "cafc4ad2a21ee2054f54d42fe4710e2b9f1c612fca8d767c98c99d1d91a31a9d",
+      "sha256": "15e0f507a81ebddfce2a6e237a41659a989a0a242a794dc57d57085ff100be87",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "cafc4ad2a21ee2054f54d42fe4710e2b9f1c612fca8d767c98c99d1d91a31a9d",
-        "expected_sha256": "cafc4ad2a21ee2054f54d42fe4710e2b9f1c612fca8d767c98c99d1d91a31a9d"
+        "actual_sha256": "15e0f507a81ebddfce2a6e237a41659a989a0a242a794dc57d57085ff100be87",
+        "expected_sha256": "15e0f507a81ebddfce2a6e237a41659a989a0a242a794dc57d57085ff100be87"
       }
     },
     {
@@ -569,11 +574,11 @@
       "source_hashes": [
         {
           "path": "skills/patent-oa/SKILL.md",
-          "sha256": "cafc4ad2a21ee2054f54d42fe4710e2b9f1c612fca8d767c98c99d1d91a31a9d"
+          "sha256": "15e0f507a81ebddfce2a6e237a41659a989a0a242a794dc57d57085ff100be87"
         },
         {
           "path": "skills/patent-oa/prompts/guardrails.md",
-          "sha256": "63bf6d8326515f218d4fe20daa016a3c843d4ea33e2d91534b9b4b30348784a0"
+          "sha256": "56969a5ada25ed4ff89cb11d611de510edcc05fd662264dc11cc5f81b8a82b75"
         },
         {
           "path": "skills/patent-oa/prompts/soft_nudge.md",
@@ -583,12 +588,12 @@
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "cafc4ad2a21ee2054f54d42fe4710e2b9f1c612fca8d767c98c99d1d91a31a9d",
+      "sha256": "15e0f507a81ebddfce2a6e237a41659a989a0a242a794dc57d57085ff100be87",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "cafc4ad2a21ee2054f54d42fe4710e2b9f1c612fca8d767c98c99d1d91a31a9d",
-        "expected_sha256": "cafc4ad2a21ee2054f54d42fe4710e2b9f1c612fca8d767c98c99d1d91a31a9d"
+        "actual_sha256": "15e0f507a81ebddfce2a6e237a41659a989a0a242a794dc57d57085ff100be87",
+        "expected_sha256": "15e0f507a81ebddfce2a6e237a41659a989a0a242a794dc57d57085ff100be87"
       }
     },
     {
@@ -606,26 +611,26 @@
       "source_hashes": [
         {
           "path": "skills/patent-exam-policy/SKILL.md",
-          "sha256": "6aeb3433eb49f821c049095a6f6f83135706d218deb5da00ff0b638ddd10a1ef"
+          "sha256": "73355dc70dbc7bd3b65cf67d22a71273c10c30a8bab5cebd4ecb0026129959ce"
         },
         {
           "path": "skills/patent-exam-policy/prompts/research.md",
-          "sha256": "7a4515c152de569477e3b3364ee7cdcbcf963339918e1babd45dbd0a9a5cf51e"
+          "sha256": "3d227edbebc5761c0a598b4b03942226408cd5fb8f1846d1dc64da60513d59d8"
         },
         {
           "path": "skills/patent-exam-policy/prompts/emit_backlog.md",
-          "sha256": "93a2efa551d81b6c3f2746439adc4cbd3e52197beb31a589e2ea14f44de437ef"
+          "sha256": "820174ce8c54e9276f2b9f0a45bc1295d43d0a53f303221cefcd22303cd209df"
         }
       ],
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "6aeb3433eb49f821c049095a6f6f83135706d218deb5da00ff0b638ddd10a1ef",
+      "sha256": "73355dc70dbc7bd3b65cf67d22a71273c10c30a8bab5cebd4ecb0026129959ce",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "6aeb3433eb49f821c049095a6f6f83135706d218deb5da00ff0b638ddd10a1ef",
-        "expected_sha256": "6aeb3433eb49f821c049095a6f6f83135706d218deb5da00ff0b638ddd10a1ef"
+        "actual_sha256": "73355dc70dbc7bd3b65cf67d22a71273c10c30a8bab5cebd4ecb0026129959ce",
+        "expected_sha256": "73355dc70dbc7bd3b65cf67d22a71273c10c30a8bab5cebd4ecb0026129959ce"
       }
     },
     {
@@ -643,26 +648,78 @@
       "source_hashes": [
         {
           "path": "skills/patent-reader/SKILL.md",
-          "sha256": "5a5ea8d7ca0bcf38789ab5561cf9863f156d9daf6a838b0879c6075615b5752e"
+          "sha256": "6aeb70dab4f069ed863a0a6e20db4c3ef3e539e6c5b7b6530353edc08f64563c"
         },
         {
           "path": "skills/patent-chart/SKILL.md",
-          "sha256": "63e126866c7c0ffab2caab302d815f1eae38d372620c113491d4d2fdc6cf0ccc"
+          "sha256": "f744853e6242a9f7b65c9afacd611ef83bd6751c6ea9175882e4f1bb1253b02d"
         },
         {
           "path": "src/arsu-converter/authoring/m1-sources.ts",
-          "sha256": "c4b511e397dbb806d5a49bfb63223ecb522d35c275398a263993e169f70ea88f"
+          "sha256": "6aa3404b639d1db58eb736f48d0f65e9085ee78a8a5f12bbf5ffa5f1127002a8"
         }
       ],
       "ledger": [
         "byte-preserved upstream business instructions; graph control is reauthored"
       ],
-      "sha256": "5a5ea8d7ca0bcf38789ab5561cf9863f156d9daf6a838b0879c6075615b5752e",
+      "sha256": "6aeb70dab4f069ed863a0a6e20db4c3ef3e539e6c5b7b6530353edc08f64563c",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "5a5ea8d7ca0bcf38789ab5561cf9863f156d9daf6a838b0879c6075615b5752e",
-        "expected_sha256": "5a5ea8d7ca0bcf38789ab5561cf9863f156d9daf6a838b0879c6075615b5752e"
+        "actual_sha256": "6aeb70dab4f069ed863a0a6e20db4c3ef3e539e6c5b7b6530353edc08f64563c",
+        "expected_sha256": "6aeb70dab4f069ed863a0a6e20db4c3ef3e539e6c5b7b6530353edc08f64563c"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/extracted/capabilities/19.md",
+      "relative_path": "authoring/patent-disclosure-skill/extracted/capabilities/19.md",
+      "kind": "capability",
+      "artifact_id": "PD-CAP-19",
+      "name": "analysis-patent-distillation",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/SKILL.md",
+        "vendor/patent-disclosure-skill/skills/patent-distill/prompts/intake.md",
+        "vendor/patent-disclosure-skill/skills/patent-distill/prompts/guardrails.md",
+        "vendor/patent-disclosure-skill/skills/patent-distill/prompts/style_distill.md",
+        "vendor/patent-disclosure-skill/skills/patent-distill/prompts/strategy_distill.md",
+        "vendor/patent-disclosure-skill/skills/patent-distill/prompts/delivery_confirm.md"
+      ],
+      "source_hashes": [
+        {
+          "path": "skills/patent-distill/SKILL.md",
+          "sha256": "af47f956c8c09feff25b3d6aee88c2642951a7939afcd4c0a8feb8355ced3b94"
+        },
+        {
+          "path": "skills/patent-distill/prompts/intake.md",
+          "sha256": "7b5f76f11aee6d389e88c95681d18572d7c8639da6fe1085af032dd2df208864"
+        },
+        {
+          "path": "skills/patent-distill/prompts/guardrails.md",
+          "sha256": "9021dc1c06f36b80b0539b1a2ed244e22e158580613cee7b8dd85eed3fc7ba51"
+        },
+        {
+          "path": "skills/patent-distill/prompts/style_distill.md",
+          "sha256": "68cc73b24ae91c0831c6dd8cffe30687d3850d957da6cb5c4f8d5f470f7aa93b"
+        },
+        {
+          "path": "skills/patent-distill/prompts/strategy_distill.md",
+          "sha256": "bb5ea2f34d8d3713b43d56f3135d689d5e4a167e5754d6827e63873af45fbb3f"
+        },
+        {
+          "path": "skills/patent-distill/prompts/delivery_confirm.md",
+          "sha256": "b0d2aaceb775768e020205c88da48f3ffa4ad6e1a5f9c0e7032ac3ee2ade72fc"
+        }
+      ],
+      "ledger": [
+        "byte-preserved upstream business instructions; graph control is reauthored"
+      ],
+      "sha256": "af47f956c8c09feff25b3d6aee88c2642951a7939afcd4c0a8feb8355ced3b94",
+      "verification": {
+        "status": "pass",
+        "detail": "Reviewed source mapping and current artifact bytes",
+        "actual_sha256": "af47f956c8c09feff25b3d6aee88c2642951a7939afcd4c0a8feb8355ced3b94",
+        "expected_sha256": "af47f956c8c09feff25b3d6aee88c2642951a7939afcd4c0a8feb8355ced3b94"
       }
     },
     {
@@ -680,15 +737,15 @@
       "source_hashes": [
         {
           "path": "skills/patent-disclosure/SKILL.md",
-          "sha256": "fe93aa6342f689fb3f765cd1f00580b3014a3855ea3b3b45864292cd092eea82"
+          "sha256": "d66fb7001d07ef96b37ab4b5ced8095805cf1c97da5c455df8b1d417cbd5de14"
         },
         {
           "path": "skills/patent-chart/prompts/guardrails.md",
-          "sha256": "5c1034682c2218c057a5b7e97cadf3f6acd1aaff17b2be2b9ede8b5cf704a236"
+          "sha256": "934feb6de4fc5a14aa1b332928629f2ff4445a9823d5da38bc372b4ea1c53a79"
         },
         {
           "path": "skills/patent-oa/prompts/guardrails.md",
-          "sha256": "63bf6d8326515f218d4fe20daa016a3c843d4ea33e2d91534b9b4b30348784a0"
+          "sha256": "56969a5ada25ed4ff89cb11d611de510edcc05fd662264dc11cc5f81b8a82b75"
         }
       ],
       "ledger": [
@@ -716,11 +773,11 @@
       "source_hashes": [
         {
           "path": "skills/patent-disclosure/prompts/intake.md",
-          "sha256": "574f9a682f1ce3b12107c2e259851efa39db39465f40d95698a08a2aa231126c"
+          "sha256": "0b63d2b0378d8328d43ae393c77a6f0c3fd246c6efdb8d7b363fffe1bc04b102"
         },
         {
           "path": "skills/patent-disclosure/prompts/project_scan.md",
-          "sha256": "b2537d633db1210dce3c04ae178381646e41a38bec3bf6a6abdc3f0fc1d339d3"
+          "sha256": "5c7eea727e985836bbfab722f5de773a733017ec712bd58c2dfc0cb2e09a1744"
         }
       ],
       "ledger": [
@@ -749,11 +806,11 @@
       "source_hashes": [
         {
           "path": "skills/patent-disclosure/prompts/invention/patent_points_analyzer.md",
-          "sha256": "54233f9e9b0bc2de622fcd642bf9b9ca49f1a307c871b768d83d1f09d2745685"
+          "sha256": "446f50892dc79325ca4d09bb5550ee7adc6b8412ed9f0e584bb5940863f295b3"
         },
         {
           "path": "skills/patent-disclosure/prompts/utility_model/patent_points.md",
-          "sha256": "ffcb53ec472046c807385ab68c0eb146054f16dd00bec4ec9e6702593d85f276"
+          "sha256": "c3b736e0e172dd9ddbc013917be2ef9478eb951c743980f51cb761537b324146"
         },
         {
           "path": "skills/patent-disclosure/prompts/design/patent_points.md",
@@ -784,7 +841,7 @@
       "source_hashes": [
         {
           "path": "skills/patent-disclosure/prompts/prior_art_search.md",
-          "sha256": "ab0f65803064279cbaa8e65eb15ddf8dc1112d4a68231255f8a114b748af346b"
+          "sha256": "b2a818911c817347fa7b09d74c822500c4fbb68fecde97a00ee203ece2cc45f3"
         }
       ],
       "ledger": [
@@ -813,15 +870,15 @@
       "source_hashes": [
         {
           "path": "skills/patent-disclosure/prompts/invention/disclosure_builder.md",
-          "sha256": "2c7fcc7224e05c50b960942f8b51c1c65abec9ce9f58dc23ec604935c5f6e9da"
+          "sha256": "82cd1eeb0c87248fb97fe23700cbfe07b34d17a6d369a43bfb620587056d9772"
         },
         {
           "path": "skills/patent-disclosure/prompts/disclosure_self_check.md",
-          "sha256": "4d2144e51f31688a54db1e6a516780e12ce29939afb375b625eb753802d916b4"
+          "sha256": "d82f5c0a26453931747d0bcfc2e54f5b6475ebfa6febfb866e4941967505dadb"
         },
         {
           "path": "skills/patent-disclosure/prompts/disclosure_preview.md",
-          "sha256": "d847333d23371b598294f5d4902dea0338cc4d6ffdfd53745f3946f3cd3f0f88"
+          "sha256": "79e2086a6907f55fd04eab5b668f5029cd98c0bf13b0b7f0989ed631bb5885ce"
         }
       ],
       "ledger": [
@@ -843,48 +900,48 @@
       "artifact_id": "PD-KP-06",
       "name": "fence-layout",
       "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/guardrails.md",
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/decompose.md",
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/design_around.md",
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/matrix.md",
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/plan.md",
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/score.md"
+        "vendor/patent-disclosure-skill/skills/patent-layout/prompts/guardrails.md",
+        "vendor/patent-disclosure-skill/skills/patent-layout/prompts/decompose.md",
+        "vendor/patent-disclosure-skill/skills/patent-layout/prompts/design_around.md",
+        "vendor/patent-disclosure-skill/skills/patent-layout/prompts/matrix.md",
+        "vendor/patent-disclosure-skill/skills/patent-layout/prompts/plan.md",
+        "vendor/patent-disclosure-skill/skills/patent-layout/prompts/score.md"
       ],
       "source_hashes": [
         {
-          "path": "skills/patent-disclosure/prompts/fence/guardrails.md",
-          "sha256": "702dccc81899b6f18fbc634bd3fa17352b352570c12551d1f5803826d197516e"
+          "path": "skills/patent-layout/prompts/guardrails.md",
+          "sha256": "0c637c902e1af550aab0b83387fe20ccc396dd48beb7f9ff21290cc1d123baf3"
         },
         {
-          "path": "skills/patent-disclosure/prompts/fence/decompose.md",
-          "sha256": "fdb4ca22da68923eab7dcf59f9a64d089e670d9eedec50fb17e7911c73a855c8"
+          "path": "skills/patent-layout/prompts/decompose.md",
+          "sha256": "1180bccc594dfc32ba342e1a9879e9309c46d954ac8d6efd754a4e1ddca8baa2"
         },
         {
-          "path": "skills/patent-disclosure/prompts/fence/design_around.md",
-          "sha256": "393b867fe119e2f084aea3a34a27e8291305cc819cd15c9c6b6ab030f6f51e57"
+          "path": "skills/patent-layout/prompts/design_around.md",
+          "sha256": "4cf8e53d3bd3beaa59a4739c2613ab036d8d14384ca44bed0fb3ced0663edfa8"
         },
         {
-          "path": "skills/patent-disclosure/prompts/fence/matrix.md",
-          "sha256": "b8aa9a62ca1bb9ffcaed18c46ddfe72cd854bd845a52dc03166b78211534d321"
+          "path": "skills/patent-layout/prompts/matrix.md",
+          "sha256": "e28d4167e790c6cd97e7915cf376f337fb9812055247b04c7a1cf608f284c78b"
         },
         {
-          "path": "skills/patent-disclosure/prompts/fence/plan.md",
-          "sha256": "49220abd10efd58730bb1d730a4221b086e9790a6e945a7d35f55cbcd9d05351"
+          "path": "skills/patent-layout/prompts/plan.md",
+          "sha256": "4c29b4d671facf7eb92418f1746f0260d09553bc457a2d7e89d9de0326ec09df"
         },
         {
-          "path": "skills/patent-disclosure/prompts/fence/score.md",
-          "sha256": "e95b07113feca1bc1495b4e45e6eca247e148e22a2673313866c720a26c36035"
+          "path": "skills/patent-layout/prompts/score.md",
+          "sha256": "433947cb5118142461fd98fc0c3d02023bdb088ba909171c3337f8c77ca390e2"
         }
       ],
       "ledger": [
         "ResearchSpec-authored derivation; semantic review maps the cited upstream sources"
       ],
-      "sha256": "a920dbf59f38b1bde653854527becc75ada3430f9e6a7ca310a114cc56fd156c",
+      "sha256": "c253be0ead6ddfac9a7eb689348580134dd4954a79e36ad9e6945dc7fbc3a13e",
       "verification": {
         "status": "pass",
         "detail": "Reviewed source mapping and current artifact bytes",
-        "actual_sha256": "a920dbf59f38b1bde653854527becc75ada3430f9e6a7ca310a114cc56fd156c",
-        "expected_sha256": "a920dbf59f38b1bde653854527becc75ada3430f9e6a7ca310a114cc56fd156c"
+        "actual_sha256": "c253be0ead6ddfac9a7eb689348580134dd4954a79e36ad9e6945dc7fbc3a13e",
+        "expected_sha256": "c253be0ead6ddfac9a7eb689348580134dd4954a79e36ad9e6945dc7fbc3a13e"
       }
     },
     {
@@ -905,11 +962,11 @@
       "source_hashes": [
         {
           "path": "skills/patent-application/SKILL.md",
-          "sha256": "15cf180bcc04c998b3cb46fe07e623c2a3c623d87919722b0e114da574b3f922"
+          "sha256": "0b2350e7fef11ff3d3af0e3ee551a148423c061d13781314a145ab261a936808"
         },
         {
           "path": "skills/patent-application/prompts/guardrails.md",
-          "sha256": "2c178f2a8f67152d62118e8b997f5054110bbbd4318e966f9ba5a89864e6dca5"
+          "sha256": "7b3cc2f37eb6c3bf69a0ebfdeec27e0b71d0787e44b4b1019b904442a9b56771"
         },
         {
           "path": "skills/patent-application/prompts/claim_strategy.md",
@@ -921,7 +978,7 @@
         },
         {
           "path": "skills/patent-application/prompts/divisional.md",
-          "sha256": "f5028f44a2308ba839e014908295f0415ee9c05f507175843219e64376e11d63"
+          "sha256": "63edf247276cdfb53620977f2e9ec2ae837aa6faceb56209d09235055b83850e"
         },
         {
           "path": "skills/patent-application/prompts/specification_builder.md",
@@ -962,7 +1019,7 @@
         },
         {
           "path": "skills/patent-application/prompts/issues.md",
-          "sha256": "1a709ecd30d3a445520de0bf3a5b67d8afdd01e617645d6a56fa417ad07ee51b"
+          "sha256": "00c25583db7267eac9346c7a7cdbd487f644adf8d15adecce7cfa9249cdf7ecd"
         }
       ],
       "ledger": [
@@ -1024,7 +1081,7 @@
         },
         {
           "path": "skills/patent-docket/references/handoff_contract.md",
-          "sha256": "77350f10195361755e711b55e35940f2a67c8425aee72155a12ec4c520ec4fcd"
+          "sha256": "3d4cb1244260982007fdb6f6f9dcbef17d9c1f972076316d81e91467d1be1c8c"
         }
       ],
       "ledger": [
@@ -1054,19 +1111,19 @@
       "source_hashes": [
         {
           "path": "skills/patent-chart/SKILL.md",
-          "sha256": "63e126866c7c0ffab2caab302d815f1eae38d372620c113491d4d2fdc6cf0ccc"
+          "sha256": "f744853e6242a9f7b65c9afacd611ef83bd6751c6ea9175882e4f1bb1253b02d"
         },
         {
           "path": "skills/patent-chart/prompts/guardrails.md",
-          "sha256": "5c1034682c2218c057a5b7e97cadf3f6acd1aaff17b2be2b9ede8b5cf704a236"
+          "sha256": "934feb6de4fc5a14aa1b332928629f2ff4445a9823d5da38bc372b4ea1c53a79"
         },
         {
           "path": "skills/patent-chart/prompts/intake.md",
-          "sha256": "3452b774457cf5cc3f49c46a5b348b592733b2f8ca29fb8f5140a2af0916cd4d"
+          "sha256": "a4920489202288e042ebf7d1fdd06ad45169366fb8e1d36c4cb79b897463c82c"
         },
         {
           "path": "skills/patent-chart/prompts/fill_chart.md",
-          "sha256": "d29fd5a2a2d92dc8be1eed32493981138cf0bf26f55da5dc5cd7575db12b0f59"
+          "sha256": "3b04d29d8d7bc2da692abb205956097c233ef8000d6185508444c98f6b5a121f"
         }
       ],
       "ledger": [
@@ -1096,11 +1153,11 @@
       "source_hashes": [
         {
           "path": "skills/patent-reader/SKILL.md",
-          "sha256": "5a5ea8d7ca0bcf38789ab5561cf9863f156d9daf6a838b0879c6075615b5752e"
+          "sha256": "6aeb70dab4f069ed863a0a6e20db4c3ef3e539e6c5b7b6530353edc08f64563c"
         },
         {
           "path": "skills/patent-reader/prompts/patent_plain_reader.md",
-          "sha256": "a7d6d06ec419c02a4885da71794d873e26e0c2b9b6fe5f62346d099067514551"
+          "sha256": "6b719f12b37fc302abfc3d9c26b41db46e440f9952e225aaa2eae4e700910244"
         },
         {
           "path": "skills/patent-reader/prompts/type_hooks.md",
@@ -1176,19 +1233,19 @@
       "source_hashes": [
         {
           "path": "skills/patent-oa/SKILL.md",
-          "sha256": "cafc4ad2a21ee2054f54d42fe4710e2b9f1c612fca8d767c98c99d1d91a31a9d"
+          "sha256": "15e0f507a81ebddfce2a6e237a41659a989a0a242a794dc57d57085ff100be87"
         },
         {
           "path": "skills/patent-oa/prompts/guardrails.md",
-          "sha256": "63bf6d8326515f218d4fe20daa016a3c843d4ea33e2d91534b9b4b30348784a0"
+          "sha256": "56969a5ada25ed4ff89cb11d611de510edcc05fd662264dc11cc5f81b8a82b75"
         },
         {
           "path": "skills/patent-oa/prompts/respond_office_action.md",
-          "sha256": "a149254f70c42860904f0c6e69fc4c62297c6f960f41b0325f0cc413967c4e02"
+          "sha256": "b16356b75fb620e57cad58f23d488078b3f9a054c8fd5deac059fd78ff7c68a5"
         },
         {
           "path": "skills/patent-oa/prompts/configure_embedding.md",
-          "sha256": "5173b6627fbd5e78ca523c90d566f5f86e872be304d6ad1cf5c0b522848ab0a8"
+          "sha256": "46396e6e08ba10e07ca6e74bcc9660a07433e9934f82e5fe24c85e2df4b38821"
         },
         {
           "path": "skills/patent-oa/prompts/soft_nudge.md",
@@ -1223,7 +1280,7 @@
       "source_hashes": [
         {
           "path": "skills/patent-exam-policy/SKILL.md",
-          "sha256": "6aeb3433eb49f821c049095a6f6f83135706d218deb5da00ff0b638ddd10a1ef"
+          "sha256": "73355dc70dbc7bd3b65cf67d22a71273c10c30a8bab5cebd4ecb0026129959ce"
         },
         {
           "path": "skills/patent-exam-policy/prompts/guardrails.md",
@@ -1231,11 +1288,11 @@
         },
         {
           "path": "skills/patent-exam-policy/prompts/research.md",
-          "sha256": "7a4515c152de569477e3b3364ee7cdcbcf963339918e1babd45dbd0a9a5cf51e"
+          "sha256": "3d227edbebc5761c0a598b4b03942226408cd5fb8f1846d1dc64da60513d59d8"
         },
         {
           "path": "skills/patent-exam-policy/prompts/emit_backlog.md",
-          "sha256": "93a2efa551d81b6c3f2746439adc4cbd3e52197beb31a589e2ea14f44de437ef"
+          "sha256": "820174ce8c54e9276f2b9f0a45bc1295d43d0a53f303221cefcd22303cd209df"
         },
         {
           "path": "skills/patent-exam-policy/prompts/apply_after_confirm.md",
@@ -1268,15 +1325,15 @@
       "source_hashes": [
         {
           "path": "skills/patent-reader/SKILL.md",
-          "sha256": "5a5ea8d7ca0bcf38789ab5561cf9863f156d9daf6a838b0879c6075615b5752e"
+          "sha256": "6aeb70dab4f069ed863a0a6e20db4c3ef3e539e6c5b7b6530353edc08f64563c"
         },
         {
           "path": "skills/patent-chart/SKILL.md",
-          "sha256": "63e126866c7c0ffab2caab302d815f1eae38d372620c113491d4d2fdc6cf0ccc"
+          "sha256": "f744853e6242a9f7b65c9afacd611ef83bd6751c6ea9175882e4f1bb1253b02d"
         },
         {
           "path": "src/arsu-converter/authoring/m1-sources.ts",
-          "sha256": "c4b511e397dbb806d5a49bfb63223ecb522d35c275398a263993e169f70ea88f"
+          "sha256": "6aa3404b639d1db58eb736f48d0f65e9085ee78a8a5f12bbf5ffa5f1127002a8"
         }
       ],
       "ledger": [
@@ -1311,7 +1368,7 @@
         },
         {
           "path": "skills/patent-search/prompts/patent_search.md",
-          "sha256": "169514828c657d59519816ba2253ab5aba7afa38ca80971600f1e07ea22377b8"
+          "sha256": "c754ec863209f5487158e24eeb69680f6d9f9b3f847cb311046a486a0d8061ba"
         },
         {
           "path": "skills/patent-search/prompts/derived_query.md",
@@ -1323,7 +1380,7 @@
         },
         {
           "path": "skills/patent-search/prompts/covers_rank.md",
-          "sha256": "c99871b27c0f95ddcddc7250493d63eae6cc3b49bcbd742cf46146c8de1c7dbd"
+          "sha256": "f585e03008d24080c98b0e4f1cf9a24a15274cf5f41f738dc7ac09949ef1b992"
         }
       ],
       "ledger": [
@@ -1352,11 +1409,11 @@
       "source_hashes": [
         {
           "path": "SKILL.md",
-          "sha256": "930effdee9c5afb2da430bb3870e60287dba5ad7f640d7a62d3a01dbd9c812a6"
+          "sha256": "b052136135830bde23be45df8933945b057c0b4155608f391174056e6ff82844"
         },
         {
           "path": "INSTALL.md",
-          "sha256": "a318b65545b8c6091884b34da4f5033fc583f2cd44ae668af3f1d2557f1dd67e"
+          "sha256": "f1f09c1e2acd010d3ee2cce98ceecf15944b0bc10a8c5802a53a9014b67b5850"
         },
         {
           "path": "requirements.txt",
@@ -1481,11 +1538,11 @@
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "049a2036fb6ef62ce8742066e966746dee0aaeb89e4ce199d07df9f22d487b42",
+      "sha256": "08772b3f54e26a0391a82c4a0930ff72c081b9a79792ddd53df1dbd9fb4e3a6e",
       "verification": {
         "status": "pass",
-        "actual_sha256": "049a2036fb6ef62ce8742066e966746dee0aaeb89e4ce199d07df9f22d487b42",
-        "expected_sha256": "049a2036fb6ef62ce8742066e966746dee0aaeb89e4ce199d07df9f22d487b42"
+        "actual_sha256": "08772b3f54e26a0391a82c4a0930ff72c081b9a79792ddd53df1dbd9fb4e3a6e",
+        "expected_sha256": "08772b3f54e26a0391a82c4a0930ff72c081b9a79792ddd53df1dbd9fb4e3a6e"
       }
     },
     {
@@ -1642,48 +1699,10 @@
     },
     {
       "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/decompose.schema.yaml",
-      "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/decompose.schema.yaml",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-016",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/decompose.schema.yaml"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "b455698889d5d1b9965afb3682e9041aa06174d5cfbd366045503265e26d9077",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "b455698889d5d1b9965afb3682e9041aa06174d5cfbd366045503265e26d9077",
-        "expected_sha256": "b455698889d5d1b9965afb3682e9041aa06174d5cfbd366045503265e26d9077"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/design_around.schema.yaml",
-      "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/design_around.schema.yaml",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-017",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/design_around.schema.yaml"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "89193787060ea780eeb3bc8fbe3768f29c0d29bd5dc253535ce9102857697484",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "89193787060ea780eeb3bc8fbe3768f29c0d29bd5dc253535ce9102857697484",
-        "expected_sha256": "89193787060ea780eeb3bc8fbe3768f29c0d29bd5dc253535ce9102857697484"
-      }
-    },
-    {
-      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/design_lineart_brief.schema.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/design_lineart_brief.schema.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-018",
+      "artifact_id": "PD-ASSET-016",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/design_lineart_brief.schema.yaml"
       ],
@@ -1699,29 +1718,10 @@
     },
     {
       "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/family_plan.schema.yaml",
-      "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/family_plan.schema.yaml",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-019",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/family_plan.schema.yaml"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "d42ddb39a6790469ae65a726bd3e899ac69e17bb5258f1c5504450c081edd576",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "d42ddb39a6790469ae65a726bd3e899ac69e17bb5258f1c5504450c081edd576",
-        "expected_sha256": "d42ddb39a6790469ae65a726bd3e899ac69e17bb5258f1c5504450c081edd576"
-      }
-    },
-    {
-      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/figure_plan.schema.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/figure_plan.schema.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-020",
+      "artifact_id": "PD-ASSET-017",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/figure_plan.schema.yaml"
       ],
@@ -1740,7 +1740,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/formula_plan.schema.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/formula_plan.schema.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-021",
+      "artifact_id": "PD-ASSET-018",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/formula_plan.schema.yaml"
       ],
@@ -1756,59 +1756,21 @@
     },
     {
       "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/matrix.schema.yaml",
-      "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/matrix.schema.yaml",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-022",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/matrix.schema.yaml"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "c608a323cb91066bb7737e16b910cb1a68c7e2d551b5403819399c48a8bca361",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "c608a323cb91066bb7737e16b910cb1a68c7e2d551b5403819399c48a8bca361",
-        "expected_sha256": "c608a323cb91066bb7737e16b910cb1a68c7e2d551b5403819399c48a8bca361"
-      }
-    },
-    {
-      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/README.md",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/README.md",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-023",
+      "artifact_id": "PD-ASSET-019",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/README.md"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "1eb6a4ced423807a0b4eef4bd78de9b268c3381a8c3ea6189f276e1146682cb3",
+      "sha256": "76165b9beb6bd23905be95e11223c586a3910713f1b13d55815ea87078ef1c2b",
       "verification": {
         "status": "pass",
-        "actual_sha256": "1eb6a4ced423807a0b4eef4bd78de9b268c3381a8c3ea6189f276e1146682cb3",
-        "expected_sha256": "1eb6a4ced423807a0b4eef4bd78de9b268c3381a8c3ea6189f276e1146682cb3"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/scorecard.schema.yaml",
-      "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/scorecard.schema.yaml",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-024",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/scorecard.schema.yaml"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "eea2714a09602b8686becaecf7ad7ec2884d1fe55cea56a0044307def311ea80",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "eea2714a09602b8686becaecf7ad7ec2884d1fe55cea56a0044307def311ea80",
-        "expected_sha256": "eea2714a09602b8686becaecf7ad7ec2884d1fe55cea56a0044307def311ea80"
+        "actual_sha256": "76165b9beb6bd23905be95e11223c586a3910713f1b13d55815ea87078ef1c2b",
+        "expected_sha256": "76165b9beb6bd23905be95e11223c586a3910713f1b13d55815ea87078ef1c2b"
       }
     },
     {
@@ -1816,7 +1778,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/structure_callout_anchors.schema.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/structure_callout_anchors.schema.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-025",
+      "artifact_id": "PD-ASSET-020",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/structure_callout_anchors.schema.yaml"
       ],
@@ -1835,7 +1797,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/structure_lineart_brief.schema.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/structure_lineart_brief.schema.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-026",
+      "artifact_id": "PD-ASSET-021",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/structure_lineart_brief.schema.yaml"
       ],
@@ -1854,7 +1816,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/structure_lineart_compose.schema.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/structure_lineart_compose.schema.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-027",
+      "artifact_id": "PD-ASSET-022",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/structure_lineart_compose.schema.yaml"
       ],
@@ -1873,7 +1835,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/structure.schema.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/schemas/structure.schema.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-028",
+      "artifact_id": "PD-ASSET-023",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/references/schemas/structure.schema.yaml"
       ],
@@ -1889,21 +1851,21 @@
     },
     {
       "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/scorecards/gbt42748_fence.yaml",
-      "relative_path": "authoring/patent-disclosure-skill/resources/patent-disclosure/references/scorecards/gbt42748_fence.yaml",
+      "path": "authoring/patent-disclosure-skill/resources/patent-distill/references/contract.yaml",
+      "relative_path": "authoring/patent-disclosure-skill/resources/patent-distill/references/contract.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-029",
+      "artifact_id": "PD-ASSET-024",
       "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/references/scorecards/gbt42748_fence.yaml"
+        "vendor/patent-disclosure-skill/skills/patent-distill/references/contract.yaml"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "3810e30b161dcfa09ff1ea84e1dd5a5ce67ac97161fd0854a27c190e48cfdeae",
+      "sha256": "0f37abed47f15e421a44ef80139b8beb6990f1caf82187a8387efc80a22f382d",
       "verification": {
         "status": "pass",
-        "actual_sha256": "3810e30b161dcfa09ff1ea84e1dd5a5ce67ac97161fd0854a27c190e48cfdeae",
-        "expected_sha256": "3810e30b161dcfa09ff1ea84e1dd5a5ce67ac97161fd0854a27c190e48cfdeae"
+        "actual_sha256": "0f37abed47f15e421a44ef80139b8beb6990f1caf82187a8387efc80a22f382d",
+        "expected_sha256": "0f37abed47f15e421a44ef80139b8beb6990f1caf82187a8387efc80a22f382d"
       }
     },
     {
@@ -1911,7 +1873,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-docket/references/issue_taxonomy.md",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-docket/references/issue_taxonomy.md",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-032",
+      "artifact_id": "PD-ASSET-026",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-docket/references/issue_taxonomy.md"
       ],
@@ -1927,21 +1889,173 @@
     },
     {
       "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/resources/patent-exam-policy/references/rule_ledger.yaml",
+      "relative_path": "authoring/patent-disclosure-skill/resources/patent-exam-policy/references/rule_ledger.yaml",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-027",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-exam-policy/references/rule_ledger.yaml"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "bca597e8361746c410aeea4591c9ec311ab58cd9868781074f73ad4dc6becad4",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "bca597e8361746c410aeea4591c9ec311ab58cd9868781074f73ad4dc6becad4",
+        "expected_sha256": "bca597e8361746c410aeea4591c9ec311ab58cd9868781074f73ad4dc6becad4"
+      }
+    },
+    {
+      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/resources/patent-exam-policy/references/sources.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-exam-policy/references/sources.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-033",
+      "artifact_id": "PD-ASSET-028",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-exam-policy/references/sources.yaml"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "77cd995f6152d6b6378a75a61eba01ea9b7122030aaeed1f16c4169077df7e13",
+      "sha256": "bd3b8cc6ca38ecdb6f1a05f66e32598da78516004aad2894a35eecbc71a69ab0",
       "verification": {
         "status": "pass",
-        "actual_sha256": "77cd995f6152d6b6378a75a61eba01ea9b7122030aaeed1f16c4169077df7e13",
-        "expected_sha256": "77cd995f6152d6b6378a75a61eba01ea9b7122030aaeed1f16c4169077df7e13"
+        "actual_sha256": "bd3b8cc6ca38ecdb6f1a05f66e32598da78516004aad2894a35eecbc71a69ab0",
+        "expected_sha256": "bd3b8cc6ca38ecdb6f1a05f66e32598da78516004aad2894a35eecbc71a69ab0"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/decompose.schema.yaml",
+      "relative_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/decompose.schema.yaml",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-030",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/references/schemas/decompose.schema.yaml"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "0ed80b1d76113f9b99c0e7e5702e0ae718fca3f70eeda1f215fe16fd41028e6e",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "0ed80b1d76113f9b99c0e7e5702e0ae718fca3f70eeda1f215fe16fd41028e6e",
+        "expected_sha256": "0ed80b1d76113f9b99c0e7e5702e0ae718fca3f70eeda1f215fe16fd41028e6e"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/design_around.schema.yaml",
+      "relative_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/design_around.schema.yaml",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-031",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/references/schemas/design_around.schema.yaml"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "76f7433c5baae80e373c2f416bdb9ee264fbf1f4b5164c47bf316697edc27b26",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "76f7433c5baae80e373c2f416bdb9ee264fbf1f4b5164c47bf316697edc27b26",
+        "expected_sha256": "76f7433c5baae80e373c2f416bdb9ee264fbf1f4b5164c47bf316697edc27b26"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/family.schema.yaml",
+      "relative_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/family.schema.yaml",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-032",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/references/schemas/family.schema.yaml"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "6447a8d0803bac64afc1b03bebe5c73b745dd5e6b886d54abafaf2896b10bbb7",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "6447a8d0803bac64afc1b03bebe5c73b745dd5e6b886d54abafaf2896b10bbb7",
+        "expected_sha256": "6447a8d0803bac64afc1b03bebe5c73b745dd5e6b886d54abafaf2896b10bbb7"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/matrix.schema.yaml",
+      "relative_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/matrix.schema.yaml",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-033",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/references/schemas/matrix.schema.yaml"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "3f87c6749bd92cf4babfae70d76c9ff177700a3549471903ece3e5400c1b8d66",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "3f87c6749bd92cf4babfae70d76c9ff177700a3549471903ece3e5400c1b8d66",
+        "expected_sha256": "3f87c6749bd92cf4babfae70d76c9ff177700a3549471903ece3e5400c1b8d66"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/README.md",
+      "relative_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/README.md",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-034",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/references/schemas/README.md"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "994b3c65855b36d476d6de8bed3190eeac5607b4b9318eac0010b94ad318f5e0",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "994b3c65855b36d476d6de8bed3190eeac5607b4b9318eac0010b94ad318f5e0",
+        "expected_sha256": "994b3c65855b36d476d6de8bed3190eeac5607b4b9318eac0010b94ad318f5e0"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/scorecard.schema.yaml",
+      "relative_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/schemas/scorecard.schema.yaml",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-035",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/references/schemas/scorecard.schema.yaml"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "c5690506bde7b42d009bee25bbba83b046b23e1f70da3661391b93ede8a81305",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "c5690506bde7b42d009bee25bbba83b046b23e1f70da3661391b93ede8a81305",
+        "expected_sha256": "c5690506bde7b42d009bee25bbba83b046b23e1f70da3661391b93ede8a81305"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/resources/patent-layout/references/scorecards/gbt42748_fence.yaml",
+      "relative_path": "authoring/patent-disclosure-skill/resources/patent-layout/references/scorecards/gbt42748_fence.yaml",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-036",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/references/scorecards/gbt42748_fence.yaml"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "fd7fc0b6d4c125f31dd8de16b6cf1f9474984504e0e7ab59e70cf8dfb78cfb9e",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "fd7fc0b6d4c125f31dd8de16b6cf1f9474984504e0e7ab59e70cf8dfb78cfb9e",
+        "expected_sha256": "fd7fc0b6d4c125f31dd8de16b6cf1f9474984504e0e7ab59e70cf8dfb78cfb9e"
       }
     },
     {
@@ -1949,18 +2063,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/index.html",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/index.html",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-034",
+      "artifact_id": "PD-ASSET-038",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/index.html"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "85eb1fdd8b83a03803f34b596b3ff24c8bbc7bb95bfe7f09de50616c3cf08abb",
+      "sha256": "74e4fd87ecad8c9e68352a2f4f72883a7a527d93591d3800b0379191311611f7",
       "verification": {
         "status": "pass",
-        "actual_sha256": "85eb1fdd8b83a03803f34b596b3ff24c8bbc7bb95bfe7f09de50616c3cf08abb",
-        "expected_sha256": "85eb1fdd8b83a03803f34b596b3ff24c8bbc7bb95bfe7f09de50616c3cf08abb"
+        "actual_sha256": "74e4fd87ecad8c9e68352a2f4f72883a7a527d93591d3800b0379191311611f7",
+        "expected_sha256": "74e4fd87ecad8c9e68352a2f4f72883a7a527d93591d3800b0379191311611f7"
       }
     },
     {
@@ -1968,18 +2082,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/app.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/app.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-035",
+      "artifact_id": "PD-ASSET-039",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/js/app.js"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "0b99932b79d990382f62969e3e10a2cf82029eb9b967368f3028d9250afeaf7b",
+      "sha256": "a2c2135dfda37c5ea4e81108bc121e9ad0aeee48b8385e30ac068dfa11a880b1",
       "verification": {
         "status": "pass",
-        "actual_sha256": "0b99932b79d990382f62969e3e10a2cf82029eb9b967368f3028d9250afeaf7b",
-        "expected_sha256": "0b99932b79d990382f62969e3e10a2cf82029eb9b967368f3028d9250afeaf7b"
+        "actual_sha256": "a2c2135dfda37c5ea4e81108bc121e9ad0aeee48b8385e30ac068dfa11a880b1",
+        "expected_sha256": "a2c2135dfda37c5ea4e81108bc121e9ad0aeee48b8385e30ac068dfa11a880b1"
       }
     },
     {
@@ -1987,18 +2101,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/camera.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/camera.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-036",
+      "artifact_id": "PD-ASSET-040",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/js/camera.js"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "4d310454d70a94e4ebf6573777819463bd7728ce3da276cacf524de2a69c7fdb",
+      "sha256": "9ee80c4963be850244ea314e2ae68b80a628a4b959dc1b2c81f52529c9f92355",
       "verification": {
         "status": "pass",
-        "actual_sha256": "4d310454d70a94e4ebf6573777819463bd7728ce3da276cacf524de2a69c7fdb",
-        "expected_sha256": "4d310454d70a94e4ebf6573777819463bd7728ce3da276cacf524de2a69c7fdb"
+        "actual_sha256": "9ee80c4963be850244ea314e2ae68b80a628a4b959dc1b2c81f52529c9f92355",
+        "expected_sha256": "9ee80c4963be850244ea314e2ae68b80a628a4b959dc1b2c81f52529c9f92355"
       }
     },
     {
@@ -2006,18 +2120,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/chrome.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/chrome.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-037",
+      "artifact_id": "PD-ASSET-041",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/js/chrome.js"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "cd7b00916b3ef2db5836e643c07b325a07b8604539de52102bd34843ece6c068",
+      "sha256": "4c51a1d88d5fcf22622f3d47b6e58156c8cea962ae1eacfef0eb86dd9048daec",
       "verification": {
         "status": "pass",
-        "actual_sha256": "cd7b00916b3ef2db5836e643c07b325a07b8604539de52102bd34843ece6c068",
-        "expected_sha256": "cd7b00916b3ef2db5836e643c07b325a07b8604539de52102bd34843ece6c068"
+        "actual_sha256": "4c51a1d88d5fcf22622f3d47b6e58156c8cea962ae1eacfef0eb86dd9048daec",
+        "expected_sha256": "4c51a1d88d5fcf22622f3d47b6e58156c8cea962ae1eacfef0eb86dd9048daec"
       }
     },
     {
@@ -2025,18 +2139,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/core.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/core.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-038",
+      "artifact_id": "PD-ASSET-042",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/js/core.js"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "5e7e6282d9f231f9d55e1237abaa5de8cf9e574f149a79e13853f588c490713b",
+      "sha256": "e35dec93240a150b6bace5b1e27f874f5e733195779720ad779feb930b26efa6",
       "verification": {
         "status": "pass",
-        "actual_sha256": "5e7e6282d9f231f9d55e1237abaa5de8cf9e574f149a79e13853f588c490713b",
-        "expected_sha256": "5e7e6282d9f231f9d55e1237abaa5de8cf9e574f149a79e13853f588c490713b"
+        "actual_sha256": "e35dec93240a150b6bace5b1e27f874f5e733195779720ad779feb930b26efa6",
+        "expected_sha256": "e35dec93240a150b6bace5b1e27f874f5e733195779720ad779feb930b26efa6"
       }
     },
     {
@@ -2044,18 +2158,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/detail.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/detail.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-039",
+      "artifact_id": "PD-ASSET-043",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/js/detail.js"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "6a24e56b6667a2fad0f2924a7d71b38ff2022b85cbfbe805c54d4b9d61d89741",
+      "sha256": "6a224163e6d92d7286679b17bf1d9b5d35972ec9cb5b2fb68624af0593aa2002",
       "verification": {
         "status": "pass",
-        "actual_sha256": "6a24e56b6667a2fad0f2924a7d71b38ff2022b85cbfbe805c54d4b9d61d89741",
-        "expected_sha256": "6a24e56b6667a2fad0f2924a7d71b38ff2022b85cbfbe805c54d4b9d61d89741"
+        "actual_sha256": "6a224163e6d92d7286679b17bf1d9b5d35972ec9cb5b2fb68624af0593aa2002",
+        "expected_sha256": "6a224163e6d92d7286679b17bf1d9b5d35972ec9cb5b2fb68624af0593aa2002"
       }
     },
     {
@@ -2063,18 +2177,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/layout.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/layout.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-040",
+      "artifact_id": "PD-ASSET-044",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/js/layout.js"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "eb5c26eebb7fe597aab3e6283e3695125c36d720bff2f8d1db384b5510f92556",
+      "sha256": "a77f576c92f65c4a4c4f0c16159be75c04ad80ca84b6a1c822786636fed1ec74",
       "verification": {
         "status": "pass",
-        "actual_sha256": "eb5c26eebb7fe597aab3e6283e3695125c36d720bff2f8d1db384b5510f92556",
-        "expected_sha256": "eb5c26eebb7fe597aab3e6283e3695125c36d720bff2f8d1db384b5510f92556"
+        "actual_sha256": "a77f576c92f65c4a4c4f0c16159be75c04ad80ca84b6a1c822786636fed1ec74",
+        "expected_sha256": "a77f576c92f65c4a4c4f0c16159be75c04ad80ca84b6a1c822786636fed1ec74"
       }
     },
     {
@@ -2082,18 +2196,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/view-bubble.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/view-bubble.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-041",
+      "artifact_id": "PD-ASSET-045",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/js/view-bubble.js"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "d4a84546b068a9f4e8000f780ae6ef05dcab124cf33e6eb3344fc3ec8e762f04",
+      "sha256": "49ab121e1e9711310eae67110ce2a63fbebe504b6789a832953a96756235cc5a",
       "verification": {
         "status": "pass",
-        "actual_sha256": "d4a84546b068a9f4e8000f780ae6ef05dcab124cf33e6eb3344fc3ec8e762f04",
-        "expected_sha256": "d4a84546b068a9f4e8000f780ae6ef05dcab124cf33e6eb3344fc3ec8e762f04"
+        "actual_sha256": "49ab121e1e9711310eae67110ce2a63fbebe504b6789a832953a96756235cc5a",
+        "expected_sha256": "49ab121e1e9711310eae67110ce2a63fbebe504b6789a832953a96756235cc5a"
       }
     },
     {
@@ -2101,18 +2215,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/view-citation.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/view-citation.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-042",
+      "artifact_id": "PD-ASSET-046",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/js/view-citation.js"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "505ca03fda4a61020b1656faa4d275a6e50b6a0dbbc1dfcea01f961f942c4213",
+      "sha256": "25947fd20249a1540a54870bef913dd65440c510bf3e3a9891cb4a73c394eed6",
       "verification": {
         "status": "pass",
-        "actual_sha256": "505ca03fda4a61020b1656faa4d275a6e50b6a0dbbc1dfcea01f961f942c4213",
-        "expected_sha256": "505ca03fda4a61020b1656faa4d275a6e50b6a0dbbc1dfcea01f961f942c4213"
+        "actual_sha256": "25947fd20249a1540a54870bef913dd65440c510bf3e3a9891cb4a73c394eed6",
+        "expected_sha256": "25947fd20249a1540a54870bef913dd65440c510bf3e3a9891cb4a73c394eed6"
       }
     },
     {
@@ -2120,18 +2234,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/view-dashboard.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/view-dashboard.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-043",
+      "artifact_id": "PD-ASSET-047",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/js/view-dashboard.js"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "74b0d1623bacf42add9718163f58deb3e85c5678b29d28973788d9f97403be87",
+      "sha256": "217ac608b29dafc45b8a49b4e839401cc489ba15b71a041ffed9295c2e2a655d",
       "verification": {
         "status": "pass",
-        "actual_sha256": "74b0d1623bacf42add9718163f58deb3e85c5678b29d28973788d9f97403be87",
-        "expected_sha256": "74b0d1623bacf42add9718163f58deb3e85c5678b29d28973788d9f97403be87"
+        "actual_sha256": "217ac608b29dafc45b8a49b4e839401cc489ba15b71a041ffed9295c2e2a655d",
+        "expected_sha256": "217ac608b29dafc45b8a49b4e839401cc489ba15b71a041ffed9295c2e2a655d"
       }
     },
     {
@@ -2139,18 +2253,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/view-matrix.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/view-matrix.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-044",
+      "artifact_id": "PD-ASSET-048",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/js/view-matrix.js"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "dd3a09f81db7a84ba5a207a424febe9d1c564d13944655e4d20c7fc7a0e9108d",
+      "sha256": "fe77a28f710d23a80bf198365976868e4774554577f2fb88f844ef80c92e7a8c",
       "verification": {
         "status": "pass",
-        "actual_sha256": "dd3a09f81db7a84ba5a207a424febe9d1c564d13944655e4d20c7fc7a0e9108d",
-        "expected_sha256": "dd3a09f81db7a84ba5a207a424febe9d1c564d13944655e4d20c7fc7a0e9108d"
+        "actual_sha256": "fe77a28f710d23a80bf198365976868e4774554577f2fb88f844ef80c92e7a8c",
+        "expected_sha256": "fe77a28f710d23a80bf198365976868e4774554577f2fb88f844ef80c92e7a8c"
       }
     },
     {
@@ -2158,18 +2272,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/view-terrain.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/js/view-terrain.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-045",
+      "artifact_id": "PD-ASSET-049",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/js/view-terrain.js"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "1d5db63df201467540b787d4ee7f44e318451b8893112a3a4fca1bb8f65e0e0a",
+      "sha256": "450d9cca44eac2d899c84347359d934b89f7566d3f0f9bea7268c5f7abdf409a",
       "verification": {
         "status": "pass",
-        "actual_sha256": "1d5db63df201467540b787d4ee7f44e318451b8893112a3a4fca1bb8f65e0e0a",
-        "expected_sha256": "1d5db63df201467540b787d4ee7f44e318451b8893112a3a4fca1bb8f65e0e0a"
+        "actual_sha256": "450d9cca44eac2d899c84347359d934b89f7566d3f0f9bea7268c5f7abdf409a",
+        "expected_sha256": "450d9cca44eac2d899c84347359d934b89f7566d3f0f9bea7268c5f7abdf409a"
       }
     },
     {
@@ -2177,18 +2291,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/styles.css",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/styles.css",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-046",
+      "artifact_id": "PD-ASSET-050",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/styles.css"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "7647f5881afb575fcb8c1e89912ca2615e38d59e3406207e79cabce0ba8dc074",
+      "sha256": "5bb63da17a97d9bfae6a6a5cd753e3701207ff76f471f17ee257572480468ded",
       "verification": {
         "status": "pass",
-        "actual_sha256": "7647f5881afb575fcb8c1e89912ca2615e38d59e3406207e79cabce0ba8dc074",
-        "expected_sha256": "7647f5881afb575fcb8c1e89912ca2615e38d59e3406207e79cabce0ba8dc074"
+        "actual_sha256": "5bb63da17a97d9bfae6a6a5cd753e3701207ff76f471f17ee257572480468ded",
+        "expected_sha256": "5bb63da17a97d9bfae6a6a5cd753e3701207ff76f471f17ee257572480468ded"
       }
     },
     {
@@ -2196,18 +2310,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/terrain3d.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/terrain3d.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-047",
+      "artifact_id": "PD-ASSET-051",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/terrain3d.js"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "6c607ae1e00ed8c67e04b1d87339b6f8c59a014842eb78bcd7ea2e697f859913",
+      "sha256": "78cfffde9da4f4777f48d31dde4d4b189804bb0bfc3e988a272ebff912054b1f",
       "verification": {
         "status": "pass",
-        "actual_sha256": "6c607ae1e00ed8c67e04b1d87339b6f8c59a014842eb78bcd7ea2e697f859913",
-        "expected_sha256": "6c607ae1e00ed8c67e04b1d87339b6f8c59a014842eb78bcd7ea2e697f859913"
+        "actual_sha256": "78cfffde9da4f4777f48d31dde4d4b189804bb0bfc3e988a272ebff912054b1f",
+        "expected_sha256": "78cfffde9da4f4777f48d31dde4d4b189804bb0bfc3e988a272ebff912054b1f"
       }
     },
     {
@@ -2215,7 +2329,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/vendor/README.txt",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/vendor/README.txt",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-048",
+      "artifact_id": "PD-ASSET-052",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/vendor/README.txt"
       ],
@@ -2234,7 +2348,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/vendor/THREE_LICENSE",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/vendor/THREE_LICENSE",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-049",
+      "artifact_id": "PD-ASSET-053",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/vendor/THREE_LICENSE"
       ],
@@ -2253,7 +2367,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-map/web/vendor/three.module.min.js",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-map/web/vendor/three.module.min.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-050",
+      "artifact_id": "PD-ASSET-054",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/web/vendor/three.module.min.js"
       ],
@@ -2272,7 +2386,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-oa/assets/opinion_statement.md",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-oa/assets/opinion_statement.md",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-051",
+      "artifact_id": "PD-ASSET-055",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-oa/assets/opinion_statement.md"
       ],
@@ -2291,7 +2405,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/obsidian/_专利解读索引.template.md",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/obsidian/_专利解读索引.template.md",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-052",
+      "artifact_id": "PD-ASSET-056",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/assets/obsidian/_专利解读索引.template.md"
       ],
@@ -2310,7 +2424,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/obsidian/glossary.base.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/obsidian/glossary.base.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-053",
+      "artifact_id": "PD-ASSET-057",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/assets/obsidian/glossary.base.yaml"
       ],
@@ -2329,7 +2443,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/obsidian/graph_color_groups.json",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/obsidian/graph_color_groups.json",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-054",
+      "artifact_id": "PD-ASSET-058",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/assets/obsidian/graph_color_groups.json"
       ],
@@ -2348,7 +2462,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/obsidian/patent-reader.css",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/obsidian/patent-reader.css",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-055",
+      "artifact_id": "PD-ASSET-059",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/assets/obsidian/patent-reader.css"
       ],
@@ -2367,7 +2481,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/obsidian/patents.base.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/obsidian/patents.base.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-056",
+      "artifact_id": "PD-ASSET-060",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/assets/obsidian/patents.base.yaml"
       ],
@@ -2386,7 +2500,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/obsidian/README.md",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/obsidian/README.md",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-057",
+      "artifact_id": "PD-ASSET-061",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/assets/obsidian/README.md"
       ],
@@ -2405,7 +2519,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/patent_note_template.md",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/assets/patent_note_template.md",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-058",
+      "artifact_id": "PD-ASSET-062",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/assets/patent_note_template.md"
       ],
@@ -2424,7 +2538,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/references/ipc_application_hints.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/references/ipc_application_hints.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-060",
+      "artifact_id": "PD-ASSET-064",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/references/ipc_application_hints.yaml"
       ],
@@ -2443,7 +2557,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/references/patent_domain_rules.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/references/patent_domain_rules.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-061",
+      "artifact_id": "PD-ASSET-065",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/references/patent_domain_rules.yaml"
       ],
@@ -2462,7 +2576,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/references/patent_obsidian_format.md",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/references/patent_obsidian_format.md",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-062",
+      "artifact_id": "PD-ASSET-066",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/references/patent_obsidian_format.md"
       ],
@@ -2481,7 +2595,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/references/schemas/appearance.schema.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/references/schemas/appearance.schema.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-064",
+      "artifact_id": "PD-ASSET-068",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/references/schemas/appearance.schema.yaml"
       ],
@@ -2500,7 +2614,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/references/schemas/claim_features.schema.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/references/schemas/claim_features.schema.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-065",
+      "artifact_id": "PD-ASSET-069",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/references/schemas/claim_features.schema.yaml"
       ],
@@ -2519,7 +2633,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/references/schemas/structure.schema.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/references/schemas/structure.schema.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-066",
+      "artifact_id": "PD-ASSET-070",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/references/schemas/structure.schema.yaml"
       ],
@@ -2538,7 +2652,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-reader/references/tech_effect_hints.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-reader/references/tech_effect_hints.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-067",
+      "artifact_id": "PD-ASSET-071",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/references/tech_effect_hints.yaml"
       ],
@@ -2557,18 +2671,18 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-search/config.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-search/config.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-068",
+      "artifact_id": "PD-ASSET-072",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-search/config.yaml"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "3648818b5e80f46e730da866ead623eb853214df8e049bec12a2bcf1bb137e22",
+      "sha256": "03e83683d615ea0dfbda6b2fe4627fd3114995f94038e0ee2a5b3f3712f22515",
       "verification": {
         "status": "pass",
-        "actual_sha256": "3648818b5e80f46e730da866ead623eb853214df8e049bec12a2bcf1bb137e22",
-        "expected_sha256": "3648818b5e80f46e730da866ead623eb853214df8e049bec12a2bcf1bb137e22"
+        "actual_sha256": "03e83683d615ea0dfbda6b2fe4627fd3114995f94038e0ee2a5b3f3712f22515",
+        "expected_sha256": "03e83683d615ea0dfbda6b2fe4627fd3114995f94038e0ee2a5b3f3712f22515"
       }
     },
     {
@@ -2576,7 +2690,7 @@
       "path": "authoring/patent-disclosure-skill/resources/patent-search/references/patent_type_search.yaml",
       "relative_path": "authoring/patent-disclosure-skill/resources/patent-search/references/patent_type_search.yaml",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-069",
+      "artifact_id": "PD-ASSET-073",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-search/references/patent_type_search.yaml"
       ],
@@ -2595,7 +2709,7 @@
       "path": "authoring/patent-disclosure-skill/resources/shared/design_view_cnipa.md",
       "relative_path": "authoring/patent-disclosure-skill/resources/shared/design_view_cnipa.md",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-070",
+      "artifact_id": "PD-ASSET-074",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/references/design_view_cnipa.md"
       ],
@@ -2614,7 +2728,7 @@
       "path": "authoring/patent-disclosure-skill/resources/shared/LICENSE",
       "relative_path": "authoring/patent-disclosure-skill/resources/shared/LICENSE",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-071",
+      "artifact_id": "PD-ASSET-075",
       "sources": [
         "vendor/patent-disclosure-skill/LICENSE"
       ],
@@ -2633,7 +2747,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/__init__.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/__init__.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-072",
+      "artifact_id": "PD-ASSET-076",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/__init__.py"
       ],
@@ -2652,18 +2766,18 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/audit_claims.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/audit_claims.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-073",
+      "artifact_id": "PD-ASSET-077",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/audit_claims.py"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "44dd9c343c1007aba6edd189db96527e9d5078593543da20ad9abbaa1fc5b904",
+      "sha256": "17f18699bf090837533dcec69d585583f74e87c6b65405af0b436c82baf6fa85",
       "verification": {
         "status": "pass",
-        "actual_sha256": "44dd9c343c1007aba6edd189db96527e9d5078593543da20ad9abbaa1fc5b904",
-        "expected_sha256": "44dd9c343c1007aba6edd189db96527e9d5078593543da20ad9abbaa1fc5b904"
+        "actual_sha256": "17f18699bf090837533dcec69d585583f74e87c6b65405af0b436c82baf6fa85",
+        "expected_sha256": "17f18699bf090837533dcec69d585583f74e87c6b65405af0b436c82baf6fa85"
       }
     },
     {
@@ -2671,7 +2785,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/check_numeral_register.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/check_numeral_register.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-074",
+      "artifact_id": "PD-ASSET-078",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/check_numeral_register.py"
       ],
@@ -2690,7 +2804,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/check_support.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/check_support.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-075",
+      "artifact_id": "PD-ASSET-079",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/check_support.py"
       ],
@@ -2709,7 +2823,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/compose_application_figure.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/compose_application_figure.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-076",
+      "artifact_id": "PD-ASSET-080",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/compose_application_figure.py"
       ],
@@ -2725,10 +2839,29 @@
     },
     {
       "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/divisional_md.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/divisional_md.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-081",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-application/tools/divisional_md.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "8a0ac25176b21da8a42e9cc50f7774f01dcff690a1a21e1ee5520f301134885b",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "8a0ac25176b21da8a42e9cc50f7774f01dcff690a1a21e1ee5520f301134885b",
+        "expected_sha256": "8a0ac25176b21da8a42e9cc50f7774f01dcff690a1a21e1ee5520f301134885b"
+      }
+    },
+    {
+      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/emit_application_docx.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/emit_application_docx.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-077",
+      "artifact_id": "PD-ASSET-082",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/emit_application_docx.py"
       ],
@@ -2744,10 +2877,67 @@
     },
     {
       "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/html/divisional_view.css",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/html/divisional_view.css",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-084",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-application/tools/html/divisional_view.css"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "bca770df3142a9ce1e4b9297f751f09bf4cf458121bf53de8b63717edc4b8542",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "bca770df3142a9ce1e4b9297f751f09bf4cf458121bf53de8b63717edc4b8542",
+        "expected_sha256": "bca770df3142a9ce1e4b9297f751f09bf4cf458121bf53de8b63717edc4b8542"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/html/divisional_view.html",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/html/divisional_view.html",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-085",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-application/tools/html/divisional_view.html"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "22141e7eceeae56d1955ff5ecf154070366b2171c494997ac44b243aac2ea647",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "22141e7eceeae56d1955ff5ecf154070366b2171c494997ac44b243aac2ea647",
+        "expected_sha256": "22141e7eceeae56d1955ff5ecf154070366b2171c494997ac44b243aac2ea647"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/html/divisional_view.js",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/html/divisional_view.js",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-086",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-application/tools/html/divisional_view.js"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "9236b2ad15071aa17398b189001728f6278aee124f55c7cb0328a13ecf4ec2a1",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "9236b2ad15071aa17398b189001728f6278aee124f55c7cb0328a13ecf4ec2a1",
+        "expected_sha256": "9236b2ad15071aa17398b189001728f6278aee124f55c7cb0328a13ecf4ec2a1"
+      }
+    },
+    {
+      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/iteration_dialog_log.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/iteration_dialog_log.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-078",
+      "artifact_id": "PD-ASSET-087",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/iteration_dialog_log.py"
       ],
@@ -2766,7 +2956,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/latex_delimiters.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/latex_delimiters.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-079",
+      "artifact_id": "PD-ASSET-088",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/latex_delimiters.py"
       ],
@@ -2785,7 +2975,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/lexicon.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/lexicon.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-080",
+      "artifact_id": "PD-ASSET-089",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/lexicon.py"
       ],
@@ -2804,7 +2994,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/material_gate.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/material_gate.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-081",
+      "artifact_id": "PD-ASSET-090",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/material_gate.py"
       ],
@@ -2823,7 +3013,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/math_to_omml.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/math_to_omml.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-082",
+      "artifact_id": "PD-ASSET-091",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/math_to_omml.py"
       ],
@@ -2842,7 +3032,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/md_to_docx.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/md_to_docx.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-083",
+      "artifact_id": "PD-ASSET-092",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/md_to_docx.py"
       ],
@@ -2861,7 +3051,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/plan_figures.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/plan_figures.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-084",
+      "artifact_id": "PD-ASSET-093",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/plan_figures.py"
       ],
@@ -2877,29 +3067,10 @@
     },
     {
       "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/README.md",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/README.md",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-085",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-application/tools/README.md"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "249dd00bd35ee31d29de63b1dd0da5922c9bb30242512ee92f292e89e510b75c",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "249dd00bd35ee31d29de63b1dd0da5922c9bb30242512ee92f292e89e510b75c",
-        "expected_sha256": "249dd00bd35ee31d29de63b1dd0da5922c9bb30242512ee92f292e89e510b75c"
-      }
-    },
-    {
-      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/render_invention_figures.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-application/tools/render_invention_figures.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-086",
+      "artifact_id": "PD-ASSET-095",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/render_invention_figures.py"
       ],
@@ -2915,29 +3086,10 @@
     },
     {
       "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/browser.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/browser.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-087",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/browser.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "e9cf0cdb77e01ec4d1013f2b1ab873265f146e94f17a29a3213c1db47a2a385a",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "e9cf0cdb77e01ec4d1013f2b1ab873265f146e94f17a29a3213c1db47a2a385a",
-        "expected_sha256": "e9cf0cdb77e01ec4d1013f2b1ab873265f146e94f17a29a3213c1db47a2a385a"
-      }
-    },
-    {
-      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/cad_formats.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/cad_formats.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-088",
+      "artifact_id": "PD-ASSET-096",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/cad_formats.py"
       ],
@@ -2956,7 +3108,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/cad_scan.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/cad_scan.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-089",
+      "artifact_id": "PD-ASSET-097",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/cad_scan.py"
       ],
@@ -2975,7 +3127,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/check_formula_plan.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/check_formula_plan.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-091",
+      "artifact_id": "PD-ASSET-099",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/check_formula_plan.py"
       ],
@@ -2994,7 +3146,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/check_source_parts.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/check_source_parts.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-092",
+      "artifact_id": "PD-ASSET-100",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/check_source_parts.py"
       ],
@@ -3010,143 +3162,10 @@
     },
     {
       "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_crawler.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_crawler.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-093",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/cnipa_epub_crawler.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "ea73cae1c841ea499ca57cf65583d80cd857a962ff530ca6831b65004851ca90",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "ea73cae1c841ea499ca57cf65583d80cd857a962ff530ca6831b65004851ca90",
-        "expected_sha256": "ea73cae1c841ea499ca57cf65583d80cd857a962ff530ca6831b65004851ca90"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_nav.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_nav.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-094",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/cnipa_epub_nav.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "91dac3bcee3ad9cbeddb2b73920a07366c2298ec7e38dc96dc031ad0ccdbbfaa",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "91dac3bcee3ad9cbeddb2b73920a07366c2298ec7e38dc96dc031ad0ccdbbfaa",
-        "expected_sha256": "91dac3bcee3ad9cbeddb2b73920a07366c2298ec7e38dc96dc031ad0ccdbbfaa"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_parse.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_parse.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-095",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/cnipa_epub_parse.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "8490185e69307268c7b8725dca7774626f0e26dcb9f9ba9b9cc1019b53ce0dcf",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "8490185e69307268c7b8725dca7774626f0e26dcb9f9ba9b9cc1019b53ce0dcf",
-        "expected_sha256": "8490185e69307268c7b8725dca7774626f0e26dcb9f9ba9b9cc1019b53ce0dcf"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_search.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_search.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-096",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/cnipa_epub_search.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "428da49899cc9816ca00fbffb385367792a9d136e687495a1fd7ac9266ae8baa",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "428da49899cc9816ca00fbffb385367792a9d136e687495a1fd7ac9266ae8baa",
-        "expected_sha256": "428da49899cc9816ca00fbffb385367792a9d136e687495a1fd7ac9266ae8baa"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_wait.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_wait.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-097",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/cnipa_epub_wait.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "cf6ca82848ce57c73d352a0d5665bbacb9b25e33fbf355f9e7866da7d3727847",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "cf6ca82848ce57c73d352a0d5665bbacb9b25e33fbf355f9e7866da7d3727847",
-        "expected_sha256": "cf6ca82848ce57c73d352a0d5665bbacb9b25e33fbf355f9e7866da7d3727847"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_wait.yaml",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/cnipa_epub_wait.yaml",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-098",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/cnipa_epub_wait.yaml"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "a0154a302a9240f92aecc6f4a5f957ebb265a812adcc80306b8364ec3da86733",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "a0154a302a9240f92aecc6f4a5f957ebb265a812adcc80306b8364ec3da86733",
-        "expected_sha256": "a0154a302a9240f92aecc6f4a5f957ebb265a812adcc80306b8364ec3da86733"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/requirements-cnipa.txt",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/crawl/requirements-cnipa.txt",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-099",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/requirements-cnipa.txt"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "e43a611cf3c9ad228fc7e4219bb8edabcc1d90f5bc58bff7d5669c5f83107635",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "e43a611cf3c9ad228fc7e4219bb8edabcc1d90f5bc58bff7d5669c5f83107635",
-        "expected_sha256": "e43a611cf3c9ad228fc7e4219bb8edabcc1d90f5bc58bff7d5669c5f83107635"
-      }
-    },
-    {
-      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/design_lineart_gate.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/design_lineart_gate.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-100",
+      "artifact_id": "PD-ASSET-101",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/design_lineart_gate.py"
       ],
@@ -3162,124 +3181,10 @@
     },
     {
       "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/docx_to_md.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/docx_to_md.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-101",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/docx_to_md.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "f8b71404ee0a80eca78cc8aea754d6567841cc59e702b7fc3cde5e61c6d46b32",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "f8b71404ee0a80eca78cc8aea754d6567841cc59e702b7fc3cde5e61c6d46b32",
-        "expected_sha256": "f8b71404ee0a80eca78cc8aea754d6567841cc59e702b7fc3cde5e61c6d46b32"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/check_layout.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/check_layout.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-102",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/fence/check_layout.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "3e6c190ac101da1d25f5a07d35ab9169e2d6d29e1244ce37c6178ec02019e98c",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "3e6c190ac101da1d25f5a07d35ab9169e2d6d29e1244ce37c6178ec02019e98c",
-        "expected_sha256": "3e6c190ac101da1d25f5a07d35ab9169e2d6d29e1244ce37c6178ec02019e98c"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/check_scorecard.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/check_scorecard.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-103",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/fence/check_scorecard.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "c94b7b6111c35e3b7d7707249ab31a525d3c4adeeafc33e04c5b63a6dc0164ce",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "c94b7b6111c35e3b7d7707249ab31a525d3c4adeeafc33e04c5b63a6dc0164ce",
-        "expected_sha256": "c94b7b6111c35e3b7d7707249ab31a525d3c4adeeafc33e04c5b63a6dc0164ce"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/family_lib.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/family_lib.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-104",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/fence/family_lib.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "76ce7479c23c128413a801217f81e00a83a5ae29695b942b569287f276def751",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "76ce7479c23c128413a801217f81e00a83a5ae29695b942b569287f276def751",
-        "expected_sha256": "76ce7479c23c128413a801217f81e00a83a5ae29695b942b569287f276def751"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/layout_lib.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/layout_lib.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-105",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/fence/layout_lib.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "98931e52e67ef174de9c747a919bdddce1ed1a8306204984459cc427f31f08dc",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "98931e52e67ef174de9c747a919bdddce1ed1a8306204984459cc427f31f08dc",
-        "expected_sha256": "98931e52e67ef174de9c747a919bdddce1ed1a8306204984459cc427f31f08dc"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/scorecard_lib.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/fence/scorecard_lib.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-107",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/fence/scorecard_lib.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "b92fa79a6bd65d8802141ebecc12fb1ad8c394981719f26f9a9dacbdfc67c3fb",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "b92fa79a6bd65d8802141ebecc12fb1ad8c394981719f26f9a9dacbdfc67c3fb",
-        "expected_sha256": "b92fa79a6bd65d8802141ebecc12fb1ad8c394981719f26f9a9dacbdfc67c3fb"
-      }
-    },
-    {
-      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/formula_chem.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/formula_chem.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-108",
+      "artifact_id": "PD-ASSET-102",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/formula_chem.py"
       ],
@@ -3298,7 +3203,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/formula_eval.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/formula_eval.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-109",
+      "artifact_id": "PD-ASSET-103",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/formula_eval.py"
       ],
@@ -3317,7 +3222,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/formula_paradigms.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/formula_paradigms.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-110",
+      "artifact_id": "PD-ASSET-104",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/formula_paradigms.py"
       ],
@@ -3336,7 +3241,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/formula_units.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/formula_units.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-111",
+      "artifact_id": "PD-ASSET-105",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/formula_units.py"
       ],
@@ -3355,7 +3260,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/gen_demo_snap_step.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/gen_demo_snap_step.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-112",
+      "artifact_id": "PD-ASSET-106",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/gen_demo_snap_step.py"
       ],
@@ -3374,7 +3279,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/image_gen.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/image_gen.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-113",
+      "artifact_id": "PD-ASSET-107",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/image_gen.py"
       ],
@@ -3393,7 +3298,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/iteration_dialog_log.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/iteration_dialog_log.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-114",
+      "artifact_id": "PD-ASSET-108",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/iteration_dialog_log.py"
       ],
@@ -3412,7 +3317,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/latex_delimiters.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/latex_delimiters.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-115",
+      "artifact_id": "PD-ASSET-109",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/latex_delimiters.py"
       ],
@@ -3431,7 +3336,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/math_render.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/math_render.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-116",
+      "artifact_id": "PD-ASSET-110",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/math_render.py"
       ],
@@ -3450,7 +3355,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/math_to_omml.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/math_to_omml.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-117",
+      "artifact_id": "PD-ASSET-111",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/math_to_omml.py"
       ],
@@ -3469,7 +3374,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/md_to_docx.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/md_to_docx.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-118",
+      "artifact_id": "PD-ASSET-112",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/md_to_docx.py"
       ],
@@ -3488,7 +3393,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/mermaid_render.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/mermaid_render.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-119",
+      "artifact_id": "PD-ASSET-113",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/mermaid_render.py"
       ],
@@ -3504,29 +3409,10 @@
     },
     {
       "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/patent_type.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/patent_type.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-120",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/patent_type.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "24438a2fc915edb1cc48a3ec2d0c25b771d9eba919546c9acb7aa0b2cea2933e",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "24438a2fc915edb1cc48a3ec2d0c25b771d9eba919546c9acb7aa0b2cea2933e",
-        "expected_sha256": "24438a2fc915edb1cc48a3ec2d0c25b771d9eba919546c9acb7aa0b2cea2933e"
-      }
-    },
-    {
-      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/pdf_to_md.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/pdf_to_md.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-121",
+      "artifact_id": "PD-ASSET-114",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/pdf_to_md.py"
       ],
@@ -3545,37 +3431,18 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/pptx_to_md.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/pptx_to_md.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-122",
+      "artifact_id": "PD-ASSET-115",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/pptx_to_md.py"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "e25aff75b4bc3beab847e6d4484ecd2a0acda542b2d210950cd0d0075c7e5061",
+      "sha256": "da07ba6f684e1c6db3e5c6c085970803fbdcd786f915d15a3b3b734cd6b76f4a",
       "verification": {
         "status": "pass",
-        "actual_sha256": "e25aff75b4bc3beab847e6d4484ecd2a0acda542b2d210950cd0d0075c7e5061",
-        "expected_sha256": "e25aff75b4bc3beab847e6d4484ecd2a0acda542b2d210950cd0d0075c7e5061"
-      }
-    },
-    {
-      "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/README.md",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/README.md",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-123",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/README.md"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "6710f4e23419d0d4f8c3635ca1ca41c634f76f06a58cb0486f1334e96d5058dc",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "6710f4e23419d0d4f8c3635ca1ca41c634f76f06a58cb0486f1334e96d5058dc",
-        "expected_sha256": "6710f4e23419d0d4f8c3635ca1ca41c634f76f06a58cb0486f1334e96d5058dc"
+        "actual_sha256": "da07ba6f684e1c6db3e5c6c085970803fbdcd786f915d15a3b3b734cd6b76f4a",
+        "expected_sha256": "da07ba6f684e1c6db3e5c6c085970803fbdcd786f915d15a3b3b734cd6b76f4a"
       }
     },
     {
@@ -3583,7 +3450,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/requirements-pdf.txt",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/requirements-pdf.txt",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-124",
+      "artifact_id": "PD-ASSET-117",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/requirements-pdf.txt"
       ],
@@ -3602,7 +3469,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/requirements-step.txt",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/requirements-step.txt",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-125",
+      "artifact_id": "PD-ASSET-118",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/requirements-step.txt"
       ],
@@ -3621,7 +3488,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/structure_callout_layout.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/structure_callout_layout.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-128",
+      "artifact_id": "PD-ASSET-121",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/structure_callout_layout.py"
       ],
@@ -3640,7 +3507,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/structure_callout_overlay.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/structure_callout_overlay.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-129",
+      "artifact_id": "PD-ASSET-122",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/structure_callout_overlay.py"
       ],
@@ -3659,7 +3526,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/structure_lineart_compose.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/structure_lineart_compose.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-130",
+      "artifact_id": "PD-ASSET-123",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/structure_lineart_compose.py"
       ],
@@ -3678,7 +3545,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/structure_lineart_gate.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/structure_lineart_gate.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-131",
+      "artifact_id": "PD-ASSET-124",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/structure_lineart_gate.py"
       ],
@@ -3697,7 +3564,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/svg_screenshot.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/svg_screenshot.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-132",
+      "artifact_id": "PD-ASSET-125",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/svg_screenshot.py"
       ],
@@ -3716,7 +3583,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/vendor/mermaid.min.js",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/vendor/mermaid.min.js",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-133",
+      "artifact_id": "PD-ASSET-126",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/vendor/mermaid.min.js"
       ],
@@ -3735,7 +3602,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/vendor/README.md",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-disclosure/tools/vendor/README.md",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-134",
+      "artifact_id": "PD-ASSET-127",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/vendor/README.md"
       ],
@@ -3751,10 +3618,599 @@
     },
     {
       "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/classify_distill.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/classify_distill.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-128",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/tools/classify_distill.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "42e38ee7770e3e384728518e67b76eea0c5b5285670352180c7b96a00d03c87a",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "42e38ee7770e3e384728518e67b76eea0c5b5285670352180c7b96a00d03c87a",
+        "expected_sha256": "42e38ee7770e3e384728518e67b76eea0c5b5285670352180c7b96a00d03c87a"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/classify_inputs.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/classify_inputs.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-129",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/tools/classify_inputs.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "248b2ab67673cb5fa0bbddc363843abc742a8463e9fe152b5d644211cff0fd6e",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "248b2ab67673cb5fa0bbddc363843abc742a8463e9fe152b5d644211cff0fd6e",
+        "expected_sha256": "248b2ab67673cb5fa0bbddc363843abc742a8463e9fe152b5d644211cff0fd6e"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/distill_md.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/distill_md.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-130",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/tools/distill_md.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "adcfacc8e4a55429dff2a58800be987eb13caf85e96d812ea111b766e4250746",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "adcfacc8e4a55429dff2a58800be987eb13caf85e96d812ea111b766e4250746",
+        "expected_sha256": "adcfacc8e4a55429dff2a58800be987eb13caf85e96d812ea111b766e4250746"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/distill_paths.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/distill_paths.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-131",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/tools/distill_paths.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "53e76aea46ceb1bb6d4522ccf4b8b650c8de4da65ae2a7f532a2e60848d9674b",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "53e76aea46ceb1bb6d4522ccf4b8b650c8de4da65ae2a7f532a2e60848d9674b",
+        "expected_sha256": "53e76aea46ceb1bb6d4522ccf4b8b650c8de4da65ae2a7f532a2e60848d9674b"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/distill_spec.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/distill_spec.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-132",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/tools/distill_spec.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "cfe528e92479def9491b29608cd261565833860c804135df12a901eb6fb09ca1",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "cfe528e92479def9491b29608cd261565833860c804135df12a901eb6fb09ca1",
+        "expected_sha256": "cfe528e92479def9491b29608cd261565833860c804135df12a901eb6fb09ca1"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/distill_validate.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/distill_validate.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-133",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/tools/distill_validate.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "8d0f77d38eb215685c364cda2f572cb257788bc83a97362827cb86a6c9b0b724",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "8d0f77d38eb215685c364cda2f572cb257788bc83a97362827cb86a6c9b0b724",
+        "expected_sha256": "8d0f77d38eb215685c364cda2f572cb257788bc83a97362827cb86a6c9b0b724"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/html/distill_view.css",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/html/distill_view.css",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-135",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/tools/html/distill_view.css"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "b291078b22a58ace7cf69ac35565e9db9c202021258443b789d960e0fe00fed8",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "b291078b22a58ace7cf69ac35565e9db9c202021258443b789d960e0fe00fed8",
+        "expected_sha256": "b291078b22a58ace7cf69ac35565e9db9c202021258443b789d960e0fe00fed8"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/html/distill_view.html",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/html/distill_view.html",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-136",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/tools/html/distill_view.html"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "0c06017592c027076384972b34489341d8c7a969def0158227819adf4c7d940f",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "0c06017592c027076384972b34489341d8c7a969def0158227819adf4c7d940f",
+        "expected_sha256": "0c06017592c027076384972b34489341d8c7a969def0158227819adf4c7d940f"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/html/distill_view.js",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/html/distill_view.js",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-137",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/tools/html/distill_view.js"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "9b7446cdbb0f2c8183fb4b88004e606d93ae1c8d465e5687148b9aba60a90aab",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "9b7446cdbb0f2c8183fb4b88004e606d93ae1c8d465e5687148b9aba60a90aab",
+        "expected_sha256": "9b7446cdbb0f2c8183fb4b88004e606d93ae1c8d465e5687148b9aba60a90aab"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/init_distill.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/init_distill.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-138",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/tools/init_distill.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "d7fb63bbb9ae517742428b1108c38b8350e360ccbc82dbb76f6ae6727866c2c6",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "d7fb63bbb9ae517742428b1108c38b8350e360ccbc82dbb76f6ae6727866c2c6",
+        "expected_sha256": "d7fb63bbb9ae517742428b1108c38b8350e360ccbc82dbb76f6ae6727866c2c6"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/stdio_utf8.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/stdio_utf8.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-140",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/tools/stdio_utf8.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "5d030302bcd3fb4051875c84fbf8cccc69c5314b0ed960ee8372252c7e14aced",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "5d030302bcd3fb4051875c84fbf8cccc69c5314b0ed960ee8372252c7e14aced",
+        "expected_sha256": "5d030302bcd3fb4051875c84fbf8cccc69c5314b0ed960ee8372252c7e14aced"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/validate_distill.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-distill/tools/validate_distill.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-141",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-distill/tools/validate_distill.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "e9bb9dfe2ab235e448ed5016aa5a7e7c4239156bcef13ac7c2580179cb6b3aa8",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "e9bb9dfe2ab235e448ed5016aa5a7e7c4239156bcef13ac7c2580179cb6b3aa8",
+        "expected_sha256": "e9bb9dfe2ab235e448ed5016aa5a7e7c4239156bcef13ac7c2580179cb6b3aa8"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/cnipa_http.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/cnipa_http.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-142",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-exam-policy/tools/cnipa_http.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "7377acb88cf43013a923091aea4c7af436fa2526132947083571f6f1447835de",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "7377acb88cf43013a923091aea4c7af436fa2526132947083571f6f1447835de",
+        "expected_sha256": "7377acb88cf43013a923091aea4c7af436fa2526132947083571f6f1447835de"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/emit_policy_md.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/emit_policy_md.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-144",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-exam-policy/tools/emit_policy_md.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "966ab2f46951f078cbd534c6d19025df41668d01d99166309bc1a31f610a7019",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "966ab2f46951f078cbd534c6d19025df41668d01d99166309bc1a31f610a7019",
+        "expected_sha256": "966ab2f46951f078cbd534c6d19025df41668d01d99166309bc1a31f610a7019"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/fetch_sources.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/fetch_sources.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-145",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-exam-policy/tools/fetch_sources.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "6aafcc4b5b4f949a40d66a1d7830a1b322b79c3b7ba189ad101f03f8909570b8",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "6aafcc4b5b4f949a40d66a1d7830a1b322b79c3b7ba189ad101f03f8909570b8",
+        "expected_sha256": "6aafcc4b5b4f949a40d66a1d7830a1b322b79c3b7ba189ad101f03f8909570b8"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/html/policy_view.css",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/html/policy_view.css",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-146",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-exam-policy/tools/html/policy_view.css"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "ac2bd79a14ea18f17522b1d240fd51784a0f8e69f49681fb02a61b9c8e7f2c16",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "ac2bd79a14ea18f17522b1d240fd51784a0f8e69f49681fb02a61b9c8e7f2c16",
+        "expected_sha256": "ac2bd79a14ea18f17522b1d240fd51784a0f8e69f49681fb02a61b9c8e7f2c16"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/html/policy_view.html",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/html/policy_view.html",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-147",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-exam-policy/tools/html/policy_view.html"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "e1590d9b173fe28eb326f3c793f2637e90328e109a0c621cf6dac89b225f9485",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "e1590d9b173fe28eb326f3c793f2637e90328e109a0c621cf6dac89b225f9485",
+        "expected_sha256": "e1590d9b173fe28eb326f3c793f2637e90328e109a0c621cf6dac89b225f9485"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/html/policy_view.js",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/html/policy_view.js",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-148",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-exam-policy/tools/html/policy_view.js"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "ee31d8a5b581c8c0a41fb35795f7b08767ec05a8f0a9594c7d8429393be44bcd",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "ee31d8a5b581c8c0a41fb35795f7b08767ec05a8f0a9594c7d8429393be44bcd",
+        "expected_sha256": "ee31d8a5b581c8c0a41fb35795f7b08767ec05a8f0a9594c7d8429393be44bcd"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/policy_contract.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/policy_contract.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-149",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-exam-policy/tools/policy_contract.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "79dd9757467e8074b520dcd84dc768996eecb1bd72822bf42d9f31080c61a6d9",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "79dd9757467e8074b520dcd84dc768996eecb1bd72822bf42d9f31080c61a6d9",
+        "expected_sha256": "79dd9757467e8074b520dcd84dc768996eecb1bd72822bf42d9f31080c61a6d9"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/README.md",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-exam-policy/tools/README.md",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-150",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-exam-policy/tools/README.md"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "8bc68241e3a873f740087c40567a9e5ca24c88e612661e889977e19b6c50c532",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "8bc68241e3a873f740087c40567a9e5ca24c88e612661e889977e19b6c50c532",
+        "expected_sha256": "8bc68241e3a873f740087c40567a9e5ca24c88e612661e889977e19b6c50c532"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/check_layout.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/check_layout.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-151",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/tools/check_layout.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "ab2ace9fb1f1881a9a7bbc3125e380b507488449468dee915a71b8286ad8740f",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "ab2ace9fb1f1881a9a7bbc3125e380b507488449468dee915a71b8286ad8740f",
+        "expected_sha256": "ab2ace9fb1f1881a9a7bbc3125e380b507488449468dee915a71b8286ad8740f"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/check_scorecard.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/check_scorecard.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-152",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/tools/check_scorecard.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "caa50e8d6c209dfa352de8558da8a0b9b1269199ebb08f6e144f6ea9c011ed9a",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "caa50e8d6c209dfa352de8558da8a0b9b1269199ebb08f6e144f6ea9c011ed9a",
+        "expected_sha256": "caa50e8d6c209dfa352de8558da8a0b9b1269199ebb08f6e144f6ea9c011ed9a"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/emit_briefs.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/emit_briefs.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-153",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/tools/emit_briefs.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "56dacc0c277c86d291809801627affad50e0c5af4fe32e51873d1c99dec1542b",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "56dacc0c277c86d291809801627affad50e0c5af4fe32e51873d1c99dec1542b",
+        "expected_sha256": "56dacc0c277c86d291809801627affad50e0c5af4fe32e51873d1c99dec1542b"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/family_lib.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/family_lib.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-155",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/tools/family_lib.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "ddf91ff53d760998d161273ad994fe8445e34f56ed56f7d887086bf75e8d4646",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "ddf91ff53d760998d161273ad994fe8445e34f56ed56f7d887086bf75e8d4646",
+        "expected_sha256": "ddf91ff53d760998d161273ad994fe8445e34f56ed56f7d887086bf75e8d4646"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/html/fence_view.css",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/html/fence_view.css",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-156",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/tools/html/fence_view.css"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "0c925d38c6686be71c60be2a18fb828436b44998cf076c1ae2f592abf95b79b5",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "0c925d38c6686be71c60be2a18fb828436b44998cf076c1ae2f592abf95b79b5",
+        "expected_sha256": "0c925d38c6686be71c60be2a18fb828436b44998cf076c1ae2f592abf95b79b5"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/html/fence_view.html",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/html/fence_view.html",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-157",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/tools/html/fence_view.html"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "286e678c3dd1da4fcb425a577a84993b4f1561cd1ac49d95898e82c32c5537ea",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "286e678c3dd1da4fcb425a577a84993b4f1561cd1ac49d95898e82c32c5537ea",
+        "expected_sha256": "286e678c3dd1da4fcb425a577a84993b4f1561cd1ac49d95898e82c32c5537ea"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/html/fence_view.js",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/html/fence_view.js",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-158",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/tools/html/fence_view.js"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "9bd23da90f4346d327617d10a46ea4b9a59d68928c58f775cc9f9da4a0f480b4",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "9bd23da90f4346d327617d10a46ea4b9a59d68928c58f775cc9f9da4a0f480b4",
+        "expected_sha256": "9bd23da90f4346d327617d10a46ea4b9a59d68928c58f775cc9f9da4a0f480b4"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/import_core_docx.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/import_core_docx.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-159",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/tools/import_core_docx.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "ba9ca05d9c9cb5108653a0c77970dbe7cb65b13f957d67264bd7e50e02355d2b",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "ba9ca05d9c9cb5108653a0c77970dbe7cb65b13f957d67264bd7e50e02355d2b",
+        "expected_sha256": "ba9ca05d9c9cb5108653a0c77970dbe7cb65b13f957d67264bd7e50e02355d2b"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/layout_lib.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/layout_lib.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-160",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/tools/layout_lib.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "17c7a739e385f170b1adc7c960065fe4692029fcde32826250235ff80bda84ef",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "17c7a739e385f170b1adc7c960065fe4692029fcde32826250235ff80bda84ef",
+        "expected_sha256": "17c7a739e385f170b1adc7c960065fe4692029fcde32826250235ff80bda84ef"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/route_lib.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/route_lib.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-162",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/tools/route_lib.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "bfaebcaf774b0e52524767fb067903e686fff141243c220cc26a4aac046d97bf",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "bfaebcaf774b0e52524767fb067903e686fff141243c220cc26a4aac046d97bf",
+        "expected_sha256": "bfaebcaf774b0e52524767fb067903e686fff141243c220cc26a4aac046d97bf"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/scorecard_lib.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-layout/tools/scorecard_lib.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-163",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-layout/tools/scorecard_lib.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "d3c676c7c607e86c7093bcd9b31009d827e676a9efd9df85e7e1dd4e990fe6f3",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "d3c676c7c607e86c7093bcd9b31009d827e676a9efd9df85e7e1dd4e990fe6f3",
+        "expected_sha256": "d3c676c7c607e86c7093bcd9b31009d827e676a9efd9df85e7e1dd4e990fe6f3"
+      }
+    },
+    {
+      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/runtime/patent-map/tools/__init__.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-map/tools/__init__.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-135",
+      "artifact_id": "PD-ASSET-164",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/tools/__init__.py"
       ],
@@ -3773,7 +4229,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-map/tools/requirements.txt",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-map/tools/requirements.txt",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-140",
+      "artifact_id": "PD-ASSET-169",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-map/tools/requirements.txt"
       ],
@@ -3792,7 +4248,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-oa/tools/__init__.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-oa/tools/__init__.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-143",
+      "artifact_id": "PD-ASSET-172",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-oa/tools/__init__.py"
       ],
@@ -3811,7 +4267,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-oa/tools/emit_opinion_docx.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-oa/tools/emit_opinion_docx.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-144",
+      "artifact_id": "PD-ASSET-173",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-oa/tools/emit_opinion_docx.py"
       ],
@@ -3830,7 +4286,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-oa/tools/latex_delimiters.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-oa/tools/latex_delimiters.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-145",
+      "artifact_id": "PD-ASSET-174",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-oa/tools/latex_delimiters.py"
       ],
@@ -3849,7 +4305,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-oa/tools/md_to_docx.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-oa/tools/md_to_docx.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-146",
+      "artifact_id": "PD-ASSET-175",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-oa/tools/md_to_docx.py"
       ],
@@ -3868,7 +4324,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-oa/tools/pdf_text.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-oa/tools/pdf_text.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-147",
+      "artifact_id": "PD-ASSET-176",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-oa/tools/pdf_text.py"
       ],
@@ -3887,7 +4343,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-oa/tools/requirements-oa.txt",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-oa/tools/requirements-oa.txt",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-149",
+      "artifact_id": "PD-ASSET-178",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-oa/tools/requirements-oa.txt"
       ],
@@ -3906,7 +4362,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/__init__.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/__init__.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-151",
+      "artifact_id": "PD-ASSET-180",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/analyze/__init__.py"
       ],
@@ -3925,7 +4381,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/build_claim_mermaid.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/build_claim_mermaid.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-152",
+      "artifact_id": "PD-ASSET-181",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/analyze/build_claim_mermaid.py"
       ],
@@ -3944,7 +4400,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/build_context_anchor.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/build_context_anchor.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-153",
+      "artifact_id": "PD-ASSET-182",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/analyze/build_context_anchor.py"
       ],
@@ -3963,7 +4419,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/claim_features.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/claim_features.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-154",
+      "artifact_id": "PD-ASSET-183",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/analyze/claim_features.py"
       ],
@@ -3982,7 +4438,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/lint_patent_note.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/lint_patent_note.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-155",
+      "artifact_id": "PD-ASSET-184",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/analyze/lint_patent_note.py"
       ],
@@ -4001,7 +4457,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/validate_claim_features.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/validate_claim_features.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-156",
+      "artifact_id": "PD-ASSET-185",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/analyze/validate_claim_features.py"
       ],
@@ -4020,7 +4476,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/validate_claim_tree.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/validate_claim_tree.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-157",
+      "artifact_id": "PD-ASSET-186",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/analyze/validate_claim_tree.py"
       ],
@@ -4039,7 +4495,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/validate_public_clues.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/analyze/validate_public_clues.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-158",
+      "artifact_id": "PD-ASSET-187",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/analyze/validate_public_clues.py"
       ],
@@ -4055,29 +4511,10 @@
     },
     {
       "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/browser.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/browser.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-159",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-reader/tools/browser.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "bb93c3bd82667066de3e99fd1f7e0ffcd7d0842645995254e020d0585e5a7af5",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "bb93c3bd82667066de3e99fd1f7e0ffcd7d0842645995254e020d0585e5a7af5",
-        "expected_sha256": "bb93c3bd82667066de3e99fd1f7e0ffcd7d0842645995254e020d0585e5a7af5"
-      }
-    },
-    {
-      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/crawl/cnipa_epub_crawler.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/crawl/cnipa_epub_crawler.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-160",
+      "artifact_id": "PD-ASSET-189",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/crawl/cnipa_epub_crawler.py"
       ],
@@ -4096,18 +4533,18 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/crawl/cnipa_epub_parse.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/crawl/cnipa_epub_parse.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-161",
+      "artifact_id": "PD-ASSET-190",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/crawl/cnipa_epub_parse.py"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "6caf7033ea9e67263ffff7b7d436491e8d126047d1af87808ef119d4a0c39b5c",
+      "sha256": "215f5ff7ed2c33d5de5bb9e95d12cdd4a3fe4467dbc0e53cbb8a465d38c7e3a8",
       "verification": {
         "status": "pass",
-        "actual_sha256": "6caf7033ea9e67263ffff7b7d436491e8d126047d1af87808ef119d4a0c39b5c",
-        "expected_sha256": "6caf7033ea9e67263ffff7b7d436491e8d126047d1af87808ef119d4a0c39b5c"
+        "actual_sha256": "215f5ff7ed2c33d5de5bb9e95d12cdd4a3fe4467dbc0e53cbb8a465d38c7e3a8",
+        "expected_sha256": "215f5ff7ed2c33d5de5bb9e95d12cdd4a3fe4467dbc0e53cbb8a465d38c7e3a8"
       }
     },
     {
@@ -4115,7 +4552,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/crawl/requirements-cnipa.txt",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/crawl/requirements-cnipa.txt",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-162",
+      "artifact_id": "PD-ASSET-191",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/crawl/requirements-cnipa.txt"
       ],
@@ -4134,7 +4571,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/extract/__init__.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/extract/__init__.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-163",
+      "artifact_id": "PD-ASSET-192",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/extract/__init__.py"
       ],
@@ -4153,7 +4590,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/extract/extract_patent_figures.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/extract/extract_patent_figures.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-164",
+      "artifact_id": "PD-ASSET-193",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/extract/extract_patent_figures.py"
       ],
@@ -4172,7 +4609,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/extract/extract_patent_text.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/extract/extract_patent_text.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-165",
+      "artifact_id": "PD-ASSET-194",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/extract/extract_patent_text.py"
       ],
@@ -4191,7 +4628,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/extract/fetch_design_views.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/extract/fetch_design_views.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-166",
+      "artifact_id": "PD-ASSET-195",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/extract/fetch_design_views.py"
       ],
@@ -4210,7 +4647,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/extract/figure_extract.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/extract/figure_extract.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-169",
+      "artifact_id": "PD-ASSET-198",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/extract/figure_extract.py"
       ],
@@ -4229,7 +4666,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/patent_type.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/patent_type.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-170",
+      "artifact_id": "PD-ASSET-199",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/patent_type.py"
       ],
@@ -4248,7 +4685,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/shared/__init__.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/shared/__init__.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-173",
+      "artifact_id": "PD-ASSET-202",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/shared/__init__.py"
       ],
@@ -4267,7 +4704,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/__init__.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/__init__.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-175",
+      "artifact_id": "PD-ASSET-204",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/__init__.py"
       ],
@@ -4286,7 +4723,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/build_patent_canvas.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/build_patent_canvas.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-176",
+      "artifact_id": "PD-ASSET-205",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/build_patent_canvas.py"
       ],
@@ -4305,7 +4742,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/desc_paragraphs.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/desc_paragraphs.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-179",
+      "artifact_id": "PD-ASSET-208",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/desc_paragraphs.py"
       ],
@@ -4324,7 +4761,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/link_patent_notes.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/link_patent_notes.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-180",
+      "artifact_id": "PD-ASSET-209",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/link_patent_notes.py"
       ],
@@ -4343,7 +4780,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/materialize_public_clues.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/materialize_public_clues.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-181",
+      "artifact_id": "PD-ASSET-210",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/materialize_public_clues.py"
       ],
@@ -4362,7 +4799,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/note_cites.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/note_cites.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-182",
+      "artifact_id": "PD-ASSET-211",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/note_cites.py"
       ],
@@ -4381,7 +4818,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian_bootstrap.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian_bootstrap.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-183",
+      "artifact_id": "PD-ASSET-212",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/obsidian_bootstrap.py"
       ],
@@ -4400,7 +4837,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian_canvas.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian_canvas.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-184",
+      "artifact_id": "PD-ASSET-213",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/obsidian_canvas.py"
       ],
@@ -4419,7 +4856,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian_claims.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian_claims.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-185",
+      "artifact_id": "PD-ASSET-214",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/obsidian_claims.py"
       ],
@@ -4438,7 +4875,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian_frontmatter.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian_frontmatter.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-186",
+      "artifact_id": "PD-ASSET-215",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/obsidian_frontmatter.py"
       ],
@@ -4457,7 +4894,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian_glossary.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian_glossary.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-187",
+      "artifact_id": "PD-ASSET-216",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/obsidian_glossary.py"
       ],
@@ -4476,7 +4913,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian_paths.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian_paths.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-188",
+      "artifact_id": "PD-ASSET-217",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/obsidian_paths.py"
       ],
@@ -4495,7 +4932,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/obsidian.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-189",
+      "artifact_id": "PD-ASSET-218",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/obsidian.py"
       ],
@@ -4514,7 +4951,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/patent_link.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/patent_link.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-190",
+      "artifact_id": "PD-ASSET-219",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/patent_link.py"
       ],
@@ -4533,7 +4970,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/schema_vault.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/schema_vault.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-191",
+      "artifact_id": "PD-ASSET-220",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/schema_vault.py"
       ],
@@ -4552,7 +4989,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/setup_obsidian_vault.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-reader/tools/vault/setup_obsidian_vault.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-192",
+      "artifact_id": "PD-ASSET-221",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/vault/setup_obsidian_vault.py"
       ],
@@ -4568,40 +5005,21 @@
     },
     {
       "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/browser.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/browser.py",
-      "kind": "resource",
-      "artifact_id": "PD-ASSET-194",
-      "sources": [
-        "vendor/patent-disclosure-skill/skills/patent-search/tools/browser.py"
-      ],
-      "ledger": [
-        "byte-preserved reviewed upstream resource"
-      ],
-      "sha256": "e75ced77397412ceb10695c1308cfd7344539edfe88b398cd562cc0d050f865b",
-      "verification": {
-        "status": "pass",
-        "actual_sha256": "e75ced77397412ceb10695c1308cfd7344539edfe88b398cd562cc0d050f865b",
-        "expected_sha256": "e75ced77397412ceb10695c1308cfd7344539edfe88b398cd562cc0d050f865b"
-      }
-    },
-    {
-      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/cnipa_crawler.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/cnipa_crawler.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-195",
+      "artifact_id": "PD-ASSET-224",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-search/tools/cnipa_crawler.py"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "b6f88b6df7a997c6e13b99cdaa613c31b7bb986b2fe6ce5ea00764ad06958456",
+      "sha256": "36bb5c5a1c0a4e6c9302275e7bddb563005b98c7187859e8f9a4f37790d06a1b",
       "verification": {
         "status": "pass",
-        "actual_sha256": "b6f88b6df7a997c6e13b99cdaa613c31b7bb986b2fe6ce5ea00764ad06958456",
-        "expected_sha256": "b6f88b6df7a997c6e13b99cdaa613c31b7bb986b2fe6ce5ea00764ad06958456"
+        "actual_sha256": "36bb5c5a1c0a4e6c9302275e7bddb563005b98c7187859e8f9a4f37790d06a1b",
+        "expected_sha256": "36bb5c5a1c0a4e6c9302275e7bddb563005b98c7187859e8f9a4f37790d06a1b"
       }
     },
     {
@@ -4609,18 +5027,37 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/cnipa_parse.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/cnipa_parse.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-196",
+      "artifact_id": "PD-ASSET-225",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-search/tools/cnipa_parse.py"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "2937aeab8f87e39dc41ada2bf829a4d78b25cf0507dca120845ed5a25c2d75af",
+      "sha256": "d629989b3bde3eca99476f7d27605952718267e4e900b1f47d90ba916cda1c5a",
       "verification": {
         "status": "pass",
-        "actual_sha256": "2937aeab8f87e39dc41ada2bf829a4d78b25cf0507dca120845ed5a25c2d75af",
-        "expected_sha256": "2937aeab8f87e39dc41ada2bf829a4d78b25cf0507dca120845ed5a25c2d75af"
+        "actual_sha256": "d629989b3bde3eca99476f7d27605952718267e4e900b1f47d90ba916cda1c5a",
+        "expected_sha256": "d629989b3bde3eca99476f7d27605952718267e4e900b1f47d90ba916cda1c5a"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/cnipa_search.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/cnipa_search.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-226",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-search/tools/cnipa_search.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "d0849c503615aa34353cece97eca2f5ed6e8be5c40e46b303b5458e7460d3069",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "d0849c503615aa34353cece97eca2f5ed6e8be5c40e46b303b5458e7460d3069",
+        "expected_sha256": "d0849c503615aa34353cece97eca2f5ed6e8be5c40e46b303b5458e7460d3069"
       }
     },
     {
@@ -4628,7 +5065,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/derived_query.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/derived_query.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-198",
+      "artifact_id": "PD-ASSET-227",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-search/tools/derived_query.py"
       ],
@@ -4647,7 +5084,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/emit_covers_report.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/emit_covers_report.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-199",
+      "artifact_id": "PD-ASSET-228",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-search/tools/emit_covers_report.py"
       ],
@@ -4666,7 +5103,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/patent_type.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/patent_type.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-202",
+      "artifact_id": "PD-ASSET-231",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-search/tools/patent_type.py"
       ],
@@ -4685,7 +5122,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/requirements-cnipa.txt",
       "relative_path": "authoring/patent-disclosure-skill/runtime/patent-search/tools/requirements-cnipa.txt",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-203",
+      "artifact_id": "PD-ASSET-232",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-search/tools/requirements-cnipa.txt"
       ],
@@ -4701,10 +5138,67 @@
     },
     {
       "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/chart_view.css",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/chart_view.css",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-235",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-oa/tools/html/chart_view.css"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "086874f30996cd66fa701ffc7ff8fa98079c1ec72f284794dbeb1421a16c4912",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "086874f30996cd66fa701ffc7ff8fa98079c1ec72f284794dbeb1421a16c4912",
+        "expected_sha256": "086874f30996cd66fa701ffc7ff8fa98079c1ec72f284794dbeb1421a16c4912"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/chart_view.html",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/chart_view.html",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-236",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-oa/tools/html/chart_view.html"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "527a884aa0ffc7d5d5150906e8135c22b30818c48c67a14661b32d6f75b5008b",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "527a884aa0ffc7d5d5150906e8135c22b30818c48c67a14661b32d6f75b5008b",
+        "expected_sha256": "527a884aa0ffc7d5d5150906e8135c22b30818c48c67a14661b32d6f75b5008b"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/chart_view.js",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/chart_view.js",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-237",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-oa/tools/html/chart_view.js"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "e1c6f64cb50e76b8b668a6c9d239745410ba72313c177f3bfe6016064c936b21",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "e1c6f64cb50e76b8b668a6c9d239745410ba72313c177f3bfe6016064c936b21",
+        "expected_sha256": "e1c6f64cb50e76b8b668a6c9d239745410ba72313c177f3bfe6016064c936b21"
+      }
+    },
+    {
+      "milestone": "patent",
       "path": "authoring/patent-disclosure-skill/runtime/shared/check_design_views.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/shared/check_design_views.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-205",
+      "artifact_id": "PD-ASSET-238",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-application/tools/check_design_views.py"
       ],
@@ -4720,21 +5214,192 @@
     },
     {
       "milestone": "patent",
-      "path": "authoring/patent-disclosure-skill/runtime/shared/highlights.py",
-      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/highlights.py",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_crawler.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_crawler.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-207",
+      "artifact_id": "PD-ASSET-239",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/cnipa_epub_crawler.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "ea73cae1c841ea499ca57cf65583d80cd857a962ff530ca6831b65004851ca90",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "ea73cae1c841ea499ca57cf65583d80cd857a962ff530ca6831b65004851ca90",
+        "expected_sha256": "ea73cae1c841ea499ca57cf65583d80cd857a962ff530ca6831b65004851ca90"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_nav.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_nav.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-240",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/cnipa_epub_nav.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "91dac3bcee3ad9cbeddb2b73920a07366c2298ec7e38dc96dc031ad0ccdbbfaa",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "91dac3bcee3ad9cbeddb2b73920a07366c2298ec7e38dc96dc031ad0ccdbbfaa",
+        "expected_sha256": "91dac3bcee3ad9cbeddb2b73920a07366c2298ec7e38dc96dc031ad0ccdbbfaa"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_parse.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_parse.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-241",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/cnipa_epub_parse.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "105f798c3494cea2dd9f8457cb29f1fb68aa41297b820e05efeb5c306385a849",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "105f798c3494cea2dd9f8457cb29f1fb68aa41297b820e05efeb5c306385a849",
+        "expected_sha256": "105f798c3494cea2dd9f8457cb29f1fb68aa41297b820e05efeb5c306385a849"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_search.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_search.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-242",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/cnipa_epub_search.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "428da49899cc9816ca00fbffb385367792a9d136e687495a1fd7ac9266ae8baa",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "428da49899cc9816ca00fbffb385367792a9d136e687495a1fd7ac9266ae8baa",
+        "expected_sha256": "428da49899cc9816ca00fbffb385367792a9d136e687495a1fd7ac9266ae8baa"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_wait.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_wait.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-243",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/cnipa_epub_wait.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "cf6ca82848ce57c73d352a0d5665bbacb9b25e33fbf355f9e7866da7d3727847",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "cf6ca82848ce57c73d352a0d5665bbacb9b25e33fbf355f9e7866da7d3727847",
+        "expected_sha256": "cf6ca82848ce57c73d352a0d5665bbacb9b25e33fbf355f9e7866da7d3727847"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_wait.yaml",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/cnipa_epub_wait.yaml",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-244",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/cnipa_epub_wait.yaml"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "a0154a302a9240f92aecc6f4a5f957ebb265a812adcc80306b8364ec3da86733",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "a0154a302a9240f92aecc6f4a5f957ebb265a812adcc80306b8364ec3da86733",
+        "expected_sha256": "a0154a302a9240f92aecc6f4a5f957ebb265a812adcc80306b8364ec3da86733"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/docx_to_md.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/docx_to_md.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-246",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/docx_to_md.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "f8b71404ee0a80eca78cc8aea754d6567841cc59e702b7fc3cde5e61c6d46b32",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "f8b71404ee0a80eca78cc8aea754d6567841cc59e702b7fc3cde5e61c6d46b32",
+        "expected_sha256": "f8b71404ee0a80eca78cc8aea754d6567841cc59e702b7fc3cde5e61c6d46b32"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/highlights_html.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/highlights_html.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-248",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-oa/tools/highlights.py"
       ],
       "ledger": [
         "byte-preserved reviewed upstream resource"
       ],
-      "sha256": "52304f1e08adb0bae749b2a5209aa3154c817144ea82944250f427e6adf7af87",
+      "sha256": "ce77cb6b48364e7e9b1dde8acaf613ae7b6f959c25df2fc3a9e0f95770d21c6b",
       "verification": {
         "status": "pass",
-        "actual_sha256": "52304f1e08adb0bae749b2a5209aa3154c817144ea82944250f427e6adf7af87",
-        "expected_sha256": "52304f1e08adb0bae749b2a5209aa3154c817144ea82944250f427e6adf7af87"
+        "actual_sha256": "ce77cb6b48364e7e9b1dde8acaf613ae7b6f959c25df2fc3a9e0f95770d21c6b",
+        "expected_sha256": "ce77cb6b48364e7e9b1dde8acaf613ae7b6f959c25df2fc3a9e0f95770d21c6b"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/patent_type.py",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/patent_type.py",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-249",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/patent_type.py"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "24438a2fc915edb1cc48a3ec2d0c25b771d9eba919546c9acb7aa0b2cea2933e",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "24438a2fc915edb1cc48a3ec2d0c25b771d9eba919546c9acb7aa0b2cea2933e",
+        "expected_sha256": "24438a2fc915edb1cc48a3ec2d0c25b771d9eba919546c9acb7aa0b2cea2933e"
+      }
+    },
+    {
+      "milestone": "patent",
+      "path": "authoring/patent-disclosure-skill/runtime/shared/requirements-cnipa.txt",
+      "relative_path": "authoring/patent-disclosure-skill/runtime/shared/requirements-cnipa.txt",
+      "kind": "resource",
+      "artifact_id": "PD-ASSET-250",
+      "sources": [
+        "vendor/patent-disclosure-skill/skills/patent-disclosure/tools/crawl/requirements-cnipa.txt"
+      ],
+      "ledger": [
+        "byte-preserved reviewed upstream resource"
+      ],
+      "sha256": "e43a611cf3c9ad228fc7e4219bb8edabcc1d90f5bc58bff7d5669c5f83107635",
+      "verification": {
+        "status": "pass",
+        "actual_sha256": "e43a611cf3c9ad228fc7e4219bb8edabcc1d90f5bc58bff7d5669c5f83107635",
+        "expected_sha256": "e43a611cf3c9ad228fc7e4219bb8edabcc1d90f5bc58bff7d5669c5f83107635"
       }
     },
     {
@@ -4742,7 +5407,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/shared/stdio_utf8.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/shared/stdio_utf8.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-208",
+      "artifact_id": "PD-ASSET-251",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-oa/tools/stdio_utf8.py"
       ],
@@ -4761,7 +5426,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/__init__.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/__init__.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-209",
+      "artifact_id": "PD-ASSET-252",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/google_patents/__init__.py"
       ],
@@ -4780,7 +5445,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/api.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/api.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-210",
+      "artifact_id": "PD-ASSET-253",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/google_patents/api.py"
       ],
@@ -4799,7 +5464,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/client.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/client.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-211",
+      "artifact_id": "PD-ASSET-254",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/google_patents/client.py"
       ],
@@ -4818,7 +5483,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/detail.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/detail.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-212",
+      "artifact_id": "PD-ASSET-255",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/google_patents/detail.py"
       ],
@@ -4837,7 +5502,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/errors.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/errors.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-213",
+      "artifact_id": "PD-ASSET-256",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/google_patents/errors.py"
       ],
@@ -4856,7 +5521,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/html_text.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/html_text.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-214",
+      "artifact_id": "PD-ASSET-257",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/google_patents/html_text.py"
       ],
@@ -4875,7 +5540,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/query.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/shared/tools/google_patents/query.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-215",
+      "artifact_id": "PD-ASSET-258",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-reader/tools/google_patents/query.py"
       ],
@@ -4894,7 +5559,7 @@
       "path": "authoring/patent-disclosure-skill/runtime/shared/write_intake.py",
       "relative_path": "authoring/patent-disclosure-skill/runtime/shared/write_intake.py",
       "kind": "resource",
-      "artifact_id": "PD-ASSET-217",
+      "artifact_id": "PD-ASSET-260",
       "sources": [
         "vendor/patent-disclosure-skill/skills/patent-oa/tools/write_intake.py"
       ],

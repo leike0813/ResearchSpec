@@ -1,7 +1,7 @@
 # ARSU Anchor Conversion — v3.24.6-b6452dd
 
-- registry SHA-256: `724c13f2655c9774e13fe7150b6ef61396b53fe6ebcb71315c19da90b03b273c`
-- packages tree SHA-256: `894343f6c8ec2e9407084ffdf8847439cf63a605728e8c7a22dee532de921bdb`
+- registry SHA-256: `da06e0ed38e07b96ab136a68b0dcc35380bad82e4931011e6efe6b78ff36ba78`
+- packages tree SHA-256: `961bf1540c1d837f4f69e5522f833a11df4356b64f6071392475826af1e11bdf`
 - capability count: 57 · operational: 57
 
 ## Capability Packages
@@ -19,8 +19,8 @@
 | `check-collaboration-depth-observer` | Collaboration Depth Observer | verification | observer | llm | required | operational | 1/1 | 1 | 1 | 3 | `d651c922357a` |
 | `check-compliance-check` | Compliance Check | verification | observer | llm | required | operational | 1/2 | 2 | 1 | 4 | `feaf47efb7c2` |
 | `check-contamination-signals` | Contamination Signals | verification | checker | script | required | operational | 1/1 | 2 | 2 | 5 | `686f10301788` |
-| `check-paper-humanization-review` | Paper Humanization Review | verification | checker | mixed | none | operational | 2/2 | 5 | 1 | 8 | `b64506f04c2b` |
-| `check-paper-humanization-verification` | Paper Humanization Verification | verification | checker | mixed | none | operational | 2/1 | 4 | 1 | 7 | `f16f6a5d7a26` |
+| `check-paper-humanization-review` | Paper Humanization Review | verification | checker | mixed | none | operational | 2/2 | 5 | 1 | 8 | `fae1207af1bc` |
+| `check-paper-humanization-verification` | Paper Humanization Verification | verification | checker | mixed | none | operational | 3/1 | 5 | 1 | 8 | `8720dbdb9dc8` |
 | `check-passport-verifier` | Passport Verifier | verification | checker | script | required | operational | 1/1 | 2 | 2 | 5 | `10ce560216e9` |
 | `check-pdf-read-preflight` | PDF Read Preflight | verification | checker | script | required | operational | 1/1 | 2 | 2 | 5 | `9900cadaac67` |
 | `check-pre-submission-self-check` | Pre-submission Self Check | verification | checker | llm | required | operational | 3/2 | 3 | 1 | 5 | `65f64768f8c4` |
@@ -40,10 +40,10 @@
 | `discovery-literature-search-screening` | Literature Search And Screening | discovery | producer | llm | required | operational | 2/1 | 6 | 1 | 8 | `ae2a20535099` |
 | `discovery-source-quality-grading` | Source Quality Grading | verification | checker | llm | required | operational | 1/1 | 2 | 1 | 4 | `d07cce120ecd` |
 | `generation-abstract-writing` | Abstract Writing | generation | producer | llm | required | operational | 2/1 | 3 | 1 | 5 | `76bd4ce0da06` |
-| `generation-chinese-patent-filing` | 中国专利申报材料 | generation | producer | mixed | advisory | operational | 2/1 | 14 | 1 | 16 | `a393d6ca926b` |
+| `generation-chinese-patent-filing` | 中国专利申报材料 | generation | producer | mixed | advisory | operational | 2/1 | 15 | 1 | 17 | `95dac569ef7d` |
 | `generation-figure-generation` | Figure Generation | generation | producer | llm | required | operational | 1/1 | 2 | 1 | 4 | `ac437d6da397` |
 | `generation-format-rendering` | Format Rendering | generation | producer | mixed | required | operational | 1/1 | 2 | 1 | 4 | `d8f5afc6b587` |
-| `generation-humanization-reference` | Paper Humanizer Reference Mode | generation | observer | llm | none | operational | 0/0 | 1 | 1 | 3 | `21163e55acf6` |
+| `generation-humanization-reference` | Paper Humanizer Reference Mode | generation | observer | llm | none | operational | 0/0 | 1 | 1 | 3 | `2745ad1581e8` |
 | `generation-manuscript-drafting` | Manuscript Drafting | generation | producer | llm | required | operational | 3/1 | 5 | 1 | 7 | `d7afc61a5dd2` |
 | `generation-report-compilation` | Research Report Compilation | generation | producer | llm | required | operational | 2/1 | 2 | 1 | 4 | `a758473ea6b5` |
 | `generation-review-response-round` | Review Response Round | generation | producer | mixed | required | operational | 1/4 | 12 | 1 | 47 | `e9dd79e7e58a` |
@@ -60,7 +60,7 @@
 | `screening-report` | PRISMA Screening Report | verification | producer | mixed | required | operational | 8/2 | 7 | 1 | 9 | `0093dd774082` |
 | `screening-review-ballot` | Independent Screening Review Ballot | verification | checker | llm | none | operational | 7/1 | 3 | 1 | 5 | `26b00393ef69` |
 | `screening-ta-screen` | Title and Abstract Screening | verification | producer | mixed | required | operational | 7/3 | 8 | 1 | 10 | `dd56e87ae9a5` |
-| `transform-paper-humanization-revision` | Paper Humanization Revision | transformation | producer | mixed | required | operational | 2/2 | 3 | 1 | 6 | `bd00c6db1018` |
+| `transform-paper-humanization-revision` | Paper Humanization Revision | transformation | producer | mixed | required | operational | 2/2 | 4 | 1 | 7 | `1c6ccfa73bed` |
 | `transform-review-response-comment-atomization` | Review Response Comment Atomization | transformation | producer | mixed | required | operational | 1/2 | 10 | 1 | 42 | `1c64bfeaa146` |
 | `transform-revision-patching` | Revision Patching | transformation | checker | mixed | required | operational | 1/2 | 1 | 1 | 3 | `fcceecad680d` |
 | `transform-revision-roadmap-parsing` | Revision Roadmap Parsing | transformation | producer | llm | required | operational | 2/2 | 1 | 1 | 3 | `cb3cfb808a40` |

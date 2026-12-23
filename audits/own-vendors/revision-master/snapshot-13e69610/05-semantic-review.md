@@ -156,6 +156,10 @@ paper-humanizer 声明独立 delivery assets 后，共用 catalog / own-vendor S
 
 本次复核确认既有 `declared-fit-with-notes` 结论继续成立，未发现新增语义缺口。
 
+## 共享目录复核（2026-12-23）
+
+自有来源 catalog 和维护说明更新。五个包的当前树与本轮开始前一致。重算审计记录使用现有工作板和答复包的实际资源数，未引入新的上游文件或改变审批边界。
+
 ## 结论
 
 declared-fit-with-notes。新增独立工作台保留五个能力的业务义务与流程权威；未发现阻塞性语义 gap。生产页的人工操作验收仍按本 change 的任务 7.3 等待用户复核，自动检查不替代该项。SQLite 事务仅覆盖数据库语义和 receipt，物理稿件编辑的中断恢复仍需要核对实际文件与日志。

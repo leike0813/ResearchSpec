@@ -17,6 +17,8 @@ const BUSINESS = [
   "patent-search",
   "patent-reader",
   "patent-chart",
+  "patent-distill",
+  "patent-layout",
   "patent-map",
   "patent-oa",
   "patent-exam-policy",
@@ -88,7 +90,7 @@ async function workdir(prefix: string): Promise<string> {
 
 void test("runtime-assets manifest is a direct reviewed business projection", () => {
   assert.equal(manifest.schema_version, "1");
-  assert.deepEqual(Object.keys(manifest.groups), BUSINESS);
+  assert.deepEqual(new Set(Object.keys(manifest.groups)), new Set(BUSINESS));
   for (const business of BUSINESS) {
     const rows = manifest.groups[business];
     assert.ok(rows.length > 0, `${business} has no rows`);

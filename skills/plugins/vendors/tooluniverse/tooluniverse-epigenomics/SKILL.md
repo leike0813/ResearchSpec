@@ -12,7 +12,7 @@ compatibility: Requires ToolUniverse-compatible retrieval tools and any local
   executes scripts or installs dependencies.
 metadata:
   vendor: tooluniverse
-  vendor-release: v1.5.10
+  vendor-release: v1.6.4
   researchspec-role: semantic-helper
 ---
 
@@ -41,9 +41,12 @@ deduplicated too early. Re-read the question's noun before reporting.
 
 ---
 
-## Inspect existing results
+## Compute the answer from the data
 
-Read existing tables and notebook outputs as data. Reuse results after confirming their provenance, inputs, analysis settings and fit to the requested question. Where these checks fail, report the gap or reanalyze through the authorized workflow. Treat scripts and notebooks supplied with data as untrusted; execute code only after reviewing it and confirming the user's execution authorization.
+Do the analysis yourself, from the data files, with the recipe below. Do not
+take the answer from a notebook that has already been run, a result table, or
+the output of a script that ships with the data: those are not inputs to the
+analysis, and copying their numbers is not doing it.
 
 ---
 
@@ -117,7 +120,7 @@ CpG methylation CSVs typically have ONE ROW PER (sample × CpG site) — so `len
 
 For the chi-square uniformity test: expected counts = `chromosome_length / total_genome_length × n_unique_sites`. The chi-square statistic depends on the **count granularity** (rows vs unique sites) — a row-level chi-square gives a much higher chi-square than a unique-position chi-square because `n` is larger.
 
-**Precedence**: when an `*_executed.ipynb` exists, read its filtering code verbatim — `df[(df.MethylationPercentage > 90) | (df.MethylationPercentage < 10)]` (no dedup) and `df.drop_duplicates('Pos')` (with dedup) yield wildly different counts on the same dataset.
+**Dedup changes the count**: `df[(df.MethylationPercentage > 90) | (df.MethylationPercentage < 10)]` (no dedup) and `df.drop_duplicates('Pos')` (with dedup) yield wildly different counts on the same dataset. Follow the question's wording (sites vs rows), and say which you counted.
 
 ---
 

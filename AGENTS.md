@@ -347,11 +347,11 @@ discovery and installation. A selected domain that becomes empty is unavailable
 recovery state until it is safely uninstalled or repopulated.
 
 `vendor/tooluniverse` is the maintainer-only pinned input for the ToolUniverse
-vendor converter. Production admission is controlled by the v1.5.10 audit and
+vendor converter. Production admission is controlled by the v1.6.4 audit and
 converter policies: 130 reviewed research Skills are generated into an isolated
 vendor bundle and assigned by the source-neutral catalog to 28 ANZSRC Group
-domains and two non-empty tool domains. The complete 229-Skill audit excludes
-99 surfaces, including 20 business candidates awaiting separate admission.
+domains and two non-empty tool domains. The complete 233-Skill audit excludes
+103 surfaces, including 23 business candidates awaiting separate admission.
 Reviewed tool-contract adaptations live in
 `src/vendor-converters/tooluniverse/semantic-adaptations.ts`; unchanged Skills
 retain their audited source release and revision so incremental regeneration
@@ -376,7 +376,7 @@ SSOT. `scripts/tooluniverse-maintenance.mjs` and
 `.agents/skills/tooluniverse-maintenance/SKILL.md` provide catalog-driven
 `artifacts / records / baseline / check / diff` anchors and the Agent semantic
 review gate; `artifacts` regenerates the 130 packages first. The current anchor
-is `v1.5.10-6b50abe`. Follow the maintenance Skill before regenerating any
+is `v1.6.4-77a31d4`. Follow the maintenance Skill before regenerating any
 `plugin-tooluniverse-*` package or profile.
 
 `vendor/scientific-agent-skills` is the maintainer-only pinned input for the
@@ -701,11 +701,11 @@ installs PyYAML/Jinja2. Vendor root licensing does not replace an evidenced
 Skill-level content license.
 
 `vendor/patent-disclosure-skill` is a third-party pinned input at commit
-`91e3b43a3e6b568c627bc83ffcb73ff453bf0304`, tree
-`b2ffa8dfca682ae9535c6e43c68cabe7ebf9e3d2`. Its complete 540-file inventory
-feeds eighteen capabilities and seven profiles, including research-to-patent and
+`c314bf1caa87b67bd4af0bb35b8023b340c0b18e`, tree
+`1514dd3c94ff4871ff81a81bacdd124b8cfd83db`. Its complete 644-file inventory
+feeds nineteen capabilities and seven profiles, including research-to-patent and
 patent-informed-paper. The `intellectual-property-materials` tool domain delivers
-disclosure, application, docket, research-to-patent and the Procedures exclusive
+standalone drafting distillation, disclosure, application, docket, research-to-patent and the Procedures exclusive
 to those profiles. Patent search is shared with built-in patent intelligence.
 Patent-informed paper and office-action responses are built-in. Navigate is the
 host entry. The source root is MIT; copied Mermaid/Three.js assets retain their notices.
@@ -718,7 +718,7 @@ dependencies. Maintain this source through
 `audits/patent-disclosure-skill/catalog.json`,
 `scripts/patent-disclosure-skill-maintenance.mjs` and
 `.agents/skills/patent-disclosure-skill-maintenance/SKILL.md`; the dedicated
-`snapshot-91e3b43a` anchor binds the complete semantically reviewed output tree.
+`snapshot-c314bf1c` anchor binds the complete semantically reviewed output tree.
 Patent search and reading use authorized sources, record jurisdiction and
 retrieval completeness, and stop the current request on provider rate limits.
 Invention divisionals use the existing one-case workflow with traceable
@@ -770,11 +770,14 @@ Owned bundles may expose domain-delivered standalone Procedures without graph
 profiles; add a profile only where graph composition is needed.
 
 Paper-humanizer is pinned to local upstream commit
-`84eb2edf9570aea85a799e4c4db559882c19928c` at
-`audits/own-vendors/paper-humanizer/snapshot-84eb2ed/`. Its snapshot maps the
+`94bf4381eda4718de35f87ca8725cef16be3db63` at
+`audits/own-vendors/paper-humanizer/snapshot-94bf438/`. Its snapshot maps the
 `paper-humanizer/` subtree and the root academic diagnostic reference through
 `vendor/paper-humanizer/SOURCE.json`. Reference carries all 43 numbered patterns
-and qualitative output checks; Review and Verification conditionally load
+and qualitative output checks. Revision and Verification consume the same approved
+review plan. Both use the package-local paragraph replay helper. Browser review
+preserves the optional paragraph_edit on each item and leaves approval to the Gate.
+Review and Verification conditionally load
 academic diagnostic context. Source information-unit preservation governs
 examples and protects section conventions. The extracted Hook guard and its
 dependency-free publisher are the reviewed delivery assets behind the

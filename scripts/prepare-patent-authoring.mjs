@@ -29,6 +29,8 @@ const EXPECTED_TREE = CATALOG.upstream.tree;
 const LICENSE = "MIT";
 
 const BUSINESS = [
+  "patent-layout",
+  "patent-distill",
   "patent-disclosure",
   "patent-application",
   "patent-docket",
@@ -145,6 +147,33 @@ const AUTHORED_BY_BUSINESS = {
 // real vendor file and a real authored runtime target; the semantic business
 // feature stays intact while an automatic or unbounded boundary becomes explicit.
 const ADAPTATIONS = [
+  ...["patent-layout/tools/README.md", "patent-distill/tools/README.md",
+    "patent-layout/references/handoff.md", "patent-layout/references/scorecards/README.md"].map((relative) => ({
+    source: `skills/${relative}`,
+    target: `${AUTHORING}/${relative.includes("/tools/") ? "runtime" : "resources"}/${relative}`,
+    reason: "uses package-local paths and keeps layout decisions with the user",
+  })),
+  ...["patent-disclosure", "patent-layout", "patent-reader", "patent-search"].map((business) => ({
+    source: `skills/${business}/tools/browser.py`,
+    target: `${AUTHORING}/runtime/${["patent-layout", "patent-disclosure"].includes(business) ? "shared" : business + "/tools"}/browser.py`,
+    reason: "preserves the host HTTPS-first policy",
+  })),
+  ...["patent-disclosure", "patent-application"].map((business) => ({
+    source: `skills/${business}/tools/distill_ref.py`,
+    target: `${AUTHORING}/runtime/shared/distill_ref.py`,
+    reason: "keeps batch case references inside the selected archive",
+  })),
+  ...[["patent-layout", "emit_fence_html"], ["patent-distill", "emit_distill_html"],
+    ["patent-exam-policy", "emit_policy_html"], ["patent-application", "emit_divisional_html"]].map(([business, name]) => ({
+    source: `skills/${business}/tools/${name}.py`,
+    target: `${AUTHORING}/runtime/${business}/tools/${name}.py`,
+    reason: "renders locally without contacting GitHub for repository statistics",
+  })),
+  ...["patent-chart", "patent-oa"].flatMap((business) => ["emit_chart", "highlights"].map((name) => ({
+    source: `skills/${business}/tools/${name}.py`,
+    target: `${AUTHORING}/runtime/shared/${name}_html.py`,
+    reason: "offline HTML delivery alongside the retained workbook renderer",
+  }))),
   ...["patent-search", "patent-reader"].map((business) => ({
     source: `skills/${business}/tools/google_patents/results.py`,
     target: `${AUTHORING}/runtime/shared/tools/google_patents/results.py`,
@@ -174,36 +203,6 @@ const ADAPTATIONS = [
     source: "skills/patent-search/tools/search_config.py",
     target: `${AUTHORING}/runtime/patent-search/tools/search_config.py`,
     reason: "maintains the domestic query defaults separately from the overseas configuration",
-  },
-  {
-    source: "skills/patent-chart/tools/emit_chart.py",
-    target: `${AUTHORING}/runtime/shared/emit_chart.py`,
-    reason: "the chart business owns the shared claim-level workbook renderer",
-  },
-  {
-    source: "skills/patent-oa/tools/emit_chart.py",
-    target: `${AUTHORING}/runtime/shared/emit_chart.py`,
-    reason: "the office-action stage reuses the chart renderer with its existing office-action worksheet",
-  },
-  {
-    source: "skills/patent-chart/tools/xlsx_minimal.py",
-    target: `${AUTHORING}/runtime/shared/xlsx_minimal.py`,
-    reason: "the chart business owns the shared workbook styles",
-  },
-  {
-    source: "skills/patent-oa/tools/xlsx_minimal.py",
-    target: `${AUTHORING}/runtime/shared/xlsx_minimal.py`,
-    reason: "the office-action worksheet uses the same workbook styles",
-  },
-  {
-    source: "skills/patent-disclosure/tools/fence/README.md",
-    target: `${AUTHORING}/runtime/patent-disclosure/tools/fence/README.md`,
-    reason: "documents package-relative layout tools and actual scorecard arguments under human graph control.",
-  },
-  {
-    source: "skills/patent-disclosure/references/scorecards/README.md",
-    target: `${AUTHORING}/resources/patent-disclosure/references/scorecards/README.md`,
-    reason: "scorecard guidance uses actual local tool paths and keeps scoring advisory.",
   },
   {
     source: "skills/patent-reader/tools/README.md",
@@ -477,6 +476,16 @@ function buildProjection() {
       const row = { upstream_path: entry.upstream_path, source_path: entry.source_path, output_path: entry.output_path, license: LICENSE };
       if (entry.read_when) row.read_when = entry.read_when;
       groups[business].push(row);
+    }
+  }
+  // Keep the reviewed workbook alongside the upstream HTML renderer.
+  for (const business of ["patent-chart", "patent-oa"]) {
+    for (const name of ["emit_chart", "highlights"]) {
+      const row = groups[business].find((item) => item.output_path === `tools/${name}.py`);
+      row.output_path = `tools/${name}_html.py`;
+    }
+    for (const name of ["emit_chart", "highlights", "xlsx_minimal"]) {
+      groups[business].push({ upstream_path: null, source_path: `${AUTHORING}/runtime/shared/${name}.py`, output_path: `tools/${name}.py`, license: LICENSE });
     }
   }
   for (const [business, provider, outputPath] of [

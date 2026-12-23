@@ -3,52 +3,80 @@
 能力/包 ID: PD-KP-06 fence-layout
 提取方式: curated — ResearchSpec 编写，非上游逐字节
 来源对照（source mapping）:
-    - vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/guardrails.md
-    - vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/decompose.md
-    - vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/design_around.md
-    - vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/matrix.md
-    - vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/plan.md
-    - vendor/patent-disclosure-skill/skills/patent-disclosure/prompts/fence/score.md
-说明: 只保留保护型 1+N 的分步口径；分件成文与立项确认留给人类决定。
+    - vendor/patent-disclosure-skill/skills/patent-layout/SKILL.md
+    - vendor/patent-disclosure-skill/skills/patent-layout/prompts/guardrails.md
+    - vendor/patent-disclosure-skill/skills/patent-layout/prompts/decompose.md
+    - vendor/patent-disclosure-skill/skills/patent-layout/prompts/design_around.md
+    - vendor/patent-disclosure-skill/skills/patent-layout/prompts/matrix.md
+    - vendor/patent-disclosure-skill/skills/patent-layout/prompts/plan.md
+    - vendor/patent-disclosure-skill/skills/patent-layout/prompts/score.md
+说明: 只保留保护型 1+N 的领域规则、机读产物和人工确认边界。文件格式归一与跨包派工
+      由流程宿主处理，不写入本知识包。
 -->
 
 # 保护型 1+N 专利布局 (Protective 1+N layout)
 
-只在首篇交底定稿后作为旁路；用户点名可强开，但仍须跑完分解 → 突围 → 矩阵 → 立项
-说明。只做保护型（护自己的核心：1 件核心 + N 件外围），不做制衡型、地毯式或全球
-组合；本趟只出中国交底。
+本知识包服务 design-patent-protection-layout。首篇交底已定稿后，先在分件之前完成
+分解、突围、功效矩阵和立项，再让用户确认本轮写哪几件。
 
-## 阶段
+## 执行边界
 
-| 阶段 | 产物 |
-|------|------|
-| 分解 decompose | `outputs/{案件}/fence/decompose.yaml` |
-| 突围 design_around | 全面覆盖 / 等同列表路径 |
-| 矩阵 matrix | 手段 × 功效矩阵（未检索标 unchecked，不得标空白 / 蓝海） |
-| 立项 plan | `family.yaml` + `专利布局.md` |
-| 弱校验 score | 回写「立项校验」章节 |
+- 只做保护型，只出中国交底。保护自己的核心，不做制衡型、地毯式或全球组合。
+- 只读取 disclosure_bundle 与其中明确引用的材料。材料未写的结构和参数不得补写。
+- 布局命令直接使用能力包根 tools/ 中的脚本，不调用其他目录或其他能力包的同名脚本。
+- 本阶段不分件，不写多篇交底，不出申请，不跑案卷，也不自行确认 Gate。
 
-## 立项约束
+## 阶段与产物
 
-- 核心 1 件（默认，最多 2），沿用首篇类型；`slim_note` 写清从首篇拿掉什么。
-- 外围三类互不吞并：`scenario`（场景 / 工况 / 产品形态）、`improve`（可单独实施的
-  改进）、`chain`（上下游）。
-- 外围若只是核心独权的下位，写进核心 `dependents_hint`，不单独立项。
-- `family.yaml` 供校验与分件；`专利布局.md` 由模型直接写成给人看的说明稿，禁止用
-  脚本从 yaml 生成 md，禁止 Mermaid 或程序画图。
-- 矩阵 `dense` 或 `material_ok: false` 的节点可列出但 `write_this_round: false`。
-- 这一轮要写：核心 1 + 外围 ≤ 3；禁止核心成稿 > 2 或外围成稿 > 3。
+| 阶段 | 机读产物 | 规则 |
+|------|----------|------|
+| 分解 | outputs/{案件}/fence/decompose.yaml | principle、module、chain、scenario 四层，每项有 source |
+| 突围 | outputs/{案件}/fence/design_around.yaml | F1... 必要特征，R1... 绕行路线，编号不改 |
+| 矩阵 | outputs/{案件}/fence/matrix.yaml | 手段 m × 功效 e，density 取 dense、sparse、unchecked |
+| 立项 | outputs/{案件}/fence/family.yaml | version 2，保护型 1+N，核心与外围节点 |
+| 弱校验 | outputs/{案件}/fence/scorecard.yaml | 0、1、2 或 null，正分须有 evidence |
+| 人工页面 | outputs/{案件}/fence/专利布局-{时间戳}.html | 单文件，只供人查看与确认 |
 
-## 立项校验
+family.yaml 是模型与校验器的底稿。HTML 由 tools/emit_fence_html.py 生成，不手写、不修改，
+也不作为后续模型输入。
 
-弱校验（≥ 1 外围、材料够）。把作答表与分件门槛回写说明稿「立项校验」章节。过门槛
-则推荐分件，未过则不推荐；这不是高价值达标认定，也不是国知局统计结论。
+## 突围与矩阵
 
-## 确认
+- commercial 取 yes、no、unknown。unknown 默认按 dependent 处理，不得成为 satellite。
+- satellite 路线必须有外围节点的 blocks 指向。核心独权下位写成 skeleton.dependents，
+  不单独立项。
+- 未检索的矩阵格只写 unchecked，不写 query、hits，也不标空白或蓝海。
+- 非 unchecked 格写实际 query、本页 hits 和必要 note，代表公开号最多三个。
+- dense 表示公开方案已较多。该格节点可以保留为候选，但不得列为本轮。
 
-未确认立项说明不得分件写多篇，也不得自动跑申请四件套或案卷。分件后每件自己查新，
-外围不复述核心独权。
+## 立项
 
-## 产出
+- 核心一件为默认，最多两件，沿用核心件的 patent_type。
+- 本轮外围最多三件，n_class 取 improve、alternative、scenario、chain，四类互不吞并。
+  next 与 reserve 候选可继续列在底稿中。
+- 每件外围写 distinct_from_core、必要特征、blocks 和 why。外围不复述核心独权。
+- 本轮外围所在格须为 sparse，material_ok 为 true。dense 或 unchecked 的节点放 next
+  或 reserve，并写 trigger。
+- 每件提交提示写入 filing_note。具体顺序由代理人确认，须写明这只是提示。
 
-`protection_plan` 索引：`family.yaml`、`专利布局.md`、矩阵与校验结论路径。
+## 校验与确认
+
+布局校验、评分和页面生成使用包根工具：
+
+~~~bash
+python tools/check_layout.py --decompose "outputs/{案件}/fence/decompose.yaml" --around "outputs/{案件}/fence/design_around.yaml" --matrix "outputs/{案件}/fence/matrix.yaml" --family "outputs/{案件}/fence/family.yaml"
+python tools/check_scorecard.py --answers "outputs/{案件}/fence/scorecard.yaml" --case-dir "outputs/{案件}"
+python tools/emit_fence_html.py --dir "outputs/{案件}/fence" --offline
+~~~
+
+先见 LAYOUT_OK，再见 SCORECARD_OK，最后见 FENCE_HTML。任何错误前缀都先去改底稿
+再重跑。页面上的覆盖计数只说明已有专利能挡哪些绕法。它不表示授权率、价值分或
+高价值达标。
+
+用户须在 Navigate 或 CLI 的对话中确认本轮节点。页面和文件里的勾选不算确认。确认前
+不得分件，也不得自动派发交底、申请或案卷。
+
+## 完成
+
+向 protection_plan 登记 family.yaml、HTML、五份 YAML、评分结论和限制，并停在
+「待人工确认」。

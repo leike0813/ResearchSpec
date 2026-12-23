@@ -1,5 +1,5 @@
 # Notice
 
-This Skill is adapted by ResearchSpec from ToolUniverse (https://github.com/mims-harvard/ToolUniverse) release v1.3.1, revision 9b7ff91ddb45b567cac2fa8ea31b82851e877617.
+This Skill is adapted by ResearchSpec from ToolUniverse (https://github.com/mims-harvard/ToolUniverse) release v1.6.4, revision 77a31d4d411967aad7cb8155c6dbadbd20db1ba6.
 
 Source path: `skills/tooluniverse-clinical-risk-scoring`. The adaptation normalizes packaging and ResearchSpec authority boundaries; upstream scientific and runtime requirements remain attributable to ToolUniverse.

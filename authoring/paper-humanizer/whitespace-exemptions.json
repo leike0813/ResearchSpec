@@ -4,61 +4,61 @@
     {
       "path": "vendor/paper-humanizer/upstream/SKILL.md",
       "byte_preserved": true,
-      "sha256": "61700f2d55acc672724bf43059fcaaaaecc7f26dceddd31e5d515fdddc0c948c",
+      "sha256": "52aa5c2d2755d7481cf1c1b0c432504d39c88b142e1d062e4fe7c968752b4d75",
       "evidence": {
         "catalog_path": "authoring/paper-humanizer/extraction-index.json",
         "artifact_id": "PH-CAP-03",
-        "source_sha256": "61700f2d55acc672724bf43059fcaaaaecc7f26dceddd31e5d515fdddc0c948c"
+        "source_sha256": "52aa5c2d2755d7481cf1c1b0c432504d39c88b142e1d062e4fe7c968752b4d75"
       }
     },
     {
       "path": "authoring/paper-humanizer/capabilities/03_reference_taxonomy.md",
       "byte_preserved": true,
-      "sha256": "7382afc8814ee922867063d0b9ea2020d68313a1dc4abbc9cb3155a99b7b2381",
+      "sha256": "1aa14e454794a34fe71e9717890722d892d353e050c3dd647ca0dc7e42c009ed",
       "evidence": {
         "catalog_path": "authoring/paper-humanizer/extraction-index.json",
         "artifact_id": "PH-CAP-03",
-        "source_sha256": "61700f2d55acc672724bf43059fcaaaaecc7f26dceddd31e5d515fdddc0c948c"
+        "source_sha256": "52aa5c2d2755d7481cf1c1b0c432504d39c88b142e1d062e4fe7c968752b4d75"
       }
     },
     {
       "path": "skills/capabilities/generation-humanization-reference/knowledge/paper-humanizer-taxonomy.md",
       "byte_preserved": true,
-      "sha256": "7382afc8814ee922867063d0b9ea2020d68313a1dc4abbc9cb3155a99b7b2381",
+      "sha256": "1aa14e454794a34fe71e9717890722d892d353e050c3dd647ca0dc7e42c009ed",
       "evidence": {
         "catalog_path": "authoring/paper-humanizer/extraction-index.json",
         "artifact_id": "PH-CAP-03",
-        "source_sha256": "61700f2d55acc672724bf43059fcaaaaecc7f26dceddd31e5d515fdddc0c948c"
+        "source_sha256": "52aa5c2d2755d7481cf1c1b0c432504d39c88b142e1d062e4fe7c968752b4d75"
       }
     },
     {
       "path": "skills/capabilities/check-paper-humanization-review/knowledge/paper-humanizer-taxonomy.md",
       "byte_preserved": true,
-      "sha256": "7382afc8814ee922867063d0b9ea2020d68313a1dc4abbc9cb3155a99b7b2381",
+      "sha256": "1aa14e454794a34fe71e9717890722d892d353e050c3dd647ca0dc7e42c009ed",
       "evidence": {
         "catalog_path": "authoring/paper-humanizer/extraction-index.json",
         "artifact_id": "PH-CAP-03",
-        "source_sha256": "61700f2d55acc672724bf43059fcaaaaecc7f26dceddd31e5d515fdddc0c948c"
+        "source_sha256": "52aa5c2d2755d7481cf1c1b0c432504d39c88b142e1d062e4fe7c968752b4d75"
       }
     },
     {
       "path": "skills/capabilities/transform-paper-humanization-revision/knowledge/paper-humanizer-taxonomy.md",
       "byte_preserved": true,
-      "sha256": "7382afc8814ee922867063d0b9ea2020d68313a1dc4abbc9cb3155a99b7b2381",
+      "sha256": "1aa14e454794a34fe71e9717890722d892d353e050c3dd647ca0dc7e42c009ed",
       "evidence": {
         "catalog_path": "authoring/paper-humanizer/extraction-index.json",
         "artifact_id": "PH-CAP-03",
-        "source_sha256": "61700f2d55acc672724bf43059fcaaaaecc7f26dceddd31e5d515fdddc0c948c"
+        "source_sha256": "52aa5c2d2755d7481cf1c1b0c432504d39c88b142e1d062e4fe7c968752b4d75"
       }
     },
     {
       "path": "skills/capabilities/check-paper-humanization-verification/knowledge/paper-humanizer-taxonomy.md",
       "byte_preserved": true,
-      "sha256": "7382afc8814ee922867063d0b9ea2020d68313a1dc4abbc9cb3155a99b7b2381",
+      "sha256": "1aa14e454794a34fe71e9717890722d892d353e050c3dd647ca0dc7e42c009ed",
       "evidence": {
         "catalog_path": "authoring/paper-humanizer/extraction-index.json",
         "artifact_id": "PH-CAP-03",
-        "source_sha256": "61700f2d55acc672724bf43059fcaaaaecc7f26dceddd31e5d515fdddc0c948c"
+        "source_sha256": "52aa5c2d2755d7481cf1c1b0c432504d39c88b142e1d062e4fe7c968752b4d75"
       }
     },
     {

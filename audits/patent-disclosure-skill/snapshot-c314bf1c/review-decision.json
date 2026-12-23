@@ -1,0 +1,275 @@
+{
+  "schema_version": "1",
+  "status": "approved",
+  "reviewer": "Codex, ResearchSpec patent maintenance review",
+  "reviewed_at": "2026-12-23 02:44:17 UTC",
+  "businesses": [
+    {
+      "business": "patent-application",
+      "status": "preserved-or-adapted",
+      "summary": "分案依据原始披露逐条核验，保留四件套、分案 Markdown 和离线核对页。audit_claims.py 区分多项引用。"
+    },
+    {
+      "business": "patent-chart",
+      "status": "preserved-or-adapted",
+      "summary": "保留既有 Excel 文件契约。emit_chart_html.py 与独立高亮模块按同一底稿生成离线页，工作簿保留上一审定来源。"
+    },
+    {
+      "business": "patent-disclosure",
+      "status": "preserved-or-adapted",
+      "summary": "仅在用户指定档案时通过 distill_ref.py 按类型和写作阶段筛选。保留 PPTX 表格结构和单案材料边界。"
+    },
+    {
+      "business": "patent-distill",
+      "status": "preserved-or-adapted",
+      "summary": "独立的 analysis-patent-distillation 读取明确选定的申请文件，按专利类型归纳文风，逐案隔离权要策略。未完成的模板不能通过校验。"
+    },
+    {
+      "business": "patent-docket",
+      "status": "preserved-or-adapted",
+      "summary": "沿用单轮语义修改和版本回绑。案卷轮次、继续与结束由图和人的决定控制。"
+    },
+    {
+      "business": "patent-exam-policy",
+      "status": "preserved-or-adapted",
+      "summary": "按来源、发布日期和施行日期分层，校验 POLICY 文件后生成离线页。采集信源需要联网授权。"
+    },
+    {
+      "business": "patent-layout",
+      "status": "preserved-or-adapted",
+      "summary": "既有布局节点改用 patent-layout 的分解、绕行、矩阵、家族和评分表。弱校验不能决定是否分件，人工确认仍在原图。"
+    },
+    {
+      "business": "patent-map",
+      "status": "preserved-or-adapted",
+      "summary": "本地地图使用新视图资源，保留选定语料、外部 IPC 和模型边界。未安装模型或执行在线推理。"
+    },
+    {
+      "business": "patent-oa",
+      "status": "preserved-or-adapted",
+      "summary": "审查意见以当前案件为范围，驳回映射与答复正文分开。确认后方可输出正式稿，案例库不自动更新。"
+    },
+    {
+      "business": "patent-reader",
+      "status": "preserved-or-adapted",
+      "summary": "保留显式资料库选择和全文出处，解码公布站实体。浏览器继续使用宿主 HTTPS 优先策略。"
+    },
+    {
+      "business": "patent-search",
+      "status": "preserved-or-adapted",
+      "summary": "核对国内查询分页、续页键、重复页和返回总数。海外检索继续区分地区、空结果、限流与缺失项。"
+    }
+  ],
+  "findings": [
+    {
+      "status": "resolved",
+      "summary": "Layout tools and schemas use the new source group. Confirmation stays in the existing graph."
+    },
+    {
+      "status": "resolved",
+      "summary": "Retain Excel provenance and remove outbound repository statistics from offline rendering."
+    },
+    {
+      "status": "resolved",
+      "summary": "Scope distillation references to the selected archive and separate case-specific evidence."
+    }
+  ],
+  "reviewed_state": {
+    "schema_version": "1",
+    "vendor_id": "patent-disclosure-skill",
+    "anchor_id": "snapshot-c314bf1c",
+    "businesses": [
+      "patent-application",
+      "patent-chart",
+      "patent-disclosure",
+      "patent-distill",
+      "patent-docket",
+      "patent-exam-policy",
+      "patent-layout",
+      "patent-map",
+      "patent-oa",
+      "patent-reader",
+      "patent-search"
+    ],
+    "upstream": {
+      "revision": "c314bf1caa87b67bd4af0bb35b8023b340c0b18e",
+      "tree": "1514dd3c94ff4871ff81a81bacdd124b8cfd83db",
+      "file_count": 644,
+      "tree_sha256": "779b5b2e62afae8fbe0f07893278fdd78c4bdb1e64e82329b2bab602435830bd"
+    },
+    "source_audit_sha256": "b2e9a6ac9516ec36b976176a8cf25d3ab0f7a2c2504f0274ebb9414ad916a370",
+    "authoring_tree_sha256": "c8acc96d028ea120f5301942f8987d79d2e133e84ba5821e35d1deb7c83a3d7e",
+    "packages": [
+      {
+        "capability_id": "analysis-paper-patent-comparison",
+        "tree_sha256": "a8e7e414f44fd40180fea2e92222481cccded8e4f2ae37304731c7722e008b8c"
+      },
+      {
+        "capability_id": "analysis-patent-claim-chart",
+        "tree_sha256": "4f1ca2d38a20c2c1d6927801a0c43ad8239be3943bdbff42682233f3e1b2f31a"
+      },
+      {
+        "capability_id": "analysis-patent-distillation",
+        "tree_sha256": "c2c8e0af1a8a5d438395908391cc261ac4c595c35e550d4c15b6cedc28521cbd"
+      },
+      {
+        "capability_id": "analysis-patent-prior-art",
+        "tree_sha256": "9dd4ac5db0736d155db9b2e0c3163d090563b3900bf35f519e04e755538d7c67"
+      },
+      {
+        "capability_id": "analysis-patent-reading",
+        "tree_sha256": "a621aa25d034ba2c918c8683c5da026679b6a210422b38ed04a3350bade7acb6"
+      },
+      {
+        "capability_id": "check-patent-application",
+        "tree_sha256": "bba4d1c5f22404cb633239715c8bfecb2dacd77c885c30236db0cedbb7623f5f"
+      },
+      {
+        "capability_id": "check-patent-disclosure",
+        "tree_sha256": "fe482fe1c5eb9517f6791bb39bbbba328ed68bb0f57fde43c181d60aa24b7a27"
+      },
+      {
+        "capability_id": "check-patent-docket",
+        "tree_sha256": "f1a9d9e9ee517de9b634e9400d6eb226a338282e32bf255c62eebdcbfec1d0dd"
+      },
+      {
+        "capability_id": "check-patent-oa-response",
+        "tree_sha256": "341cdf773d956c9ee99e6f3cbcb54efde9f544c7734419bae80da4ab9ef5f907"
+      },
+      {
+        "capability_id": "design-patent-intake",
+        "tree_sha256": "25d5e151813d54114a9c2ca8e484141a1957837326772994ac82f2540c60cb5c"
+      },
+      {
+        "capability_id": "design-patent-invention-mining",
+        "tree_sha256": "be67c63c2a8b9991b99bf8502cd3f5f2b9aff061f0028e52071a8a995a8a5987"
+      },
+      {
+        "capability_id": "design-patent-protection-layout",
+        "tree_sha256": "9617f8daba9441b0e7b867706dd5bbbe7b308452c87c33ccbb27b5aa4f106707"
+      },
+      {
+        "capability_id": "discovery-patent-exam-policy",
+        "tree_sha256": "6de4a5be295867209fbd2900ff87de6d32fcb98602c9fb71e9b9e5d2943507e3"
+      },
+      {
+        "capability_id": "discovery-patent-search",
+        "tree_sha256": "9963dae9dd637b3447fb99f0f51041995006867481ed2edf2b4e0730bc51773d"
+      },
+      {
+        "capability_id": "generation-patent-application",
+        "tree_sha256": "8fd76162f322192d4e1d23979fcfeaed502ff3df23265caef26fbbdb6038b946"
+      },
+      {
+        "capability_id": "generation-patent-disclosure",
+        "tree_sha256": "6846ce915fa80101c00027d7393b6dfa4e0f2376c746e303a32a9f1fa643e9b2"
+      },
+      {
+        "capability_id": "generation-patent-map",
+        "tree_sha256": "d9d9cd897f8b9b8920b8919669faf3af61e53db8e737b1c98ed28bfafc378fb1"
+      },
+      {
+        "capability_id": "generation-patent-oa-response",
+        "tree_sha256": "11d6d2beb198ce9cf6715775417058adb66c8114b936a4117a7e1643a34c616b"
+      },
+      {
+        "capability_id": "transform-patent-docket-revision",
+        "tree_sha256": "7c319401925f0bde6687a55832994d4a5ee82c92465392843b1df339a9b6678b"
+      },
+      {
+        "capability_id": "transform-patent-research-evidence",
+        "tree_sha256": "166f43c467fe62829e4b218d499b428d200656dc1240a3a4c21397a5c2e998bd"
+      }
+    ],
+    "profiles": [
+      {
+        "profile_id": "patent-disclosure",
+        "sha256": "d21f3848db4d7f9eaa14603b44fe9cd23bf04118f807011bbc3caf7bc9d02199"
+      },
+      {
+        "profile_id": "patent-application",
+        "sha256": "f67e1603e845b28142731bb380d02f801e10012bf0f6273ebdb7a334aa75da3f"
+      },
+      {
+        "profile_id": "patent-docket",
+        "sha256": "419af1793d779ce29cce8e1999ec61e9d191af13d31e7cb68faa8526e882bd78"
+      },
+      {
+        "profile_id": "patent-intelligence",
+        "sha256": "9f7dc5816c0ca576c4c50f0ff6c1cfc3f4fbd04a713a147b8fc9451164449a94"
+      },
+      {
+        "profile_id": "patent-oa",
+        "sha256": "5ed6dcc013f822454025af5415b637aac47db19c082e0b5f97ff8faf3e44f6e6"
+      },
+      {
+        "profile_id": "research-to-patent",
+        "sha256": "3e757f2ef993f3fec05aa3c19888ccb6d629892f50f55b44626f3d2feef23529"
+      },
+      {
+        "profile_id": "patent-informed-paper",
+        "sha256": "3681ea5c01ba8f56dce54cd3fd2fc22502f34de827a1ea56f2c4422fb507d298"
+      }
+    ],
+    "registry_sha256": "ccf6f96d5e18e51709cf705035af9b438761ddd92e02eda0921b0aa2fb3afcdd",
+    "profile_registry_sha256": "3cf5caddd776ecdd6e9c639061c68f2488a3968fbc60e52cb7f4cd4b7adb1ded",
+    "maintained_files": [
+      {
+        "path": "audits/patent-disclosure-skill/catalog.json",
+        "sha256": "034f5162a0c26b124b848678087e28237d727e6e8d72f3a275a43363f0e0ae4a"
+      },
+      {
+        "path": "src/vendor-converters/patent-disclosure-skill/capabilities.ts",
+        "sha256": "73c2f99c69d43de5adbc39fec2823dca1986140a23dffa68f6f25109235df88d"
+      },
+      {
+        "path": "src/arsu-converter/workflow/graph-profiles/patent.ts",
+        "sha256": "a29fec2b059c60591f7bb3a2ea745e3e6e7a098f89907abd08bb42e7dd678df7"
+      },
+      {
+        "path": ".agents/skills/patent-disclosure-skill-maintenance/SKILL.md",
+        "sha256": "90976b56e484648c68f87b8f36c389940613aece6d209d207c4ab2f16fe22ce9"
+      },
+      {
+        "path": "scripts/patent-source-audit.mjs",
+        "sha256": "c4f68b416499bc056762573ce1aa05badb1a7d36bfa68dd7cfb16e9d04089037"
+      },
+      {
+        "path": "scripts/prepare-patent-authoring.mjs",
+        "sha256": "f487af3664829f111fef4be7b5a4a06368a7482d32fc3d136b8bf296638789cf"
+      },
+      {
+        "path": "scripts/patent-disclosure-skill-maintenance.mjs",
+        "sha256": "b99be55a6e690d816a22a40a2b9eb0f535a4c37a4af197c288d2e51b07991df9"
+      },
+      {
+        "path": "src/vendor-converters/patent-disclosure-skill/cli.ts",
+        "sha256": "c49498329e2adfbe9519ad5598a6fba6094c07a8c1d69162dc3ac2405dbfb7df"
+      },
+      {
+        "path": "src/arsu-converter/authoring/author.ts",
+        "sha256": "5efc369c449ca37eef109e7c436e46468b595d53ae6c0c0ff571c87e585ecb13"
+      },
+      {
+        "path": "docs/user/patent-workflows.md",
+        "sha256": "1429c86e210e391c347ff1b2ae350aa2a784b69233d48067878fc714d0543747"
+      },
+      {
+        "path": "docs/maintainer/patent-disclosure-skill.md",
+        "sha256": "03bc12d5a6cfc2c75e3cc965a6ad77798cfa70366a096d3cd3c9c31ca96e1691"
+      },
+      {
+        "path": "NOTICE",
+        "sha256": "d848d6acfcdbd5891ed471810e22b0a0d6d8951113de90aa4d6507e7236fe053"
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "0a30cd23551e9c2ea4129b16cf8ffd157754d8af6f3da51873efcadbe032d7a3"
+      },
+      {
+        "path": "src/graph-profiles/intellectual-property.ts",
+        "sha256": "cb387230c401c77a1a7703fca7c962b46f94ce2bda66bf5a0f8af141c88d6092"
+      }
+    ]
+  }
+}

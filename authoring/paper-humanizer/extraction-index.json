@@ -31,12 +31,12 @@
         "1. [保留] 上游 review 工作流全文保留。",
         "2. [标注] 流程权威（gate 前动作、next_action 状态机）在 authoring 阶段移交 graph engine。"
       ],
-      "sha256": "a2bc1f63c46a7b69a7bdfbad38ee7320995faf28804bd0b263c1a29b4fd5c8c7",
+      "sha256": "d650490381daafb1a9674fc2ee400c051395d0876eac10bc8e885cb348322d1d",
       "verification": {
         "status": "pass",
-        "detail": "sha256 match · 228 artifact lines vs 228 upstream slice lines",
-        "actual_sha256": "a2bc1f63c46a7b69a7bdfbad38ee7320995faf28804bd0b263c1a29b4fd5c8c7",
-        "expected_sha256": "a2bc1f63c46a7b69a7bdfbad38ee7320995faf28804bd0b263c1a29b4fd5c8c7"
+        "detail": "sha256 match · 245 artifact lines vs 245 upstream slice lines",
+        "actual_sha256": "d650490381daafb1a9674fc2ee400c051395d0876eac10bc8e885cb348322d1d",
+        "expected_sha256": "d650490381daafb1a9674fc2ee400c051395d0876eac10bc8e885cb348322d1d"
       }
     },
     {
@@ -53,12 +53,12 @@
         "1. [保留] 上游 full 工作流全文保留。",
         "2. [标注] 工作流状态机与 plan/gate 语义在 authoring 阶段由 graph profile/Gate/Decision 承接。"
       ],
-      "sha256": "b59e27ea9fa476efb278dcf0135df197b976be1fd2096e92c815e752407b1b9e",
+      "sha256": "fd4161b18257f23032adac0ed7f2cff51c46a2be6e870b044454869abe6f0de1",
       "verification": {
         "status": "pass",
-        "detail": "sha256 match · 319 artifact lines vs 319 upstream slice lines",
-        "actual_sha256": "b59e27ea9fa476efb278dcf0135df197b976be1fd2096e92c815e752407b1b9e",
-        "expected_sha256": "b59e27ea9fa476efb278dcf0135df197b976be1fd2096e92c815e752407b1b9e"
+        "detail": "sha256 match · 333 artifact lines vs 333 upstream slice lines",
+        "actual_sha256": "fd4161b18257f23032adac0ed7f2cff51c46a2be6e870b044454869abe6f0de1",
+        "expected_sha256": "fd4161b18257f23032adac0ed7f2cff51c46a2be6e870b044454869abe6f0de1"
       }
     },
     {
@@ -76,12 +76,12 @@
         "2. [保留] 新增学术语境：#9 学术否定用法扩展、#40-43（学术语域漂移、事实缺少论证功能、研究重复引介、模板化段落）与学术误报保护段落。",
         "3. [标注] Routing 表与 Reference/Review/Full mode 选择属于流程层，authoring 阶段只将 taxonomy 与 invariants 作为知识包使用。"
       ],
-      "sha256": "61700f2d55acc672724bf43059fcaaaaecc7f26dceddd31e5d515fdddc0c948c",
+      "sha256": "52aa5c2d2755d7481cf1c1b0c432504d39c88b142e1d062e4fe7c968752b4d75",
       "verification": {
         "status": "pass",
-        "detail": "sha256 match · 333 artifact lines vs 333 upstream slice lines",
-        "actual_sha256": "61700f2d55acc672724bf43059fcaaaaecc7f26dceddd31e5d515fdddc0c948c",
-        "expected_sha256": "61700f2d55acc672724bf43059fcaaaaecc7f26dceddd31e5d515fdddc0c948c"
+        "detail": "sha256 match · 357 artifact lines vs 357 upstream slice lines",
+        "actual_sha256": "52aa5c2d2755d7481cf1c1b0c432504d39c88b142e1d062e4fe7c968752b4d75",
+        "expected_sha256": "52aa5c2d2755d7481cf1c1b0c432504d39c88b142e1d062e4fe7c968752b4d75"
       }
     },
     {
@@ -97,12 +97,12 @@
       "ledger": [
         "1. [保留] 诊断指引全文保留，作为 review/verification 知识包。"
       ],
-      "sha256": "7364799ca64c40f2cb7e31e966384161559b175467d2ef23a16d29f00af063ad",
+      "sha256": "0777d6d5d4d98fb4be575d3c69f8f3cd0ad82dd2fb82c7b6f7e7ca0f6c10731e",
       "verification": {
         "status": "pass",
-        "detail": "sha256 match · 239 artifact lines vs 239 upstream slice lines",
-        "actual_sha256": "7364799ca64c40f2cb7e31e966384161559b175467d2ef23a16d29f00af063ad",
-        "expected_sha256": "7364799ca64c40f2cb7e31e966384161559b175467d2ef23a16d29f00af063ad"
+        "detail": "sha256 match · 321 artifact lines vs 321 upstream slice lines",
+        "actual_sha256": "0777d6d5d4d98fb4be575d3c69f8f3cd0ad82dd2fb82c7b6f7e7ca0f6c10731e",
+        "expected_sha256": "0777d6d5d4d98fb4be575d3c69f8f3cd0ad82dd2fb82c7b6f7e7ca0f6c10731e"
       }
     },
     {
@@ -118,12 +118,12 @@
       "ledger": [
         "1. [保留] document YAML 契约全文保留，作为 revision/verification 知识包。"
       ],
-      "sha256": "3a8505e6a7fb6d8fa6c30914253d7e6cce0e192f01215beba5c07810b3147f46",
+      "sha256": "930761258c97555e55ac6ba0cfc044a9847e19a05ec603311efb7b13e5fb535c",
       "verification": {
         "status": "pass",
-        "detail": "sha256 match · 206 artifact lines vs 206 upstream slice lines",
-        "actual_sha256": "3a8505e6a7fb6d8fa6c30914253d7e6cce0e192f01215beba5c07810b3147f46",
-        "expected_sha256": "3a8505e6a7fb6d8fa6c30914253d7e6cce0e192f01215beba5c07810b3147f46"
+        "detail": "sha256 match · 216 artifact lines vs 216 upstream slice lines",
+        "actual_sha256": "930761258c97555e55ac6ba0cfc044a9847e19a05ec603311efb7b13e5fb535c",
+        "expected_sha256": "930761258c97555e55ac6ba0cfc044a9847e19a05ec603311efb7b13e5fb535c"
       }
     },
     {
@@ -139,12 +139,12 @@
       "ledger": [
         "1. [保留] 脚本全文保留；不执行上游代码，仅作为 capability 打包工具。"
       ],
-      "sha256": "1f58a75033ac460a64a601464535a4d4d79cfed3d402514acc2f70271ba767d7",
+      "sha256": "b26f68fb563f67769195d211ff977b83e9d64f2b2a4e493738a11021a85d6f88",
       "verification": {
         "status": "pass",
-        "detail": "sha256 match · 1308 artifact lines vs 1308 upstream slice lines",
-        "actual_sha256": "1f58a75033ac460a64a601464535a4d4d79cfed3d402514acc2f70271ba767d7",
-        "expected_sha256": "1f58a75033ac460a64a601464535a4d4d79cfed3d402514acc2f70271ba767d7"
+        "detail": "sha256 match · 1437 artifact lines vs 1437 upstream slice lines",
+        "actual_sha256": "b26f68fb563f67769195d211ff977b83e9d64f2b2a4e493738a11021a85d6f88",
+        "expected_sha256": "b26f68fb563f67769195d211ff977b83e9d64f2b2a4e493738a11021a85d6f88"
       }
     },
     {
@@ -160,12 +160,12 @@
       "ledger": [
         "1. [保留] 脚本全文保留；其状态机语义由 graph engine 承接，打包为 provenance 工具。"
       ],
-      "sha256": "9e8c7d8dad1d3bd6326452cfa0e10ae509d7773c0efee3367a5c1c280c0677f2",
+      "sha256": "dbe99319233a283b14d089eeb5a5c234ac59b5ea816060c9b9e1f175a93cd505",
       "verification": {
         "status": "pass",
-        "detail": "sha256 match · 1205 artifact lines vs 1205 upstream slice lines",
-        "actual_sha256": "9e8c7d8dad1d3bd6326452cfa0e10ae509d7773c0efee3367a5c1c280c0677f2",
-        "expected_sha256": "9e8c7d8dad1d3bd6326452cfa0e10ae509d7773c0efee3367a5c1c280c0677f2"
+        "detail": "sha256 match · 1287 artifact lines vs 1287 upstream slice lines",
+        "actual_sha256": "dbe99319233a283b14d089eeb5a5c234ac59b5ea816060c9b9e1f175a93cd505",
+        "expected_sha256": "dbe99319233a283b14d089eeb5a5c234ac59b5ea816060c9b9e1f175a93cd505"
       }
     },
     {
@@ -176,18 +176,18 @@
       "artifact_id": "PH-CAP-04",
       "name": "revision-execution",
       "sources": [
-        "vendor/paper-humanizer/agents/full.md（L141-181）"
+        "vendor/paper-humanizer/agents/full.md（L145-191）"
       ],
       "ledger": [
         "[保留] full 工作流第 5 节逐字节保留。",
         "[标注] gate/apply 语义由 graph engine 承接；作为 revision procedure 上游。"
       ],
-      "sha256": "017605fb428a5c40198cd51a82aa399287a508a3c9584ca77fa768bb16ffcbaf",
+      "sha256": "beb8745b3d0d86a0469f49221663a4d875b16c1952bd04c85724e577dce2e2a5",
       "verification": {
         "status": "pass",
-        "detail": "sha256 match · 41 artifact lines vs 41 upstream slice lines",
-        "actual_sha256": "017605fb428a5c40198cd51a82aa399287a508a3c9584ca77fa768bb16ffcbaf",
-        "expected_sha256": "017605fb428a5c40198cd51a82aa399287a508a3c9584ca77fa768bb16ffcbaf"
+        "detail": "sha256 match · 46 artifact lines vs 46 upstream slice lines",
+        "actual_sha256": "beb8745b3d0d86a0469f49221663a4d875b16c1952bd04c85724e577dce2e2a5",
+        "expected_sha256": "beb8745b3d0d86a0469f49221663a4d875b16c1952bd04c85724e577dce2e2a5"
       }
     },
     {
@@ -198,18 +198,18 @@
       "artifact_id": "PH-CAP-05",
       "name": "verification-acceptance",
       "sources": [
-        "vendor/paper-humanizer/agents/full.md（L182-243）"
+        "vendor/paper-humanizer/agents/full.md（L192-256）"
       ],
       "ledger": [
         "[保留] full 工作流第 6–7 节逐字节保留。",
         "[标注] acceptance 状态由 graph Decision 承接；作为 verification procedure 上游。"
       ],
-      "sha256": "287f18d942311f16159d6470eaaa5714280fd1317abb1278e4bb6573e9f72f88",
+      "sha256": "979fb99419a176a5751f986c611bfa7573f8106ddb048cb0507449d460e5c93d",
       "verification": {
         "status": "pass",
-        "detail": "sha256 match · 62 artifact lines vs 62 upstream slice lines",
-        "actual_sha256": "287f18d942311f16159d6470eaaa5714280fd1317abb1278e4bb6573e9f72f88",
-        "expected_sha256": "287f18d942311f16159d6470eaaa5714280fd1317abb1278e4bb6573e9f72f88"
+        "detail": "sha256 match · 64 artifact lines vs 64 upstream slice lines",
+        "actual_sha256": "979fb99419a176a5751f986c611bfa7573f8106ddb048cb0507449d460e5c93d",
+        "expected_sha256": "979fb99419a176a5751f986c611bfa7573f8106ddb048cb0507449d460e5c93d"
       }
     },
     {
@@ -248,12 +248,12 @@
         "1. [保留] 原始守则全文作为项目钩子指令的来源证据。",
         "2. [标注] hooks/paper-humanizer/guard.md 承接常驻写作建议；语义适配独立记录，不修改本提取正文。"
       ],
-      "sha256": "6aa145b9d300baa77cf07d57552dfdc753f64ed9b667ed0a71481ffd1b7c0f6a",
+      "sha256": "6665f26a33ce10e23b8894ff5469181e428679fe89e1fd519114c20be32319e0",
       "verification": {
         "status": "pass",
-        "detail": "sha256 match · 52 artifact lines vs 52 upstream slice lines",
-        "actual_sha256": "6aa145b9d300baa77cf07d57552dfdc753f64ed9b667ed0a71481ffd1b7c0f6a",
-        "expected_sha256": "6aa145b9d300baa77cf07d57552dfdc753f64ed9b667ed0a71481ffd1b7c0f6a"
+        "detail": "sha256 match · 51 artifact lines vs 51 upstream slice lines",
+        "actual_sha256": "6665f26a33ce10e23b8894ff5469181e428679fe89e1fd519114c20be32319e0",
+        "expected_sha256": "6665f26a33ce10e23b8894ff5469181e428679fe89e1fd519114c20be32319e0"
       }
     }
   ]

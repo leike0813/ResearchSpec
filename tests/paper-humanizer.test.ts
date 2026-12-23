@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+
+import { PaperHumanizerPlanSchema } from "../src/review-workspace/adapters.js";
+import { uvPythonArgs } from "./helpers/python.js";
 
 import { authorCapabilityPackage } from "../src/arsu-converter/authoring/author.js";
 import { PAPER_HUMANIZER_AUTHORING_OPTIONS, PAPER_HUMANIZER_AUTHORING_SOURCES } from "../src/arsu-converter/authoring/paper-humanizer-sources.js";
@@ -107,4 +112,109 @@ void test("ARSU prose work references the capability-graph Reference-mode entryp
   assert.equal(PAPER_HUMANIZER_REFERENCE_MODE_SKILL_PATH, "generation-humanization-reference/SKILL.md");
   const skill = await readFile(path.join(root, "skills/arsu/academic-paper/SKILL.md"), "utf8");
   assert.match(skill, /generation-humanization-reference\/SKILL\.md/);
+});
+
+void test("paragraph-plan preparation replays approved structure without owning wording or workflow state", async () => {
+  const temp = await mkdtemp(path.join(tmpdir(), "researchspec-paper-plan-"));
+  try {
+    const revision = PAPER_HUMANIZER_AUTHORING_SOURCES.find((source) => source.capability_id === "transform-paper-humanization-revision");
+    assert.ok(revision);
+    await authorCapabilityPackage(temp, revision, PAPER_HUMANIZER_AUTHORING_OPTIONS);
+    const packageRoot = path.join(temp, revision.capability_id);
+    const documentScript = path.join(packageRoot, "scripts/document_pipeline.py");
+    const prepareScript = path.join(packageRoot, "scripts/prepare_humanization_plan.py");
+    const source = path.join(temp, "manuscript.md");
+    const base = path.join(temp, "base.yaml");
+    const working = path.join(temp, "working.yaml");
+    const planPath = path.join(temp, "plan.json");
+    await writeFile(source, "# Results\n\nAlpha records 12 cases [1].\n\nA generic recap separates the finding.\n\nBeta preserves the original term.\n\n# Discussion\n\nGamma appears here.\n");
+    const runPython = (args: string[]) => spawnSync("uv", uvPythonArgs(args), {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", PYTHONNOUSERSITE: "1" },
+    });
+    const extract = runPython([documentScript, "extract", "--input", source, "--format", "markdown", "--output", base]);
+    assert.equal(extract.status, 0, extract.stderr);
+    const document = JSON.parse(await readFile(base, "utf8")) as {
+      source: { sha256: string };
+      segments: Array<{ id: string; kind: string; text: string }>;
+    };
+    const prose = document.segments.filter((segment) => segment.kind === "prose");
+    const alpha = prose.find((segment) => segment.text.includes("Alpha records"));
+    const recap = prose.find((segment) => segment.text.includes("A generic recap"));
+    const beta = prose.find((segment) => segment.text.includes("Beta preserves"));
+    const gamma = prose.find((segment) => segment.text.includes("Gamma appears"));
+    assert.ok(alpha && recap && beta && gamma);
+    const structuralItem = {
+      item_id: "RP-001",
+      finding_ids: ["PH-001"],
+      locators: ["P3"],
+      operation: "Move the final result paragraph ahead of the recap.",
+      expected_effect: "Keep the results together before the recap.",
+      preservation_constraints: ["the original claim"],
+      risk: "low",
+      recommendation: "include",
+      disposition: "include",
+      paragraph_edit: { move: beta.id, before: recap.id },
+    };
+    await writeFile(planPath, JSON.stringify(PaperHumanizerPlanSchema.parse({ summary: "Structural replay", user_constraints: [], items: [structuralItem] })));
+    const prepared = runPython([prepareScript, "--input", base, "--plan", planPath, "--output", working]);
+    assert.equal(prepared.status, 0, prepared.stderr);
+    const workingDocument = JSON.parse(await readFile(working, "utf8")) as {
+      source: { sha256: string };
+      segments: Array<{ id: string; kind: string; text: string }>;
+    };
+    assert.equal(workingDocument.source.sha256, document.source.sha256);
+    const replay = workingDocument.segments.map((part) => part.text).join("");
+    assert.ok(replay.indexOf("Beta preserves") < replay.indexOf("A generic recap"));
+    const candidateChecked = runPython([prepareScript, "--input", base, "--plan", planPath, "--candidate", working, "--output", path.join(temp, "expected.yaml")]);
+    assert.equal(candidateChecked.status, 0, candidateChecked.stderr);
+
+    const tampered = path.join(temp, "tampered.yaml");
+    const proseSegment = workingDocument.segments.find((part) => part.text.includes("Alpha records"));
+    assert.ok(proseSegment);
+    proseSegment.text = "Alpha records 13 cases [1].";
+    await writeFile(tampered, JSON.stringify(workingDocument));
+    const analyzed = runPython([documentScript, "analyze", "--input", tampered, "--output", path.join(temp, "tampered-analyzed.yaml")]);
+    assert.equal(analyzed.status, 0, analyzed.stderr);
+    const rejected = runPython([prepareScript, "--input", base, "--plan", planPath, "--candidate", path.join(temp, "tampered-analyzed.yaml"), "--output", path.join(temp, "tampered-expected.yaml")]);
+    assert.equal(rejected.status, 2, rejected.stderr);
+    assert.equal((JSON.parse(rejected.stdout) as { error: { code: string } }).error.code, "invalid_candidate_content");
+
+    const mixedPlan = path.join(temp, "mixed-plan.json");
+    await writeFile(mixedPlan, JSON.stringify({ items: [structuralItem, { ...structuralItem, item_id: "RP-002", operation: "Reword the recap", paragraph_edit: undefined }] }));
+    proseSegment.text = "Alpha records 12 cases.\n\nExtra paragraph.";
+    await writeFile(tampered, JSON.stringify(workingDocument));
+    const extra = path.join(temp, "extra.yaml");
+    assert.equal(runPython([documentScript, "analyze", "--input", tampered, "--output", extra]).status, 0);
+    const refused = runPython([prepareScript, "--input", base, "--plan", mixedPlan, "--candidate", extra, "--output", path.join(temp, "unexpected.yaml")]);
+    assert.equal(refused.status, 2, refused.stderr);
+
+    const pendingPlan = path.join(temp, "pending-plan.json");
+    const pendingOutput = path.join(temp, "pending-working.yaml");
+    await writeFile(pendingPlan, JSON.stringify({ items: [{ ...structuralItem, disposition: "pending" }] }));
+    const pending = runPython([prepareScript, "--input", base, "--plan", pendingPlan, "--output", pendingOutput]);
+    assert.equal(pending.status, 2, pending.stderr);
+    assert.equal((JSON.parse(pending.stdout) as { error: { code: string } }).error.code, "pending_plan_items");
+    assert.equal(existsSync(pendingOutput), false);
+
+    const overwriteInput = runPython([prepareScript, "--input", base, "--plan", planPath, "--output", base]);
+    assert.equal(overwriteInput.status, 2, overwriteInput.stderr);
+    assert.equal((JSON.parse(overwriteInput.stdout) as { error: { code: string } }).error.code, "invalid_arguments");
+
+    const overwritePlan = runPython([prepareScript, "--input", base, "--plan", planPath, "--output", planPath]);
+    assert.equal(overwritePlan.status, 2, overwritePlan.stderr);
+    assert.equal((JSON.parse(overwritePlan.stdout) as { error: { code: string } }).error.code, "invalid_arguments");
+
+    const crossSectionPlan = path.join(temp, "cross-section-plan.json");
+    await writeFile(crossSectionPlan, JSON.stringify({ items: [{ ...structuralItem, paragraph_edit: { move: gamma.id, after: alpha.id } }] }));
+    const crossSection = runPython([prepareScript, "--input", base, "--plan", crossSectionPlan, "--output", path.join(temp, "cross-section.yaml")]);
+    assert.equal(crossSection.status, 2, crossSection.stderr);
+    assert.equal((JSON.parse(crossSection.stdout) as { error: { code: string } }).error.code, "invalid_structure");
+    await writeFile(crossSectionPlan, JSON.stringify({ items: [{ ...structuralItem, paragraph_edit: { move: gamma.id, after: alpha.id, cross_section: true } }] }));
+    const approvedCrossSection = runPython([prepareScript, "--input", base, "--plan", crossSectionPlan, "--output", path.join(temp, "approved-cross-section.yaml")]);
+    assert.equal(approvedCrossSection.status, 0, approvedCrossSection.stderr);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
 });

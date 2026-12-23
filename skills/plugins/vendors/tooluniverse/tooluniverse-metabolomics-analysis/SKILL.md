@@ -11,7 +11,7 @@ compatibility: Requires ToolUniverse-compatible retrieval tools and any local
   executes scripts or installs dependencies.
 metadata:
   vendor: tooluniverse
-  vendor-release: v1.5.10
+  vendor-release: v1.6.4
   researchspec-role: semantic-helper
 ---
 
@@ -155,6 +155,25 @@ Verified live (MassBank Europe API, `tu test`/`tu run`, all 5 tools, 11/11 examp
 | `GNPS_npclassifier_from_smiles` | **Not spectral matching** — a separate, later step. Takes a SMILES (e.g. already resolved via `GNPS_get_library_record`, MassBank, or HMDB) and returns its natural-product biosynthetic classification: `pathway` (e.g. Alkaloids, Shikimates and Phenylpropanoids), `superclass`, `class` (each an array — a structure can carry more than one class, e.g. morphine returns both `Isoquinoline alkaloids` and `Morphinan alkaloids`), and an `is_glycoside` flag. Works on *any* SMILES with no library lookup needed, so it's useful even for a structure proposed from first-principles fragment interpretation rather than a database hit. Use this once you have (or are proposing) a structure and want its natural-product context — not for identifying an unknown spectrum in the first place.
 
 Verified live (GNPS API via gnps2, `tu test`/`tu run`, all 4 tools, 7/7 examples pass): `GNPS_get_library_record("CCMSLIB00005435737")` resolves to `"Lovastatin M+H; Mevinolin annotated in standard"` with full SMILES/InChI and an `annotations` array carrying the underlying GNPS record fields (`Scan`, `Library_Class`, `task_id`, etc.) alongside the flattened top-level fields; `GNPS_npclassifier_from_smiles` correctly classified quercetin as `Flavonols`/`Flavonoids`/`Shikimates and Phenylpropanoids` and morphine as the two-class `Isoquinoline alkaloids`+`Morphinan alkaloids` result above — confirming `class` can legitimately hold more than one entry.
+
+**Scoring your spectrum against a reference locally (`SpectralMatch_*`)**: the
+library tools above search a *library* (`MassBank_spectral_similarity_search`) or
+return only metadata/a plot (`GNPS_compare_spectra` gives no numeric score). When
+you already hold two peak lists — your experimental spectrum and a reference you
+pulled (`MassBank_get_record_by_accession`, `MoNA_get_spectrum`, or a predicted
+spectrum) — score them directly and deterministically:
+
+```bash
+tu run SpectralMatch_cosine '{"operation":"cosine","spectrum1":[[163.06,100],[145.05,60],[127.04,30]],"spectrum2":[[163.06,95],[145.05,62]],"tolerance":0.02}'
+# -> cosine score in [0,1]; also SpectralMatch_modified_cosine (precursor-shifted
+#    analogues) and SpectralMatch_entropy (noise-robust, Li et al. 2021).
+```
+
+This is the local scoring primitive for one-against-one comparison (confirming a
+candidate, comparing samples, or scoring an in-silico prediction) — it does not
+search a library, so pair it with the MassBank/GNPS/MoNA tools that fetch
+references. For a full dereplication + chemotaxonomy workflow, see
+`tooluniverse-natural-product-dereplication`.
 
 ### Phase 2: Quality Control
 Assess CV in QC samples (reject >30%), compute blank ratios (keep >3x blank), filter features with >50% missing values. Check internal standard recovery (95-105% acceptable).

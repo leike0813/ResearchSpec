@@ -1,0 +1,646 @@
+[
+  {
+    "capability_id": "plugin-tooluniverse-admet-prediction",
+    "upstream": "skills/tooluniverse-admet-prediction/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-admet-prediction/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-admet-prediction/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Evidence Grading",
+        "meaning": "Distinguish regulatory or clinical observations, experimental results, computational predictions, and database annotations.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-admet-prediction/SKILL.md",
+          "line": 73
+        },
+        "excerpt": "## Evidence Grading"
+      },
+      {
+        "heading": "Completeness Checklist",
+        "meaning": "Verify compound identity, document unavailable results, and attach an evidence tier to each scorecard finding.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-admet-prediction/SKILL.md",
+          "line": 307
+        },
+        "excerpt": "## Completeness Checklist (MANDATORY before reporting)"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-clinical-risk-scoring",
+    "upstream": "skills/tooluniverse-clinical-risk-scoring/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-clinical-risk-scoring/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-clinical-risk-scoring/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Gather the required inputs",
+        "meaning": "Request missing required values and disclose any assumed defaults.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-clinical-risk-scoring/SKILL.md",
+          "line": 36
+        },
+        "excerpt": "## Step 2 — Gather the required inputs"
+      },
+      {
+        "heading": "LIMITATIONS",
+        "meaning": "Keep results as decision support and state the populations and clinical conditions for which the scores were validated.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-clinical-risk-scoring/SKILL.md",
+          "line": 211
+        },
+        "excerpt": "## LIMITATIONS"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-computational-biophysics",
+    "upstream": "skills/tooluniverse-computational-biophysics/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-computational-biophysics/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-computational-biophysics/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Recognize the Physical Process",
+        "meaning": "Choose the quantitative model based on the underlying physical or biological process.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-computational-biophysics/SKILL.md",
+          "line": 17
+        },
+        "excerpt": "## 1. Recognize the Physical Process"
+      },
+      {
+        "heading": "Common Pitfalls to Flag",
+        "meaning": "State units, model assumptions and uncertainty. The packaged calculation references retain context-specific units and assumptions.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-computational-biophysics/SKILL.md",
+          "line": 286
+        },
+        "excerpt": "## 8. Common Pitfalls to Flag"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-drug-target-validation",
+    "upstream": "skills/tooluniverse-drug-target-validation/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-drug-target-validation/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-drug-target-validation/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Key Principles",
+        "meaning": "Resolve the target identity and interpret evidence in its disease context, with safety liabilities visible early.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-drug-target-validation/SKILL.md",
+          "line": 37
+        },
+        "excerpt": "## Key Principles"
+      },
+      {
+        "heading": "Report Output / REPORT_TEMPLATE.md: Data Quality",
+        "meaning": "Justify the scorecard with cited evidence and record negative findings and failed retrievals.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-drug-target-validation/REPORT_TEMPLATE.md",
+          "line": 201
+        },
+        "excerpt": "### Data Quality"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-ecology-biodiversity",
+    "upstream": "skills/tooluniverse-ecology-biodiversity/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-ecology-biodiversity/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-ecology-biodiversity/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Species & Taxonomy Questions",
+        "meaning": "Verify species identities and taxonomic rank against appropriate biodiversity records.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-ecology-biodiversity/SKILL.md",
+          "line": 19
+        },
+        "excerpt": "### 1. Species & Taxonomy Questions"
+      },
+      {
+        "heading": "LOOK UP DON’T GUESS",
+        "meaning": "Ground ecological impact claims in literature specific to the organism and region.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-ecology-biodiversity/SKILL.md",
+          "line": 188
+        },
+        "excerpt": "## LOOK UP DON'T GUESS"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-epidemiological-analysis",
+    "upstream": "skills/tooluniverse-epidemiological-analysis/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-epidemiological-analysis/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-epidemiological-analysis/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Formulate the Research Question (PECO Framework)",
+        "meaning": "Define the population, exposure, comparator and outcome, then check that the design supports temporal interpretation if needed.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-epidemiological-analysis/SKILL.md",
+          "line": 19
+        },
+        "excerpt": "## Step 1: Formulate the Research Question (PECO Framework)"
+      },
+      {
+        "heading": "Report Structure / Completeness Checklist",
+        "meaning": "Report adjusted and unadjusted effects, justify confounders, and disclose sensitivity results and study limits.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-epidemiological-analysis/SKILL.md",
+          "line": 362
+        },
+        "excerpt": "## Completeness Checklist"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-epigenomics",
+    "upstream": "skills/tooluniverse-epigenomics/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-epigenomics/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-epigenomics/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Distinguish rows vs unique sites / methylation_density.py",
+        "meaning": "Distinguish measurements from distinct genomic sites and state the aggregation behind each reported quantity.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-epigenomics/SKILL.md",
+          "line": 101
+        },
+        "excerpt": "## Distinguish \"rows\" vs \"unique sites\" — methylation CSVs are usually long-format"
+      },
+      {
+        "heading": "Evidence Grading / ANALYSIS_PROCEDURES.md: Mixed Genome Builds",
+        "meaning": "Interpret findings with effect size, error control and replication, and keep genome builds consistent.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-epigenomics/ANALYSIS_PROCEDURES.md",
+          "line": 123
+        },
+        "excerpt": "### Mixed Genome Builds"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-gene-enrichment",
+    "upstream": "skills/tooluniverse-gene-enrichment/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-gene-enrichment/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-gene-enrichment/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Domain Reasoning: Background Selection / ora_workflow.md",
+        "meaning": "Use the assayed background and verify the actual overlap behind each enriched term.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-gene-enrichment/SKILL.md",
+          "line": 156
+        },
+        "excerpt": "## Domain Reasoning: Background Selection"
+      },
+      {
+        "heading": "Core Principles / gsea_workflow.md: Interpreting NES",
+        "meaning": "Report adjusted significance and its method, and interpret ranked enrichment in the direction of the input ranking.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-gene-enrichment/references/gsea_workflow.md",
+          "line": 155
+        },
+        "excerpt": "### Interpreting NES (Normalized Enrichment Score)"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-image-analysis",
+    "upstream": "skills/tooluniverse-image-analysis/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-image-analysis/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-image-analysis/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Core Principles",
+        "meaning": "Base quantitative findings on inspected measurements and report effect sizes and appropriate comparison adjustments.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-image-analysis/SKILL.md",
+          "line": 59
+        },
+        "excerpt": "## Core Principles"
+      },
+      {
+        "heading": "Answer Formatting / statistical_analysis.md: Relative Proportion",
+        "meaning": "Report relative proportion on the percentage scale by default and respect a requested fraction or decimal scale.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-image-analysis/SKILL.md",
+          "line": 26
+        },
+        "excerpt": "## CRITICAL — \"Relative proportion of A to B\" defaults to PERCENTAGE"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-inorganic-physical-chemistry",
+    "upstream": "skills/tooluniverse-inorganic-physical-chemistry/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-inorganic-physical-chemistry/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-inorganic-physical-chemistry/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Crystal Structure Questions",
+        "meaning": "Compute structural quantities from the stated crystal system and input data.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-inorganic-physical-chemistry/SKILL.md",
+          "line": 19
+        },
+        "excerpt": "### 1. Crystal Structure Questions"
+      },
+      {
+        "heading": "Solubility & Equilibrium Calculations / equilibrium_solver.py",
+        "meaning": "Keep equilibrium cases distinct and match the interpretation to the chemical system being modeled.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-inorganic-physical-chemistry/SKILL.md",
+          "line": 77
+        },
+        "excerpt": "### 6. Solubility & Equilibrium Calculations"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-metabolomics-analysis",
+    "upstream": "skills/tooluniverse-metabolomics-analysis/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-metabolomics-analysis/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-metabolomics-analysis/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Domain Reasoning / code_examples.md: Normalization",
+        "meaning": "Choose normalization suited to the study and distinguish below-detection measurements from true absence.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-metabolomics-analysis/SKILL.md",
+          "line": 176
+        },
+        "excerpt": "### Phase 3: Normalization"
+      },
+      {
+        "heading": "Quality Control / report_template.md",
+        "meaning": "Report blank signal, replicate quality and standard recovery, with the limits of relative quantification explicit.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-metabolomics-analysis/SKILL.md",
+          "line": 173
+        },
+        "excerpt": "### Phase 2: Quality Control"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-metabolomics-pathway",
+    "upstream": "skills/tooluniverse-metabolomics-pathway/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-metabolomics-pathway/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-metabolomics-pathway/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Evidence Grading",
+        "meaning": "Curated disease associations rank above cross-database pathway agreement, single-source inference, and computational predictions.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-metabolomics-pathway/SKILL.md",
+          "line": 153
+        },
+        "excerpt": "## Evidence Grading"
+      },
+      {
+        "heading": "Limitations",
+        "meaning": "Pathway databases differ in organism-specific coverage, and metabolite identifier mappings can be incomplete.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-metabolomics-pathway/SKILL.md",
+          "line": 164
+        },
+        "excerpt": "## Limitations"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-natural-product-dereplication",
+    "upstream": "skills/tooluniverse-natural-product-dereplication/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-natural-product-dereplication/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-natural-product-dereplication/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Interpretation Guidance (dereplication logic)",
+        "meaning": "An exact structure match supports identity. Formula, mass, or name matches leave competing candidates open.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-natural-product-dereplication/SKILL.md",
+          "line": 161
+        },
+        "excerpt": "## Interpretation Guidance (dereplication logic)"
+      },
+      {
+        "heading": "Limitations (be honest in every report)",
+        "meaning": "NPAtlas primarily covers microbial natural products, so an absent record leaves novelty unresolved.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-natural-product-dereplication/SKILL.md",
+          "line": 197
+        },
+        "excerpt": "## Limitations (be honest in every report)"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-phylogenetics",
+    "upstream": "skills/tooluniverse-phylogenetics/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-phylogenetics/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-phylogenetics/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Group-median ratio vs paired ratio (read this carefully)",
+        "meaning": "A ratio of group medians and a median of matched ortholog ratios answer different questions and use different sets of observations.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-phylogenetics/SKILL.md",
+          "line": 157
+        },
+        "excerpt": "### Group-median ratio vs paired ratio (read this carefully)"
+      },
+      {
+        "heading": "Interpretation",
+        "meaning": "Tree and alignment metrics receive separate quality interpretations, including support, composition, and informative sites.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-phylogenetics/SKILL.md",
+          "line": 388
+        },
+        "excerpt": "## Interpretation"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-precision-oncology",
+    "upstream": "skills/tooluniverse-precision-oncology/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-precision-oncology/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-precision-oncology/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "COSMIC evidence coverage",
+        "meaning": "The evidence summary distinguishes a retrieved mutation-record window from patient prevalence and identifies incomplete coverage.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-precision-oncology/SKILL.md",
+          "line": 21
+        },
+        "excerpt": "## COSMIC evidence coverage"
+      },
+      {
+        "heading": "Treatment Selection Reasoning",
+        "meaning": "Treatment evidence depends on the biomarker and tumor context, requires current approval verification, and distinguishes primary from acquired resistance.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-precision-oncology/SKILL.md",
+          "line": 35
+        },
+        "excerpt": "## Treatment Selection Reasoning"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-protein-structure-retrieval",
+    "upstream": "skills/tooluniverse-protein-structure-retrieval/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-protein-structure-retrieval/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-protein-structure-retrieval/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Identity Checklist",
+        "meaning": "Confirm the organism and protein identity, including the accession and any relevant isoform or variant, before comparing records.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-protein-structure-retrieval/SKILL.md",
+          "line": 52
+        },
+        "excerpt": "### Identity Checklist"
+      },
+      {
+        "heading": "SWISS-MODEL Repository (Homology Models + Re-Indexed Experimental Structures)",
+        "meaning": "An entry returned as the best model can be a re-indexed experimental structure. Keep the method, template and coverage visible when model-quality metrics are missing.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-protein-structure-retrieval/SKILL.md",
+          "line": 108
+        },
+        "excerpt": "### SWISS-MODEL Repository (Homology Models + Re-Indexed Experimental Structures)"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-proteomics-analysis",
+    "upstream": "skills/tooluniverse-proteomics-analysis/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-proteomics-analysis/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-proteomics-analysis/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Protein Identification Reasoning",
+        "meaning": "Shared peptides support protein-group reporting. Single-peptide identifications are tentative, and unique peptide evidence increases confidence.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-proteomics-analysis/SKILL.md",
+          "line": 118
+        },
+        "excerpt": "### Protein Identification Reasoning"
+      },
+      {
+        "heading": "Evidence Grading",
+        "meaning": "Orthogonal validation and replicated abundance changes carry more weight than findings from a single experiment or unquantified identifications.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-proteomics-analysis/SKILL.md",
+          "line": 142
+        },
+        "excerpt": "### Evidence Grading"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-rnaseq-deseq2",
+    "upstream": "skills/tooluniverse-rnaseq-deseq2/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-rnaseq-deseq2/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-rnaseq-deseq2/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Domain Reasoning",
+        "meaning": "Global expression shifts can violate the normalization assumption and create apparent differential expression. A systematic shift warrants a normalization check.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-rnaseq-deseq2/SKILL.md",
+          "line": 247
+        },
+        "excerpt": "## Domain Reasoning"
+      },
+      {
+        "heading": "Evidence Grading for DEGs",
+        "meaning": "Confidence in differential expression depends on adjusted significance, effect size and baseline expression together.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-rnaseq-deseq2/SKILL.md",
+          "line": 370
+        },
+        "excerpt": "### Evidence Grading for DEGs"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-single-cell",
+    "upstream": "skills/tooluniverse-single-cell/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-single-cell/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-single-cell/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Quality Control and QC Gating (do this BEFORE downstream analysis)",
+        "meaning": "Disclose the quality gates actually applied. Doublets, ambient RNA and empty droplets can distort downstream results.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-single-cell/SKILL.md",
+          "line": 140
+        },
+        "excerpt": "## Quality Control and QC Gating (do this BEFORE downstream analysis)"
+      },
+      {
+        "heading": "Interpretation Guidance",
+        "meaning": "Cells from the same sample share biological context. Condition comparisons should preserve the sample as the unit of independent replication.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-single-cell/SKILL.md",
+          "line": 386
+        },
+        "excerpt": "### Interpretation Guidance"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-statistical-modeling",
+    "upstream": "skills/tooluniverse-statistical-modeling/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-statistical-modeling/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-statistical-modeling/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "FAERS evidence contract",
+        "meaning": "Page counts and report denominators have distinct meanings. A missing denominator stays unknown, and reporting frequencies cannot establish incidence or causation.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-statistical-modeling/SKILL.md",
+          "line": 15
+        },
+        "excerpt": "## FAERS evidence contract"
+      },
+      {
+        "heading": "Phase 2: Model Diagnostics",
+        "meaning": "Assess model-specific assumptions and quality of fit before interpreting estimates.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-statistical-modeling/SKILL.md",
+          "line": 383
+        },
+        "excerpt": "### Phase 2: Model Diagnostics"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-target-research",
+    "upstream": "skills/tooluniverse-target-research/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-target-research/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-target-research/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Target Evaluation Reasoning Framework",
+        "meaning": "An assessment weighs human disease evidence, tractability, safety and the competitive landscape, with validation gaps stated by dimension.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-target-research/SKILL.md",
+          "line": 53
+        },
+        "excerpt": "## Target Evaluation Reasoning Framework"
+      },
+      {
+        "heading": "Completeness Audit (REQUIRED before finalizing)",
+        "meaning": "Explicitly record negative findings, grade key evidence and attribute each data point to its source.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-target-research/SKILL.md",
+          "line": 267
+        },
+        "excerpt": "## Completeness Audit (REQUIRED before finalizing)"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-variant-analysis",
+    "upstream": "skills/tooluniverse-variant-analysis/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-variant-analysis/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-variant-analysis/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Domain Reasoning",
+        "meaning": "Flag low-depth and low-quality variant calls before clinical interpretation, and distinguish that task from raw counting.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-variant-analysis/SKILL.md",
+          "line": 151
+        },
+        "excerpt": "## Domain Reasoning"
+      },
+      {
+        "heading": "\"Proportion classified as benign\" — denominator convention",
+        "meaning": "State which variants enter the denominator and which classification labels count toward the numerator. Report how the estimate changes across conventions.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-variant-analysis/SKILL.md",
+          "line": 155
+        },
+        "excerpt": "## Proportion classified as benign"
+      }
+    ]
+  },
+  {
+    "capability_id": "plugin-tooluniverse-variant-functional-annotation",
+    "upstream": "skills/tooluniverse-variant-functional-annotation/SKILL.md",
+    "source_revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
+    "vendor_skill": "skills/plugins/vendors/tooluniverse/tooluniverse-variant-functional-annotation/SKILL.md",
+    "extension_skill": "skills/plugins/extensions/capabilities/plugin-tooluniverse-variant-functional-annotation/SKILL.md",
+    "finding": "adapted",
+    "points": [
+      {
+        "heading": "Pathogenicity Reasoning Framework",
+        "meaning": "Weigh conservation, functional location, population frequency and computational evidence alongside curated clinical assertions and gene–disease validity.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-variant-functional-annotation/SKILL.md",
+          "line": 44
+        },
+        "excerpt": "## Pathogenicity Reasoning Framework"
+      },
+      {
+        "heading": "Limitations",
+        "meaning": "Canonical isoform coverage and submitter-based classification constrain interpretation. Some structural annotations and deleteriousness scores are predictions.",
+        "section": {
+          "path": "skills/plugins/extensions/capabilities/plugin-tooluniverse-variant-functional-annotation/SKILL.md",
+          "line": 240
+        },
+        "excerpt": "## Limitations"
+      }
+    ]
+  }
+]

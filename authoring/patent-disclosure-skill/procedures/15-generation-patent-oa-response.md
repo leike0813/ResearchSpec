@@ -75,6 +75,8 @@ python tools/emit_opinion_docx.py --input <草稿.md> --output <意见陈述.doc
 8. 写 `oa_response`（`kind: response` 索引）：草稿路径、场景、采纳状态、命中案例 id 与
    相对分口径；有对比文件时另列驳回映射 xlsx。
 
+对驳回映射另需离线页时，用 `python tools/emit_chart_html.py --json <映射底稿> --into <独立目录> --offline`，与工作簿核对后单独交付。
+
 ## 硬约束
 
 - 默认产出是内部草稿，不替代代理签字与正式递交。

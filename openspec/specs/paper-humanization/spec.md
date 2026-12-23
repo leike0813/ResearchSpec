@@ -39,6 +39,12 @@ acceptance nodes. It SHALL require the `paper-humanizer-plan` Gate before revisi
 - **WHEN** review has completed
 - **THEN** the revision node remains blocked until a human confirms `paper-humanizer-plan`
 
+#### Scenario: Verification replays the approved paragraph operations
+
+- **WHEN** verification receives a candidate manuscript artifact
+- **THEN** it receives the same review plan as revision and replays included moves, merges and splits against the original manuscript
+- **AND** a pending disposition, an unapproved structural difference or a wording change under paragraph-only approval prevents acceptance
+
 #### Scenario: Acceptance waits for the Decision
 
 - **WHEN** a candidate passes verification

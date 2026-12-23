@@ -1,9 +1,9 @@
 schema_version: "1"
 capability_id: generation-humanization-reference
 title: Paper Humanizer Reference Mode
-description: Instruction-only writing aid that keeps surrounding prose work
-  semantically neutral and preserves author voice, protected content, and
-  information density.
+description: Instruction-only writing aid that adapts formulaic-prose diagnosis
+  to the target language, genre, and section context while preserving meaning,
+  evidence, and author voice.
 maturity: operational
 class: generation
 node_kind: observer
@@ -21,7 +21,7 @@ validators:
 knowledge_refs:
   - knowledge_id: paper-humanizer-taxonomy
     path: knowledge/paper-humanizer-taxonomy.md
-    content_hash: 7382afc8814ee922867063d0b9ea2020d68313a1dc4abbc9cb3155a99b7b2381
+    content_hash: 1aa14e454794a34fe71e9717890722d892d353e050c3dd647ca0dc7e42c009ed
     license: MIT
 gate_policy: none
 provenance:
@@ -31,5 +31,5 @@ provenance:
     - PH-CAP-03
   upstream_sources:
     - path: authoring/paper-humanizer/capabilities/03_reference_taxonomy.md
-      sha256: 61700f2d55acc672724bf43059fcaaaaecc7f26dceddd31e5d515fdddc0c948c
+      sha256: 52aa5c2d2755d7481cf1c1b0c432504d39c88b142e1d062e4fe7c968752b4d75
 license: MIT

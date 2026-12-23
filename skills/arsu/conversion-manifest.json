@@ -11,7 +11,7 @@
     "remote_url": "https://github.com/Imbad0202/academic-research-skills",
     "dirty": false
   },
-  "generated_at": "2026-12-22T16:57:05Z",
+  "generated_at": "2026-12-23T02:36:53Z",
   "generated_groups": [
     "academic-paper",
     "academic-paper-reviewer",
@@ -62725,7 +62725,7 @@
       "source_path": "researchspec:src/arsu-converter/workflow/graph-profiles/paper-humanizer.ts",
       "output_path": "profiles/paper-humanizer.yaml",
       "transform_rule": "preset_graph_profile_projection",
-      "sha256": "dd947817223bcfba1104516c60d3c23030349ed7ff96256ab86cc1b585c74223"
+      "sha256": "a0c4e0f8bed22a3695d8152a99aac1a66c702ffb35a1b3e8860366e343939d9e"
     },
     {
       "group": "root",
@@ -62774,7 +62774,7 @@
       "source_path": "generated:preset-graph-profile-registry",
       "output_path": "profiles/registry.json",
       "transform_rule": "preset_graph_profile_registry_projection",
-      "sha256": "bce9a2c69b0cffff1e68b8a53e3a3be5ea11fa16a8e96d8c2342f2807a395857"
+      "sha256": "9f65ad37c32df0027f0584fbabc1f3e158f10fca837200d6bc76e4d71e98a751"
     },
     {
       "group": "root",
@@ -124204,7 +124204,7 @@
     "schema_version": "1",
     "registry_version": "0.1.0",
     "profile_count": 15,
-    "sha256": "bce9a2c69b0cffff1e68b8a53e3a3be5ea11fa16a8e96d8c2342f2807a395857"
+    "sha256": "9f65ad37c32df0027f0584fbabc1f3e158f10fca837200d6bc76e4d71e98a751"
   },
   "anchor_replacements": {
     "profile_id": "researchspec-anchor-replacement-v4",

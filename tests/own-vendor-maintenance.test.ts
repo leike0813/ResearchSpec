@@ -32,7 +32,7 @@ void test("own-vendor catalog declares the current vendors", async () => {
   const vendors = new Map(catalog.vendors.map((vendor) => [vendor.vendor_id, vendor]));
   assert.equal(vendors.size, catalog.vendors.length, "own-vendor IDs must be unique");
   assert.deepEqual([...vendors.keys()].sort(), ["chinese-patent-helper", "paper-humanizer", "revision-master"]);
-  assert.equal(vendors.get("chinese-patent-helper")?.anchor_id, "snapshot-14d40f0");
+  assert.equal(vendors.get("chinese-patent-helper")?.anchor_id, "snapshot-e358703");
   assert.equal(vendors.get("chinese-patent-helper")?.capability_ids.includes("generation-chinese-patent-filing"), true);
 });
 

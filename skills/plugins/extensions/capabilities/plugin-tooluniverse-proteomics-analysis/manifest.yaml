@@ -62,7 +62,7 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-proteomics-analysis/SKILL.md
-      sha256: 24931cebc1d1c355f9b63c274f13d6308c1f422546ddeffd688bf81eb941f06e
+      sha256: 6452e61e7f4f3feb2562d7bd80d409563bf425aeee5119fafcd9e06a3ea881d0
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-proteomics-analysis/CODE_REFERENCE.md
       sha256: b81f875f3c07f6e494a1543e2df8017dcfa03b0a42eaa1cf8b9f1a412fa948d3
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-proteomics-analysis/PHASE_DETAILS.md

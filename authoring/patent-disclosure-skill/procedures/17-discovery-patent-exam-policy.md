@@ -21,6 +21,8 @@
 6. 写简报：主表、施行日历、对交底写法、对申请文件写法、另议。
 7. 写 `policy_brief`（普通文件），末尾加一节「建议的源修改」。
 
+经用户授权联网后，可用 `python tools/fetch_sources.py --into <快照目录>` 采集栏目和正文锚点。记录不可达来源与缺失时间段。按包内 schema 写出 POLICY JSON，先用 `python tools/emit_policy_html.py --json <文件> --check` 检查，再以 `--offline --into <目录>` 替换 `--check` 生成离线页。检查失败时回到逐条来源和生效日期核对，保留未决项。
+
 ## 要改能力包时怎么写
 
 已发布的能力包由维护流程从本仓库的 authoring 源生成。所以本阶段产出两样东西：

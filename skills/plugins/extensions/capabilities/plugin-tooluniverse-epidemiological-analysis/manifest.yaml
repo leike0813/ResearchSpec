@@ -51,5 +51,5 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-epidemiological-analysis/SKILL.md
-      sha256: 940c2ee55ecaa06232d087f740e7eeabdf33f2ad6aa005aca6d24f0fb48c92a1
+      sha256: 960582b9b256bfd3eb5b3df0c1b74ee7f5005e6a2a6f96b85f6be8412df1708b
 license: Apache-2.0

@@ -1,8 +1,8 @@
 schema_version: "1"
 capability_id: transform-paper-humanization-revision
 title: Paper Humanization Revision
-description: Executes an approved humanization plan through the deterministic
-  document artifact contract and renders the revised manuscript.
+description: Executes approved paragraph-flow and wording operations through the
+  deterministic document artifact contract and renders the revised manuscript.
 maturity: operational
 class: transformation
 node_kind: producer
@@ -36,11 +36,15 @@ validators:
 knowledge_refs:
   - knowledge_id: paper-humanizer-taxonomy
     path: knowledge/paper-humanizer-taxonomy.md
-    content_hash: 7382afc8814ee922867063d0b9ea2020d68313a1dc4abbc9cb3155a99b7b2381
+    content_hash: 1aa14e454794a34fe71e9717890722d892d353e050c3dd647ca0dc7e42c009ed
     license: MIT
   - knowledge_id: document-yaml-contract
     path: knowledge/document-yaml-contract.md
-    content_hash: 953ed9c15d832446b569428426c7e9914d938f2179639d1d726a8d02b9723096
+    content_hash: e6b507016ef2f382edd3a810a56a8fbaa4678a9642c1664f466484926a6b917b
+    license: MIT
+  - knowledge_id: scripts-prepare_humanization_plan.py
+    path: scripts/prepare_humanization_plan.py
+    content_hash: 2702a99d142e8b0f4e154f491a7fe887382c8779968e19a678d0de56dc3359ac
     license: MIT
   - knowledge_id: review-workspace-index.html
     path: review-workspace/index.html
@@ -55,5 +59,5 @@ provenance:
     - PH-KP-02
   upstream_sources:
     - path: authoring/paper-humanizer/capabilities/04_revision_execution.md
-      sha256: 017605fb428a5c40198cd51a82aa399287a508a3c9584ca77fa768bb16ffcbaf
+      sha256: beb8745b3d0d86a0469f49221663a4d875b16c1952bd04c85724e577dce2e2a5
 license: MIT

@@ -1,6 +1,6 @@
 {
   "schema_version": "1",
-  "commit": "14d40f003e9ca7d1d55dabbbd7d1aea455367368",
+  "commit": "e35870336b319fe3f89e06a8f091c3d7ea2778e0",
   "files": {
     ".gitignore": {
       "blob": "33a68f017a7b30607456181b660142cc7d2cfc09",
@@ -11,9 +11,9 @@
       "decision": "outside the shipping and regression test scope"
     },
     "chinese-patent-helper/SKILL.md": {
-      "blob": "360e7cae58463d265ff8c423613c61cc29b9ddab",
+      "blob": "9147227dca9ce3aec7654ddec0506b88ce550070",
       "decision": "adapt for the capability package",
-      "sha256": "cc7243b593202e5dff83b1fc72ff869d50f9a56156c59a0af4bedd908dff46b3"
+      "sha256": "536ed46dd05a9ff07886d2204a49167b328bbeab4a2516b9a149f3b6be247ee8"
     },
     "chinese-patent-helper/assets/110101发明专利请求书.doc": {
       "blob": "e4f94dee7421b2205c111016481cb1d38b85955b",
@@ -67,9 +67,9 @@
       "sha256": "3cfb7efa99ecf451bce57b0e6e9befad476c045913b0c51a727666c89c7fb8f4"
     },
     "chinese-patent-helper/references/官方XML转换与草稿导入.md": {
-      "blob": "4bad5429b411948ddb5844d80b6ae479902dc47f",
+      "blob": "19d554a283e2253a199a95010a7264a7d9512788",
       "decision": "adapt for the capability package",
-      "sha256": "d9e594e0cd98d0ee693575798fc5cc5fd98d459cbb2c90c92026e2faea883a47"
+      "sha256": "1f04746772c9d75fde8a562cf8129f3c0d6826ecc0cb9162feb7365cc53022b7"
     },
     "chinese-patent-helper/references/申请文件与核验.md": {
       "blob": "a39a05816035fe88281498f8fcb1c37c9fc260b5",
@@ -77,39 +77,44 @@
       "sha256": "5853b4d31230506631f4a88dc85a92f81e563c38b315237b1e7beda3adae73b5"
     },
     "chinese-patent-helper/scripts/build_filing.py": {
-      "blob": "16d67b10efcd7ed87aaade9572562de5d638bea3",
+      "blob": "89e2e17014df850c58bdc40cb4d190c5e4d80966",
       "decision": "copy to the capability package",
-      "sha256": "361e2b4d74350129cc4d9878379fc4bf1fecea5aa8f385154dfedeb2f81b81f3"
+      "sha256": "30ad3ed23fd8ed2f35651945b44ef48d266ee7efa6d41c500f7ef94b7674f864"
     },
     "chinese-patent-helper/scripts/docx_to_cnipa_zip.py": {
-      "blob": "3eb8ca1c382834e7aab6aaebda18110d676df365",
+      "blob": "d64f620f53a542dee1a77518060365b46d59a288",
       "decision": "copy to the capability package",
-      "sha256": "fda2e256e2c680f2555c453b5600daa346c3ab7a6185f984526885a6cd3844fa"
+      "sha256": "c6e36910feb07a441ac7df13a0d3ec35107c32876737d363c0f0068f0a4016f5"
     },
     "chinese-patent-helper/scripts/filing_docx_reader.py": {
-      "blob": "ba115ad90e17b711194252b7e67d87d4384561c0",
+      "blob": "803427dae7751126f18286e8613f5f638b459ed8",
       "decision": "copy to the capability package",
-      "sha256": "f1a75c385c60463cf426f2ef6b71a1bd6463fea9fecee4a1a441025e1fdd06be"
+      "sha256": "061d758927628e8bfadff2467c3145b87555a412b42f5ff5b38f69cf431a587b"
     },
     "chinese-patent-helper/scripts/filing_docx_writer.py": {
-      "blob": "4681a46cccf68d382474cad3aefab3057cec8a80",
+      "blob": "d59053c68bb46e83e6b30a2432d888f97494364d",
       "decision": "adapt for the capability package",
-      "sha256": "8ab42b5e2b34a5bc91a0972a6945e19db70263b9417ad0328ebc7b2456ce10f1"
+      "sha256": "7618608c990ae6afd154023762c332560dded61518b1804ddea4ab31adc35ce2"
     },
     "chinese-patent-helper/scripts/filing_ir.py": {
-      "blob": "418d2a85cde6232a3ecfd354730a659d0ec5efe8",
+      "blob": "35408d291506a271222cb6f4723c851aa0d9dc06",
       "decision": "copy to the capability package",
-      "sha256": "c62b9ad5fabe3b5469ef09f191b4a3f3041299f45cfb3b2339c44ea24aa42859"
+      "sha256": "471cf3e4dd08cfb0a9284ae770b9df211e71b2f24bac064abe0e52767a1d2c9d"
     },
     "chinese-patent-helper/scripts/filing_markdown.py": {
-      "blob": "0f722e45433cd772339dc850ce212b12f7bc1ec9",
+      "blob": "908889752ad5010352058941e5b3219e259ac616",
       "decision": "copy to the capability package",
-      "sha256": "4e3ce7c54ec58625cad59af0c7290278056e7319ba5c4ef0c8775c205cd7a8c5"
+      "sha256": "494089584b1a51b05823e1fbe720c806584ed7dde1aa4b4e6357c9b6729c4384"
+    },
+    "chinese-patent-helper/scripts/filing_table_image.py": {
+      "blob": "71c9ba150e2c9399ded7b28d570f7550eedde185",
+      "decision": "copy to the capability package",
+      "sha256": "c3cf60e8679407d734102f81f577889acafba409a183681fe2175648fddc3086"
     },
     "chinese-patent-helper/scripts/filing_xml_writer.py": {
-      "blob": "ce71799e42aa6dfe9ce5703c54b11f1f1d6c8247",
+      "blob": "cad03982003a4087ba7ffa3645c38fc7fd9a212e",
       "decision": "copy to the capability package",
-      "sha256": "4d63fc5224fca012ed3ee95a4795e425387995e542d0a7b1c60ebf450a1649bf"
+      "sha256": "f3d48ecb0a15bed24a928daaa6206b6413e5b5b0de30171bb2395197eb0b4287"
     },
     "openspec/changes/archive/.gitkeep": {
       "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
@@ -235,6 +240,34 @@
       "blob": "4fb7f5b3b3ef950ba7c44b51264fb1f42a462080",
       "decision": "outside the shipping and regression test scope"
     },
+    "openspec/changes/archive/2026-12-14-improve-filing-table-and-math-rendering/.openspec.yaml": {
+      "blob": "ea940687a061a902533f5e67baab8e7b3fdee385",
+      "decision": "outside the shipping and regression test scope"
+    },
+    "openspec/changes/archive/2026-12-14-improve-filing-table-and-math-rendering/README.md": {
+      "blob": "2554ccb4abaa1a0e689da1c4f024f4bef2027ee7",
+      "decision": "outside the shipping and regression test scope"
+    },
+    "openspec/changes/archive/2026-12-14-improve-filing-table-and-math-rendering/design.md": {
+      "blob": "ac886f255ec5e58b337a71cb4bbb7e1fde53b1c0",
+      "decision": "outside the shipping and regression test scope"
+    },
+    "openspec/changes/archive/2026-12-14-improve-filing-table-and-math-rendering/proposal.md": {
+      "blob": "8e8edb930dc8e7b1541c7b7dceb0405fa94ca640",
+      "decision": "outside the shipping and regression test scope"
+    },
+    "openspec/changes/archive/2026-12-14-improve-filing-table-and-math-rendering/specs/cnipa-xml-conversion/spec.md": {
+      "blob": "45ef17cdec6b61669731ecaea21823377e835297",
+      "decision": "outside the shipping and regression test scope"
+    },
+    "openspec/changes/archive/2026-12-14-improve-filing-table-and-math-rendering/specs/filing-document-rendering/spec.md": {
+      "blob": "77ce40445d7fa588ecad372191e55feb7d6b5708",
+      "decision": "outside the shipping and regression test scope"
+    },
+    "openspec/changes/archive/2026-12-14-improve-filing-table-and-math-rendering/tasks.md": {
+      "blob": "d8f59d2049741c439233aea8966da00b2cbb77e0",
+      "decision": "outside the shipping and regression test scope"
+    },
     "openspec/config.yaml": {
       "blob": "2805cb671454f2a67816aaaafdb898888e7f11c6",
       "decision": "outside the shipping and regression test scope"
@@ -244,7 +277,7 @@
       "decision": "outside the shipping and regression test scope"
     },
     "openspec/specs/cnipa-xml-conversion/spec.md": {
-      "blob": "f7d9d90ad5853b054bb05f1c3c551ab1041e8694",
+      "blob": "662f7a5be48e2d061f744beeb2f24d90ff114fe7",
       "decision": "outside the shipping and regression test scope"
     },
     "openspec/specs/design-filing-preparation/spec.md": {
@@ -252,7 +285,7 @@
       "decision": "outside the shipping and regression test scope"
     },
     "openspec/specs/filing-document-rendering/spec.md": {
-      "blob": "349df8499980ad0d8550baf2b598244c874afd70",
+      "blob": "f702d9cbaea2f3b95b2e3f5f073277cf1ec0f1c6",
       "decision": "outside the shipping and regression test scope"
     },
     "openspec/specs/invention-filing-preparation/spec.md": {
@@ -336,7 +369,7 @@
       "decision": "outside the shipping and regression test scope"
     },
     "references/官方XML转换与草稿导入实测.md": {
-      "blob": "abea6bad795b55d5591b8e7e39256cac973d0292",
+      "blob": "295f927d0ad911e18a0b350a91bcdb958744882d",
       "decision": "outside the shipping and regression test scope"
     },
     "references/开发资料索引.md": {
@@ -567,9 +600,9 @@
       "sha256": "73e1ba37d2bad5bab2a964f40a9eed96209666efc067c3322626214bbef234a0"
     },
     "tests/test_docx_to_cnipa_zip.py": {
-      "blob": "46e2efe176bb8983f87460197dea8d614a368fb2",
+      "blob": "c9c941f2cdc4c88287281e1ed507250e3545ff82",
       "decision": "maintainer-only synthetic conversion fixture or upstream regression test",
-      "sha256": "a2ecb8554e80e313af77a3a9daaa05cc354d46b0c5c8dea73ede6517e24af1de"
+      "sha256": "27b888288879faf1aefcefee5b9839739e294d99525f54e07e566ed68289bee1"
     }
   }
 }

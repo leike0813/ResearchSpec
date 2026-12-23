@@ -87,7 +87,7 @@ knowledge_refs:
     license: Apache-2.0
   - knowledge_id: tu-references-upstream-details.md
     path: references/upstream-details.md
-    content_hash: 038aa473203db025075fdddd0ce8acb9ce7955ac3525cee3aa661e86719c8d6f
+    content_hash: 393798089ebc80f18f4d8cddc1e16f99fbe4da2e0370eb8677c6181296ad2dc2
     license: Apache-2.0
   - knowledge_id: tu-scripts-expression-anova.py
     path: scripts/expression_anova.py
@@ -134,7 +134,7 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-statistical-modeling/SKILL.md
-      sha256: a721f28a9421eb8f743af328c53f237ed9cde820657be4dd872b9b3002dcb4c9
+      sha256: d475c1a3595aedc556fe0c63f29079295c3d4c7e92e2826acf98472315401fa1
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-statistical-modeling/EXAMPLES.md
       sha256: dea9ee15740bd35639fce36c607fb8bbd186e245535566e8d7874c53002b0be3
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-statistical-modeling/QUICK_START.md
@@ -156,7 +156,7 @@ provenance:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-statistical-modeling/references/troubleshooting.md
       sha256: 1735ff55448aaeb8854e4006bd3e6f1b736b0838adb9c7d79f438503cd9d37df
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-statistical-modeling/references/upstream-details.md
-      sha256: 038aa473203db025075fdddd0ce8acb9ce7955ac3525cee3aa661e86719c8d6f
+      sha256: 393798089ebc80f18f4d8cddc1e16f99fbe4da2e0370eb8677c6181296ad2dc2
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-statistical-modeling/scripts/expression_anova.py
       sha256: 30a84cd2599210ed9d789601ad2d8e225326154dd1a8831d915d95d34872c482
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-statistical-modeling/scripts/format_statistical_output.py

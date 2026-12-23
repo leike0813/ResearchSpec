@@ -48,6 +48,7 @@ export const CHINESE_PATENT_FILING: CapabilityAuthoringSource = {
     { ...localAsset("scripts/filing_docx_writer.py", "diagnosing DOCX output"), recovery_only: true },
     { ...upstreamAsset("scripts/filing_ir.py", "diagnosing the shared filing document model"), recovery_only: true },
     { ...upstreamAsset("scripts/filing_markdown.py", "diagnosing Markdown input"), recovery_only: true },
+    { ...upstreamAsset("scripts/filing_table_image.py", "diagnosing selected table-image rendering"), recovery_only: true },
     { ...upstreamAsset("scripts/filing_xml_writer.py", "diagnosing XML output"), recovery_only: true },
     upstreamAsset("assets/WORD转XML编辑器五书模板文件.docx", "rendering local DOCX or preparing a copy for the official editor", "LicenseRef-CNIPA-Official-Template"),
     upstreamAsset("assets/sRGB-v4.icc", "converting CMYK design images with embedded source profiles", "CC0-1.0"),

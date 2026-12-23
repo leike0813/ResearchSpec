@@ -5,7 +5,7 @@ description: 对照国知局近期口径出政策简报，说明对交底写法�
 maturity: operational
 class: discovery
 node_kind: producer
-execution_type: llm
+execution_type: mixed
 params: {}
 inputs:
   - role: policy_request
@@ -39,15 +39,55 @@ knowledge_refs:
     license: MIT
   - knowledge_id: contracts-patent-role-schemas.v1.md
     path: contracts/patent-role-schemas.v1.md
-    content_hash: 90aae1c8d8d36f14d78fc52562cd2fb8fc87d93a4cb0b0e4e9ad411c502219b1
+    content_hash: a214889a337b31c78ba6632cfcce1b51f4a02494e3d4b21d0caca407218bc4d6
+    license: MIT
+  - knowledge_id: tools-README.md
+    path: tools/README.md
+    content_hash: 8bc68241e3a873f740087c40567a9e5ca24c88e612661e889977e19b6c50c532
+    license: MIT
+  - knowledge_id: tools-policy_contract.py
+    path: tools/policy_contract.py
+    content_hash: 79dd9757467e8074b520dcd84dc768996eecb1bd72822bf42d9f31080c61a6d9
+    license: MIT
+  - knowledge_id: tools-html-policy_view.js
+    path: tools/html/policy_view.js
+    content_hash: ee31d8a5b581c8c0a41fb35795f7b08767ec05a8f0a9594c7d8429393be44bcd
+    license: MIT
+  - knowledge_id: tools-html-policy_view.html
+    path: tools/html/policy_view.html
+    content_hash: e1590d9b173fe28eb326f3c793f2637e90328e109a0c621cf6dac89b225f9485
+    license: MIT
+  - knowledge_id: tools-html-policy_view.css
+    path: tools/html/policy_view.css
+    content_hash: ac2bd79a14ea18f17522b1d240fd51784a0f8e69f49681fb02a61b9c8e7f2c16
+    license: MIT
+  - knowledge_id: tools-fetch_sources.py
+    path: tools/fetch_sources.py
+    content_hash: 6aafcc4b5b4f949a40d66a1d7830a1b322b79c3b7ba189ad101f03f8909570b8
+    license: MIT
+  - knowledge_id: tools-cnipa_http.py
+    path: tools/cnipa_http.py
+    content_hash: 7377acb88cf43013a923091aea4c7af436fa2526132947083571f6f1447835de
+    license: MIT
+  - knowledge_id: tools-emit_policy_md.py
+    path: tools/emit_policy_md.py
+    content_hash: 966ab2f46951f078cbd534c6d19025df41668d01d99166309bc1a31f610a7019
+    license: MIT
+  - knowledge_id: tools-emit_policy_html.py
+    path: tools/emit_policy_html.py
+    content_hash: fd36c89e7441009284d8372667b8e6bca5386ad9366227f993c297269d83ea3e
     license: MIT
   - knowledge_id: references-sources.yaml
     path: references/sources.yaml
-    content_hash: 77cd995f6152d6b6378a75a61eba01ea9b7122030aaeed1f16c4169077df7e13
+    content_hash: bd3b8cc6ca38ecdb6f1a05f66e32598da78516004aad2894a35eecbc71a69ab0
     license: MIT
   - knowledge_id: references-schemas-patent_file_index.schema.yaml
     path: references/schemas/patent_file_index.schema.yaml
     content_hash: 09cb810f603f0f6648c4603939adaa033a5e4eaa0f037dc60ecb0466e9bed8e1
+    license: MIT
+  - knowledge_id: references-rule_ledger.yaml
+    path: references/rule_ledger.yaml
+    content_hash: bca597e8361746c410aeea4591c9ec311ab58cd9868781074f73ad4dc6becad4
     license: MIT
   - knowledge_id: tools-stdio_utf8.py
     path: tools/stdio_utf8.py
@@ -59,7 +99,7 @@ knowledge_refs:
     license: MIT
   - knowledge_id: NOTICE.md
     path: NOTICE.md
-    content_hash: f5a7add35ef089af7d3eed7692081e062baf1ecefad72c48805a2bfefe9f928b
+    content_hash: 55759f01709ecea4a5dafc354e211bd6d828cca26609d48564d8d4e2f1d51370
     license: MIT
   - knowledge_id: LICENSE
     path: LICENSE
@@ -74,5 +114,5 @@ provenance:
     - PD-KP-14
   upstream_sources:
     - path: authoring/patent-disclosure-skill/extracted/capabilities/17.md
-      sha256: 6aeb3433eb49f821c049095a6f6f83135706d218deb5da00ff0b638ddd10a1ef
+      sha256: 73355dc70dbc7bd3b65cf67d22a71273c10c30a8bab5cebd4ecb0026129959ce
 license: MIT

@@ -5,7 +5,8 @@ These packages adapt the `patent-disclosure-skill` project by handsomestWei.
 ## Upstream
 
 - Project: patent-disclosure-skill
-- Pinned revision: 91e3b43a3e6b568c627bc83ffcb73ff453bf0304
+- Pinned revision: c314bf1caa87b67bd4af0bb35b8023b340c0b18e
+- Retained Excel tools (emit_chart.py, highlights.py, xlsx_minimal.py) where present: 91e3b43a3e6b568c627bc83ffcb73ff453bf0304
 - License: MIT, Copyright (c) 2026 handsomestWei
 - Full license text: `LICENSE` (shipped with this package)
 

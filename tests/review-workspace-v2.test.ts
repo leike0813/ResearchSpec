@@ -149,12 +149,13 @@ void test("item placement and humanizer comparison bind both frozen sources with
       { path: "before.md", sha256: createHash("sha256").update(baseText).digest("hex") },
     ], capture_limitations: [] },
     plan: { summary: "Preserve uncertainty", user_constraints: ["Keep the evidence limit"], items: [
-      { item_id: "H1", finding_ids: ["F1"], locators: ["Results paragraph"], operation: "Calibrate claim", expected_effect: "Clearer limits", preservation_constraints: ["No causal claim"], risk: "medium", recommendation: "include" as const, disposition: "pending" as const },
+      { item_id: "H1", finding_ids: ["F1"], locators: ["Results paragraph"], operation: "Calibrate claim", paragraph_edit: { split: "seg-000001", offset: 12 }, expected_effect: "Clearer limits", preservation_constraints: ["No causal claim"], risk: "medium", recommendation: "include" as const, disposition: "pending" as const },
     ] },
   };
   const workspace = paperHumanizerComparisonReviewWorkspaceV2(input);
   assert.equal(workspace.items[0]?.target.kind, "locator");
   assert.equal(workspace.items[0]?.source_pointer, "Results paragraph");
+  assert.deepEqual(workspace.items[0]?.metadata.paragraph_edit, input.plan.items[0].paragraph_edit);
   assert.equal(workspace.document.item_locations?.[0]?.block_id, `after-${blocks[1].id}`);
   assert.equal(workspace.document.comparison?.rows.length, blocks.length);
   const comparison = workspace.document.comparison;

@@ -43,6 +43,10 @@
 | pipeline resume 的 gap reset boundary、awaiting_resume、consumes_hash | removed。恢复边界由冻结图、节点选择和现有状态记录决定。护照不另设等待状态，也不能通过哈希消费授权恢复。 |
 | screening protocol 的 gap eligibility criteria、missing inclusion and exclusion | preserved。screening-protocol 明列 stage-specific eligibility rules 与 ordered exclusion codes，protocol_template.md 规定纳排与待定。 |
 
+## 非 ARS 来源的聚合复核（2026-12-23）
+
+ARS 子模块、提取件与学术流程未变。复核上列模式与差异结论，语义判断沿用。Paper-Humanizer 图 0.2.0 将 review 的 humanization_revision_plan 同时提供给修订和验证。专利图保持七张，新增蒸馏为独立 Procedure。四个写作包和中文申报包见 audits/own-vendors 下 snapshot-94bf438 和 snapshot-e358703，专利审定见 audits/patent-disclosure-skill/snapshot-c314bf1c。聚合检查覆盖 77 个可用能力包。
+
 ## 结论
 
 declared-fit-with-notes。增量义务已映射到上述材料、能力与图。旧有校准实验缺口仍在。离线验证不能证明宿主联网结果、真实编辑判断或特定机器上的 PDF 编译成功。

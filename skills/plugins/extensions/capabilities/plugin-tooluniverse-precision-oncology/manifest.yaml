@@ -48,7 +48,7 @@ validators:
 knowledge_refs:
   - knowledge_id: tu-api-usage-patterns.md
     path: API_USAGE_PATTERNS.md
-    content_hash: 322b0b868b2d01ccc8049db817d1842b8b4046bc53409f603a31af142335998f
+    content_hash: bc3f68508225cd93a5d40ce9975c17a60d70f9e5bdedacebbfe179967dd9e116
     license: Apache-2.0
   - knowledge_id: tu-checklist.md
     path: CHECKLIST.md
@@ -60,11 +60,11 @@ knowledge_refs:
     license: Apache-2.0
   - knowledge_id: tu-report-template.md
     path: REPORT_TEMPLATE.md
-    content_hash: f8cb09026bbfd574bce28a4403949c5f8686f5129102186dc43e52774b3cfff6
+    content_hash: fac789007bdb09f771efc3c15a6c2d2533b7d8dd020ff098c658b2709cdad3cf
     license: Apache-2.0
   - knowledge_id: tu-tools-reference.md
     path: TOOLS_REFERENCE.md
-    content_hash: 590043f69135bca28fffa0d9b9aa24819a7eb70b3374083b8687f9472b780954
+    content_hash: cefb130f95aceb6980dd8653e8833d8257ca917e58b71b7db636727cfccf5d43
     license: Apache-2.0
   - knowledge_id: tu-treatment-algorithms.md
     path: TREATMENT_ALGORITHMS.md
@@ -79,17 +79,17 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-precision-oncology/SKILL.md
-      sha256: 24a9f654b62f7330cf802ad99918da543e0ffc0ca125c47922008be63cd79fbe
+      sha256: 65fdfc9e7ea26962a39662f4fe46d229851049e29518d962beb1bc73f9a0092e
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-precision-oncology/API_USAGE_PATTERNS.md
-      sha256: 322b0b868b2d01ccc8049db817d1842b8b4046bc53409f603a31af142335998f
+      sha256: bc3f68508225cd93a5d40ce9975c17a60d70f9e5bdedacebbfe179967dd9e116
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-precision-oncology/CHECKLIST.md
       sha256: e45d8bf5091fb623a0c5fbe40a51c6c5ed322b55355cc780c48c4af980f08619
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-precision-oncology/EXAMPLES.md
       sha256: ea006ad06a0ec568e8d09ead658c137ec73b826570423cc13d4b7cf9e6a32017
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-precision-oncology/REPORT_TEMPLATE.md
-      sha256: f8cb09026bbfd574bce28a4403949c5f8686f5129102186dc43e52774b3cfff6
+      sha256: fac789007bdb09f771efc3c15a6c2d2533b7d8dd020ff098c658b2709cdad3cf
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-precision-oncology/TOOLS_REFERENCE.md
-      sha256: 590043f69135bca28fffa0d9b9aa24819a7eb70b3374083b8687f9472b780954
+      sha256: cefb130f95aceb6980dd8653e8833d8257ca917e58b71b7db636727cfccf5d43
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-precision-oncology/TREATMENT_ALGORITHMS.md
       sha256: 387d4a1f8dee269b7a7761e96c46135af74da9d86417a5a1055027ed7aea4779
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-precision-oncology/scripts/gdsc_drug_response.py

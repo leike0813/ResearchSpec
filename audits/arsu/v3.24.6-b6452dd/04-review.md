@@ -4,7 +4,7 @@
 
 | metric | value |
 |---|---|
-| avg section coverage | 0.9452538012478496 |
+| avg section coverage | 0.9449521211216082 |
 | avg rule coverage | 0.9694004547388005 |
 | below section threshold | 0 |
 | below rule threshold | 0 |
@@ -66,8 +66,8 @@
 | `check-collaboration-depth-observer` | 1.000 | 1.000 | 161 | 1 | yes | none |
 | `check-compliance-check` | 0.923 | 1.000 | 235 | 2 | yes | none |
 | `check-contamination-signals` | 1.000 | 1.000 | 103 | 2 | yes | none |
-| `check-paper-humanization-review` | 0.800 | 1.000 | 146 | 5 | yes | none |
-| `check-paper-humanization-verification` | 1.000 | 1.000 | 124 | 4 | yes | none |
+| `check-paper-humanization-review` | 0.800 | 1.000 | 164 | 5 | yes | none |
+| `check-paper-humanization-verification` | 1.000 | 1.000 | 133 | 5 | yes | none |
 | `check-passport-verifier` | 1.000 | 1.000 | 101 | 2 | yes | none |
 | `check-pdf-read-preflight` | 1.000 | 1.000 | 93 | 2 | yes | none |
 | `check-pre-submission-self-check` | 0.893 | 0.833 | 266 | 3 | yes | none |
@@ -87,10 +87,10 @@
 | `discovery-literature-search-screening` | 0.837 | 1.000 | 317 | 6 | yes | none |
 | `discovery-source-quality-grading` | 1.000 | 1.000 | 227 | 2 | yes | none |
 | `generation-abstract-writing` | 1.000 | 1.000 | 208 | 3 | yes | none |
-| `generation-chinese-patent-filing` | 1.000 | 1.000 | 242 | 14 | yes | none |
+| `generation-chinese-patent-filing` | 1.000 | 1.000 | 250 | 15 | yes | none |
 | `generation-figure-generation` | 0.816 | 0.667 | 226 | 2 | yes | none |
 | `generation-format-rendering` | 0.970 | 1.000 | 455 | 2 | yes | none |
-| `generation-humanization-reference` | 0.981 | 1.000 | 220 | 1 | yes | none |
+| `generation-humanization-reference` | 0.964 | 1.000 | 365 | 1 | yes | none |
 | `generation-manuscript-drafting` | 1.000 | 1.000 | 286 | 5 | yes | none |
 | `generation-report-compilation` | 0.955 | 1.000 | 269 | 2 | yes | none |
 | `generation-review-response-round` | 0.950 | 1.000 | 147 | 12 | yes | none |
@@ -107,7 +107,7 @@
 | `screening-report` | 1.000 | 1.000 | 110 | 7 | yes | none |
 | `screening-review-ballot` | 0.833 | 1.000 | 133 | 3 | yes | none |
 | `screening-ta-screen` | 0.833 | 1.000 | 113 | 8 | yes | none |
-| `transform-paper-humanization-revision` | 1.000 | 1.000 | 96 | 3 | yes | none |
+| `transform-paper-humanization-revision` | 1.000 | 1.000 | 100 | 4 | yes | none |
 | `transform-review-response-comment-atomization` | 1.000 | 1.000 | 125 | 10 | yes | none |
 | `transform-revision-patching` | 1.000 | 1.000 | 97 | 1 | yes | none |
 | `transform-revision-roadmap-parsing` | 0.839 | 0.900 | 307 | 1 | yes | none |
@@ -117,10 +117,10 @@
 
 | artifact | path | sha256 |
 |---|---|---|
-| parity report | `artifacts/generated/capability-parity-report.json` | `f58d73edf1e97cbe1a7d99fe3b91858c1a184830f268e0ab850c018e57f055d6` |
+| parity report | `artifacts/generated/capability-parity-report.json` | `03219aa1e26d311ec37889d4740697eba145da79fee4f99594f2db90a231f9f8` |
 | mode-capability review HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-capability-review.html` | `06907ed825ea407fcfc3b885d7a98412ab5f6f0266cf24aae5c782571f33ee70` |
 | graph-match assessment HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-graph-match-assessment.html` | `c8342e07373ac4fae9d9510b9b58b6fd1281dbd6594b53a571e5912b28978f78` |
-| gap semantic review HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-gap-semantic-review.html` | `7724d1423140d6727b7368feb1bfec739a00f645cb202207452e07e92c79c39a` |
+| gap semantic review HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-gap-semantic-review.html` | `ab68574a2707e8845a27042098264c1a1dc0ecf07c4f3103db67d72935792837` |
 
 ## Semantic Review
 

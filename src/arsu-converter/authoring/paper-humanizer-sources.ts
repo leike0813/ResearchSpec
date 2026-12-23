@@ -4,6 +4,7 @@ const MIT = "MIT";
 const PROCEDURES = "src/arsu-converter/authoring/procedures/paper-humanizer";
 const INDEX = "authoring/paper-humanizer/extraction-index.json";
 const REVIEW_WORKSPACE = { source_path: "review-workspace/index.html", output_path: "review-workspace/index.html" };
+const PREPARE_HUMANIZATION_PLAN = { source_path: "src/arsu-converter/authoring/paper-humanizer-prepare.py", output_path: "scripts/prepare_humanization_plan.py" };
 const ACADEMIC_DIAGNOSTICS = {
   knowledge_id: "academic-diagnostic-guidance",
   extraction_artifact_id: "PH-KP-03",
@@ -21,7 +22,7 @@ export const PAPER_HUMANIZER_AUTHORING_SOURCES: readonly CapabilityAuthoringSour
     procedure_path: `${PROCEDURES}/reference.md`,
     capability_id: "generation-humanization-reference",
     title: "Paper Humanizer Reference Mode",
-    description: "Instruction-only writing aid that keeps surrounding prose work semantically neutral and preserves author voice, protected content, and information density.",
+    description: "Instruction-only writing aid that adapts formulaic-prose diagnosis to the target language, genre, and section context while preserving meaning, evidence, and author voice.",
     class: "generation",
     node_kind: "observer",
     execution_type: "llm",
@@ -39,7 +40,7 @@ export const PAPER_HUMANIZER_AUTHORING_SOURCES: readonly CapabilityAuthoringSour
     procedure_path: `${PROCEDURES}/review.md`,
     capability_id: "check-paper-humanization-review",
     title: "Paper Humanization Review",
-    description: "Read-only diagnosis of AI-like prose patterns and a conservative bounded revision plan for one manuscript.",
+    description: "Read-only, context-sensitive diagnosis of AI-like prose patterns and a conservative bounded plan for wording or approved paragraph-flow edits.",
     class: "verification",
     node_kind: "checker",
     execution_type: "mixed",
@@ -69,7 +70,7 @@ export const PAPER_HUMANIZER_AUTHORING_SOURCES: readonly CapabilityAuthoringSour
     procedure_path: `${PROCEDURES}/revision.md`,
     capability_id: "transform-paper-humanization-revision",
     title: "Paper Humanization Revision",
-    description: "Executes an approved humanization plan through the deterministic document artifact contract and renders the revised manuscript.",
+    description: "Executes approved paragraph-flow and wording operations through the deterministic document artifact contract and renders the revised manuscript.",
     class: "transformation",
     node_kind: "producer",
     execution_type: "mixed",
@@ -78,6 +79,7 @@ export const PAPER_HUMANIZER_AUTHORING_SOURCES: readonly CapabilityAuthoringSour
     extraction_artifact_id: "PH-CAP-04",
     package_assets: [
       { extraction_artifact_id: "PH-SCRIPT-01", output_path: "scripts/document_pipeline.py" },
+      PREPARE_HUMANIZATION_PLAN,
       REVIEW_WORKSPACE,
     ],
     knowledge_sources: [
@@ -97,7 +99,7 @@ export const PAPER_HUMANIZER_AUTHORING_SOURCES: readonly CapabilityAuthoringSour
     procedure_path: `${PROCEDURES}/verification.md`,
     capability_id: "check-paper-humanization-verification",
     title: "Paper Humanization Verification",
-    description: "Deterministic and semantic verification that a humanization candidate preserves protected content and every source information unit.",
+    description: "Deterministic and semantic verification that a humanization candidate follows approved paragraph and wording operations while preserving protected content and every source information unit.",
     class: "verification",
     node_kind: "checker",
     execution_type: "mixed",
@@ -106,6 +108,7 @@ export const PAPER_HUMANIZER_AUTHORING_SOURCES: readonly CapabilityAuthoringSour
     extraction_artifact_id: "PH-CAP-05",
     package_assets: [
       { extraction_artifact_id: "PH-SCRIPT-01", output_path: "scripts/document_pipeline.py" },
+      PREPARE_HUMANIZATION_PLAN,
     ],
     knowledge_sources: [
       { knowledge_id: "paper-humanizer-taxonomy", extraction_artifact_id: "PH-CAP-03", output_path: "knowledge/paper-humanizer-taxonomy.md" },
@@ -116,6 +119,7 @@ export const PAPER_HUMANIZER_AUTHORING_SOURCES: readonly CapabilityAuthoringSour
     inputs: [
       { role: "manuscript_source", schema_ref: "manuscript-draft.v1", required: true, source_policy: "handoff" },
       { role: "humanization_candidate_artifact", schema_ref: "paper-humanizer-document.v1", required: true, source_policy: "node_output" },
+      { role: "humanization_revision_plan", schema_ref: "humanization-plan.v1", required: true, source_policy: "node_output" },
     ],
     outputs: [{ role: "humanization_verification_report", schema_ref: "humanization-verification.v1", required: true }],
   },

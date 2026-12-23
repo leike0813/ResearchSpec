@@ -33,11 +33,17 @@ Execute exactly one ResearchSpec capability node.
 - Load knowledge ID `tools-stdio_utf8.py` from `tools/stdio_utf8.py`.
 - Load knowledge ID `tools-plan_figures.py` from `tools/plan_figures.py`.
 - Load knowledge ID `tools-material_gate.py` from `tools/material_gate.py`.
+- Load knowledge ID `tools-html-divisional_view.js` from `tools/html/divisional_view.js`.
+- Load knowledge ID `tools-html-divisional_view.html` from `tools/html/divisional_view.html`.
+- Load knowledge ID `tools-html-divisional_view.css` from `tools/html/divisional_view.css`.
+- Load knowledge ID `tools-emit_divisional_html.py` from `tools/emit_divisional_html.py`.
+- Load knowledge ID `tools-divisional_md.py` from `tools/divisional_md.py`.
 - Load knowledge ID `tools-emit_application_docx.py` from `tools/emit_application_docx.py`.
 - Load knowledge ID `tools-latex_delimiters.py` from `tools/latex_delimiters.py`.
 - Load knowledge ID `tools-md_to_docx.py` from `tools/md_to_docx.py`.
 - Load knowledge ID `tools-math_render.py` from `tools/math_render.py`.
 - Load knowledge ID `tools-math_to_omml.py` from `tools/math_to_omml.py`.
+- Load knowledge ID `tools-distill_ref.py` from `tools/distill_ref.py`.
 - When illustrating divisional scope without using the example as evidence for the current case, load knowledge ID `references-divisional_example_ai_security.md` from `references/divisional_example_ai_security.md`.
 - When the disclosed invention already uses a model, training, or inference, load knowledge ID `references-ai_implementation.md` from `references/ai_implementation.md`.
 - When creating, validating, or projecting an ordinary patent file index for any stage, load knowledge ID `tools-patent_files.py` from `tools/patent_files.py`.
@@ -53,11 +59,17 @@ Execute exactly one ResearchSpec capability node.
 - `tools/stdio_utf8.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/plan_figures.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/material_gate.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/html/divisional_view.js` is a package resource; use it as directed by the Procedure.
+- `tools/html/divisional_view.html` is an optional local static review surface; it exports advisory working material and never owns workflow state.
+- `tools/html/divisional_view.css` is a package resource; use it as directed by the Procedure.
+- `tools/emit_divisional_html.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/divisional_md.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/emit_application_docx.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/latex_delimiters.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/md_to_docx.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/math_render.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/math_to_omml.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/distill_ref.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - Use `references/divisional_example_ai_security.md` when illustrating divisional scope without using the example as evidence for the current case, as directed by the Procedure.
 - Use `references/ai_implementation.md` when the disclosed invention already uses a model, training, or inference, as directed by the Procedure.
 - Use `tools/patent_files.py` when creating, validating, or projecting an ordinary patent file index for any stage, as directed by the Procedure.
@@ -187,6 +199,10 @@ Agent 里显式调用（例如 `advance` 运行声明的校验器）时才执行
 `references/divisional_example_ai_security.md`，本案依据仍采用本案材料与首次提交文本。
 
 ## 步骤
+
+用户点名蒸馏档时，运行 `python tools/distill_ref.py --ref <获准的档案目录> --type <专利类型> --stage application`。核对专利类型、阶段和适用条件，记录采用或排除的理由。文风仅用于组织表达，权要选择逐案判断，禁止带入旧案的特征、数字或证据。
+
+分案核对稿可用 `python tools/emit_divisional_html.py --dir <案目录> --offline` 输出离线页。逐项核对原始披露位置、缺口和超范围风险，保留 Markdown 底稿。
 
 1. 四件套是权利要求书、说明书、摘要、附图。独权取交底 5.1 的必要技术特征，从属树取
    5.2 的优选特征，按 `preferred_param` / `branch` / `system_map` / `embodiment`

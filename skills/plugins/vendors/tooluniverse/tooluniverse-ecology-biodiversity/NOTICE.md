@@ -1,5 +1,5 @@
 # Notice
 
-This Skill is adapted by ResearchSpec from ToolUniverse (https://github.com/mims-harvard/ToolUniverse) release v1.5.10, revision 6b50abef032a702554e2b34a4f592ee674f12f8f.
+This Skill is adapted by ResearchSpec from ToolUniverse (https://github.com/mims-harvard/ToolUniverse) release v1.6.4, revision 77a31d4d411967aad7cb8155c6dbadbd20db1ba6.
 
 Source path: `skills/tooluniverse-ecology-biodiversity`. The adaptation normalizes packaging and ResearchSpec authority boundaries; upstream scientific and runtime requirements remain attributable to ToolUniverse.

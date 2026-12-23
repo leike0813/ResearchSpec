@@ -3031,8 +3031,8 @@
       "vendor_id": "tooluniverse",
       "name": "ToolUniverse",
       "repository_url": "https://github.com/mims-harvard/ToolUniverse",
-      "release": "v1.5.10",
-      "revision": "6b50abef032a702554e2b34a4f592ee674f12f8f",
+      "release": "v1.6.4",
+      "revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
       "license": "Apache-2.0",
       "converter_version": "1",
       "skills": [
