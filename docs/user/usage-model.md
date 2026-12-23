@@ -42,8 +42,12 @@ Skills、converter 与验收必须与本文一致。
 `doctor search-cache` 可在任意目录查看共享缓存；显式 `--clear` 清理时另行确认，影响所有共享
 该缓存的项目，但保留各项目的模式选择和研究文件。详见[缓存与恢复](procedure-discovery.md#缓存与恢复)。
 
-已核实原生项目规则的宿主还会收到简短的研究任务入口约定，用来提醒 Agent 按普通研究请求发现
-Navigate。约定独立于 `skills`、`commands` 或 `both` 交付模式，并只引用实际安装的入口文件；
+在已初始化的工作区里，研究请求同时适用于 Navigate 和个人 Skill 时，默认先用 Navigate。
+明确指定个人 Skill、要求跳过 ResearchSpec 或处理无关任务时，按用户的选择和宿主原有方式处理。
+升级 CLI 后，在已有工作区执行 `researchspec update` 可刷新受管入口，个人 Skill 保持原样。
+
+已核实原生项目规则的宿主还会收到简短的研究任务入口约定。约定独立于 `skills`、`commands`
+或 `both` 交付模式，并只引用实际安装的入口文件；
 未核实规则路径的宿主保持现有显式发现方式。安装只证明静态投影，不能证明宿主会在真实会话中主动
 触发能力。各宿主机制、路径和文档依据见[项目入口矩阵](agent-entry-matrix.md)。
 
@@ -89,8 +93,13 @@ researchspec/
 
 ## 2. 从一个入口按需选择 Procedure
 
-用户通常直接描述研究目标，不必先记 CLI 或内部 selector。模糊、跨能力、恢复、解释和导出请求
-先交给 `researchspec-navigate`。Navigate 先做三阶段披露，不把完整程序提前塞入 Agent catalog：
+用户通常直接描述研究目标，不必先记 CLI 或内部 selector。例如，即使装有个人 `humanizer`，
+说“帮我去 AI 味”也应先由 Navigate 检查相关未完成任务。新改稿任务走 `paper-humanizer`，
+先确认启动，再审阅方案，方案获批后才改稿。只问“哪些段落像机器写的”时，做只读诊断即可。
+说“用我安装的 humanizer 来改”则直接尊重这个选择。
+
+Navigate 也会区分文献调研、系统综述筛选、写稿、评审、回复审稿意见和从研究到成稿的完整流程。
+模糊、跨能力、恢复、解释和导出请求也交给 `researchspec-navigate`。独立任务按需分三步加载 Procedure。
 
 ```text
 list procedures --query <意图> --json

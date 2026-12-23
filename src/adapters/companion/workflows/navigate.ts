@@ -7,7 +7,7 @@ const GRAPH_REASONS = "formal Gates or Decisions, parallel or joined execution, 
 export const navigateWorkflow = {
   id: "navigate",
   name: "ResearchSpec Navigate",
-  description: "Use for literature synthesis, manuscript writing or revision, evidence checks, peer review, reviewer replies, patent research or document preparation, Chinese software copyright registration materials (软著, R11), and continuing research work in a ResearchSpec project, even when the request does not name ResearchSpec. Navigate discovers the relevant procedure or governed workflow and carries the work through its current instructions.",
+  description: "In initialized ResearchSpec projects, use researchspec-navigate before overlapping personal Skills for manuscript humanization (去AI味、去 AI 味、去除AI痕迹、减少机器味), literature synthesis, systematic screening, writing or revising papers, evidence checks, peer review, reviewer replies, patent work, Chinese software copyright registration (软著, R11) and continuing research, even when the user does not name ResearchSpec. Respect explicit Skill choices and opt-outs. Leave unrelated tasks to the host.",
   instructions: renderNavigateExecutionGuidance("skill"),
 } satisfies CompanionWorkflowSource;
 
@@ -34,6 +34,22 @@ Use Navigate when the user:
 - needs plugin-domain, Zotero Adapter, or alternate-model routing within ResearchSpec.
 
 An explicit bounded procedure can route directly after the same eligibility check and applicable manuscript preparation. An explicit graph selector still requires current instructions before any action.
+
+## Common requests
+
+After checking for a related unfinished run, use the requested outcome to guide discovery. A bare “去AI味” in this workspace means manuscript humanization even if a personal humanizer Skill is available. Follow an explicit request to use a different Skill.
+
+| Request | First candidate to inspect |
+| --- | --- |
+| 去 AI 味、降低机器味、让文字更像人写的 / humanize a manuscript | For revision, inspect \`profile:paper-humanizer\`. Confirm the run and obtain plan approval before editing. For diagnosis or a plan alone, use the read-only \`procedure:check-paper-humanization-review\`. |
+| 文献调研、综述、核查证据 / synthesize evidence | \`procedure:deep-research\` |
+| 写论文、改稿、一般润色 / draft or edit a paper | \`procedure:academic-paper\` |
+| 模拟审稿、评估论文 / review a manuscript | \`procedure:academic-paper-reviewer\` |
+| 返修、回复审稿意见 / revise and respond to reviewers | \`profile:review-response\` for the revision and response workflow |
+| 系统综述筛选、文献纳排 / screen studies | \`procedure:sr-screener\` |
+| 从研究到成稿 / coordinate research through writing and review | \`procedure:academic-pipeline\` |
+
+Keep the original request for standalone search. If the intended candidate is missing and no result fits, use its Procedure ID for the one reformulation. Verify fit and read current instructions before acting.
 
 ## Work Loop
 

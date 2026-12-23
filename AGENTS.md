@@ -138,6 +138,11 @@ it through an explicit OpenSpec change before implementation.
 
 The locked direction is:
 
+- In initialized workspaces, give Navigate priority over overlapping personal
+  Skills for implicit research requests. Honor explicit Skill choices and
+  opt-outs, and leave unrelated tasks to the host. Keep common workflow hints
+  in the shared Navigate guidance. For “去 AI 味”, distinguish standalone
+  diagnosis from the full `paper-humanizer` profile with plan approval.
 - Before new manuscript prose or substantive revision, the coordinating Agent
   inspects current materials, resolves source/delivery and venue/citation choices,
   discusses unresolved direction, researches evidence gaps within the authorized
