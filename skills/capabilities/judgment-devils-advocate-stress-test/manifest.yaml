@@ -51,5 +51,5 @@ provenance:
     - KP-M3-06
   upstream_sources:
     - path: authoring/ars/m3-integrity-review/capabilities/05_devils_advocate.reviewer-variant.md
-      sha256: 3f39bad01d78a403da4318ed477acde13c3171ca61e96ee24c9404dade5ec1de
+      sha256: 60546fe7c05a5dbd76562db0121c9f0022f15d667a814d1b85cc0d14c9fd6582
 license: CC BY-NC 4.0

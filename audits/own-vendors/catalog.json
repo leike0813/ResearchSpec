@@ -4,8 +4,8 @@
   "vendors": [
     {
       "vendor_id": "paper-humanizer",
-      "release_label": "snapshot-84eb2ed",
-      "anchor_id": "snapshot-84eb2ed",
+      "release_label": "snapshot-94bf438",
+      "anchor_id": "snapshot-94bf438",
       "source_meta": "vendor/paper-humanizer/SOURCE.json",
       "upstream_root": "vendor/paper-humanizer/upstream",
       "extraction_index": "authoring/paper-humanizer/extraction-index.json",
@@ -40,8 +40,8 @@
     },
     {
       "vendor_id": "chinese-patent-helper",
-      "release_label": "snapshot-14d40f0",
-      "anchor_id": "snapshot-14d40f0",
+      "release_label": "snapshot-e358703",
+      "anchor_id": "snapshot-e358703",
       "source_meta": "vendor/chinese-patent-helper/SOURCE.json",
       "upstream_root": "vendor/chinese-patent-helper/upstream",
       "extraction_index": "authoring/chinese-patent-helper/extraction-index.json",

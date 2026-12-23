@@ -49,5 +49,5 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-clinical-risk-scoring/SKILL.md
-      sha256: 0ff9eeed94b3b082ae224f9b4b5bb91ab6d99563d3796da1b0b47c8ccc3332fb
+      sha256: 1bca51c8951e177e4e2a4aa2a8ff093abdeea9bf262ee7b82563d4ef4eb0c57d
 license: Apache-2.0

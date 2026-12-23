@@ -106,7 +106,7 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-single-cell/SKILL.md
-      sha256: 2b539453e1ec4f3fb5dffbc4307e50738dc5e909ba120c5f233c797deca52b47
+      sha256: 79a2d0875a7f7ea27479308e1d072c722b9c7b9e4ae976be198d3ffa87566d1e
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-single-cell/analysis_patterns.md
       sha256: 8c6e5aaf1f34d94b2b9db6a201ec16db718db57022825d2553f5d7e72a028310
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-single-cell/references/cell_communication.md

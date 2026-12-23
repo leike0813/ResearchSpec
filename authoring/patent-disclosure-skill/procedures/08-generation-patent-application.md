@@ -30,6 +30,10 @@
 
 ## 步骤
 
+用户点名蒸馏档时，运行 `python tools/distill_ref.py --ref <获准的档案目录> --type <专利类型> --stage application`。核对专利类型、阶段和适用条件，记录采用或排除的理由。文风仅用于组织表达，权要选择逐案判断，禁止带入旧案的特征、数字或证据。
+
+分案核对稿可用 `python tools/emit_divisional_html.py --dir <案目录> --offline` 输出离线页。逐项核对原始披露位置、缺口和超范围风险，保留 Markdown 底稿。
+
 1. 四件套是权利要求书、说明书、摘要、附图。独权取交底 5.1 的必要技术特征，从属树取
    5.2 的优选特征，按 `preferred_param` / `branch` / `system_map` / `embodiment`
    分层。书式细则见 `knowledge/pd-kp-07-application-four-pieces.md`。

@@ -26,6 +26,10 @@ Execute exactly one ResearchSpec capability node.
 
 - Load knowledge ID `prisma-documentation` from `knowledge/prisma-documentation.md`.
 - Load knowledge ID `corpus-iron-rules` from `knowledge/corpus-iron-rules.md`.
+- Load knowledge ID `semantic-scholar-api-protocol` from `knowledge/semantic-scholar-api-protocol.md`.
+- Load knowledge ID `openalex-api-protocol` from `knowledge/openalex-api-protocol.md`.
+- Load knowledge ID `crossref-api-protocol` from `knowledge/crossref-api-protocol.md`.
+- Load knowledge ID `arxiv-api-protocol` from `knowledge/arxiv-api-protocol.md`.
 
 ## Procedure
 
@@ -135,6 +139,8 @@ claim, not by distance from a generic source quota.
 ### Step 5: Deduplication
 
 Prefer DOI or Semantic Scholar IDs. When two records resolve to the same ID, keep the most complete bibliographic entry. If the service is unavailable, fall back to normalized title/year deduplication and record the degradation.
+
+Apply each bibliographic API protocol's exact title normalization before treating a lookup as matched. Punctuation, whitespace, dotted acronyms, Unicode dash/quote variants, and Chinese-aware forms count where the protocol defines them. For a title search, require the exact normalized title and the protocol's author check, and use a matching year only as a tie-break. A similarity score alone does not confirm identity. Distinguish an unmatched lookup from a degraded or unavailable lookup.
 
 ### Citation Chaining and Stopping
 

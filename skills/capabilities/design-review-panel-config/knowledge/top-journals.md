@@ -9,6 +9,7 @@ ARS 提取工件（Extraction Artifact）— M3 完整性与评审段
 来源对照（source mapping）:
     - vendor/ars/academic-paper-reviewer/references/top_journals_by_field.md（全文）
 变更台账（ledger）:
+    0. v3.24.6 增量同步：按当前来源校验正文与行号；同步 top_journals_by_field.md L114 与 L121-126。
     1. [保留] 全文逐字节保留。
     2. [标注-新增] **决策清单外新增**：field_analyst（评审团配置）与 eic 均引用本表，属 M3 评审配置所需。
     3. [刷新] 已按 ARS v3.21.1（127ff85）重新提取受影响上游正文；正文保持逐字节原文。
@@ -130,10 +131,20 @@ This document is used by `field_analyst_agent` and `eic_agent` as a reference fo
 |---------|----------|-------------------|---------------------------|
 | *The Lancet* | Elsevier | 90-170 | Highest standards, global health |
 | *BMJ (British Medical Journal)* | BMJ | 90-100 | Clinical research, public health policy |
+| *The New England Journal of Medicine* | Massachusetts Medical Society | 80-90 | Practice-changing clinical trials, general and internal medicine |
+| *JAMA* | American Medical Association | 60-70 | Clinical research across general medicine, public health |
 | *Medical Education* | Wiley | 5-7 | Medical education research |
 | *Academic Medicine* | AAMC | 6-8 | Medical education, academic medicine |
 | *BMC Medical Education* | Springer | 3-4 | Open access, medical education |
 | *Advances in Health Sciences Education* | Springer | 3-5 | Health sciences education theory |
+
+### Clinical Pharmacology & Epidemiology
+| Journal | Publisher | Impact Factor Range | Typical Review Preferences |
+|---------|----------|-------------------|---------------------------|
+| *Clinical Pharmacology & Therapeutics* | Wiley (ASCPT) | 4-6 | Drug development, pharmacokinetics/pharmacodynamics, precision dosing |
+| *British Journal of Clinical Pharmacology* | Wiley (BPS) | 2-4 | Clinical pharmacology, prescribing, medicines safety |
+| *American Journal of Epidemiology* | Oxford University Press | 4-5 | Epidemiologic methods and empirical findings |
+| *International Journal of Epidemiology* | Oxford University Press | 5-7 | Population health, cohort profiles, epidemiologic methods |
 
 ---
 

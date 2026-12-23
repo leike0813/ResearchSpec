@@ -43,8 +43,13 @@ Execute exactly one ResearchSpec capability node.
 - Load knowledge ID `tools-stdio_utf8.py` from `tools/stdio_utf8.py`.
 - Load knowledge ID `tools-math_render.py` from `tools/math_render.py`.
 - Load knowledge ID `tools-math_to_omml.py` from `tools/math_to_omml.py`.
+- Load knowledge ID `tools-html-chart_view.js` from `tools/html/chart_view.js`.
+- Load knowledge ID `tools-html-chart_view.html` from `tools/html/chart_view.html`.
+- Load knowledge ID `tools-html-chart_view.css` from `tools/html/chart_view.css`.
+- Load knowledge ID `tools-highlights_html.py` from `tools/highlights_html.py`.
 - Load knowledge ID `tools-emit_opinion_docx.py` from `tools/emit_opinion_docx.py`.
 - Load knowledge ID `tools-emit_chart.py` from `tools/emit_chart.py`.
+- Load knowledge ID `tools-emit_chart_html.py` from `tools/emit_chart_html.py`.
 - Load knowledge ID `tools-__init__.py` from `tools/__init__.py`.
 - When creating or validating a patent file index, load knowledge ID `references-schemas-patent_file_index.schema.yaml` from `references/schemas/patent_file_index.schema.yaml`.
 - Load knowledge ID `assets-opinion_statement.md` from `assets/opinion_statement.md`.
@@ -68,8 +73,13 @@ Execute exactly one ResearchSpec capability node.
 - `tools/stdio_utf8.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/math_render.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/math_to_omml.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/html/chart_view.js` is a package resource; use it as directed by the Procedure.
+- `tools/html/chart_view.html` is an optional local static review surface; it exports advisory working material and never owns workflow state.
+- `tools/html/chart_view.css` is a package resource; use it as directed by the Procedure.
+- `tools/highlights_html.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/emit_opinion_docx.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/emit_chart.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/emit_chart_html.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/__init__.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - Use `references/schemas/patent_file_index.schema.yaml` when creating or validating a patent file index, as directed by the Procedure.
 - `assets/opinion_statement.md` is a package resource; use it as directed by the Procedure.
@@ -244,6 +254,8 @@ python tools/emit_opinion_docx.py --input <草稿.md> --output <意见陈述.doc
 
 8. 写 `oa_response`（`kind: response` 索引）：草稿路径、场景、采纳状态、命中案例 id 与
    相对分口径；有对比文件时另列驳回映射 xlsx。
+
+对驳回映射另需离线页时，用 `python tools/emit_chart_html.py --json <映射底稿> --into <独立目录> --offline`，与工作簿核对后单独交付。
 
 ## 硬约束
 

@@ -15,9 +15,9 @@ description: Add, update, regenerate, or audit ResearchSpec capability packages 
 
 | vendor | anchor | extraction | capability packages | delivery assets |
 |---|---|---|---|---|
-| `paper-humanizer` | `snapshot-84eb2ed` | `authoring/paper-humanizer/extraction-index.json` | 4 个核心 capability 包（无 `cap-` 前缀） | `hooks/paper-humanizer/guard.md`、`hooks/paper-humanizer/inject.cjs`、`hooks/paper-humanizer/LICENSE`（MIT 原许可） |
+| `paper-humanizer` | `snapshot-94bf438` | `authoring/paper-humanizer/extraction-index.json` | 4 个核心 capability 包（无 `cap-` 前缀） | `hooks/paper-humanizer/guard.md`、`hooks/paper-humanizer/inject.cjs`、`hooks/paper-humanizer/LICENSE`（MIT 原许可） |
 | `revision-master` | `snapshot-13e69610` | `authoring/revision-master/extraction-index.json` | 5 个核心 capability 包（无 `cap-` 前缀） | — |
-| `chinese-patent-helper` | `snapshot-14d40f0` | `authoring/chinese-patent-helper/extraction-index.json` | `generation-chinese-patent-filing`（独立 Procedure） | 国知局五书模板、CC0 sRGB 配置（见 catalog） |
+| `chinese-patent-helper` | `snapshot-e358703` | `authoring/chinese-patent-helper/extraction-index.json` | `generation-chinese-patent-filing`（独立 Procedure） | 国知局五书模板、CC0 sRGB 配置（见 catalog） |
 
 用户自有 bundle 可以只交付 domain 中的隐藏 standalone Procedure。此类能力仍受
 manifest、registry、domain 交付和 parity 检查约束，但不声明 profile 依赖，也不拥有 run、

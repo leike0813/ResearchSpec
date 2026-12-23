@@ -12,7 +12,7 @@ compatibility: Requires ToolUniverse-compatible retrieval tools and any local
   executes scripts or installs dependencies.
 metadata:
   vendor: tooluniverse
-  vendor-release: v1.5.10
+  vendor-release: v1.6.4
   researchspec-role: semantic-helper
 ---
 
@@ -80,6 +80,15 @@ Two groups are being compared. You need a measure of difference (Fst, odds ratio
 | Binding affinity (Kd, Ki, IC50) | `BindingDB_search_by_target` |
 | Allele frequencies | `gnomad_get_variant`, `MyVariant_query_variants` |
 | Literature values (R0, BCF, etc.) | `EuropePMC_search_articles` |
+| Side-chain pKa from a 3D structure (protonation-state / pH-dependent reasoning) | `PKAI_predict_sidechain_pka` |
+
+For pH-dependent problems — which ionizable residues are protonated at a given pH,
+whether a titration shifts near physiological pH — don't assume textbook pKa values
+for residues in a folded protein; their microenvironment shifts them. `PKAI_predict_sidechain_pka`
+predicts the six titratable side-chain pKa types from a supplied PDB with the local
+CPU pKAI/pKAI+ model (ARG and termini unsupported; needs the optional pKAI package).
+Feed its per-residue pKa into the Henderson-Hasselbalch step of your calculation
+rather than a generic table value.
 
 **Just compute** when:
 - The problem gives you all the numbers

@@ -13,7 +13,7 @@ compatibility: Requires ToolUniverse-compatible retrieval tools and any local
   executes scripts or installs dependencies.
 metadata:
   vendor: tooluniverse
-  vendor-release: v1.5.10
+  vendor-release: v1.6.4
   researchspec-role: semantic-helper
 ---
 
@@ -227,6 +227,8 @@ User Query (drug name or SMILES)
 **Key flags**: BBB+ for non-CNS drug (WARN: CNS side effects); BBB- for CNS drug (FAIL: won't reach target); F < 20% (WARN: poor oral bioavailability); CYP3A4 inhibitor (WARN: high DDI); CYP2D6 substrate (WARN: pharmacogenomic variability); PPB > 99% (WARN: narrow window); high clearance + low bioavailability (FAIL).
 
 **Fallback**: If ADMETAI unavailable, SwissADME provides GI absorption, BBB permeation (yes/no), P-gp substrate, and CYP inhibition predictions.
+
+**Benchmarked single properties, with model consensus**: when you want one specific endpoint named in the **Therapeutics Data Commons** vocabulary — so the prediction and its public benchmark share one id — use `predict_molecular_property`. It REQUIRES `property` (a canonical TDC dataset id such as `bbb_martins`, `ames`, `herg`, `dili`, `ld50_zhu`) and runs **one named model or every model that covers that property**, which lets you report cross-model agreement rather than a single point prediction. Use the `ADMETAI_*` panel above for a broad first-pass profile; reach for `predict_molecular_property` when an endpoint needs a benchmark-aligned number or a consensus across models (its toxicity ids — `ames`, `herg`, `dili`, `ld50_zhu`, `clintox` — also apply in Phase 4).
 
 ---
 

@@ -41,35 +41,39 @@ knowledge_refs:
     license: MIT
   - knowledge_id: references--u5b98--u65b9-XML-u8f6c--u6362--u4e0e--u8349--u7a3f--u5bfc--u5165-.md
     path: references/官方XML转换与草稿导入.md
-    content_hash: 103bb623a246704d02d460e80f630e516ea7dcde7913b16d3a0cbfc9b81d98c5
+    content_hash: 7a678346d7ab86aea73b711e25253a0a3e453f5f6bbf3dc220908ceac91bfa98
     license: MIT
   - knowledge_id: scripts-build_filing.py
     path: scripts/build_filing.py
-    content_hash: 361e2b4d74350129cc4d9878379fc4bf1fecea5aa8f385154dfedeb2f81b81f3
+    content_hash: 30ad3ed23fd8ed2f35651945b44ef48d266ee7efa6d41c500f7ef94b7674f864
     license: MIT
   - knowledge_id: scripts-docx_to_cnipa_zip.py
     path: scripts/docx_to_cnipa_zip.py
-    content_hash: fda2e256e2c680f2555c453b5600daa346c3ab7a6185f984526885a6cd3844fa
+    content_hash: c6e36910feb07a441ac7df13a0d3ec35107c32876737d363c0f0068f0a4016f5
     license: MIT
   - knowledge_id: scripts-filing_docx_reader.py
     path: scripts/filing_docx_reader.py
-    content_hash: f1a75c385c60463cf426f2ef6b71a1bd6463fea9fecee4a1a441025e1fdd06be
+    content_hash: 061d758927628e8bfadff2467c3145b87555a412b42f5ff5b38f69cf431a587b
     license: MIT
   - knowledge_id: scripts-filing_docx_writer.py
     path: scripts/filing_docx_writer.py
-    content_hash: 321abdc0d79f1caa92796fe2d780a5e40680ab596ebfa50172b922efb4980a0c
+    content_hash: cb91f011dfd2f18424d15afe094e3c7207f92d7e64c931ca263e90ac5c6172ad
     license: MIT
   - knowledge_id: scripts-filing_ir.py
     path: scripts/filing_ir.py
-    content_hash: c62b9ad5fabe3b5469ef09f191b4a3f3041299f45cfb3b2339c44ea24aa42859
+    content_hash: 471cf3e4dd08cfb0a9284ae770b9df211e71b2f24bac064abe0e52767a1d2c9d
     license: MIT
   - knowledge_id: scripts-filing_markdown.py
     path: scripts/filing_markdown.py
-    content_hash: 4e3ce7c54ec58625cad59af0c7290278056e7319ba5c4ef0c8775c205cd7a8c5
+    content_hash: 494089584b1a51b05823e1fbe720c806584ed7dde1aa4b4e6357c9b6729c4384
+    license: MIT
+  - knowledge_id: scripts-filing_table_image.py
+    path: scripts/filing_table_image.py
+    content_hash: c3cf60e8679407d734102f81f577889acafba409a183681fe2175648fddc3086
     license: MIT
   - knowledge_id: scripts-filing_xml_writer.py
     path: scripts/filing_xml_writer.py
-    content_hash: 4d63fc5224fca012ed3ee95a4795e425387995e542d0a7b1c60ebf450a1649bf
+    content_hash: f3d48ecb0a15bed24a928daaa6206b6413e5b5b0de30171bb2395197eb0b4287
     license: MIT
   - knowledge_id: assets-WORD-u8f6c-XML-u7f16--u8f91--u5668--u4e94--u4e66--u6a21--u677f--u6587--u4ef6-.docx
     path: assets/WORD转XML编辑器五书模板文件.docx
@@ -85,7 +89,7 @@ knowledge_refs:
     license: MIT
   - knowledge_id: NOTICE.md
     path: NOTICE.md
-    content_hash: b4a52fe3fe664ce665ff6a6b98556226213631b2c5787be07673da6518ea55dc
+    content_hash: c7081f5395dca0ccdd35edaf08af4db3da0ff4d42a7bbfeaca1a451dec8cbca5
     license: MIT
 gate_policy: advisory
 provenance:
@@ -94,5 +98,5 @@ provenance:
     - CPH-CAP-01
   upstream_sources:
     - path: vendor/chinese-patent-helper/upstream/chinese-patent-helper/SKILL.md
-      sha256: cc7243b593202e5dff83b1fc72ff869d50f9a56156c59a0af4bedd908dff46b3
+      sha256: 536ed46dd05a9ff07886d2204a49167b328bbeab4a2516b9a149f3b6be247ee8
 license: MIT

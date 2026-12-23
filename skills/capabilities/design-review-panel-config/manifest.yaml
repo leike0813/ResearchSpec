@@ -34,7 +34,7 @@ knowledge_refs:
     license: CC BY-NC 4.0
   - knowledge_id: top-journals
     path: knowledge/top-journals.md
-    content_hash: bf709ba4562b0cb1163b0bf36aade9bbc0d9512ceba67d1218833d91a87920b7
+    content_hash: c48b2493d4f68eef9d620d35f595dc66f124ef1092b75fbcf4e385a54e93e2a6
     license: CC BY-NC 4.0
 gate_policy: required
 provenance:

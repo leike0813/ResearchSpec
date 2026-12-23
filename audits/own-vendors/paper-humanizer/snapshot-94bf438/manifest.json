@@ -1,0 +1,68 @@
+{
+  "schema_version": "1",
+  "vendor_id": "paper-humanizer",
+  "anchor_id": "snapshot-94bf438",
+  "created_at": "2026-12-23T02:48:10.998Z",
+  "upstream": {
+    "source_meta": "vendor/paper-humanizer/SOURCE.json",
+    "upstream_root": "vendor/paper-humanizer/upstream",
+    "release_label": "snapshot-94bf438",
+    "commit": "94bf4381eda4718de35f87ca8725cef16be3db63",
+    "tree_sha256": "517484de0c1421e897802f49fd7c26662f65ba2be95d03818f691f99d1f94a64"
+  },
+  "extraction": {
+    "index_path": "authoring/paper-humanizer/extraction-index.json",
+    "index_sha256": "a449e9d31ee2531569a15fd0eb539f6100cb79b6623ca86e1ce1fa06a48a83da",
+    "artifact_count": 11,
+    "pass": 11,
+    "fail": 0,
+    "error": 0
+  },
+  "conversion": {
+    "capability_count": 4,
+    "operational_count": 4,
+    "capability_ids": [
+      "check-paper-humanization-review",
+      "check-paper-humanization-verification",
+      "generation-humanization-reference",
+      "transform-paper-humanization-revision"
+    ],
+    "registry_subset_sha256": "aada0376b2666fce3ac1942f4b5edde8487dea535fbd61dda47e1b52d2ec5ab5",
+    "packages_tree_sha256": "e10f3539022a0c60ae5bdbf35ffabb09ba701c02441c25243613c778bd881ec4"
+  },
+  "delivery": {
+    "assets": [
+      {
+        "path": "hooks/paper-humanizer/guard.md",
+        "sha256": "3f2a140803f2623b8dab2c66190c306f65def1691315ac7804c06f74ad13e6f3"
+      },
+      {
+        "path": "hooks/paper-humanizer/inject.cjs",
+        "sha256": "02398ab616b3fcd2626c83b23c220f49663d2701e0490d6fce848c1fa2c1fbae"
+      },
+      {
+        "path": "hooks/paper-humanizer/LICENSE",
+        "sha256": "4ac4810254ab36d45419141aeb8e69bf50652cfafe5b2dab947d06d44e5cbf96"
+      }
+    ]
+  },
+  "review": {
+    "parity_report_path": "artifacts/generated/capability-parity-report.json",
+    "parity_artifact_path": "audits/own-vendors/paper-humanizer/snapshot-94bf438/artifacts/parity-packages.json",
+    "parity_artifact_sha256": "8414a44fc875b38ef17963aabca9166ed209be490b287fb545f12a1ad6374e5d",
+    "package_count": 4,
+    "operational_count": 4,
+    "avg_section_coverage": 0.9410714285714286,
+    "avg_rule_coverage": 1,
+    "below_section_threshold": [],
+    "below_rule_threshold": [],
+    "output_missing": [],
+    "knowledge_below_threshold": [],
+    "flow_retained": []
+  },
+  "maintenance": {
+    "skill_sha256": "08ff9d88ad989502c4b405729a90189ca66cd1b58bb02d6cef212156d1d211cf",
+    "catalog_sha256": "49f6d0fca588ef65adc54d098ea0073e5d602cda5e56740b41cef26f58bf1a1e",
+    "record_sha256": "0eb2c18e3c060fea6368ec548af16435b361a3679790e8e579a4f2015fd2bb76"
+  }
+}

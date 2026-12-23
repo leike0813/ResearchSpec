@@ -13,6 +13,8 @@
 
 ## 步骤
 
+用户点名蒸馏档时，运行 `python tools/distill_ref.py --ref <获准的档案目录> --type <专利类型> --stage disclosure`。核对专利类型、阶段和适用条件，记录采用或排除的理由。文风仅用于组织表达，权要选择逐案判断，禁止带入旧案的特征、数字或证据。
+
 1. 交底书是给代理师看的技术文件，不是权利要求书，也不代表已通过审查。章节体例细则见
    `knowledge/pd-kp-05-disclosure-structure.md`。
 2. 取 `patent_case.metadata.patent_type`，按类型走对应口径（见下节「按类型必须产出」）。

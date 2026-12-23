@@ -35,6 +35,16 @@ void test("public discovery preserves Chinese requests, rejects empty queries an
   } finally { await cleanup(root); }
 });
 
+void test("offline discovery finds manuscript review for natural humanization requests", async () => {
+  const root = await tempProject();
+  try {
+    for (const query of ["去AI味", "去 AI 味", "去除AI痕迹", "降低机器味", "让这段文字读起来更像人写的", "humanize this manuscript"]) {
+      const result = parseEnvelope<SearchData>(runCli(["list", "procedures", "--query", query, "--json"], root));
+      assert.ok(result.data?.items.some(card => card.selector === "procedure:check-paper-humanization-review"), query);
+    }
+  } finally { await cleanup(root); }
+});
+
 void test("semantic preparation requires explicit selection, preserves mode and remains nonblocking", async () => {
   const root = await tempProject();
   let preparations = 0;

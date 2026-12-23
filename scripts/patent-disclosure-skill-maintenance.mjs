@@ -55,7 +55,7 @@ export function collectState(root, anchor) {
 
 export function assertReviewed(state, review) {
   if (review?.status !== "approved" || typeof review.reviewer !== "string" || !review.reviewer.trim()
-    || !Array.isArray(review.businesses) || review.businesses.length !== 9 || !Array.isArray(review.findings)) {
+    || !Array.isArray(review.businesses) || !Array.isArray(review.findings)) {
     throw new Error("Patent semantic review is unfinished");
   }
   if (review.findings.some((finding) => finding.status !== "resolved")) throw new Error("Patent semantic review has unresolved findings");
@@ -74,7 +74,7 @@ function records(root, catalog, state) {
     ["Review evidence", "Read review-decision.json and 05-semantic-review.md. Conversion and checking are static; runtime tests execute only explicitly selected adapted tools on fixtures."],
   ];
   sections.forEach(([title, body], index) => write(root, `${anchor}/${RECORD_FILES[index]}`, `# ${title}\n\n${body}\n`));
-  if (!existsSync(path.join(root, anchor, RECORD_FILES[4]))) write(root, `${anchor}/${RECORD_FILES[4]}`, "# Semantic review\n\n[NOT-COMPLETED]\n\nReview all nine businesses, tools, notices, formal-control boundaries and both compositions; record conclusions and remaining limits.\n");
+  if (!existsSync(path.join(root, anchor, RECORD_FILES[4]))) write(root, `${anchor}/${RECORD_FILES[4]}`, "# Semantic review\n\n[NOT-COMPLETED]\n\nReview all inventoried businesses, tools, notices, formal-control boundaries and both compositions; record conclusions and remaining limits.\n");
 }
 
 export function baseline(root, anchor) {

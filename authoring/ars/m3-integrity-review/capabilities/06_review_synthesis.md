@@ -8,7 +8,9 @@ ARS 提取工件（Extraction Artifact）— M3 完整性与评审段
 提取方式: verbatim — 上游原文逐字节保留，未改写、未压缩
 来源对照（source mapping）:
     - vendor/ars/academic-paper-reviewer/agents/editorial_synthesizer_agent.md（全文）
+    - vendor/ars/academic-paper-reviewer/SKILL.md L252-259（可选撤稿附件；语义适配承载于 procedures/m3/review-synthesis.md）
 变更台账（ledger）:
+    0. v3.24.6 增量同步：保留综合评审正文；为 SKILL.md L252-259 的可选撤稿附件补充无网络脚本、精确 DOI 预显与清单变更重确认的语义适配。
     0. v3.24.4 增量同步：按当前来源校验正文与行号。
   0. v3.22.2 增量同步：保留上游切片并校验来源范围。
     1. [保留] 上游全文逐字节保留。

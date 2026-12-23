@@ -30,9 +30,9 @@ maintenance review never supplies a user's runtime Gate or Decision verdict.
 
 ## Procedure
 
-1. Analyze source differences. Inspect all tracked files and nine businesses:
+1. Analyze source differences. Inspect all tracked files and eleven businesses:
    disclosure, application, docket, search, reader, chart, map, OA and examination
-   policy. Account for added, removed and changed files. Establish exact commit,
+   policy, layout and distillation. Account for added, removed and changed files. Establish exact commit,
    tree, copyright and third-party notices. Update the catalog through the
    project change process if its pin or production scope changes.
 2. Review admission. Keep reusable semantic tools, schemas, prompts and reference
@@ -71,7 +71,7 @@ maintenance review never supplies a user's runtime Gate or Decision verdict.
    resource provenance. Record resolved findings and remaining execution limits
    in the anchor's `05-semantic-review.md`.
 7. Create `review-decision.json` with `status: approved`, identified `reviewer`,
-   nine business reviews, findings whose status is `resolved`, and the exact
+   one review per business, findings whose status is `resolved`, and the exact
    `reviewed_state` returned by `collectState` from the maintenance script.
    This is the maintainer's semantic assessment, not an automatic inference
    from lint or generation. Do not approve unreviewed content to make checks pass.

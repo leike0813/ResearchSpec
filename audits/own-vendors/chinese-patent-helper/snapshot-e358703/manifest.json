@@ -1,0 +1,61 @@
+{
+  "schema_version": "1",
+  "vendor_id": "chinese-patent-helper",
+  "anchor_id": "snapshot-e358703",
+  "created_at": "2026-12-23T02:44:35.477Z",
+  "upstream": {
+    "source_meta": "vendor/chinese-patent-helper/SOURCE.json",
+    "upstream_root": "vendor/chinese-patent-helper/upstream",
+    "release_label": "snapshot-e358703",
+    "commit": "e35870336b319fe3f89e06a8f091c3d7ea2778e0",
+    "tree_sha256": "c6dfee8e17d21992720720b68463609b240f8350e1c8bde68fa566ce83207b77"
+  },
+  "extraction": {
+    "index_path": "authoring/chinese-patent-helper/extraction-index.json",
+    "index_sha256": "2ff6c0c48c5543d86ee74ac654997a13b360cf8d57f6964c99fea36249f6480f",
+    "artifact_count": 14,
+    "pass": 14,
+    "fail": 0,
+    "error": 0
+  },
+  "conversion": {
+    "capability_count": 1,
+    "operational_count": 1,
+    "capability_ids": [
+      "generation-chinese-patent-filing"
+    ],
+    "registry_subset_sha256": "1568392fe3360285bbf794a5ac2d90a901f99ad9d96382ba9e45a0719eea0268",
+    "packages_tree_sha256": "d67773002d67ef4b3b645bf93e98f56438024a9bcdae4ba3d7b4134beb881b27"
+  },
+  "delivery": {
+    "assets": [
+      {
+        "path": "skills/capabilities/generation-chinese-patent-filing/assets/sRGB-v4.icc",
+        "sha256": "d25e5802044c70ad354c8931ae945814a1826aa954ebe9e74efb68945c3ce2fd"
+      },
+      {
+        "path": "skills/capabilities/generation-chinese-patent-filing/assets/WORD转XML编辑器五书模板文件.docx",
+        "sha256": "e52e39abec20f433c635e0586109465371ba7f5c144a01845e5dd49d04844c21"
+      }
+    ]
+  },
+  "review": {
+    "parity_report_path": "artifacts/generated/capability-parity-report.json",
+    "parity_artifact_path": "audits/own-vendors/chinese-patent-helper/snapshot-e358703/artifacts/parity-packages.json",
+    "parity_artifact_sha256": "908783070d482df264485c5761d2e6a7ada12b5e42667cff38b1dabe351ff1a4",
+    "package_count": 1,
+    "operational_count": 1,
+    "avg_section_coverage": 1,
+    "avg_rule_coverage": 1,
+    "below_section_threshold": [],
+    "below_rule_threshold": [],
+    "output_missing": [],
+    "knowledge_below_threshold": [],
+    "flow_retained": []
+  },
+  "maintenance": {
+    "skill_sha256": "08ff9d88ad989502c4b405729a90189ca66cd1b58bb02d6cef212156d1d211cf",
+    "catalog_sha256": "49f6d0fca588ef65adc54d098ea0073e5d602cda5e56740b41cef26f58bf1a1e",
+    "record_sha256": "2f84532b467e1c75d79cdfcdf5066260314adc6c0780e2f7d1b5f3a969f9f2e9"
+  }
+}

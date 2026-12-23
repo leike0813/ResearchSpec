@@ -4,12 +4,12 @@ Paper Humanizer 提取工件（Extraction Artifact）
 ══════════════════════════════════════════════
 工件类型: capability
 能力/包 ID: PH-CAP-02 full-workflow
-提取日期: 2026-08-16
+提取日期: 2026-12-23
 提取方式: verbatim — 上游原文逐字节保留，未改写、未压缩
 来源对照（source mapping）:
     - vendor/paper-humanizer/agents/full.md（全文）
 变更台账（ledger）:
-    1. [保留] 上游 full 工作流全文保留。
+    1. [保留] 上游 full 工作流全文保留，包括获批段落操作、文档往返和来源版本检查。
     2. [标注] 工作流状态机与 plan/gate 语义在 authoring 阶段由 graph profile/Gate/Decision 承接。
 说明: 提取阶段只做"忠实迁移 + 归属标注"。任何内容删改
       一律推迟到 authoring 阶段，并另行记录。
@@ -68,6 +68,7 @@ Run commands from the Skill package directory with Python 3.11 or later:
 python scripts/full_workflow.py init --document DOCUMENT.yaml --workspace WORKSPACE
 python scripts/full_workflow.py gate --workspace WORKSPACE
 python scripts/full_workflow.py apply --workspace WORKSPACE --action ACTION --payload-file PAYLOAD.json
+python scripts/full_workflow.py prepare --workspace WORKSPACE --output WORKING.yaml
 python scripts/full_workflow.py validate --workspace WORKSPACE
 python scripts/full_workflow.py render --workspace WORKSPACE
 ```
@@ -77,7 +78,7 @@ Every command emits exactly `ok`, `command`, `artifact`, `summary`, and `error` 
 Apply this discipline:
 
 1. Run `gate` before semantic work or any state transition.
-2. Execute only its `next_action`; use only an action listed in `allowed_actions`.
+2. Follow its `next_action`. Use only transitions listed in `allowed_actions`. If scope must change during execution, return to planning with `revise_plan` before editing further.
 3. Read the playbook needed for that action.
 4. Put semantic output in a JSON payload file; never hand-edit `state.yaml`.
 5. Run `apply`, then run `gate` again.
@@ -110,6 +111,9 @@ Full mode always uses structured artifacts, including for pasted text:
 4. Run `full_workflow.py init` with the fresh document artifact.
 5. Run `gate` and require `record_review`.
 6. Complete the exhaustive review and initial plan defined in `agents/review.md`.
+
+   For a proposed background opening, identify the source passage, destination, and citations to retain in the plan. Use the existing paragraph operations for moves. A cross-section move needs explicit approval covering both locations. Defer unsupported additions until the user supplies the material and approves a revised plan. Verify that the new opening preserves the original scope and does not imply a new motive or causal link.
+
 7. Submit that exact payload:
 
 ```bash
@@ -167,9 +171,15 @@ Before editing, map the information units for each included plan item:
 - paragraph and section function;
 - deliberate voice features.
 
-Edit only the `text` fields of approved `prose` segments in the current base artifact. Do not touch excluded, pending, or protected content. Prefer the smallest operation that resolves the supported mechanism.
+Check the source version against the reviewed input. If the source changed, stop and review the new source in a fresh workspace. Never merge outside changes into a previously approved candidate.
 
-After editing:
+Run `python scripts/full_workflow.py prepare --workspace WORKSPACE --output WORKING.yaml` to apply the included paragraph operations to the current base. It writes a new working artifact without advancing the gate. Locate the moved content by its wording and new IDs. Check the planned order, adjacent transitions, and citation ownership before making any separate wording edits.
+
+For approved wording edits, change only `text` in eligible `prose` segments of a copy of WORKING.yaml. Leave excluded content untouched. If a move is unsafe or needs a new transition outside the plan, submit a replacement plan with `revise_plan` and obtain fresh approval.
+
+Before recording execution, compare revised claims with their original support. If an approved wording edit changed scope or stance, repair only the affected wording within that approval and recheck the passage. Leave unsafe wording unchanged. A repair requiring another operation or new scope needs a revised plan and fresh approval.
+
+After wording edits, run both commands below. If there are no wording edits, use WORKING.yaml as the candidate and run only validation.
 
 ```bash
 python scripts/document_pipeline.py analyze --input EDITED.yaml --output CANDIDATE.yaml
@@ -187,7 +197,7 @@ Do not render the public output yet. Record execution with:
     {
       "plan_item_id": "RP-001",
       "status": "applied",
-      "note": "The bounded operation was applied."
+      "note": "Replaced 'serves as' with 'is' in P1 S1."
     }
   ]
 }
@@ -195,7 +205,7 @@ Do not render the public output yet. Record execution with:
 
 `status` is exactly `applied`, `partly_applied`, or `unchanged_for_safety`. Include one result for every plan item whose disposition is `include`, and none for excluded items.
 
-The runtime rejects a stale plan, stale base, invalid candidate, changed source anchor, changed manifest, or incomplete item results.
+The runtime checks the candidate against the approved paragraph operations replayed from the current base. Report each included structural item as `applied`. If the plan includes only structural edits, the candidate must exactly match the prepared segments.
 
 ## 6. Verify the candidate
 
@@ -205,14 +215,17 @@ Run `gate` and require `record_verification`. Verify before rendering a public d
 
 - Map every original-source information unit to the candidate.
 - Map every candidate unit to the original source or separately authorized user input.
+- For each changed comparison, locate the original support for each result separately. Check which conditions and citations govern it, who drew the inference, and how strongly they stated it. Treat reassigned evidence or a change from possibility to certainty as a failed check.
 - Compare facts, numbers, names, dates, citations, terms, claim strength, uncertainty, scope, time, population, causality, negation, and contrast.
+- Check direct quotations character by character, including original delimiters and punctuation. Check disputed conclusions verbatim. Compare rankings and ties, denominators, reporting periods, event order and simultaneity, and attempts versus outcomes.
 - Also compare the candidate with its immediate base to identify the current cycle's changes.
 
 ### Structure and protection check
 
 - Require successful document validation.
-- Confirm heading and section order, paragraph functions, lists, tables, links, code, formulas, citations, labels, identifiers, and protected syntax retain their roles.
+- Trace each changed paragraph from its old location to its approved destination. Verify that every original function survives a split or merge. Check references such as “this study” at both the old and new joins. Confirm heading hierarchy, section order, lists, tables, links, code, formulas, citations, labels, identifiers, and protected syntax retain their roles. Check that each citation still supports the same claim.
 - Confirm unapproved spans remain unchanged.
+- Read the final sentence before and first sentence after each affected boundary together. Fail verification if wording or adjacency introduces a new causal link, contrast, or shared scope. Report the affected relation for repair planning.
 
 ### Style and finding check
 
@@ -284,7 +297,7 @@ Use exactly:
     {
       "finding_id": "PH-001",
       "status": "resolved",
-      "note": "The approved mechanism is absent."
+      "note": "The flagged copula avoidance is gone; the claim is unchanged."
     }
   ],
   "new_findings": [],
@@ -309,7 +322,8 @@ Failure rules:
 - `invalid_transition`: rerun gate; do not force the intended action.
 - `stale_plan`: present or reread the current plan and obtain approval for its exact version and hash.
 - `stale_document` or `document_changed`: return to the state-referenced artifact; do not replace hashes manually.
-- `candidate_mismatch`: rebuild the candidate from the current base and preserve the original manifest.
+- `candidate_mismatch`: rerun `prepare` to a new path and reapply only approved wording changes.
+- `invalid_structure`: inspect the base anchors and paragraph boundaries, revise unsafe operations and obtain approval of the replacement plan.
 - invalid payload: correct the payload file; never hand-edit state.
 - failed document extraction, analysis, validation, or rendering: follow `references/document-yaml-contract.md` and stop until repaired.
 - missing workspace or authoritative state: report the blocker. Do not reconstruct an approval history from prose conversation.

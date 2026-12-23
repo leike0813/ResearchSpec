@@ -12,6 +12,6 @@ const profiles = AUTHORED_GRAPH_PROFILES.map(({ profile }) => profile);
 const capabilityIds = (profile: CapabilityGraphProfile) => profile.nodes.flatMap((node) => node.capability_id ?? []);
 const sharedCapabilities = new Set(profiles.filter((profile) => !OPTIONAL_PATENT_PROFILE_IDS.has(profile.profile_id)).flatMap(capabilityIds));
 export const OPTIONAL_PATENT_CAPABILITY_IDS: ReadonlySet<string> = new Set(
-  [CHINESE_PATENT_FILING_ID, ...profiles.filter((profile) => OPTIONAL_PATENT_PROFILE_IDS.has(profile.profile_id))
+  [CHINESE_PATENT_FILING_ID, "analysis-patent-distillation", ...profiles.filter((profile) => OPTIONAL_PATENT_PROFILE_IDS.has(profile.profile_id))
     .flatMap(capabilityIds).filter((id) => !sharedCapabilities.has(id))],
 );

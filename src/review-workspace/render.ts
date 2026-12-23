@@ -68,29 +68,30 @@ function normalizedPath(value: string): string {
   return path.posix.normalize(withoutPrefix);
 }
 
-function resolveImageId(reference: string | null, sourcePath: string, imageIds: ImageIds): { id?: string; note?: string } {
-  if (!reference) return { note: "图片资源未捕获" };
-  const raw = reference.trim().split(/[?#]/, 1)[0] ?? "";
-  if (!raw || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(raw) || raw.startsWith("/")) return { note: "图片不是可捕获的本地相对路径" };
-  let decoded: string;
+type ImageBase = "source" | "embedded" | "latex";
+
+export function localImagePath(reference: string): string | undefined {
   try {
-    decoded = decodeURIComponent(raw);
-  } catch {
-    return { note: "图片路径编码无效" };
-  }
-  if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(decoded) || decoded.startsWith("/")) return { note: "图片不是可捕获的本地相对路径" };
-  const local = normalizedPath(decoded);
+    const name = decodeURIComponent(reference.trim().split(/[?#]/, 1)[0]).replaceAll("\\", "/");
+    if (name && !name.includes("\0") && !/^(?:[A-Za-z][A-Za-z0-9+.-]*:|\/)/.test(name)) return name;
+  } catch { /* Invalid percent encoding remains a visible fallback. */ }
+}
+
+function resolveImageId(reference: string | null, sourcePath: string, imageIds: ImageIds, imageBase: ImageBase): { id?: string; note?: string } {
+  const decoded = reference && localImagePath(reference);
+  if (!decoded) return { note: "图片不是可捕获的本地相对路径" };
   const fromSource = normalizedPath(path.posix.join(path.posix.dirname(sourcePath), decoded));
-  const wanted = new Set([local, fromSource]);
+  const wanted = new Set(imageBase === "source" ? [fromSource] : [normalizedPath(decoded), fromSource]);
   const matched = new Set<string>();
   for (const [key, id] of Object.entries(imageIds)) {
-    if (wanted.has(normalizedPath(decodePath(key)))) matched.add(id);
+    const name = normalizedPath(decodePath(key));
+    if (wanted.has(name) || (imageBase === "latex" && wanted.has(name.slice(0, -path.posix.extname(name).length)))) matched.add(id);
   }
   if (matched.size === 1) return { id: [...matched][0] };
   return { note: matched.size > 1 ? "图片引用对应多个资源，未自动选择" : "图片资源未捕获" };
 }
 
-function emitPieces(state: FlowState, blocks: ReviewBlock[], pieces: Piece[], kind: BlockKind, sourcePath: string | null, imageIds: ImageIds, level: number | null = null, table?: TableCell): void {
+function emitPieces(state: FlowState, blocks: ReviewBlock[], pieces: Piece[], kind: BlockKind, sourcePath: string | null, imageIds: ImageIds, imageBase: ImageBase, level: number | null = null, table?: TableCell): void {
   const start = blocks.length;
   let runs: ReviewBlock["runs"] = [];
   const flush = () => {
@@ -103,7 +104,7 @@ function emitPieces(state: FlowState, blocks: ReviewBlock[], pieces: Piece[], ki
     if (piece.kind === "text") { runs.push({ text: piece.text, marks: piece.marks }); continue; }
     flush();
     if (piece.kind === "image") {
-      const asset = resolveImageId(piece.resource, sourcePath ?? "", imageIds);
+      const asset = resolveImageId(piece.resource, sourcePath ?? "", imageIds, imageBase);
       if (asset.id) blocks.push(block(nextId(blocks), "image", piece.text || "图片", sourcePath, { resource_id: asset.id, table }));
       else blocks.push(block(nextId(blocks), "raw-source", piece.text || `![图片](${piece.resource ?? ""})`, sourcePath, { note: asset.note, table }));
     } else if (piece.kind === "formula") {
@@ -210,7 +211,22 @@ function extractMarkdownFootnotes(source: string): { source: string; footnotes: 
   return { source: lines.join("\n"), footnotes };
 }
 
-export function reviewBlocksFromMarkdown(source: string, sourcePath: string, imageIds: ImageIds = {}): ReviewBlock[] {
+export function reviewImageReferencesFromMarkdown(source: string): string[] {
+  const references: string[] = [];
+  const collect = (tokens: ReturnType<typeof markdown.parse>) => {
+    for (const token of tokens) {
+      if (token.type === "image") {
+        const reference = token.attrGet("src");
+        if (reference) references.push(reference);
+      }
+      if (token.children) collect(token.children);
+    }
+  };
+  collect(markdown.parse(extractMarkdownFootnotes(source).source, {}));
+  return references;
+}
+
+export function reviewBlocksFromMarkdown(source: string, sourcePath: string, imageIds: ImageIds = {}, imageBase: ImageBase = "source"): ReviewBlock[] {
   const blocks: ReviewBlock[] = [];
   const state: FlowState = { nextFlow: 0, nextTable: 0 };
   const extracted = extractMarkdownFootnotes(source);
@@ -243,7 +259,7 @@ export function reviewBlocksFromMarkdown(source: string, sourcePath: string, ima
       blocks.push(block(nextId(blocks), "formula", token.content, sourcePath, { display: true, mathml: safe.mathml, note: safe.note }));
       continue;
     }
-    if (token.type === "inline" && kind) emitPieces(state, blocks, markdownInline(token.children ?? []), kind, sourcePath, imageIds, level, kind === "table-cell" ? tableCell : undefined);
+    if (token.type === "inline" && kind) emitPieces(state, blocks, markdownInline(token.children ?? []), kind, sourcePath, imageIds, imageBase, level, kind === "table-cell" ? tableCell : undefined);
   }
   for (const item of extracted.footnotes) blocks.push(block(nextId(blocks), "footnote", `${item.id}: ${item.text}`, sourcePath));
   if (blocks.length === 0) blocks.push(block("b1", "raw-source", source, sourcePath, { note: "未能解析正文" }));
@@ -253,6 +269,27 @@ export function reviewBlocksFromMarkdown(source: string, sourcePath: string, ima
 type PandocNode = { t: string; c?: unknown };
 const isNode = (value: unknown): value is PandocNode => typeof value === "object" && value !== null && "t" in value && typeof (value as PandocNode).t === "string";
 const asArray = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
+
+export function reviewImageReferencesFromPandocAst(ast: unknown): string[] {
+  const references: string[] = [];
+  const walk = (node: unknown) => {
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child);
+      return;
+    }
+    if (!isNode(node)) {
+      if (typeof node === "object" && node !== null) for (const child of Object.values(node)) walk(child);
+      return;
+    }
+    if (node.t === "Image") {
+      const target = asArray(asArray(node.c)[2])[0];
+      if (typeof target === "string" && target) references.push(target);
+    }
+    walk(node.c);
+  };
+  walk(ast);
+  return references;
+}
 
 function pandocInline(nodes: unknown[], notes: string[] = []): Piece[] {
   const pieces: Piece[] = [];
@@ -292,7 +329,7 @@ function pandocInline(nodes: unknown[], notes: string[] = []): Piece[] {
   return pieces;
 }
 
-export function reviewBlocksFromPandocAst(ast: unknown, sourcePath: string, imageIds: ImageIds = {}, fallbacks: Array<{ text: string; source_path: string; note: string }> = []): ReviewBlock[] {
+export function reviewBlocksFromPandocAst(ast: unknown, sourcePath: string, imageIds: ImageIds = {}, fallbacks: Array<{ text: string; source_path: string; note: string }> = [], imageBase: ImageBase = "source"): ReviewBlock[] {
   const root = ast as { blocks?: unknown[] };
   if (!Array.isArray(root?.blocks)) throw new Error("Pandoc JSON has no blocks.");
   const blocks: ReviewBlock[] = [];
@@ -302,8 +339,8 @@ export function reviewBlocksFromPandocAst(ast: unknown, sourcePath: string, imag
   const walk = (node: unknown, table?: TableCell) => {
     if (!isNode(node)) { for (const child of asArray(node)) walk(child, table); return; }
     const value = asArray(node.c);
-    if (node.t === "Header") { emitPieces(state, blocks, pandocInline(asArray(value[2]), notes), "heading", sourcePath, imageIds, Number(value[0]), table); return; }
-    if (node.t === "Para" || node.t === "Plain") { emitPieces(state, blocks, pandocInline(value, notes), table ? "table-cell" : "paragraph", sourcePath, imageIds, null, table); return; }
+    if (node.t === "Header") { emitPieces(state, blocks, pandocInline(asArray(value[2]), notes), "heading", sourcePath, imageIds, imageBase, Number(value[0]), table); return; }
+    if (node.t === "Para" || node.t === "Plain") { emitPieces(state, blocks, pandocInline(value, notes), table ? "table-cell" : "paragraph", sourcePath, imageIds, imageBase, null, table); return; }
     if (node.t === "CodeBlock") { blocks.push(block(nextId(blocks), "code", asString(value[1]), sourcePath, { table })); return; }
     if (node.t === "RawBlock") { blocks.push(block(nextId(blocks), "raw-source", asString(value[1]), sourcePath, { note: "原始内容", table })); return; }
     if (node.t === "Table") { walkTable(value); return; }

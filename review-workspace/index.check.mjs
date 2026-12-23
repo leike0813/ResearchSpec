@@ -8,11 +8,8 @@ import { runInNewContext } from "node:vm";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const v2Html = readFileSync(path.join(here, "index.html"), "utf8");
-const v1Html = readFileSync(path.join(here, "v1.html"), "utf8");
 
-// The retained v1 page keeps its own contract; the shipped page is the v2 one.
-for (const pattern of [/review-workspace\.v1/, /review-workspace-result\.v1/, /connect-src 'none'/]) assert.match(v1Html, pattern);
-for (const pattern of [/review-workspace\.v2/, /review-workspace-result\.v2/, /connect-src 'none'/, /href="\.\/v1\.html"/]) assert.match(v2Html, pattern);
+for (const pattern of [/review-workspace\.v2/, /review-workspace-result\.v2/, /connect-src 'none'/]) assert.match(v2Html, pattern);
 assert.doesNotMatch(v2Html, /<script\s+src=|<link\s+[^>]*href=/i);
 assert.doesNotMatch(v2Html, /innerHTML|insertAdjacentHTML|document\.write|eval\(/);
 
@@ -202,8 +199,39 @@ function dumpWithImport(payload, mode = "default") {
     var transfer=new DataTransfer();transfer.items.add(new File([bytes],'check.json',{type:'application/json'}));
     var picker=document.getElementById('file');picker.files=transfer.files;picker.dispatchEvent(new Event('change'));
     setTimeout(function(){
-      if(document.getElementById('legacy-dialog').open){document.title='LEGACY-OPEN';return;}
+      if(document.getElementById('loading').getClientRects().length) throw new Error('Review still loading');
       var paper=document.getElementById('paper');
+      if(${mode === "images"}){
+        const block = blockById('results-image');
+        inspect(block, wraps.get(block.id));
+        // The fixture is a single pixel. Give the pointer gestures a real drawing area.
+        $('viewer').querySelector('img').style.width = '200px';
+        setTimeout(function(){
+          const svg = document.querySelector('.image-mark-svg');
+          const fire = (type, x, y) => {
+            const rect = svg.getBoundingClientRect();
+            svg.dispatchEvent(new PointerEvent('pointer' + type, {bubbles:true, pointerId:4,
+              clientX:rect.left+x*rect.width, clientY:rect.top+y*rect.height}));
+          };
+          for (const kind of ['point','rectangle','arrow','freehand']) {
+            document.querySelector('[data-image-tool="'+kind+'"]').click();
+            fire('down',.2,.3); fire('move',.5,.4); fire('up',.8,.7);
+            $('body').value = kind;
+            $('body').dispatchEvent(new Event('input'));
+            $('confirm').click();
+          }
+          const result = prepareResult();
+          modal.close();
+          importWorkspace(STATE.workspace);
+          if (result && STATE.comments.length === 4) {
+            activate(STATE.comments[1].comment_id, false);
+            if (modal.open && modal.querySelector('[data-mark-kind=rectangle].is-active')) {
+              document.title = result.comments.map(c => c.anchor.mark.kind).join(',');
+            }
+          }
+        }, 200);
+        return;
+      }
       if(${mode === "comparison"}){
         var rows=paper.querySelectorAll('.compare-row').length;
         var changes=paper.querySelectorAll('.diff-before,.diff-after').length;
@@ -280,8 +308,7 @@ if (!chrome) {
   const selectionDom = dumpWithImport(FIXTURE, "selection");
   assert.ok(selectionDom.includes("<title>hiddenAfterCancel=true reselected=true created=true</title>"), "cancelling a selection hides the tool, keeps the comment count, and a fresh selection can still create an annotation");
   const compareDom = dumpWithImport(compareFixture, "comparison");
+  assert.ok(dumpWithImport(FIXTURE, "images").includes("<title>point,rectangle,arrow,freehand</title>"), "image marks export, restore and reopen from their cards");
   assert.match(compareDom, /<title>rows=1 changes=[1-9][0-9]* comments=2 sides=before-intro-1,after-intro-1<\/title>/, "comparison renders changed phrases and exports side-specific anchors");
-  const v1Dom = dumpWithImport({ schema_version: "1", workspace_id: "old", adapter: "paper-humanizer", title: "旧版", manuscript: { path: "paper.md", entry_path: null, format: "markdown", sha256: HASH, content: "旧稿" }, items: [] });
-  assert.ok(v1Dom.includes("<title>LEGACY-OPEN</title>"), "v1 input opens the recovery route");
   console.log("review-workspace page check: contract logic + real browser import OK");
 }

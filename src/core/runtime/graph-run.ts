@@ -926,7 +926,7 @@ export function resolveGraphNodeInputs(input: {
     const candidates = projectedNodes
       .filter((node) => node.node_id === binding.from_node_id && node.state === "complete")
       .filter((node) => input.round === undefined || node.round === undefined || node.round === input.round)
-      .sort((left, right) => Date.parse(left.updated_at) - Date.parse(right.updated_at));
+      .sort((left, right) => (left.round ?? 0) - (right.round ?? 0));
     const output = candidates.at(-1)?.outputs.find((entry) => entry.role === (binding.from_role ?? binding.role));
     if (!output) throw unresolvedGraphInputError(`Node output is unavailable for ${binding.role} from ${binding.from_node_id ?? "unknown"}.`, binding);
     return { role: binding.role, source: binding.source, path: output.path, from_node_id: binding.from_node_id };

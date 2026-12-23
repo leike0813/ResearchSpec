@@ -4,12 +4,12 @@ Paper Humanizer 提取工件（Extraction Artifact）
 ══════════════════════════════════════════════
 工件类型: capability
 能力/包 ID: PH-CAP-05 verification-acceptance
-提取日期: 2026-08-16
+提取日期: 2026-12-23
 提取方式: verbatim — 上游原文逐字节保留，未改写、未压缩
 来源对照（source mapping）:
-    - vendor/paper-humanizer/agents/full.md（L182-243）
+    - vendor/paper-humanizer/agents/full.md（L192-256）
 变更台账（ledger）:
-    1. [保留] full 工作流第 6–7 节"Verify the candidate / User acceptance and rejection"逐字节保留。
+    1. [保留] full 工作流第 6–7 节逐字节保留，包括结构往返、边界关系与接受/拒绝循环。
     2. [标注] acceptance 状态由 graph Decision 承接；本切片作为 verification capability 的 procedure 上游。
 说明: 提取阶段只做"忠实迁移 + 归属标注"。任何内容删改
       一律推迟到 authoring 阶段，并另行记录。
@@ -24,14 +24,17 @@ Run `gate` and require `record_verification`. Verify before rendering a public d
 
 - Map every original-source information unit to the candidate.
 - Map every candidate unit to the original source or separately authorized user input.
+- For each changed comparison, locate the original support for each result separately. Check which conditions and citations govern it, who drew the inference, and how strongly they stated it. Treat reassigned evidence or a change from possibility to certainty as a failed check.
 - Compare facts, numbers, names, dates, citations, terms, claim strength, uncertainty, scope, time, population, causality, negation, and contrast.
+- Check direct quotations character by character, including original delimiters and punctuation. Check disputed conclusions verbatim. Compare rankings and ties, denominators, reporting periods, event order and simultaneity, and attempts versus outcomes.
 - Also compare the candidate with its immediate base to identify the current cycle's changes.
 
 ### Structure and protection check
 
 - Require successful document validation.
-- Confirm heading and section order, paragraph functions, lists, tables, links, code, formulas, citations, labels, identifiers, and protected syntax retain their roles.
+- Trace each changed paragraph from its old location to its approved destination. Verify that every original function survives a split or merge. Check references such as “this study” at both the old and new joins. Confirm heading hierarchy, section order, lists, tables, links, code, formulas, citations, labels, identifiers, and protected syntax retain their roles. Check that each citation still supports the same claim.
 - Confirm unapproved spans remain unchanged.
+- Read the final sentence before and first sentence after each affected boundary together. Fail verification if wording or adjacency introduces a new causal link, contrast, or shared scope. Report the affected relation for repair planning.
 
 ### Style and finding check
 

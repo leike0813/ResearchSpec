@@ -71,7 +71,7 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-epigenomics/SKILL.md
-      sha256: af21debb8dd827b2fe0e8b30fb850a32dcbd65ec26bd41ad7607f9aa66aa6b14
+      sha256: 315c41456c32dc790c6e17311420162a462ea988d91aebf30ed0c9b12d9306dc
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-epigenomics/ANALYSIS_PROCEDURES.md
       sha256: 8abe6bc40f468324bd7225a1ab54b9e42032ea59364accbc48127a497102918f
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-epigenomics/CODE_REFERENCE.md

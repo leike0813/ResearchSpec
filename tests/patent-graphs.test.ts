@@ -562,11 +562,13 @@ void test("the materials domain previews, installs and resumes the existing pate
     const emitted = (await readdir(path.join(workspace, "profiles"))).filter((name) => name.endsWith(".yaml"));
     for (const id of patentProfileIds) assert.equal(emitted.includes(`${id}.yaml`), !OPTIONAL_PATENT_PROFILE_IDS.has(id), id);
     const cli = <T = unknown>(...args: string[]) => parseEnvelope<T>(runCli([...args, "--json"], root, { CODEX_HOME: codexHome }));
+    const distillation = "procedure:analysis-patent-distillation";
     const filingSelector = `procedure:${CHINESE_PATENT_FILING_ID}`;
     assert.equal(cli("instructions", "profile:patent-informed-paper").ok, true);
     assert.equal(cli("instructions", "procedure:discovery-patent-search").ok, true);
     assert.equal(cli("instructions", "profile:research-to-patent").error?.code, "profile_domain_selection_required");
     assert.equal(cli("instructions", "procedure:generation-patent-disclosure").error?.code, "procedure_domain_selection_required");
+    assert.equal(cli("instructions", distillation).error?.code, "procedure_domain_selection_required");
     assert.equal(cli("instructions", filingSelector).error?.code, "procedure_domain_selection_required");
 
     const candidates = cli<{ items: Array<{ procedure_id: string; eligibility: { state: string; domains: string[] } }> }>(
@@ -587,6 +589,7 @@ void test("the materials domain previews, installs and resumes the existing pate
     assert.equal(installed.data?.resolved_capability_ids.includes(CHINESE_PATENT_FILING_ID), true);
     assert.equal(cli("instructions", "profile:research-to-patent").ok, true);
     assert.equal(cli("instructions", "procedure:plugin-software-copyright-materials").ok, true);
+    assert.equal(cli("instructions", distillation).ok, true);
     assert.equal(cli("instructions", filingSelector).ok, true);
 
     await writeFixture(root, "materials/tech.md", "Technical materials.\n");

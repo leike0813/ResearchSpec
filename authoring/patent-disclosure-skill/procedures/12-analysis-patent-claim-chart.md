@@ -49,8 +49,7 @@ python tools/write_intake.py --into <会话目录> --check
 python tools/emit_chart.py --json <会话目录>/_payload.json --into <会话目录>
 ```
 
-7. 写 `claim_chart` 与 `chart_evidence`（普通文件，xlsx 路径与逐格出处），对话里只给
-   xlsx 路径。
+7. 写 `claim_chart` 与 `chart_evidence`，给出工作簿路径与逐格出处。需要离线浏览时，用同一底稿执行 `python tools/emit_chart_html.py --json <底稿> --into <独立输出目录> --offline`，逐项核对权项、引文和强弱标记。
 
 ## 硬约束
 

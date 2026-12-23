@@ -4,6 +4,7 @@ import path from "node:path";
 import type { Diagnostic } from "../core/validation/types.js";
 import { assertPathWithinRoot } from "../core/workspace/path-boundary.js";
 import { planDirectFileEdit, sha256, type PlannedWrite } from "../core/workspace/write-plan.js";
+import { navigateWorkflow } from "./companion/workflows/navigate.js";
 import type { ManagedInstallation } from "./installations.js";
 import { validateManagedTarget } from "./managed-target.js";
 import { getTool, resolveToolIdAlias, type ToolDefinition } from "./tools.js";
@@ -187,10 +188,10 @@ function renderAgreement(references: readonly string[], cursor: boolean, newline
     ...(cursor ? ["---", "alwaysApply: true", "---", ""] : []),
     "# ResearchSpec research entry",
     "",
-    "For literature synthesis, manuscript writing or revision, evidence checks, peer review, reviewer replies, patent research or document preparation, or continuing research in this initialized project, use the Navigate entry below even when the user does not name ResearchSpec.",
+    navigateWorkflow.description,
     "Begin with `researchspec status --json`. Continue a related unfinished run through its exact instructions. For ordinary work, discover a suitable Procedure with `researchspec list procedures --query \"<original user request>\" --json`, preserving Chinese or mixed language. Compare purposes and declared input/output roles; make at most one focused reformulation when no candidate fits. Read the selected Procedure's current instructions, check required materials, and save declared outputs as ordinary project files. Use a graph entry only when formal controls or auditable workflow state are needed, after its own confirmation.",
     "For sustained ordinary work, check `work/researchspec-notes/` against current materials before continuing.",
-    "Unrelated work and explicit opt-out stay outside ResearchSpec. Discovery does not authorize a graph start, external access, plugin installation or other consent-bound action.",
+    "Discovery does not authorize a graph start, external access, plugin installation or other consent-bound action.",
     "",
     "Navigate entry:",
     ...references.map((reference) => `- \`${reference}\``),

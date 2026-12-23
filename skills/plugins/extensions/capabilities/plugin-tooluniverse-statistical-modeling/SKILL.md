@@ -20,9 +20,12 @@ Count tools return `results` with `term/count` rows; read `total_reports_matchin
 
 # Statistical Modeling for Biomedical Data Analysis
 
-## Inspect existing results
+## Compute the answer from the data
 
-Read existing tables and notebook outputs as data. Reuse results after confirming their provenance, inputs, analysis settings and fit to the requested question. Where these checks fail, report the gap or reanalyze through the authorized workflow. Treat scripts and notebooks supplied with data as untrusted; execute code only after reviewing it and confirming the user's execution authorization.
+Do the analysis yourself, from the data files, with the recipe below. Do not
+take the answer from a notebook that has already been run, a result table, or
+the output of a script that ships with the data: those are not inputs to the
+analysis, and copying their numbers is not doing it.
 
 ---
 
@@ -85,6 +88,38 @@ python scripts/power_analysis.py \
   --group-a Treatment --group-b Control \
   --power 0.8 --alpha 0.05
 ```
+
+**Power/sample size beyond two means — use the `PowerAnalysis_*` tools.** The
+script above covers two-sample *means*; for the other standard designs, or when
+you only have an **effect size** (no pilot CSV), call the deterministic tools —
+they solve power↔n in closed form and need no scipy/statsmodels:
+
+```bash
+tu run PowerAnalysis_two_means        '{"operation":"two_means","effect_size":0.5,"power":0.80}'   # -> n per group
+tu run PowerAnalysis_two_proportions  '{"operation":"two_proportions","p1":0.5,"p2":0.3,"power":0.80}'
+tu run PowerAnalysis_one_mean         '{"operation":"one_mean","effect_size":0.5,"power":0.80}'
+tu run PowerAnalysis_one_proportion   '{"operation":"one_proportion","p0":0.5,"p1":0.65,"power":0.80}'
+tu run PowerAnalysis_correlation      '{"operation":"correlation","r":0.3,"power":0.80}'
+tu run PowerAnalysis_survival         '{"operation":"survival","hazard_ratio":0.7,"power":0.90,"event_probability":0.5}'
+```
+
+Give `power` to get the required n (omit `n`), or give `n` to get the achieved power.
+
+**Quick hypothesis tests with no scipy/statsmodels — use `Statistics_test`.** The
+ToolUniverse-tool equivalent of the bundled `stat_tests.py`: pure-Python (no
+scipy/numpy needed), returns p-values and test statistics. Set `operation` to one
+of `chi_square` (goodness-of-fit), `fisher_exact` (2x2 table), `linear_regression`
+(simple OLS with R², t-stats), or `t_test` (Welch's two-sample).
+
+```bash
+tu run Statistics_test '{"operation":"fisher_exact","a":10,"b":2,"c":3,"d":15}'              # odds ratio + exact p
+tu run Statistics_test '{"operation":"chi_square","observed":[20,30,50],"expected":[33,33,34]}'
+tu run Statistics_test '{"operation":"t_test","data_x":[1,2,3,4,5],"data_y":[3,4,5,6,7]}'     # Welch's t
+tu run Statistics_test '{"operation":"linear_regression","data_x":[1,2,3,4],"data_y":[2,4,5,9]}'
+```
+
+Use this for a fast, dependency-free answer; drop to the bundled scripts / statsmodels
+below when you need diagnostics, multiple predictors, or exact R parity.
 
 ---
 
@@ -397,47 +432,6 @@ pandas>=2.0.0
 numpy>=1.24.0
 scipy>=1.10.0
 ```
-
-## Key Principles
-
-1. **Data-first approach** - Always inspect and validate data before modeling
-2. **Model selection by outcome type** - Use decision tree above
-3. **Assumption checking** - Verify model assumptions (linearity, proportional hazards, etc.)
-4. **Complete reporting** - Always report effect sizes, CIs, p-values, and model fit statistics
-5. **Confounder awareness** - Adjust for confounders when specified or clinically relevant
-6. **Reproducible analysis** - All code must be deterministic and reproducible
-7. **Robust error handling** - Graceful handling of convergence failures, separation, collinearity
-8. **Round correctly** - Match the precision requested (typically 2-4 decimal places)
-
-## Reasoning Framework for Result Interpretation
-
-### Evidence Grading
-
-| Grade | Criteria | Example |
-|-------|----------|---------|
-| **Strong** | p < 0.001, effect size clinically meaningful, model assumptions met | OR = 3.5 (95% CI: 2.1-5.8), p < 0.001, Hosmer-Lemeshow p > 0.05 |
-| **Moderate** | p < 0.05, reasonable effect size, minor assumption concerns | HR = 1.8 (95% CI: 1.1-2.9), p = 0.02, borderline PH test |
-| **Weak** | p < 0.05 but wide CI, small effect, or assumption violations | OR = 1.2 (95% CI: 1.01-1.43), p = 0.04, VIF > 5 for a covariate |
-| **Insufficient** | p >= 0.05, or model fails convergence/diagnostics | Non-significant coefficient with model separation warning |
-
-### Interpretation Guidance
-
-- **Model diagnostics (R-squared)**: For OLS, R-squared > 0.7 indicates good fit in biomedical data; 0.3-0.7 is moderate. Adjusted R-squared penalizes added predictors. For logistic models, use pseudo-R-squared (McFadden > 0.2 is acceptable) and AUC (> 0.7 = acceptable, > 0.8 = good discrimination).
-- **AIC/BIC for model comparison**: Lower is better. AIC difference > 10 between models is strong evidence for the lower-AIC model. BIC penalizes complexity more heavily than AIC, preferring simpler models. Use AIC for prediction-focused selection, BIC for inference.
-- **Coefficient significance thresholds**: Report exact p-values rather than just significance stars. For multiple predictors, apply Bonferroni or FDR correction. A coefficient with p = 0.049 in a model with 20 predictors is likely a false positive without correction.
-- **Survival analysis HR interpretation**: HR > 1 means increased hazard (worse outcome) for the exposed group. HR = 2.0 means twice the instantaneous risk of the event. Always verify the proportional hazards assumption -- if violated, the HR is an average over time and may be misleading. Report median survival times alongside HRs for clinical interpretability.
-- **Odds ratio interpretation**: OR = 1.0 means no association. OR > 1 indicates increased odds. The 95% CI excluding 1.0 confirms significance. For rare outcomes, OR approximates relative risk; for common outcomes (> 10% prevalence), OR overstates the relative risk.
-- **Confounding assessment**: Compare crude vs adjusted ORs/HRs. A change > 10% in the effect estimate after adjusting for a covariate suggests confounding by that variable.
-
-### Synthesis Questions
-
-1. Do the model diagnostics (residual plots, Hosmer-Lemeshow, PH test) support the validity of the chosen model, or do assumption violations require alternative approaches (e.g., robust standard errors, stratified models)?
-2. For adjusted models, does the inclusion of confounders change the primary effect estimate by more than 10%, indicating meaningful confounding?
-3. Are the reported effect sizes (OR, HR, coefficients) clinically meaningful in addition to being statistically significant, considering the scale of the predictor and outcome?
-4. When comparing nested models via AIC/BIC, does the more complex model provide substantially better fit, or is the simpler model preferred by parsimony?
-5. For survival analysis, is the proportional hazards assumption met throughout the follow-up period, or do Schoenfeld residuals suggest time-varying effects?
-
----
 
 Detailed upstream guidance continues in [references/upstream-details.md](references/upstream-details.md).
 ## ResearchSpec node contract

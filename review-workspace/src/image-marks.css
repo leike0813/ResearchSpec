@@ -1,0 +1,57 @@
+#viewer .image-mark-stage {
+  position: relative;
+  width: max-content;
+  margin: 0 auto;
+  line-height: 0;
+}
+#viewer .image-mark-stage img { margin: 0; max-width: min(80vw, 880px); max-height: 65dvh; }
+#viewer .image-mark-stage img.large { max-width: none; max-height: none; }
+.image-mark-surface { position: absolute; inset: 0; }
+.image-mark-surface.is-drawing, .image-mark-shape, .image-mark-handle { touch-action: none; }
+.image-mark-surface.is-drawing { cursor: crosshair; }
+.image-mark-svg { display: block; width: 100%; height: 100%; }
+.image-mark-tools { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 10px; }
+.image-mark-tool, .image-mark-action {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg-2);
+  font: 600 13px/1 var(--font-body);
+  cursor: pointer;
+}
+.image-mark-tools button:hover { background: var(--accent-tint-soft); }
+.image-mark-tool.is-active { border-color: var(--accent); color: var(--accent); background: var(--accent-tint-soft); }
+.image-mark-danger { color: var(--accent-deep); }
+.image-mark-action:disabled { opacity: .4; cursor: default; }
+.image-mark-shape { cursor: move; outline-offset: 2px; }
+.image-mark-shape:focus-visible .image-mark-shape-line { filter: drop-shadow(0 0 2px var(--accent)); }
+.image-mark-shape-line {
+  fill: none;
+  stroke: var(--accent-deep);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.image-mark-shape[data-mark-kind="point"] .image-mark-shape-line,
+.image-mark-shape[data-mark-kind="rectangle"] .image-mark-shape-line { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
+.image-mark-shape.is-active .image-mark-shape-line { stroke: var(--accent); stroke-width: 2.5; }
+.image-mark-shape-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: all;
+}
+.image-mark-line-hit { pointer-events: stroke; }
+.image-mark-handle {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: all;
+  cursor: nwse-resize;
+}
+.image-mark-selection { pointer-events: none; }
+.image-mark-selection .image-mark-handle { pointer-events: all; }

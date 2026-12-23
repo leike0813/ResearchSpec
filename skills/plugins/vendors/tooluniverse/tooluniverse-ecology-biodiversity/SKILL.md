@@ -11,7 +11,7 @@ compatibility: Requires ToolUniverse-compatible retrieval tools and any local
   executes scripts or installs dependencies.
 metadata:
   vendor: tooluniverse
-  vendor-release: v1.5.10
+  vendor-release: v1.6.4
   researchspec-role: semantic-helper
 ---
 
@@ -75,14 +75,17 @@ When a question involves identifying or comparing species:
 | `GBIF_get_taxon_synonyms` | Alternative / historical scientific names for an accepted taxonKey |
 | `GBIF_get_vernacular_names` | Common names (with language code) for a taxonKey; optional `language` filter |
 | `GBIF_parse_name` | Parse messy/authored name strings into canonical name + genus/epithet/author/year |
-| `iDigBio_search_records` | Search 130M+ digitized museum/herbarium specimen records (Darwin Core) by `genus`/`scientificname`/locality — use to complement GBIF with physical-specimen provenance |
-| `iDigBio_get_record` | Full Darwin Core detail for one specimen by `uuid` (from `iDigBio_search_records`) |
+| `iDigBio_search_records` | Search digitized museum/herbarium specimen records (Darwin Core) by `genus`/`scientificname`/locality. Reads iDigBio's holdings through GBIF's iDigBio network, since iDigBio's own API was retired; `country` takes an ISO 3166-1 name or code |
+| `iDigBio_get_record` | Full detail for one specimen by `occurrence_key` — the `gbif_id` that `iDigBio_search_records` returns. The old iDigBio record UUIDs were retired with the API and cannot be resolved |
 | `WoRMS_search_species` | Marine species taxonomy |
 | `BOLDSystems_search_by_taxon` / `_search_by_bin` / `_get_record` | DNA barcode-based species identification (COI barcoding); BIN clusters group specimens by barcode similarity, useful for cryptic-species questions GBIF's name-based search can't resolve |
 | `ensembl_get_taxonomy` | Taxonomic classification |
 | `NCBIDatasets_get_taxonomy` | NCBI taxonomy lookup |
 | `PubMed_search_articles` | Literature on ecology topics |
 | `EuropePMC_search_articles` | European literature including ecology |
+| `Diversity_alpha` | **Within-sample diversity** from an abundance vector — Shannon, Simpson/inverse-Simpson/Gini-Simpson, Pielou evenness, Hill numbers, and (for integer counts) Chao1, ACE, Fisher's alpha, Good's coverage. Deterministic, no network |
+| `Diversity_beta` | **Between-sample dissimilarity** — Bray-Curtis, Jaccard, Sorensen, Morisita-Horn, Canberra, Euclidean, Whittaker; pairwise or a full distance matrix over a sample×species matrix |
+| `Diversity_rarefaction` | **Rarefied richness** — Hurlbert's exact expected species count at a subsampling depth (single depth or a curve), for comparing richness at equal sampling effort |
 
 ## Navigating the GBIF taxonomic tree
 
@@ -159,6 +162,33 @@ tu.run_tool("iNaturalist_search_taxa", {"query": "Panthera leo"})
 # -> genus-level hit "Panthera" (59,036 observations) if the exact binomial
 # isn't the top match — check the returned `rank` before assuming species-level
 ```
+
+## Community diversity — use the deterministic tools, don't hand-roll
+
+For Section 5 (community ecology) questions about **diversity**, prefer the
+`Diversity_*` tools over re-implementing the formulas in Python — they are exact,
+stdlib-only, and return every standard index at once with the count-based
+estimators (Chao1/ACE/Fisher) guarded for integer counts.
+
+```python
+# Alpha diversity of one community (species abundance counts)
+tu.run_tool("Diversity_alpha", {"counts": [150, 80, 42, 30, 12, 8, 5, 3, 2, 1, 1]})
+# -> shannon, inverse_simpson, pielou_evenness, chao1, ace, fisher_alpha, ...
+
+# Beta diversity between two sites (vectors aligned to a common species list)
+tu.run_tool("Diversity_beta", {"sample1": [150, 80, 42], "sample2": [10, 200, 5]})
+# -> dissimilarities: bray_curtis, jaccard, sorensen, morisita_horn, ...
+
+# Rarefaction curve to compare richness at equal sampling effort
+tu.run_tool("Diversity_rarefaction", {"counts": [150, 80, 42, 30, 12, 8, 5], "depths": [50, 100, 200, 300]})
+```
+
+Interpretation: Shannon and inverse-Simpson summarise richness-and-evenness
+together (inverse-Simpson = effective number of equally-abundant species);
+Pielou evenness isolates evenness; Chao1/ACE estimate the **unseen** richness
+from singletons/doubletons; rarefaction lets you compare richness fairly when
+sampling depth differs between sites. The same tools apply to microbiome (OTU/ASV
+counts) and immune-repertoire (clone counts) data.
 
 ## LOOK UP DON'T GUESS
 

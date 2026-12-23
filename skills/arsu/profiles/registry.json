@@ -18,7 +18,7 @@
       "profile_id": "academic-pipeline",
       "profile_version": "0.1.0",
       "source_path": "academic-pipeline.yaml",
-      "profile_sha256": "22018faa9c6cb866d5bb7834c828f54a5aae36f9a1cb2f692d3a6b28e8c13a57"
+      "profile_sha256": "746831ce517977fdc5d221111e693ff00a46e7a0c6d432aff37fefe47f682d16"
     },
     {
       "profile_id": "minimal",
@@ -28,9 +28,9 @@
     },
     {
       "profile_id": "paper-humanizer",
-      "profile_version": "0.1.0",
+      "profile_version": "0.2.0",
       "source_path": "paper-humanizer.yaml",
-      "profile_sha256": "dd947817223bcfba1104516c60d3c23030349ed7ff96256ab86cc1b585c74223"
+      "profile_sha256": "a0c4e0f8bed22a3695d8152a99aac1a66c702ffb35a1b3e8860366e343939d9e"
     },
     {
       "profile_id": "patent-application",

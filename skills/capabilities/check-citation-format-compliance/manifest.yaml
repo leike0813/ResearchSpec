@@ -12,15 +12,28 @@ inputs:
     schema_ref: manuscript-draft.v1
     required: true
     source_policy: node_output
+  - role: initial_citation_report
+    schema_ref: citation-compliance.v1
+    required: false
+    source_policy: node_output
+  - role: revision_response
+    schema_ref: response-letter.v1
+    required: false
+    source_policy: node_output
 outputs:
   - role: citation_compliance_report
     schema_ref: citation-compliance.v1
     required: true
+  - role: checked_manuscript
+    schema_ref: manuscript-draft.v1
+    required: false
 validators:
   - validator_id: capability.policy.output_roles
     kind: policy
     inputs:
       - manuscript_draft
+      - initial_citation_report
+      - revision_response
     outputs: []
     error_codes:
       - output_roles_invalid
@@ -42,5 +55,5 @@ provenance:
     - KP-M5-28
   upstream_sources:
     - path: authoring/ars/m2-writing/capabilities/06_citation_format_compliance.md
-      sha256: 3c364c64cfe26d7c63f59cba5a8fee01099deaba431c7450887a18d1aa5c9a06
+      sha256: 0c7e67af88937f8b20440997c1fd80a10ccf3f8d0586d902291d07ee5edb3588
 license: CC BY-NC 4.0

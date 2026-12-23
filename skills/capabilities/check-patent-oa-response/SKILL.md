@@ -31,6 +31,9 @@ Execute exactly one ResearchSpec capability node.
 - When the stage resolves, validates or emits an ordinary-file index, load knowledge ID `contracts-patent-file-index.v1.md` from `contracts/patent-file-index.v1.md`.
 - When the stage needs the exact role and schema_ref for a handoff, load knowledge ID `contracts-patent-role-schemas.v1.md` from `contracts/patent-role-schemas.v1.md`.
 - Load knowledge ID `tools-pdf_text.py` from `tools/pdf_text.py`.
+- Load knowledge ID `tools-html-chart_view.js` from `tools/html/chart_view.js`.
+- Load knowledge ID `tools-html-chart_view.html` from `tools/html/chart_view.html`.
+- Load knowledge ID `tools-html-chart_view.css` from `tools/html/chart_view.css`.
 - Load knowledge ID `tools-emit_opinion_docx.py` from `tools/emit_opinion_docx.py`.
 - Load knowledge ID `tools-latex_delimiters.py` from `tools/latex_delimiters.py`.
 - Load knowledge ID `tools-stdio_utf8.py` from `tools/stdio_utf8.py`.
@@ -40,6 +43,8 @@ Execute exactly one ResearchSpec capability node.
 - Load knowledge ID `tools-emit_chart.py` from `tools/emit_chart.py`.
 - Load knowledge ID `tools-xlsx_minimal.py` from `tools/xlsx_minimal.py`.
 - Load knowledge ID `tools-highlights.py` from `tools/highlights.py`.
+- Load knowledge ID `tools-emit_chart_html.py` from `tools/emit_chart_html.py`.
+- Load knowledge ID `tools-highlights_html.py` from `tools/highlights_html.py`.
 - When creating or validating a patent file index, load knowledge ID `references-schemas-patent_file_index.schema.yaml` from `references/schemas/patent_file_index.schema.yaml`.
 - Load knowledge ID `assets-opinion_statement.md` from `assets/opinion_statement.md`.
 - When creating, validating, or projecting an ordinary patent file index for any stage, load knowledge ID `tools-patent_files.py` from `tools/patent_files.py`.
@@ -51,6 +56,9 @@ Execute exactly one ResearchSpec capability node.
 - Use `contracts/patent-file-index.v1.md` when the stage resolves, validates or emits an ordinary-file index, as directed by the Procedure.
 - Use `contracts/patent-role-schemas.v1.md` when the stage needs the exact role and schema_ref for a handoff, as directed by the Procedure.
 - `tools/pdf_text.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/html/chart_view.js` is a package resource; use it as directed by the Procedure.
+- `tools/html/chart_view.html` is an optional local static review surface; it exports advisory working material and never owns workflow state.
+- `tools/html/chart_view.css` is a package resource; use it as directed by the Procedure.
 - `tools/emit_opinion_docx.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/latex_delimiters.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/stdio_utf8.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
@@ -60,6 +68,8 @@ Execute exactly one ResearchSpec capability node.
 - `tools/emit_chart.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/xlsx_minimal.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/highlights.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/emit_chart_html.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/highlights_html.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - Use `references/schemas/patent_file_index.schema.yaml` when creating or validating a patent file index, as directed by the Procedure.
 - `assets/opinion_statement.md` is a package resource; use it as directed by the Procedure.
 - Use `tools/patent_files.py` when creating, validating, or projecting an ordinary patent file index for any stage, as directed by the Procedure.

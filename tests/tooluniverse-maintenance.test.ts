@@ -15,7 +15,7 @@ void test("ToolUniverse maintenance catalog maps 130 reviewed Skills to 130 exte
     extensions: Array<{ capability_id: string; raw_skill_id: string; execution_type: string; required_brief_fields: string[] }>;
   };
   assert.equal(catalog.vendor_id, "tooluniverse");
-  assert.equal(catalog.revision, "6b50abef032a702554e2b34a4f592ee674f12f8f");
+  assert.equal(catalog.revision, "77a31d4d411967aad7cb8155c6dbadbd20db1ba6");
   assert.equal(catalog.extensions.length, 130);
   assert.equal(catalog.extensions.filter((item) => item.execution_type === "mixed").length, 42);
   assert.equal(catalog.extensions.filter((item) => item.execution_type === "llm").length, 88);
@@ -32,8 +32,8 @@ void test("ToolUniverse maintenance catalog maps 130 reviewed Skills to 130 exte
 
 testVendorAnchor(ROOT, {
   "vendor": "tooluniverse",
-  "anchor": "v1.5.10-6b50abe",
-  "revision": "6b50abef032a702554e2b34a4f592ee674f12f8f",
+  "anchor": "v1.6.4-77a31d4",
+  "revision": "77a31d4d411967aad7cb8155c6dbadbd20db1ba6",
   "capabilities": 130,
   "extension": {
     "mixed_count": 42,
@@ -43,8 +43,8 @@ testVendorAnchor(ROOT, {
 });
 
 void test("ToolUniverse retains reviewed extension identities, profiles and pinned prior content", async () => {
-  const previous = await readProjection("v1.5.4-8ec5d4b");
-  const current = await readProjection("v1.5.10-6b50abe");
+  const previous = await readProjection("v1.5.10-6b50abe");
+  const current = await readProjection("v1.6.4-77a31d4");
   assert.deepEqual(current.capability_ids, previous.capability_ids);
   assert.equal(current.profiles_tree_sha256, previous.profiles_tree_sha256);
 

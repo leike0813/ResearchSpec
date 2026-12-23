@@ -59,5 +59,5 @@ export async function reviewBlocksFromHostLatex(input: {
       fallbacks.push({ text: line, source_path: input.sourcePath, note: "Uncertain LaTeX conversion near line " + String(index + 1) });
     }
   }
-  return reviewBlocksFromPandocAst(ast, input.sourcePath, input.imageIds, fallbacks);
+  return reviewBlocksFromPandocAst(ast, input.sourcePath, input.imageIds, fallbacks, "latex");
 }

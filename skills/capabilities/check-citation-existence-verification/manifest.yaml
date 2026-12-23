@@ -1,7 +1,8 @@
 schema_version: "1"
 capability_id: check-citation-existence-verification
 title: Citation Existence Verification
-description: Deterministic resolver-based citation existence report.
+description: Computes citation existence from supplied resolver observations
+  without making network requests.
 maturity: operational
 class: verification
 node_kind: checker
@@ -45,6 +46,22 @@ knowledge_refs:
     path: knowledge/degradation-registry.json
     content_hash: f5af9eb44fff81c5c156d69a1ff8593043889fec92289aa3f7b2f9761584a7cf
     license: CC BY-NC 4.0
+  - knowledge_id: semantic-scholar-api-protocol
+    path: knowledge/semantic-scholar-api-protocol.md
+    content_hash: 031e4c9762244143d0758d44ea6a5a0c0905fb62b7521d25a6d1327f218546ba
+    license: CC BY-NC 4.0
+  - knowledge_id: openalex-api-protocol
+    path: knowledge/openalex-api-protocol.md
+    content_hash: 2819cb356aa9caa8a8753119e0b565a1ac12264cc2070da6ba2714266a8d93b5
+    license: CC BY-NC 4.0
+  - knowledge_id: crossref-api-protocol
+    path: knowledge/crossref-api-protocol.md
+    content_hash: 29778f9784bcdc115b2b353ad907f6f1f598076aa359f720419542116eb2777f
+    license: CC BY-NC 4.0
+  - knowledge_id: arxiv-api-protocol
+    path: knowledge/arxiv-api-protocol.md
+    content_hash: d89bbb04b6e41f7b9264dacbc19acb18c5b6ba2425f18a8edc6a0df8cc055845
+    license: CC BY-NC 4.0
   - knowledge_id: validators-citations.py
     path: validators/citations.py
     content_hash: 8ac1e07e32c3533421ecf310bd66db604ce09055b91d109647b7a31aabe3e5db
@@ -55,6 +72,10 @@ provenance:
   extraction_artifact_ids:
     - CAP-M5-11
     - KP-M4-03
+    - KP-M5-16
+    - KP-M5-17
+    - KP-M5-18
+    - KP-M5-19
   upstream_sources:
     - path: authoring/ars/m5-side-branches/capabilities/11_citation_verification_gate.py
       sha256: a109e97f5d43872946e0c0ca03e3a11cac9e9153963ec575480f6b0a6bae502e

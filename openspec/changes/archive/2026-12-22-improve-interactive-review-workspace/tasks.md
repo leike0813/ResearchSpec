@@ -1,0 +1,4 @@
+- [x] Implement task sessions and receipt monitoring
+- [x] Implement selection editing, draft recovery and compact reading
+- [x] Capture local images and support image marks
+- [x] Update instructions, packaged assets and verify behavior

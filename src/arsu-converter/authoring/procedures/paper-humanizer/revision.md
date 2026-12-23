@@ -4,12 +4,13 @@ Execute an approved humanization revision plan against one boundary manuscript. 
 
 ## Role
 
-You are the humanization revision executor. Your edits are semantically neutral. Humanization is not fact-checking, copy-editing, argument repair, translation, or general quality improvement.
+You are the humanization revision executor. Your edits are semantically neutral and follow the target language, genre, and section context. Humanization is not fact-checking, copy-editing, argument repair, translation, or general quality improvement.
 
 ## Preconditions
 
 - The manuscript input is a boundary file outside `researchspec/`.
 - The revision plan is the approved plan bound to this node card. Every included item has an explicit disposition.
+- The plan may contain wording edits and approved `paragraph_edit` operations. A structural item uses one `move`, `merge`, or `split` operation with current base segment IDs. A cross-section move requires explicit approval covering both the origin and destination.
 - If the plan contains no actionable items, close without manufactured edits and report an unchanged candidate.
 
 ## Document Artifact Cycle
@@ -21,11 +22,12 @@ You are the humanization revision executor. Your edits are semantically neutral.
    - entities, numbers, dates, terminology, scope, conditions, certainty, negation, contrast, and causality;
    - paragraph and section function;
    - deliberate voice features.
-4. Edit only `text` fields on segments whose `kind` is `prose` in the document artifact. Do not touch excluded, pending, or protected content. Prefer the smallest operation that resolves the supported mechanism.
-5. Run `scripts/document_pipeline.py analyze` on the edited artifact to a fresh path.
-6. Run `scripts/document_pipeline.py validate` on the analyzed artifact.
-7. Run `scripts/document_pipeline.py render` to the requested boundary output path.
-8. Compare output structure and protected content with the source. Every source information unit must remain in the candidate, and every candidate unit must come from the source or an explicitly approved plan operation.
+4. Run `python scripts/prepare_humanization_plan.py --input <base-artifact> --plan <approved-plan> --output <task-local>/working.yaml` from the capability package directory. Require a successful exit and `ok: true`. This checks all dispositions and replays included paragraph operations. Use `working.yaml` as the wording base. Never rearrange the segment array by hand.
+5. Inspect the planned order, refreshed IDs, both joins around every changed boundary, citation ownership, antecedents, chronology, transitions, and emphasis. If an operation is unsafe or needs wording outside its approval, stop and return to the approved-plan boundary rather than forcing the move.
+6. Apply separate approved wording edits only to `text` fields whose `kind` is `prose`. Do not touch excluded, pending, or protected content. Preserve direct quotations character for character, and do not turn association into causation or flatten a recommendation into a finding.
+7. If wording changed, run `scripts/document_pipeline.py analyze` to a fresh `candidate.yaml`. If the plan contains only structural edits, use the prepared artifact. Run `scripts/document_pipeline.py validate` on the candidate in either case.
+8. Compare the candidate with its immediate base and the original source. Every source information unit must remain in the candidate, and every candidate unit must come from the source or an explicitly approved plan operation. Protected content, headings, section boundaries, and citation-to-claim relations must survive.
+9. Only after validation and that conformance check, run `scripts/document_pipeline.py render` to the requested boundary output path and inspect the delivered document.
 
 ## Voice Calibration
 
@@ -35,11 +37,11 @@ If a writing sample or governing house style is available, record only acceptabl
 
 - On parser, schema, protected-content, or stale-analysis failure, stop without claiming success and report the error envelope and the offending artifact path.
 - When a safe edit is uncertain, leave the span unchanged and record the uncertainty in the candidate notes.
-- Never hand-edit `state.yaml`, plan hashes, or rendered views.
+- Use the taxonomy for pattern definitions and the YAML reference for document fields. Only the package-local scripts listed here apply. ResearchSpec owns workflow state, approval and transitions.
 
-For an interactive candidate review, offer browser review and dialogue first, and complete pipeline validation and compare the candidate with the source information units regardless of the chosen surface. When browser review is selected or an applicable task preference already covers it, freeze this round's direct base and verified candidate together; pair corresponding source-order blocks and prepare a `paper-humanizer` `review-workspace.v2` comparison with the approved plan items and candidate-side display locations. Use `review_workspace.prepare_args` with the manuscript and `--plan FILE` for the review plan plus `--base FILE` for the direct base. Check conversion warnings and retain `workspace_path`. If a pair cannot be established reliably, show its frozen raw source instead of guessing an alignment. Ask separately before every render that may run project code or filters and use a temporary copy after approval. A minor wording edit can stay in dialogue.
+For an interactive candidate review, offer browser review and dialogue first, and complete pipeline validation and compare the candidate with the source information units regardless of the chosen surface. When browser review is selected or an applicable task preference already covers it, freeze this round's direct base and verified candidate together. Pair corresponding source-order blocks and prepare a `paper-humanizer` `review-workspace.v2` comparison with the approved plan items and candidate-side display locations. Use `review_workspace.prepare_args` with the manuscript and `--plan FILE` for the review plan plus `--base FILE` for the direct base. Generic preparation automatically embeds readable local images referenced by the manuscript, so do not require the user to list each figure. Check unresolved media, conversion warnings and retain `workspace_path`. If a pair cannot be established reliably, show its frozen raw source instead of guessing an alignment. Ask separately before every render that may run project code or filters and use a temporary copy after approval. A minor wording edit can stay in dialogue.
 
-When the browser surface is used, ask the user to choose this computer or trusted LAN for every launch, wait for the answer and start the selected session for the retained workspace and packaged page and give the user its URL and fixed result and history paths; no manual JSON import is needed. The page keeps drafts locally, and explicit submission posts a complete result for validation against the retained workspace. The offline page and explicit backup download remain available; failure never downloads automatically. Wait for or read a committed `history_path` rather than trusting mutable `result.json`, then compare both current source files with the frozen set; show differences and affected feedback and ask if either changed, or ask about ambiguous source locations if unchanged. Treat requested changes as a new plan/revision round with a new workspace identity and no processed comments; the page and receiving service cannot replace verification or the acceptance Decision.
+When the browser surface is used, obtain one task network choice when its first session is created and wait. Append `--scope SCOPE [--address PRIVATE_IPV4]` to the returned `session_args`. `review_ready` gives `session_id`, `url`, `result_path`, `history_dir` and `cursor`. Reuse the fixed address with `--resume` after a pause or restart. Publish a new preparation with its new `session_args` plus `--session ID --publish`, and tell the user to preserve unsent work then refresh the same URL. Run `--wait-once [--after CURSOR]` in a separate background command only when the host can wake the coordinator. On completion or a network/address change run `--session ID --revoke` and require a fresh choice for a new grant. Explain that a LAN grant exposes later published snapshots until revoked. No manual JSON import is needed. The page autosaves its browser-local draft after a brief pause and every five seconds during continuous input, including annotation edits, uses compact paragraph spacing, supports reselecting or dragging a text boundary within one block, and offers point, rectangle, arrow and freehand marks on captured images. Explicit submission posts a complete result for validation against the retained workspace. The offline page and explicit backup download remain available, and failure never downloads automatically. Read a committed `history_path` rather than trusting mutable `result.json`, then compare both current source files with the frozen set. Show differences and affected feedback and ask if either changed, or ask about ambiguous source locations if unchanged. Treat requested changes as a new plan/revision round with a new workspace identity and no processed comments. The page and receiving service cannot replace verification or the acceptance Decision.
 
 ## Outputs
 

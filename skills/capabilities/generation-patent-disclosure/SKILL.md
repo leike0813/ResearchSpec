@@ -46,22 +46,18 @@ Execute exactly one ResearchSpec capability node.
 - Load knowledge ID `tools-latex_delimiters.py` from `tools/latex_delimiters.py`.
 - Load knowledge ID `tools-md_to_docx.py` from `tools/md_to_docx.py`.
 - Load knowledge ID `tools-math_to_omml.py` from `tools/math_to_omml.py`.
+- Load knowledge ID `tools-distill_ref.py` from `tools/distill_ref.py`.
 - Load knowledge ID `tools-cad_scan.py` from `tools/cad_scan.py`.
 - Load knowledge ID `tools-cad_formats.py` from `tools/cad_formats.py`.
 - When producing or validating the structure structured artifact, load knowledge ID `references-schemas-structure.schema.yaml` from `references/schemas/structure.schema.yaml`.
 - When producing or validating the structure_lineart_compose structured artifact, load knowledge ID `references-schemas-structure_lineart_compose.schema.yaml` from `references/schemas/structure_lineart_compose.schema.yaml`.
 - When producing or validating the structure_lineart_brief structured artifact, load knowledge ID `references-schemas-structure_lineart_brief.schema.yaml` from `references/schemas/structure_lineart_brief.schema.yaml`.
 - When producing or validating the structure_callout_anchors structured artifact, load knowledge ID `references-schemas-structure_callout_anchors.schema.yaml` from `references/schemas/structure_callout_anchors.schema.yaml`.
-- When producing or validating the scorecard structured artifact, load knowledge ID `references-schemas-scorecard.schema.yaml` from `references/schemas/scorecard.schema.yaml`.
 - Load knowledge ID `references-schemas-README.md` from `references/schemas/README.md`.
 - When creating or validating a patent file index, load knowledge ID `references-schemas-patent_file_index.schema.yaml` from `references/schemas/patent_file_index.schema.yaml`.
-- When producing or validating the matrix structured artifact, load knowledge ID `references-schemas-matrix.schema.yaml` from `references/schemas/matrix.schema.yaml`.
 - When producing or validating the formula_plan structured artifact, load knowledge ID `references-schemas-formula_plan.schema.yaml` from `references/schemas/formula_plan.schema.yaml`.
 - When producing or validating the figure_plan structured artifact, load knowledge ID `references-schemas-figure_plan.schema.yaml` from `references/schemas/figure_plan.schema.yaml`.
-- When producing or validating the family_plan structured artifact, load knowledge ID `references-schemas-family_plan.schema.yaml` from `references/schemas/family_plan.schema.yaml`.
 - When producing or validating the design_lineart_brief structured artifact, load knowledge ID `references-schemas-design_lineart_brief.schema.yaml` from `references/schemas/design_lineart_brief.schema.yaml`.
-- When producing or validating the design_around structured artifact, load knowledge ID `references-schemas-design_around.schema.yaml` from `references/schemas/design_around.schema.yaml`.
-- When producing or validating the decompose structured artifact, load knowledge ID `references-schemas-decompose.schema.yaml` from `references/schemas/decompose.schema.yaml`.
 - When producing or validating the appearance structured artifact, load knowledge ID `references-schemas-appearance.schema.yaml` from `references/schemas/appearance.schema.yaml`.
 - When designing appearance/design line-art views or checking design-view conformity, load knowledge ID `references-design_view_cnipa.md` from `references/design_view_cnipa.md`.
 - When the inventor's material already specifies a model, training, or inference, load knowledge ID `references-ai_disclosure.md` from `references/ai_disclosure.md`.
@@ -89,22 +85,18 @@ Execute exactly one ResearchSpec capability node.
 - `tools/latex_delimiters.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/md_to_docx.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/math_to_omml.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/distill_ref.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/cad_scan.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/cad_formats.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - Use `references/schemas/structure.schema.yaml` when producing or validating the structure structured artifact, as directed by the Procedure.
 - Use `references/schemas/structure_lineart_compose.schema.yaml` when producing or validating the structure_lineart_compose structured artifact, as directed by the Procedure.
 - Use `references/schemas/structure_lineart_brief.schema.yaml` when producing or validating the structure_lineart_brief structured artifact, as directed by the Procedure.
 - Use `references/schemas/structure_callout_anchors.schema.yaml` when producing or validating the structure_callout_anchors structured artifact, as directed by the Procedure.
-- Use `references/schemas/scorecard.schema.yaml` when producing or validating the scorecard structured artifact, as directed by the Procedure.
 - `references/schemas/README.md` is a package resource; use it as directed by the Procedure.
 - Use `references/schemas/patent_file_index.schema.yaml` when creating or validating a patent file index, as directed by the Procedure.
-- Use `references/schemas/matrix.schema.yaml` when producing or validating the matrix structured artifact, as directed by the Procedure.
 - Use `references/schemas/formula_plan.schema.yaml` when producing or validating the formula_plan structured artifact, as directed by the Procedure.
 - Use `references/schemas/figure_plan.schema.yaml` when producing or validating the figure_plan structured artifact, as directed by the Procedure.
-- Use `references/schemas/family_plan.schema.yaml` when producing or validating the family_plan structured artifact, as directed by the Procedure.
 - Use `references/schemas/design_lineart_brief.schema.yaml` when producing or validating the design_lineart_brief structured artifact, as directed by the Procedure.
-- Use `references/schemas/design_around.schema.yaml` when producing or validating the design_around structured artifact, as directed by the Procedure.
-- Use `references/schemas/decompose.schema.yaml` when producing or validating the decompose structured artifact, as directed by the Procedure.
 - Use `references/schemas/appearance.schema.yaml` when producing or validating the appearance structured artifact, as directed by the Procedure.
 - Use `references/design_view_cnipa.md` when designing appearance/design line-art views or checking design-view conformity, as directed by the Procedure.
 - Use `references/ai_disclosure.md` when the inventor's material already specifies a model, training, or inference, as directed by the Procedure.
@@ -218,6 +210,8 @@ Agent 里显式调用（例如 `advance` 运行声明的校验器）时才执行
 - `prior_art_report`（必需，handoff 或 node_output）
 
 ## 步骤
+
+用户点名蒸馏档时，运行 `python tools/distill_ref.py --ref <获准的档案目录> --type <专利类型> --stage disclosure`。核对专利类型、阶段和适用条件，记录采用或排除的理由。文风仅用于组织表达，权要选择逐案判断，禁止带入旧案的特征、数字或证据。
 
 1. 交底书是给代理师看的技术文件，不是权利要求书，也不代表已通过审查。章节体例细则见
    `knowledge/pd-kp-05-disclosure-structure.md`。

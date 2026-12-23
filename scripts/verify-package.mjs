@@ -84,9 +84,9 @@ try {
   );
   await writeFile(path.join(installDirectory, "annotation-intake-consumer.mjs"), [
     "import { generateAnnotationReviewCopy } from 'researchspec/annotation-intake';",
-    "import { ReviewWorkspaceDescriptorSchema, startReviewSession } from 'researchspec/review-workspace';",
+    "import { ReviewWorkspaceV2Schema, startReviewSession } from 'researchspec/review-workspace';",
     "if (typeof generateAnnotationReviewCopy !== 'function') throw new Error('annotation intake API missing');",
-    "if (typeof ReviewWorkspaceDescriptorSchema.safeParse !== 'function') throw new Error('review workspace API missing');",
+    "if (typeof ReviewWorkspaceV2Schema.safeParse !== 'function') throw new Error('review workspace API missing');",
     "if (typeof startReviewSession !== 'function') throw new Error('review session API missing');",
     "",
   ].join("\n"), "utf8");
@@ -326,7 +326,7 @@ async function verifyTarballFiles(files) {
     "skills/plugins/vendor-bundles/software-copyright-materials-skill.json",
     "skills/plugins/extensions/capabilities/plugin-software-copyright-materials/manifest.yaml",
     "skills/plugins/extensions/profiles/plugin-software-copyright-materials.yaml",
-    "skills/arsu/researchspec-contracts.json", "artifacts/release/mvp-release-checklist.md", "review-workspace/index.html", "review-workspace/v1.html", "review-workspace/revision-master.html", "dist/src/cli/bin.js", "dist/src/annotation-intake.js", "dist/src/annotation-intake.d.ts", "dist/src/review-workspace.js", "dist/src/review-workspace.d.ts", "dist/src/review-workspace/session-cli.js", "dist/src/review-workspace/prepare-cli.js",
+    "skills/arsu/researchspec-contracts.json", "artifacts/release/mvp-release-checklist.md", "review-workspace/index.html", "review-workspace/revision-master.html", "dist/src/cli/bin.js", "dist/src/annotation-intake.js", "dist/src/annotation-intake.d.ts", "dist/src/review-workspace.js", "dist/src/review-workspace.d.ts", "dist/src/review-workspace/session-cli.js", "dist/src/review-workspace/prepare-cli.js",
   ];
   for (const root of [
     "skills/plugins/vendors/software-copyright-materials-skill/software-copyright-materials",
@@ -376,7 +376,7 @@ async function verifyTarballFiles(files) {
   );
   assert(adapterOpaqueFiles.length === 14, `Tarball Zotero opaque runtime metadata count mismatch: ${String(adapterOpaqueFiles.length)}`);
 
-  const allowed = /^(?:package\.json|README(?:\.zh-CN)?\.md|CHANGELOG\.md|SECURITY\.md|LICENSE|NOTICE|LICENSES\/[^/]+|docs\/.*|hooks\/paper-humanizer\/(?:guard\.md|inject\.cjs|LICENSE)|artifacts\/(?:README\.md|release\/mvp-release-checklist\.md)|review-workspace\/(?:index|v1|revision-master)\.html|dist\/src\/.*\.(?:js|d\.ts)|skills\/.*|literature-adapters\/.*|semantic-search\/runtime\/(?:package|package-lock)\.json)$/;
+  const allowed = /^(?:package\.json|README(?:\.zh-CN)?\.md|CHANGELOG\.md|SECURITY\.md|LICENSE|NOTICE|LICENSES\/[^/]+|docs\/.*|hooks\/paper-humanizer\/(?:guard\.md|inject\.cjs|LICENSE)|artifacts\/(?:README\.md|release\/mvp-release-checklist\.md)|review-workspace\/(?:index|revision-master)\.html|dist\/src\/.*\.(?:js|d\.ts)|skills\/.*|literature-adapters\/.*|semantic-search\/runtime\/(?:package|package-lock)\.json)$/;
   const retired = /^dist\/src\/adapters\/companion\/workflows\/(?:archive|check|context|explore|next|submit)\.js$/;
   for (const file of files) {
     assert(allowed.test(file), `Tarball contains a path outside the release allowlist: ${file}`);
@@ -772,7 +772,9 @@ async function verifyInstalledAcademicPipelineJourney(bin, projectDirectory, env
     ["formatted_manuscript", "pipeline/formatted-manuscript.md"],
     ["integrity_report", "pipeline/integrity.md"],
   ];
-  const outputPaths = new Map(pipelineBoundaryOutputs);
+  const pipelinePlannedOutputs = [...pipelineBoundaryOutputs, ["initial_citation_report", "pipeline/initial-citations.md"]];
+  const outputPaths = new Map(pipelinePlannedOutputs);
+  outputPaths.set("citation_compliance_report", outputPaths.get("initial_citation_report"));
   outputPaths.set("working_manuscript", outputPaths.get("manuscript_draft"));
   outputPaths.set("response_markdown", outputPaths.get("response_to_reviewers"));
   const startInputPath = path.join(projectDirectory, "packaged-pipeline-start.json");
@@ -784,7 +786,7 @@ async function verifyInstalledAcademicPipelineJourney(bin, projectDirectory, env
     route_ref: entry.route_ref,
     prerequisites: [],
     handoff_inputs: [],
-    planned_outputs: pipelineBoundaryOutputs.map(([role, outputPath]) => ({ role, type: "markdown", path: outputPath, purpose: `Release verification ${role}.` })),
+    planned_outputs: pipelinePlannedOutputs.map(([role, outputPath]) => ({ role, type: "markdown", path: outputPath, purpose: `Release verification ${role}.` })),
     formal_gates: ["research-gate", "write-gate", "review-gate", "final-integrity-gate"],
     cost: { effort: "high", interaction: "long_horizon" },
   }, null, 2)}\n`, "utf8");
@@ -796,7 +798,7 @@ async function verifyInstalledAcademicPipelineJourney(bin, projectDirectory, env
   let fallbackOutputIndex = 0;
   const childRunIds = [];
 
-  async function submitNode(runId, nodeId, round) {
+  async function submitNode(runId, nodeId, round, pathOverrides = {}) {
     const nodeSelector = `node:${runId}/${nodeId}${round === undefined ? "" : `@${String(round)}`}`;
     const card = runJson(bin, ["instructions", nodeSelector, "--json"], projectDirectory, environment).data;
     assert(card?.kind === "node" && card.expected_output_roles?.length, `Installed pipeline node has no declared outputs: ${nodeSelector}`);
@@ -807,7 +809,7 @@ async function verifyInstalledAcademicPipelineJourney(bin, projectDirectory, env
     }
     const outputs = card.expected_output_roles.map(({ role }) => ({
       role,
-      path: outputPaths.get(role) ?? `pipeline/internal-${String(fallbackOutputIndex += 1)}-${role}.md`,
+      path: pathOverrides[role] ?? outputPaths.get(role) ?? `pipeline/internal-${String(fallbackOutputIndex += 1)}-${role}.md`,
     }));
     for (const output of outputs) {
       const outputPath = path.join(projectDirectory, output.path);
@@ -903,6 +905,7 @@ async function verifyInstalledAcademicPipelineJourney(bin, projectDirectory, env
   await completeChild("revision", revisionSteps(), 2);
   await completeChild("re-review", reviewSteps, 2);
   chooseDecision(rootRunId, "revision-outcome", 2, "complete");
+  await submitNode(rootRunId, "citation-recheck", undefined, { citation_compliance_report: "pipeline/citation-recheck.md" });
   await completeChild("format", [{ kind: "node", node_id: "format" }]);
   await submitNode(rootRunId, "final-integrity");
   confirmGate(rootRunId, "final-integrity-gate");

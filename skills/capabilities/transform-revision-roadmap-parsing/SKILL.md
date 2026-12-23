@@ -190,17 +190,21 @@ capability does not write run state or authorize a patch.
 
 ### Committee or institutional correspondence
 
-Select a distinct ethics-correspondence branch only for a letter or comments from
-a formal body reviewing research with human participants, their data, or biological
+Use ethics correspondence only for a request to track comments, prepare replies
+or organize resubmission after a formal ethics or human-subjects protection
+review by a body with authority over research with human participants, their data, or biological
 samples, including a formal review to determine whether review is required. The
 purpose of the review controls, so comments from that review about statistics, data
-access, or safety monitoring remain in scope. Mock/advisory pre-submission reviews,
+access, or safety monitoring remain in scope. Informal consultations before or
+after submission, even with the same body, mock/advisory pre-submission reviews,
 reviews held for another purpose, thesis committees, grant/funding panels, and
 journal/conference reviewers, editors, area chairs, and program committees use this
 normal revision-roadmap path. Do not infer authority from tone, letterhead, or words
 such as “required.” Before taking the distinct branch, begin with the user's own
 quoted words naming the body. If only the pasted letter names it, ask which body sent
-the comments and for what review; a yes/no answer alone is insufficient. Preserve the supplied letter and
+the comments and for what review. If the body is known but the review type is
+unclear, ask the coordinator to clarify that type before choosing a branch.
+A yes/no answer alone is insufficient. Preserve the supplied letter and
 segment every comment without assigning Major/Minor/Editorial, P1/P2/P3, or a
 peer-review severity. Use only the source-supported action labels
 `design`, `explanation`, `revise_artifact`, `add_artifact`, `administrative`, and

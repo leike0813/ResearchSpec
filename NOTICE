@@ -14,8 +14,8 @@ ResearchSpec contains material adapted from Academic Research Skills (ARS):
 
 - Copyright: Copyright (c) 2026 Cheng-I Wu
 - Source: https://github.com/Imbad0202/academic-research-skills
-- Release: v3.24.4
-- Revision: 23807f987024f2e038d12fd9e4e5d2a7cc228674
+- Release: v3.24.6
+- Revision: b6452dd7294ca0c34eded07bc8e5fac723528359
 - Vendored source: `vendor/ars`
 - Upstream sr-screener maintainer: erfanz97 (see `skills/arsu/sr-screener/NOTICE.md`).
 - License: Creative Commons Attribution-NonCommercial 4.0 International
@@ -59,10 +59,10 @@ Package, service, dataset, hardware, and runtime licenses referenced by those Sk
 ResearchSpec distributes reviewed Open Agent Skills adapted from ToolUniverse:
 
 - Source: https://github.com/mims-harvard/ToolUniverse
-- Release: v1.5.10
-- Revision: 6b50abef032a702554e2b34a4f592ee674f12f8f
+- Release: v1.6.4
+- Revision: 77a31d4d411967aad7cb8155c6dbadbd20db1ba6
 - Copyright: Copyright [2025] [ToolUniverse team]
-- Admitted Skills: 130 of 229 audited Skills
+- Admitted Skills: 130 of 233 audited Skills
 - Skill content license: Apache License 2.0, as recorded in each generated Skill's `LICENSE` and `NOTICE.md`
 
 The conversion preserves each reviewed Skill body and reviewed resource tree at its original relative
@@ -172,13 +172,13 @@ review the complete generated tree bound to its hash.
 Chinese Patent Helper
 
 - Source: https://github.com/leike0813/chinese_patent_helper
-- Revision: 14d40f003e9ca7d1d55dabbbd7d1aea455367368
+- Revision: e35870336b319fe3f89e06a8f091c3d7ea2778e0
 - Author: Joshua Reed (leike0813)
 - Provenance: owner-confirmed local `main` checkout of the named repository when
   its remote was initially empty
 - License: MIT, explicitly authorized by the owner for the original material
-- Snapshot: `snapshot-14d40f0` under
-  `audits/own-vendors/chinese-patent-helper/snapshot-14d40f0`
+- Snapshot: `snapshot-e358703` under
+  `audits/own-vendors/chinese-patent-helper/snapshot-e358703`
 - Extraction index: `authoring/chinese-patent-helper/extraction-index.json`
 - Delivery: the hidden standalone Procedure
   `generation-chinese-patent-filing` in
@@ -209,16 +209,18 @@ CC0 1.0 Universal.
 Patent Disclosure Skill
 
 - Source: https://github.com/handsomestWei/patent-disclosure-skill
-- Revision: 5073d3d837a5d139ef2bc763c9dd46bb9605df84
+- Revision: c314bf1caa87b67bd4af0bb35b8023b340c0b18e
 - Copyright: 2026 handsomestWei
 - License: MIT, preserved in each derived patent package's LICENSE.
 
-ResearchSpec adapts the nine businesses into eighteen fixed semantic stages,
+ResearchSpec adapts the eleven businesses into nineteen fixed semantic stages,
 configured local tools and graph-owned workflow control. Root routing,
 installers, autonomous coordination, examples, model weights and IPC datasets
 are not distributed. Mermaid and Three.js retain their own copyright and
 license notices with the applicable resources. Source and resource decisions
-are recorded in audits/patent-disclosure-skill/source-audit.json.
+are recorded in audits/patent-disclosure-skill/snapshot-c314bf1c/source-audit.json.
+The Excel renderer and workbook helpers retain reviewed MIT sources from
+91e3b43a3e6b568c627bc83ffcb73ff453bf0304.
 
 Software Copyright Materials Skill
 
@@ -234,7 +236,7 @@ audits/software-copyright-materials/catalog.json.
 
 Paper Humanizer writing guard
 
-- Source: the paper-humanizer snapshot at 84eb2edf9570aea85a799e4c4db559882c19928c.
+- Source: the paper-humanizer snapshot at 94bf4381eda4718de35f87ca8725cef16be3db63.
 - Original asset: paper-humanizer/assets/hook-inject-guard.md.
 - Copyright (c) 2025 Siqi Chen; MIT License, complete text retained in
   hooks/paper-humanizer/LICENSE.
@@ -242,6 +244,6 @@ Paper Humanizer writing guard
   explicit source-supported authorship, information preservation, user-format
   boundaries and natural sentence rhythm. ResearchSpec authors the publisher
   and host projections. Derivation and review are frozen in
-  audits/own-vendors/paper-humanizer/snapshot-84eb2ed/.
+  audits/own-vendors/paper-humanizer/snapshot-94bf438/.
 
 ResearchSpec-authored material is copyright 2026 ResearchSpec contributors and is licensed under MIT where identified by the root license map.

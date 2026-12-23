@@ -11,6 +11,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { assembleReviewWorkspace, createReviewWorkspaceResultV2, createRevisionMasterResult, reviewBlocksFromMarkdown, startReviewSession } from "../src/review-workspace.js";
+import { publishReviewSnapshot, resumeReviewSession, revokeReviewSession, waitForReviewSubmission } from "../src/review-workspace/session.js";
 import { revisionMasterFixture } from "./helpers/revision-master.js";
 
 async function fixture(revisionMaster = false) {
@@ -90,9 +91,10 @@ void test("session rejects altered snapshots, unexpected origins, paths and over
 // Only bind a real network interface when the tester explicitly supplies one.
 const lanAddress = process.env.REVIEW_TEST_LAN_ADDRESS;
 for (const revisionMaster of [false, true]) {
-  void test(`private review link and credentials rotate on restart (${revisionMaster ? "revision-master" : "v2"})`, { skip: !lanAddress }, async (t) => {
+  void test(`private review link and credentials persist on restart (${revisionMaster ? "revision-master" : "v2"})`, { skip: !lanAddress }, async (t) => {
     const f = await fixture(revisionMaster);
     await f.session.close();
+    await revokeReviewSession(f.root, f.session.sessionId);
     const input = { ...f.input, scope: "lan" as const, address: lanAddress };
     const first = await startReviewSession(input);
     t.after(() => first.close());
@@ -103,13 +105,13 @@ for (const revisionMaster of [false, true]) {
     const { origin, hostname } = new URL(current.url);
     assert.equal(hostname, lanAddress);
     assert.equal((await fetch(origin)).status, 404);
-    assert.equal((await fetch(first.url)).status, 404);
+    assert.equal(current.url, first.url);
     const post = (html: string) => fetch(origin + "/result", {
       method: "POST",
       headers: { Origin: origin, "Content-Type": "application/json", "X-Review-Token": html.match(/'X-Review-Token':"([a-f0-9]+)"/)?.[1] ?? "" },
       body: JSON.stringify({ submission_id: randomUUID(), result: f.result() }),
     });
-    assert.equal((await post(firstHtml)).status, 403);
+    assert.equal((await post(firstHtml)).status, 200);
     assert.equal((await post(await (await fetch(current.url)).text())).status, 200);
   });
 }
@@ -160,7 +162,8 @@ void test("restarting keeps the origin and does not replay an old successful exp
   const token = JSON.parse(html.match(/'X-Review-Token':("[a-f0-9]+")/)?.[1] ?? "null") as string;
   const response = await fetch(reopened.url + "result", { method: "POST", headers: { Origin: new URL(reopened.url).origin, "Content-Type": "application/json", "X-Review-Token": token }, body: JSON.stringify(first) });
   assert.equal(response.status, 200);
-  assert.equal((await reopened.waitForResult({ timeoutMs: 100 })).submission_id, first.submission_id);
+  await assert.rejects(reopened.waitForResult({ timeoutMs: 30 }), /timed out/);
+  assert.equal(reopened.cursor, 2);
   assert.equal(await readFile(reopened.resultPath, "utf8"), saved);
   await reopened.close();
   await reopened.close();
@@ -220,6 +223,52 @@ void test("Node session entry reports ready and committed files to a waiting Age
   assert.equal(saved.event, "review_saved");
   assert.equal(saved.submission_id, body.submission_id);
   assert.deepEqual(JSON.parse(await readFile(saved.history_path, "utf8")), body.result);
+  const waiter = [args[0], "--project-root", f.root, "--session", f.session.sessionId, "--wait-once"];
+  const waited = spawnSync(process.execPath, waiter, { encoding: "utf8", timeout: 5000 });
+  assert.equal(waited.status, 0, waited.stderr);
+  assert.deepEqual(JSON.parse(waited.stdout), { ...saved, session_id: f.session.sessionId });
+  const timeout = spawnSync(process.execPath, [...waiter, "--after", "1", "--timeout-ms", "20"], { encoding: "utf8", timeout: 5000 });
+  assert.equal(timeout.status, 1);
+  assert.match(timeout.stderr, /timed out/);
   const exited = once(child, "exit");
   child.kill(); await exited;
 });
+
+for (const revision of [false, true]) {
+  void test(`task URL tracks frozen publications and revocation (revision=${String(revision)})`, async (t) => {
+    const f = await fixture(revision);
+    const { sessionId: id, url } = f.session;
+    t.after(() => f.session.close());
+    const first = { submission_id: randomUUID(), result: f.result() };
+    const waiting = waitForReviewSubmission(f.root, id, 0, 3000);
+    assert.equal((await f.post(first)).status, 200);
+    assert.equal((await waiting).submission_id, first.submission_id);
+    const next = { ...f.workspace, workspace_id: "new-review", snapshot_id: "next", title: "Next manuscript" };
+    const dir = path.join(f.root, "reviews", "next");
+    await mkdir(dir);
+    const workspacePath = path.join(dir, "workspace.json");
+    await writeFile(workspacePath, JSON.stringify(next));
+    await publishReviewSnapshot(f.root, id, { ...f.input, workspacePath });
+    const updated = await (await fetch(url)).text();
+    assert.match(updated, /Next manuscript/);
+    assert.equal((await f.post(first)).status, 409);
+    assert.deepEqual(await readdir(path.join(dir, "results")), []);
+    await f.session.close();
+    const resumed = await resumeReviewSession(f.root, id);
+    t.after(() => resumed.close());
+    assert.equal(resumed.url, url);
+    assert.equal(resumed.cursor, 1);
+    assert.equal(resumed.resultPath, path.join(dir, "result.json"));
+    assert.equal((await waitForReviewSubmission(f.root, id)).submission_id, first.submission_id);
+    const token = updated.match(/'X-Review-Token':"([a-f0-9]+)"/)?.[1] ?? "";
+    const result = next.schema_version === "2"
+      ? createReviewWorkspaceResultV2({ workspace: next, revision: 1, exportedAt: new Date().toISOString() })
+      : createRevisionMasterResult({ workspace: next, revision: 1 });
+    const second = { submission_id: randomUUID(), result };
+    assert.equal((await f.post(second, { "X-Review-Token": token })).status, 200);
+    assert.equal((await waitForReviewSubmission(f.root, id, 1)).submission_id, second.submission_id);
+    await revokeReviewSession(f.root, id);
+    await assert.rejects(resumeReviewSession(f.root, id));
+    assert.equal(await fetch(url).then((response) => response.ok, () => false), false);
+  });
+}

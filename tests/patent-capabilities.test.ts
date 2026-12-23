@@ -45,6 +45,7 @@ const EXPECTED_CAPABILITIES: Array<{ id: string; inputs: Array<[string, boolean]
   { id: "check-patent-oa-response", inputs: [["office_action", true], ["application_bundle", true], ["oa_response", true]], outputs: ["oa_review"] },
   { id: "discovery-patent-exam-policy", inputs: [["policy_request", false]], outputs: ["policy_brief"] },
   { id: "transform-patent-research-evidence", inputs: [["patent_notes", true], ["annotated_bibliography", false], ["synthesis_report", false], ["claim_chart", false], ["graded_sources", false]], outputs: ["annotated_bibliography", "synthesis_report"] },
+  { id: "analysis-patent-distillation", inputs: [["application_documents", true]], outputs: ["drafting_guidance"] },
 ];
 
 function sha256Bytes(bytes: Uint8Array): string {
@@ -82,8 +83,8 @@ async function writeExtractionIndex(root: string): Promise<string> {
   return indexPath;
 }
 
-void test("stage sources declare the fixed 18-capability role contract", () => {
-  assert.equal(PATENT_AUTHORING_SOURCES.length, 18);
+void test("stage sources declare the fixed 19-capability role contract", () => {
+  assert.equal(PATENT_AUTHORING_SOURCES.length, 19);
   assert.equal(PATENT_AUTHORING_OPTIONS.origin, "vendor-derived");
   assert.equal(PATENT_AUTHORING_OPTIONS.extractionIndexPath, "authoring/patent-disclosure-skill/extraction-index.json");
   PATENT_AUTHORING_SOURCES.forEach((source, index) => {
@@ -108,7 +109,7 @@ void test("stage sources declare the fixed 18-capability role contract", () => {
 });
 
 void test("extraction source map is complete and its authored knowledge exists", () => {
-  assert.equal(PATENT_EXTRACTION_SOURCES.filter((entry) => entry.kind === "capability").length, 18);
+  assert.equal(PATENT_EXTRACTION_SOURCES.filter((entry) => entry.kind === "capability").length, 19);
   assert.ok(PATENT_EXTRACTION_SOURCES.filter((entry) => entry.kind === "knowledge-pack").length >= 17);
   const byId = new Map(PATENT_EXTRACTION_SOURCES.map((entry) => [entry.artifact_id, entry]));
   for (const source of PATENT_AUTHORING_SOURCES) {
@@ -350,8 +351,13 @@ const REPRESENTATIVE_ENTRYPOINTS: ReadonlyArray<readonly [string, string]> = [
   ["check-patent-docket", "tools/patent_files.py"],
   ["analysis-patent-claim-chart", "tools/write_intake.py"],
   ["analysis-patent-claim-chart", "tools/emit_chart.py"],
-  ["design-patent-protection-layout", "tools/fence/check_layout.py"],
-  ["design-patent-protection-layout", "tools/fence/check_scorecard.py"],
+  ["analysis-patent-claim-chart", "tools/emit_chart_html.py"],
+  ["analysis-patent-distillation", "tools/validate_distill.py"],
+  ["design-patent-protection-layout", "tools/emit_fence_html.py"],
+  ["generation-patent-application", "tools/emit_divisional_html.py"],
+  ["discovery-patent-exam-policy", "tools/emit_policy_html.py"],
+  ["design-patent-protection-layout", "tools/check_layout.py"],
+  ["design-patent-protection-layout", "tools/check_scorecard.py"],
   ["generation-patent-map", "tools/serve_map.py"],
   ["generation-patent-oa-response", "tools/oa_history.py"],
   ["generation-patent-oa-response", "tools/pdf_text.py"],

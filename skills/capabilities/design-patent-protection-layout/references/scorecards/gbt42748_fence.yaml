@@ -168,5 +168,5 @@ max_write:
   fence: 3
 
 overlay:
-  env: PATENT_DISCLOSURE_SCORECARD
+  env: PATENT_LAYOUT_SCORECARD
   case_file: fence_scorecard.yaml

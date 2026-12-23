@@ -7,6 +7,7 @@ import test from "node:test";
 
 import {
   captureReviewSources,
+  discoverReviewSourceFiles,
   pairReviewDocuments,
   prepareReviewDocument,
   reviewWorkspaceInstruction,
@@ -70,9 +71,10 @@ void test("installed preparation arguments deliver a retained bilingual review w
   const hint = reviewWorkspaceInstruction({ profileId: "", capabilityId: "academic-paper", selector: "procedure:academic-paper" });
   assert.ok(hint?.prepare_tool_path && hint.prepare_args);
   const entry = "first draft.md";
-  await writeFile(path.join(root, entry), "One paragraph.\n\n![Figure](fig.png)");
-  await writeFile(path.join(root, "zh.txt"), "一段正文。");
+  await writeFile(path.join(root, entry), "One paragraph.\n\n![Figure](fig.png)\n\n![Remote](https://example.com/remote.png)");
+  await writeFile(path.join(root, "zh.md"), "一段正文。\n\n![图](fig-zh.png)\n\n![远程](https://example.com/remote.png)");
   await writeFixtureImage(path.join(root, "fig.png"));
+  await writeFixtureImage(path.join(root, "fig-zh.png"));
   const args = hint.prepare_args.slice(1).map(value => value === "ROOT" ? root : value === "MANUSCRIPT" ? entry : value);
   function run(...flags: string[]) {
     const result = spawnSync(process.execPath, [...args, ...flags], { cwd: root, encoding: "utf8" });
@@ -81,23 +83,93 @@ void test("installed preparation arguments deliver a retained bilingual review w
   }
   const degraded = run();
   assert.equal(degraded.warning_count, 1);
-  const inventory = run("--inspect", "--source", "fig.png");
+  const inventory = run("--inspect");
   const blocks = JSON.parse(await readFile(inventory.blocks_path, "utf8")) as { id: string }[];
   await writeFile(path.join(root, "pairs.json"), JSON.stringify({
-    source_language: "en", translation_language: "zh-Hans", translation_path: "zh.txt",
-    rows: [{ source: blocks.map(b => b.id), translation: ["b1"] }],
+    source_language: "en", translation_language: "zh-Hans", translation_path: "zh.md",
+    rows: [{ source: blocks.map(b => b.id), translation: ["b1", "b2", "b3"] }],
   }));
-  const ready = run("--alignment", "pairs.json", "--source", "fig.png");
+  const ready = run("--alignment", "pairs.json");
   assert.notEqual(ready.workspace_path, degraded.workspace_path);
   const workspace = ReviewWorkspaceV2Schema.parse(JSON.parse(await readFile(ready.workspace_path, "utf8")));
-  assert.equal(ready.warning_count, 0);
+  assert.equal(ready.warning_count, 2);
   assert.equal(workspace.document.bilingual?.translation_language, "zh-Hans");
-  assert.equal(workspace.assets.length, 1);
+  assert.equal(workspace.assets.length, 2);
+  assert.ok(workspace.source.files.some((file) => file.path === "fig.png"));
+  assert.ok(workspace.source.files.some((file) => file.path === "fig-zh.png"));
   assert.deepEqual(workspace.items, []);
   assert.ok(ready.session_args.includes(ready.workspace_path));
   assert.ok(hint.session_tool_path && ready.session_args.includes(hint.session_tool_path));
   assert.ok(!ready.session_args.includes("--scope"));
   assert.ok(!(await readdir(path.dirname(ready.workspace_path))).includes("review-session.json"));
+});
+
+void test("review dependency discovery uses explicit documents, sandboxed HTML, and project-local paths", async (context) => {
+  if (!hasPandoc && !hasQuartoPandoc) {
+    context.skip("pandoc is unavailable");
+    return;
+  }
+  const { root } = await temporaryProject();
+  try {
+    await mkdir(path.join(root, "paper", "assets"), { recursive: true });
+    await mkdir(path.join(root, "paper", "extras"), { recursive: true });
+    await mkdir(path.join(root, "paper", "html"), { recursive: true });
+    await mkdir(path.join(root, "paper", "sections"), { recursive: true });
+    await mkdir(path.join(root, "researchspec"), { recursive: true });
+    for (const image of ["md", "qmd", "html", "html-data", "latex", "body", "translation", "base", "extra", "unused", "root-only"]) {
+      await writeFixtureImage(path.join(root, image === "root-only" ? image + ".png" : path.join("paper", "assets", image + ".png")));
+    }
+    await writeFixtureImage(path.join(root, "researchspec", "private.png"));
+    await writeFile(path.join(root, "paper", "entry.md"), [
+      "![Markdown](assets/md.png)",
+      "![Root fallback](root-only.png)",
+      "![Symlink](linked.png)",
+      "![Managed](../researchspec/private.png)",
+      "![Remote](https://example.com/remote.png)",
+    ].join("\n\n"));
+    await writeFile(path.join(root, "paper", "extras", "slides.qmd"), "![QMD](../assets/qmd.png)\n");
+    await writeFile(path.join(root, "paper", "extras", "extra.md"), "![Extra](../assets/extra.png)\n");
+    await writeFile(path.join(root, "paper", "base.md"), "![Base](assets/base.png)\n");
+    await writeFile(path.join(root, "paper", "zh.md"), "![Translation](assets/translation.png)\n");
+    await writeFile(path.join(root, "paper", "html", "review.html"), [
+      "<h1>HTML</h1>",
+      "<p><img src=\"../assets/html.png\" alt=\"visible\"></p>",
+      "<p data-src=\"../assets/html-data.png\">Not an image.</p>",
+      "<script>const hidden = '<img src=\"../assets/html-data.png\">';</script>",
+    ].join("\n"));
+    await writeFile(path.join(root, "paper", "main.tex"), [
+      "\\documentclass{article}",
+      "\\begin{document}",
+      "\\includegraphics[width=2cm]{assets/latex}",
+      "\\input{sections/body}",
+      "\\end{document}",
+    ].join("\n"));
+    await writeFile(path.join(root, "paper", "sections", "body.tex"), "\\includegraphics{assets/body.png}\n");
+    await symlink(path.join(root, "paper", "assets", "md.png"), path.join(root, "paper", "linked.png"));
+    const documents = [
+      { path: "paper/entry.md", format: "markdown" as const },
+      { path: "paper/extras/slides.qmd", format: "quarto" as const },
+      { path: "paper/extras/extra.md", format: "markdown" as const },
+      { path: "paper/base.md", format: "markdown" as const },
+      { path: "paper/zh.md", format: "markdown" as const },
+      { path: "paper/html/review.html", format: "html" as const },
+      { path: "paper/main.tex", format: "latex-project" as const },
+      { path: "paper/sections/body.tex", format: "latex" as const, latexEntry: "paper/main.tex" },
+    ];
+    const discovered = await discoverReviewSourceFiles({ projectRoot: root, documents });
+    assert.deepEqual(discovered, [
+      "paper/assets/base.png",
+      "paper/assets/body.png",
+      "paper/assets/extra.png",
+      "paper/assets/html.png",
+      "paper/assets/latex.png",
+      "paper/assets/md.png",
+      "paper/assets/qmd.png",
+      "paper/assets/translation.png",
+    ]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 void test("preparation rejects conflicting requests, private inputs and redirected output before publishing", async t => {
@@ -132,6 +204,7 @@ void test("Markdown, QMD, and plain text use frozen inputs and paired IDs distin
     await mkdir(path.join(root, "assets"), { recursive: true });
     await writeFixtureImage(path.join(root, "assets", "figure.png"));
     await writeFixtureImage(path.join(root, "assets", "unused.png"));
+    await writeFixtureImage(path.join(root, "root-only.png"));
     const manuscript = "# Source\n\nText with $x^2$ and ![figure](../assets/figure.png)\n";
     await writeFile(path.join(root, "source", "paper.md"), manuscript);
     await writeFile(path.join(root, "translation", "paper.md"), manuscript);
@@ -147,11 +220,12 @@ void test("Markdown, QMD, and plain text use frozen inputs and paired IDs distin
       "Visible paragraph.",
     ].join("\n"));
     await writeFile(path.join(root, "plain.txt"), "# Literal heading\n\nKeeps *markdown* markers.\n");
+    await writeFile(path.join(root, "source", "root-fallback.md"), "![Root only](root-only.png)\n");
     const frozen = await captureReviewSources({
       projectRoot: root,
       workRoot,
       entryPath: "source/paper.md",
-      sourcePaths: ["translation/paper.md", "assets/figure.png", "assets/unused.png", "paper.qmd", "plain.txt"],
+      sourcePaths: ["translation/paper.md", "assets/figure.png", "assets/unused.png", "root-only.png", "source/root-fallback.md", "paper.qmd", "plain.txt"],
     });
 
     const source = await prepareReviewDocument({ workRoot, frozen, format: "markdown" });
@@ -186,6 +260,9 @@ void test("Markdown, QMD, and plain text use frozen inputs and paired IDs distin
     const plain = await prepareReviewDocument({ workRoot, frozen, sourcePath: "plain.txt", format: "plain" });
     assert.ok(plain.blocks.some((block) => block.text.includes("# Literal heading")));
     assert.ok(plain.blocks.some((block) => block.text.includes("*markdown*")));
+    const rootFallback = await prepareReviewDocument({ workRoot, frozen, sourcePath: "source/root-fallback.md", format: "markdown" });
+    assert.equal(rootFallback.assets.length, 0);
+    assert.ok(rootFallback.blocks.some((block) => block.kind === "raw-source" && block.note?.includes("未捕获")));
     await assert.rejects(
       prepareReviewDocument({ workRoot, frozen, sourcePath: "../outside.md", format: "markdown" }),
       /Invalid frozen review source path/,
@@ -210,16 +287,18 @@ void test("HTML removes script content and filters unreferenced frozen images fr
     await mkdir(path.join(root, "unused"), { recursive: true });
     await writeFixtureImage(path.join(root, "paper", "figure.png"));
     await writeFixtureImage(path.join(root, "unused", "unused.png"));
+    await writeFixtureImage(path.join(root, "root-only.png"));
     await writeFile(path.join(root, "paper", "review.html"), [
       "<h1>Results</h1>",
       "<p>Visible <script>alert('secret')</script> text.</p>",
       "<p><img src=\"figure.png\" alt=\"Figure\"></p>",
+      "<p><img src=\"root-only.png\" alt=\"Wrong base\"></p>",
     ].join(""));
     const frozen = await captureReviewSources({
       projectRoot: root,
       workRoot,
       entryPath: "paper/review.html",
-      sourcePaths: ["paper/figure.png", "unused/unused.png"],
+      sourcePaths: ["paper/figure.png", "root-only.png", "unused/unused.png"],
     });
     const prepared = await prepareReviewDocument({ workRoot, frozen, format: "html" });
     validateBlocksAndAssets(prepared.blocks, prepared.assets);
@@ -228,6 +307,7 @@ void test("HTML removes script content and filters unreferenced frozen images fr
     const image = prepared.blocks.find((block) => block.kind === "image");
     assert.ok(image?.resource_id);
     assert.equal(prepared.assets[0]?.id, image.resource_id);
+    assert.ok(prepared.blocks.some((block) => block.kind === "raw-source" && block.note?.includes("未捕获")));
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -296,10 +376,12 @@ void test("LaTeX expands only active frozen includes and keeps non-frozen source
   const { root, workRoot } = await temporaryProject();
   try {
     await mkdir(path.join(root, "paper", "sections"), { recursive: true });
+    await writeFixtureImage(path.join(root, "paper", "plot.png"));
     await writeFile(path.join(root, "paper", "main.tex"), [
       "\\documentclass{article}",
       "\\begin{document}",
       "\\section{Methods}",
+      "\\includegraphics[width=2cm]{plot}",
       "\\input{sections/body}",
       "% \\input{../commented-out}",
       "\\input{../outside}",
@@ -308,12 +390,10 @@ void test("LaTeX expands only active frozen includes and keeps non-frozen source
     await writeFile(path.join(root, "paper", "sections", "body.tex"), "Visible included text.\n");
     await writeFile(path.join(root, "outside.tex"), "SECRET OUTSIDE TEXT\n");
     await writeFile(path.join(root, "commented-out.tex"), "SECRET COMMENTED TEXT\n");
-    const frozen = await captureReviewSources({
-      projectRoot: root,
-      workRoot,
-      entryPath: "paper/main.tex",
-      sourcePaths: ["paper/sections/body.tex"],
+    const discovered = await discoverReviewSourceFiles({
+      projectRoot: root, documents: [{ path: "paper/main.tex", format: "latex-project" }],
     });
+    const frozen = await captureReviewSources({ projectRoot: root, workRoot, entryPath: "paper/main.tex", sourcePaths: ["paper/sections/body.tex", ...discovered] });
     const prepared = await prepareReviewDocument({ workRoot, frozen, format: "latex-project" });
     validateBlocksAndAssets(prepared.blocks, prepared.assets);
     assert.ok(prepared.blocks.some((block) => block.kind === "heading" && block.text === "Methods"));
@@ -321,6 +401,9 @@ void test("LaTeX expands only active frozen includes and keeps non-frozen source
     assert.equal(prepared.blocks.some((block) => block.text.includes("SECRET OUTSIDE TEXT")), false);
     assert.equal(prepared.blocks.some((block) => block.text.includes("SECRET COMMENTED TEXT")), false);
     assert.ok(prepared.blocks.some((block) => block.kind === "raw-source" && block.text.includes("../outside")));
+    const image = prepared.blocks.find((block) => block.kind === "image");
+    assert.ok(image?.resource_id);
+    assert.ok(prepared.assets.some((asset) => asset.id === image.resource_id));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

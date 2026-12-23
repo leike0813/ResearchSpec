@@ -9,6 +9,7 @@ ARS 提取工件（Extraction Artifact）— M2 写作段
 来源对照（source mapping）:
     - vendor/ars/deep-research/agents/report_compiler_agent.md（全文）
 变更台账（ledger）:
+    0. v3.24.6 增量同步：同步报告中占比、分母与证据缺失的写作检查。
     0. v3.24.4 增量同步：按当前来源校验正文与行号。
   0. v3.22.2 增量同步：保留上游切片并校验来源范围。
     1. [保留] 上游全文逐字节保留。
@@ -133,7 +134,7 @@ If a Style Profile is available from a prior `academic-paper` intake or provided
 
 ## Writing Quality Check
 
-Before finalizing the report, run the diagnostics in `academic-paper/references/writing_quality_check.md`; its *Priority and scope* paragraph governs (author and venue requirements first; presets are prompts for judgment, not quotas). Separately, check that every factual claim is supported by its cited source: hedging cannot supply missing evidence, so an unsupported claim is flagged `[MATERIAL GAP]` for author review or omitted.
+Before finalizing the report, run the diagnostics in `academic-paper/references/writing_quality_check.md`; its *Priority and scope* paragraph governs (author and venue requirements first; presets are prompts for judgment, not quotas). Separately, check that every factual claim is supported by its cited source: hedging cannot supply missing evidence, so an unsupported claim is flagged `[MATERIAL GAP]` for author review or omitted. State a share, percentage or proportion (a part out of a whole) only in one of two ways: (a) the source reports that share, and you cite it with the source's definition and the group its denominator counts, adding the denominator's number when the source gives it; or (b) you compute it from counts in the source, and the source shows that the denominator counts the whole group your sentence names and that the numerator counts all and only the members of that group who meet the condition your sentence states, each once (30 of 52 patients is a share of patients; 30 patients who tested positive out of 40 tested is a share of the tested, not of all 52 patients; 30 referral letters from 52 visits is not a share of visits unless the source says no visit produced more than one letter). A rate or ratio the source defines across units (infections per 1,000 patient-days) is cited with its units. Omit an unsupported share the text does not need. When the text needs it, report the figures the source does give, with their definitions, and add `[MATERIAL GAP: <the link the share needs>]`. Do not state the share, even with a hedge.
 
 ## Temporal Integrity Iron Rule (v3.9.4)
 

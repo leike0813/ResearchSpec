@@ -7,8 +7,9 @@ ARS 提取工件（Extraction Artifact）— M3 完整性与评审段
 提取日期: 2026-09-06
 提取方式: verbatim — 上游原文逐字节保留，未改写、未压缩
 来源对照（source mapping）:
-    - vendor/ars/academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md §Attack Intensity Preservation Protocol (v3.0)（L401-446）
+    - vendor/ars/academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md §Attack Intensity Preservation Protocol (v3.0)（L413-458）
 变更台账（ledger）:
+    0. v3.24.6 增量同步：协议正文不变，修正新增评审标准披露后的来源行号。
     0. v3.24.4 增量同步：按当前来源校验正文与行号。
     1. [保留] 原文逐字节保留。
     2. [标注] 决策清单 M3 知识包之一（让步阈值家族）；与 05a 的关系见其台账。

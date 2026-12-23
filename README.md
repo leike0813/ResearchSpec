@@ -4,7 +4,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [English Docs](https://leike0813.github.io/ResearchSpec/) · [中文文档站](https://leike0813.github.io/ResearchSpec/zh-Hans/) · [User Usage Model](docs/user/usage-model.md) · [CLI Handbook](docs/user/cli-handbook.md) · [Changelog](CHANGELOG.md)
 
-> **Current release (v0.1.3):** Published on npm ([`researchspec`](https://www.npmjs.com/package/researchspec)). Install directly with `npm install --global researchspec`; no source build is required.
+> **Current release (v0.1.4):** Published on npm ([`researchspec`](https://www.npmjs.com/package/researchspec)). Install directly with `npm install --global researchspec`; no source build is required.
 
 ---
 
@@ -221,7 +221,7 @@ Through a reproducible audit and converter pipeline, ResearchSpec organizes mult
 
 - **Core ARSU Workflows** ([ARS](https://github.com/leike0813/ResearchSpec) / ARSU): `deep-research`, `academic-paper`, `academic-paper-reviewer`, `academic-pipeline`, `sr-screener`
 - **Patents & Intellectual Property** ([patent-disclosure-skill](https://github.com/handsomestWei/patent-disclosure-skill), Chinese Patent Helper, Software Copyright Materials Skill v4.4.0): Patent search/intelligence/OA response are included with the base installation; disclosure, application, CNIPA filing, docket, research-to-patent, and software copyright R11 are provided via the optional `intellectual-property-materials` domain
-- **Discipline & Tool Domain Plugins**: ToolUniverse (v1.5.10, 130 Skills), Scientific Agent Skills (v2.72.0, 68 Skills), Education Agent Skills (v3.1.0, 136 Skills), Materials-Science-Skills-For-LLM (7 Skills), FinRobot (6 Skills), HistAgent (3 Skills)
+- **Discipline & Tool Domain Plugins**: ToolUniverse (v1.6.4, 130 Skills), Scientific Agent Skills (v2.72.0, 68 Skills), Education Agent Skills (v3.1.0, 136 Skills), Materials-Science-Skills-For-LLM (7 Skills), FinRobot (6 Skills), HistAgent (3 Skills)
 - **Zotero Literature Adapter (Optional)**: [Zotero-Agents](https://github.com/leike0813/zotero-agents)
 
 ---

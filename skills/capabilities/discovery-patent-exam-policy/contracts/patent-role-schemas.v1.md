@@ -40,6 +40,8 @@
 | office_action | office-action.v1 | — | 输入 | 是 | 审查意见通知书 |
 | oa_response | oa-response.v1 | response | 输出 / 输入 | 是 | 审查答复草稿 |
 | oa_review | oa-review.v1 | — | 输出 | 是 | 答复复核与驳回映射结论 |
+| application_documents | application-documents.v1 | — | 输入 | 是 | 用户指定的申请文件及案件、类型和授权范围 |
+| drafting_guidance | drafting-guidance.v1 | — | 输出 | 是 | 可溯源的文风归纳及逐案权要策略和适用条件 |
 | policy_request | policy-request.v1 | — | 输入 | 否 | 政策简报范围请求（`parameter`） |
 | policy_brief | policy-brief.v1 | — | 输出 | 是 | 政策简报 |
 | annotated_bibliography | annotated-bibliography.v1 | — | 输入 / 输出 | 否 / 是 | 既有学术参考文献接口（正文文件） |

@@ -50,5 +50,5 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-metabolomics-pathway/SKILL.md
-      sha256: a5ef7c484d258fa5e7577d6f3c4127a1674b7714724cffe85f9749614c43d2fe
+      sha256: 352f4909dd1f6d316bf50d9602be18fd4142e5507c2627b5f5a2bedfe60c0531
 license: Apache-2.0

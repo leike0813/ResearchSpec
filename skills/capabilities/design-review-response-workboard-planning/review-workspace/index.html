@@ -1822,58 +1822,48 @@ dialog::backdrop { background: var(--scrim-bg); }
 }
 .file-button:focus-within { box-shadow: var(--focus-ring); }
 
-.welcome-card {
-  background: var(--surface-paper);
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  color: var(--fg-2);
+  font-size: 13px;
+  letter-spacing: .12em;
+  pointer-events: none;
+  animation: show-loading 180ms ease-out 160ms backwards;
+}
+#loading:not([hidden]) + .app-header { visibility: hidden; }
+.loading-sheet {
+  display: grid;
+  gap: 7px;
+  width: 58px;
+  padding: 16px 10px;
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-md);
+  border-radius: 6px;
+  background: var(--surface-paper);
   box-shadow: var(--elev-paper);
-  margin: 10vh auto;
-  max-width: min(92vw, 480px);
-  padding: 36px 32px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
 }
-.welcome-card h2 {
-  margin: 4px 0 0;
-  font-family: var(--font-paper-heading);
-  font-size: 20px;
-  font-weight: var(--paper-h-weight);
-  color: var(--fg);
+.loading-sheet i {
+  height: 3px;
+  background: var(--accent);
+  border-radius: 2px;
+  transform-origin: left;
+  animation: ink-line 1.65s ease-in-out infinite;
 }
-.welcome-card p {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--muted);
-  line-height: 1.6;
+.loading-sheet i:nth-child(2) { animation-delay: .13s; }
+.loading-sheet i:nth-child(3) { animation-delay: .26s; }
+.loading-sheet i:last-child { animation-delay: .39s; width: 65%; }
+@keyframes show-loading { from { opacity: 0; } }
+@keyframes ink-line {
+  0%, 85%, 100% { transform: scaleX(.24); opacity: .22; }
+  36%, 58% { transform: scaleX(1); opacity: 1; }
 }
-.welcome-card code {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--code-inline-bg);
+@media (prefers-reduced-motion: reduce) {
+  #loading, .loading-sheet i { animation: none; }
 }
-.welcome-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-tint);
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.welcome-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-.welcome-actions a { text-decoration: none; }
 
 .submit-banner-hint { color: var(--muted); }
 
@@ -2127,17 +2117,17 @@ dialog::backdrop { background: var(--scrim-bg); }
   border: 1px solid var(--border-card);
   border-radius: var(--radius-paper);
   box-shadow: var(--elev-paper);
-  padding: clamp(28px, 3.2vw, 48px) clamp(24px, 4.2vw, 56px) 72px;
+  padding: clamp(24px, 2.8vw, 38px) clamp(22px, 3.8vw, 48px) 54px;
   font-family: var(--font-display);
   font-size: calc(16px * var(--paper-zoom));
-  line-height: var(--leading-paper);
+  line-height: 1.68;
   color: var(--fg);
   position: relative;
   overflow-wrap: anywhere;
 }
 .paper-sheet.comparing {
   max-width: 1180px;
-  padding: 28px 32px 64px;
+  padding: 22px 28px 48px;
 }
 .paper-meta-top {
   font-family: var(--font-body);
@@ -2148,8 +2138,8 @@ dialog::backdrop { background: var(--scrim-bg); }
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding-bottom: 12px;
-  margin-bottom: 20px;
+  padding-bottom: 8px;
+  margin-bottom: 14px;
   border-bottom: 1px solid var(--border);
 }
 .paper-sheet h1, .paper-sheet h2, .paper-sheet h3, .paper-sheet h4 {
@@ -2159,11 +2149,11 @@ dialog::backdrop { background: var(--scrim-bg); }
   line-height: 1.4;
   color: var(--fg);
 }
-.paper-sheet h1 { font-size: 1.62em; margin: 0 0 14px; }
-.paper-sheet h2 { font-size: 1.28em; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--paper-h2-border-color); }
-.paper-sheet h3 { font-size: 1.12em; margin: 22px 0 8px; }
-.paper-sheet h4 { font-size: 1.02em; margin: 16px 0 6px; color: var(--fg-2); }
-.paper-sheet p { margin: 0.45em 0; }
+.paper-sheet h1 { font-size: 1.62em; margin: 0 0 10px; }
+.paper-sheet h2 { font-size: 1.28em; margin: 20px 0 7px; padding-bottom: 4px; border-bottom: 1px solid var(--paper-h2-border-color); }
+.paper-sheet h3 { font-size: 1.12em; margin: 16px 0 5px; }
+.paper-sheet h4 { font-size: 1.02em; margin: 12px 0 4px; color: var(--fg-2); }
+.paper-sheet p { margin: 0.28em 0; }
 
 #paper .review-block {
   position: relative;
@@ -2171,8 +2161,8 @@ dialog::backdrop { background: var(--scrim-bg); }
   transition: background-color var(--motion-fast) var(--ease-standard);
 }
 #paper .review-block:not(.inline) {
-  margin: 0 0 12px;
-  padding: 4px 8px;
+  margin: 0 0 7px;
+  padding: 2px 8px;
   margin-left: -8px;
   margin-right: -8px;
 }
@@ -2288,7 +2278,7 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
   font-size: 12px;
   line-height: 1.5;
 }
-#paper .table { overflow-x: auto; margin: 14px 0; }
+#paper .table { overflow-x: auto; margin: 10px 0; }
 #paper table {
   width: 100%;
   border-collapse: collapse;
@@ -2314,6 +2304,10 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
 #paper .flash { background: var(--accent-tint); }
 #paper ::selection { background: var(--accent-tint); }
 ::highlight(note) { background: var(--accent-tint); }
+::highlight(review-range) {
+  background: var(--hl-user-active);
+  text-decoration: underline 2px var(--hl-user-line);
+}
 
 /* Manuscript Highlights */
 #paper mark {
@@ -2686,6 +2680,27 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
   padding: 7px 10px;
   line-height: 1.5;
 }
+.popover-range {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+}
+.popover-range-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.popover-range-status { color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.popover-range-actions { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.popover-range-actions .btn-xs { padding: 2px 6px; }
+.popover-range-tip { font-size: 10.5px; line-height: 1.4; color: var(--meta); }
 .popover-field label {
   display: block;
   font-size: 12px;
@@ -2751,6 +2766,44 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
 }
 .overlap-item-btn:hover { background: var(--bg); }
 
+.range-handles { pointer-events: none; }
+.range-handle {
+  position: fixed;
+  z-index: 47;
+  width: 16px;
+  padding: 0;
+  transform: translateX(-50%);
+  border: 0;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+  pointer-events: auto;
+}
+.range-handles.dragging .range-handle { pointer-events: none; }
+.range-handle span {
+  display: block;
+  width: 3px;
+  height: 100%;
+  margin: 0 auto;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--surface-paper);
+}
+.range-handle::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface-paper);
+}
+.range-handle:hover span, .range-handle:focus-visible span { width: 4px; background: var(--accent-deep); }
+.range-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
 .dialog-head {
   display: flex;
   align-items: center;
@@ -2785,16 +2838,6 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.legacy-dialog h2 { margin: 0 0 10px; font-family: var(--font-paper-heading); font-size: 18px; }
-.legacy-dialog p { margin: 8px 0; font-size: 13.5px; color: var(--fg-2); max-width: 56ch; }
-.legacy-dialog code {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--code-inline-bg);
-}
-
 /* Responsive Breakpoints */
 @media (max-width: 1200px) {
   :root { --left-w: 224px; --right-w: 340px; }
@@ -2846,9 +2889,71 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
   .mobile-bottom-nav { display: flex; }
   .toast-region { bottom: 66px; }
 }
+
+#viewer .image-mark-stage {
+  position: relative;
+  width: max-content;
+  margin: 0 auto;
+  line-height: 0;
+}
+#viewer .image-mark-stage img { margin: 0; max-width: min(80vw, 880px); max-height: 65dvh; }
+#viewer .image-mark-stage img.large { max-width: none; max-height: none; }
+.image-mark-surface { position: absolute; inset: 0; }
+.image-mark-surface.is-drawing, .image-mark-shape, .image-mark-handle { touch-action: none; }
+.image-mark-surface.is-drawing { cursor: crosshair; }
+.image-mark-svg { display: block; width: 100%; height: 100%; }
+.image-mark-tools { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 10px; }
+.image-mark-tool, .image-mark-action {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--fg-2);
+  font: 600 13px/1 var(--font-body);
+  cursor: pointer;
+}
+.image-mark-tools button:hover { background: var(--accent-tint-soft); }
+.image-mark-tool.is-active { border-color: var(--accent); color: var(--accent); background: var(--accent-tint-soft); }
+.image-mark-danger { color: var(--accent-deep); }
+.image-mark-action:disabled { opacity: .4; cursor: default; }
+.image-mark-shape { cursor: move; outline-offset: 2px; }
+.image-mark-shape:focus-visible .image-mark-shape-line { filter: drop-shadow(0 0 2px var(--accent)); }
+.image-mark-shape-line {
+  fill: none;
+  stroke: var(--accent-deep);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.image-mark-shape[data-mark-kind="point"] .image-mark-shape-line,
+.image-mark-shape[data-mark-kind="rectangle"] .image-mark-shape-line { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
+.image-mark-shape.is-active .image-mark-shape-line { stroke: var(--accent); stroke-width: 2.5; }
+.image-mark-shape-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: all;
+}
+.image-mark-line-hit { pointer-events: stroke; }
+.image-mark-handle {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: all;
+  cursor: nwse-resize;
+}
+.image-mark-selection { pointer-events: none; }
+.image-mark-selection .image-mark-handle { pointer-events: all; }
   </style>
 </head>
 <body>
+  <div id="loading" role="status">
+    <span class="loading-sheet" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    正在打开稿件
+  </div>
   <header class="app-header">
     <div class="header-left">
       <div class="brand" id="brandSlot"><span>ResearchSpec</span></div>
@@ -2865,7 +2970,7 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
         <span id="save-status">草稿已存本机浏览器</span>
       </span>
       <div id="themeMount"></div>
-      <label class="btn btn-surface btn-sm file-button" for="file" title="导入审阅件"><span id="import-ico"></span><span class="hide-narrow">导入</span><input id="file" type="file" accept="application/json,.json"></label>
+      <label class="btn btn-surface btn-sm file-button" for="file" title="导入审阅件"><span id="import-ico"></span><span class="hide-narrow">导入</span><input id="file" aria-label="导入审阅件" type="file" accept="application/json,.json"></label>
       <button type="button" class="icon-btn hide-narrow" id="details" title="审阅信息" aria-label="审阅信息" disabled></button>
       <button type="button" class="icon-btn hide-narrow" id="undo" title="撤销 (Ctrl+Z)" aria-label="撤销" disabled></button>
       <button type="button" class="icon-btn hide-narrow" id="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做" disabled></button>
@@ -2899,16 +3004,6 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
       </div>
     </div>
   </div>
-
-  <section class="welcome-card" id="welcome">
-    <div class="welcome-icon" id="welcome-icon"></div>
-    <h2>打开审阅件</h2>
-    <p>选择 Agent 准备的 <code>workspace.json</code>，离线阅读冻结稿件、处置 Agent 审阅项并添加我的批注。</p>
-    <div class="welcome-actions">
-      <button type="button" class="btn btn-primary" id="pick">选择审阅文件</button>
-      <a class="btn btn-surface" href="./v1.html">打开旧版 v1 工作台</a>
-    </div>
-  </section>
 
   <div class="v2-workspace" id="layout" hidden>
     <div class="mobile-drawer-scrim" id="mask" hidden></div>
@@ -3057,6 +3152,18 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
       <button type="button" class="icon-btn" id="composer-x" aria-label="取消批注"></button>
     </div>
     <div class="popover-quote od-clamp-2" id="excerpt"></div>
+    <div class="popover-range">
+      <div class="popover-range-head">
+        <span>批注范围</span>
+        <span class="popover-range-status" id="range-status"></span>
+      </div>
+      <div class="popover-range-actions">
+        <button type="button" class="btn btn-ghost btn-xs" id="composer-whole">整段</button>
+        <button type="button" class="btn btn-ghost btn-xs" id="composer-reselect">重新选择</button>
+        <button type="button" class="btn btn-ghost btn-xs" id="composer-range-reset">撤销范围</button>
+      </div>
+      <div class="popover-range-tip" id="range-drag-tip" hidden>拖动高亮两端微调，或聚焦端点用 ← / → 移动</div>
+    </div>
     <div class="popover-field">
       <label for="body">批注内容</label>
       <textarea id="body" aria-label="批注正文" placeholder="输入审阅意见或修改建议…"></textarea>
@@ -3076,16 +3183,12 @@ math { font-family: "DejaVu Math TeX Gyre", "Cambria Math", math; color: var(--f
   </dialog>
 
   <button id="selection-action" class="selection-toolbar-btn" type="button" hidden><span>添加批注</span></button>
+  <div id="range-handles" class="range-handles" hidden aria-label="批注范围端点">
+    <button id="range-start" role="slider" class="range-handle range-start" type="button" aria-label="调整批注起点"><span aria-hidden="true"></span></button>
+    <button id="range-end" role="slider" class="range-handle range-end" type="button" aria-label="调整批注终点"><span aria-hidden="true"></span></button>
+  </div>
   <div id="overlap-menu" class="overlap-menu" hidden role="menu" aria-label="选择此处批注"></div>
   <div class="toast-region" aria-live="polite"><div id="toast" class="toast-pill" role="status" hidden></div></div>
-
-  <dialog id="legacy-dialog" class="legacy-dialog" aria-labelledby="legacy-title">
-    <h2 id="legacy-title">这是旧版审阅件</h2>
-    <p>本页只接受 <code>review-workspace.v2</code> 冻结审阅件。检测到的是 v1 文件，页面不会把 v1 转成 v2。</p>
-    <p><strong>还在编辑 v1 草稿：</strong>用同一个浏览器打开保留的 v1 工作台，导入原来的 <code>review-workspace.v1</code> 文件；它按工作区 ID 与手稿校验值找回自己的草稿，完成后导出 <code>review-workspace-result.v1</code>。</p>
-    <p><strong>已经导出 v1 结果：</strong>直接交给 Agent，按 v1 契约处理。若要改用新版，请 Agent 重新准备 v2 工作区。</p>
-    <div class="dialog-actions"><a class="btn btn-primary btn-sm" href="./v1.html">打开 v1 工作台</a><button class="btn btn-secondary btn-sm" id="legacy-close" type="button">关闭</button></div>
-  </dialog>
 
   <script>
 /* ResearchSpec Review Workspace — Shared Safe-DOM Helpers, Icons & 6-Theme Controller */
@@ -3356,6 +3459,498 @@ function rsInitThemeSwitcher(mount) {
   applyTheme(currentTheme, false);
   return { applyTheme, closeMenu, getTheme: () => currentTheme };
 }
+var imageMarks = (function(){
+  var current;
+  var TOOLS = [
+    { kind: 'point', label: '标记点', title: '添加点标记' },
+    { kind: 'rectangle', label: '矩形', title: '添加矩形标记' },
+    { kind: 'arrow', label: '箭头', title: '添加箭头标记' },
+    { kind: 'freehand', label: '画笔', title: '添加自由画笔' },
+  ];
+  var SHAPE_LABEL = { point: '点', rectangle: '矩形', arrow: '箭头', freehand: '自由画笔' };
+
+  function unit(value) {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
+  }
+
+  function assertKeys(value, keys, label) {
+    if (!isObject(value)) throw new Error(label + '必须是对象。');
+    Object.keys(value).forEach(function (key) {
+      if (keys.indexOf(key) === -1) throw new Error(label + '包含未知字段。');
+    });
+    keys.forEach(function (key) {
+      if (!(key in value)) throw new Error(label + '缺少 ' + key + '。');
+    });
+  }
+
+  function normalizedPoint(value, label) {
+    assertKeys(value, ['x', 'y'], label);
+    if (!unit(value.x) || !unit(value.y)) throw new Error(label + '必须使用归一化坐标。');
+    return { x: value.x, y: value.y };
+  }
+
+  function normalizeMark(value) {
+    if (!isObject(value)) throw new Error('图片标记必须是对象。');
+    if (value.kind === 'point') {
+      assertKeys(value, ['kind', 'x', 'y'], '点标记');
+      if (!unit(value.x) || !unit(value.y)) throw new Error('点标记必须使用归一化坐标。');
+      return { kind: 'point', x: value.x, y: value.y };
+    }
+    if (value.kind === 'rectangle') {
+      assertKeys(value, ['kind', 'x', 'y', 'width', 'height'], '矩形标记');
+      if (!unit(value.x) || !unit(value.y) || !unit(value.width) || !unit(value.height)) throw new Error('矩形标记必须使用归一化坐标。');
+      if (value.width === 0 || value.height === 0 || value.x + value.width > 1 || value.y + value.height > 1) throw new Error('矩形标记必须位于图片内且有面积。');
+      return { kind: 'rectangle', x: value.x, y: value.y, width: value.width, height: value.height };
+    }
+    if (value.kind === 'arrow') {
+      assertKeys(value, ['kind', 'from', 'to'], '箭头标记');
+      var from = normalizedPoint(value.from, '箭头起点');
+      var to = normalizedPoint(value.to, '箭头终点');
+      if (from.x === to.x && from.y === to.y) throw new Error('箭头标记需要两个不同端点。');
+      return { kind: 'arrow', from: from, to: to };
+    }
+    if (value.kind === 'freehand') {
+      assertKeys(value, ['kind', 'points'], '自由画笔');
+      if (!Array.isArray(value.points) || value.points.length < 2 || value.points.length > 2048) throw new Error('自由画笔需要 2 至 2048 个点。');
+      var points = value.points.map(function (point, index) {
+        return normalizedPoint(point, '自由画笔点 ' + String(index + 1));
+      });
+      if (points.every(function (point) { return point.x === points[0].x && point.y === points[0].y; })) throw new Error('自由画笔需要不同的点。');
+      return { kind: 'freehand', points: points };
+    }
+    throw new Error('图片标记类型不受支持。');
+  }
+
+
+  function valid(anchor, block, snapshotId) {
+    if (!block || block.kind !== 'image' || anchor.snapshot_id !== snapshotId || anchor.resource_id !== block.resource_id || anchor.exact_quote !== block.text) return false;
+    try {
+      assertKeys(anchor, ['kind', 'snapshot_id', 'block_id', 'exact_quote', 'prefix', 'suffix', 'resource_id', 'mark'], '图片批注');
+      normalizeMark(anchor.mark);
+      return typeof anchor.prefix === 'string' && typeof anchor.suffix === 'string';
+    } catch (_) { return false; }
+  }
+
+  function describeAnchor(anchor) {
+    var label = anchor && anchor.mark && SHAPE_LABEL[anchor.mark.kind] || '图片';
+    return label + '标记';
+  }
+
+
+  function makeSvg(tag, className) {
+    var element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    if (className) element.setAttribute('class', className);
+    return element;
+  }
+
+  function toolButton(label, title, className, run) {
+    var control = el('button', className || '', label);
+    control.type = 'button';
+    control.title = title;
+    control.setAttribute('aria-label', title);
+    control.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      run();
+    });
+    return control;
+  }
+
+  function normalizedPointFromEvent(entry, event) {
+    var rect = entry.svg.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1, (event.clientX - rect.left) / Math.max(1, rect.width))),
+      y: Math.max(0, Math.min(1, (event.clientY - rect.top) / Math.max(1, rect.height))),
+    };
+  }
+
+  function pixelPoint(entry, point) {
+    return { x: point.x * entry.width, y: point.y * entry.height };
+  }
+
+
+  function commentById(entry, id) {
+    return STATE.comments.find(function (comment) {
+      return comment.comment_id === id && comment.anchor.kind === 'image' && comment.anchor.block_id === entry.block.id;
+    });
+  }
+
+  function arrowHead(from, to) {
+    var dx = to.x - from.x, dy = to.y - from.y;
+    var distance = Math.hypot(dx, dy);
+    if (distance < 1) return '';
+    var length = Math.min(14, distance * 0.45), spread = 6;
+    var ux = dx / distance, uy = dy / distance;
+    var baseX = to.x - ux * length, baseY = to.y - uy * length;
+    return [[to.x, to.y], [baseX - uy * spread, baseY + ux * spread], [baseX + uy * spread, baseY - ux * spread]];
+  }
+
+  function renderShape(group, entry, mark) {
+    if (mark.kind === 'point') {
+      var point = pixelPoint(entry, mark);
+      var halo = makeSvg('circle', 'image-mark-shape-hit');
+      halo.setAttribute('cx', String(point.x)); halo.setAttribute('cy', String(point.y)); halo.setAttribute('r', '14');
+      var dot = makeSvg('circle', 'image-mark-shape-line');
+      dot.setAttribute('cx', String(point.x)); dot.setAttribute('cy', String(point.y)); dot.setAttribute('r', '6');
+      group.append(halo, dot);
+      return;
+    }
+    if (mark.kind === 'rectangle') {
+      var x = mark.x * entry.width, y = mark.y * entry.height;
+      var width = mark.width * entry.width, height = mark.height * entry.height;
+      var hit = makeSvg('rect', 'image-mark-shape-hit');
+      hit.setAttribute('x', String(x)); hit.setAttribute('y', String(y)); hit.setAttribute('width', String(width)); hit.setAttribute('height', String(height));
+      var rect = makeSvg('rect', 'image-mark-shape-line');
+      rect.setAttribute('x', String(x)); rect.setAttribute('y', String(y)); rect.setAttribute('width', String(width)); rect.setAttribute('height', String(height));
+      group.append(hit, rect);
+      return;
+    }
+    if (mark.kind === 'arrow') {
+      var from = pixelPoint(entry, mark.from), to = pixelPoint(entry, mark.to);
+      var lineHit = makeSvg('line', 'image-mark-shape-hit image-mark-line-hit');
+      lineHit.setAttribute('x1', String(from.x)); lineHit.setAttribute('y1', String(from.y)); lineHit.setAttribute('x2', String(to.x)); lineHit.setAttribute('y2', String(to.y));
+      var line = makeSvg('line', 'image-mark-shape-line');
+      line.setAttribute('x1', String(from.x)); line.setAttribute('y1', String(from.y)); line.setAttribute('x2', String(to.x)); line.setAttribute('y2', String(to.y));
+      var headPoints = arrowHead(from, to);
+      if (headPoints) {
+        var headHit = makeSvg('polygon', 'image-mark-shape-hit');
+        headHit.setAttribute('points', headPoints.map(function (point) { return point.join(','); }).join(' '));
+        var head = makeSvg('polygon', 'image-mark-shape-line');
+        head.setAttribute('points', headHit.getAttribute('points'));
+        group.append(lineHit, headHit, line, head);
+      } else group.append(lineHit, line);
+      return;
+    }
+    var points = mark.points.map(function (point) { return pixelPoint(entry, point); });
+    var polylineHit = makeSvg('polyline', 'image-mark-shape-hit image-mark-line-hit');
+    polylineHit.setAttribute('points', points.map(function (point) { return point.x + ',' + point.y; }).join(' '));
+    var polyline = makeSvg('polyline', 'image-mark-shape-line');
+    polyline.setAttribute('points', polylineHit.getAttribute('points'));
+    group.append(polylineHit, polyline);
+  }
+
+  function markBounds(mark) {
+    if (mark.kind === 'point') return { x: mark.x, y: mark.y, width: 0, height: 0 };
+    if (mark.kind === 'rectangle') return { x: mark.x, y: mark.y, width: mark.width, height: mark.height };
+    if (mark.kind === 'arrow') return { x: Math.min(mark.from.x, mark.to.x), y: Math.min(mark.from.y, mark.to.y), width: Math.abs(mark.to.x - mark.from.x), height: Math.abs(mark.to.y - mark.from.y) };
+    var xs = mark.points.map(function (point) { return point.x; }), ys = mark.points.map(function (point) { return point.y; });
+    return { x: Math.min.apply(null, xs), y: Math.min.apply(null, ys), width: Math.max.apply(null, xs) - Math.min.apply(null, xs), height: Math.max.apply(null, ys) - Math.min.apply(null, ys) };
+  }
+
+  function addHandle(entry, group, id, point, label) {
+    var handle = makeSvg('circle', 'image-mark-handle');
+    handle.setAttribute('cx', String(point.x * entry.width)); handle.setAttribute('cy', String(point.y * entry.height)); handle.setAttribute('r', '6');
+    handle.setAttribute('data-image-handle', id);
+    handle.setAttribute('aria-label', label);
+    group.append(handle);
+  }
+
+  function renderSelection(entry, mark) {
+    if (!mark) return;
+    var group = makeSvg('g', 'image-mark-selection');
+    if (mark.kind === 'point') {
+      addHandle(entry, group, 'move', mark, '移动点标记');
+    } else if (mark.kind === 'rectangle') {
+      addHandle(entry, group, 'nw', { x: mark.x, y: mark.y }, '缩放左上方');
+      addHandle(entry, group, 'ne', { x: mark.x + mark.width, y: mark.y }, '缩放右上方');
+      addHandle(entry, group, 'sw', { x: mark.x, y: mark.y + mark.height }, '缩放左下方');
+      addHandle(entry, group, 'se', { x: mark.x + mark.width, y: mark.y + mark.height }, '缩放右下方');
+    } else if (mark.kind === 'arrow') {
+      addHandle(entry, group, 'from', mark.from, '移动箭头起点');
+      addHandle(entry, group, 'to', mark.to, '移动箭头终点');
+    } else {
+      var bounds = markBounds(mark);
+      addHandle(entry, group, 'nw', { x: bounds.x, y: bounds.y }, '缩放自由画笔');
+      addHandle(entry, group, 'ne', { x: bounds.x + bounds.width, y: bounds.y }, '缩放自由画笔');
+      addHandle(entry, group, 'sw', { x: bounds.x, y: bounds.y + bounds.height }, '缩放自由画笔');
+      addHandle(entry, group, 'se', { x: bounds.x + bounds.width, y: bounds.y + bounds.height }, '缩放自由画笔');
+    }
+    entry.svg.append(group);
+  }
+
+  function drawMark(entry, id, mark, active, label) {
+    var group = makeSvg('g', 'image-mark-shape' + (active ? ' is-active' : ''));
+    group.setAttribute('data-image-mark-id', id);
+    group.setAttribute('data-mark-kind', mark.kind);
+    group.setAttribute('role', 'button');
+    group.setAttribute('tabindex', '0');
+    group.setAttribute('aria-label', label);
+    renderShape(group, entry, mark);
+    entry.svg.append(group);
+  }
+
+
+  function render(entry) {
+    entry.svg.replaceChildren();
+    STATE.comments.forEach(function (comment) {
+      var anchor = comment.anchor;
+      if (anchor.kind !== 'image' || anchor.block_id !== entry.block.id) return;
+      var mark = entry.drag && entry.drag.id === comment.comment_id ? entry.drag.mark : anchor.mark;
+      drawMark(entry, comment.comment_id, mark, comment.comment_id === entry.selectedId, comment.body + ' · ' + SHAPE_LABEL[mark.kind]);
+      if (comment.comment_id === entry.selectedId) renderSelection(entry, mark);
+    });
+    var draft = entry.drag && entry.drag.mode === 'draw' ? entry.drag.mark : entry.draft;
+    if (draft) drawMark(entry, '__draft', draft, true, '正在绘制' + SHAPE_LABEL[draft.kind]);
+    entry.surface.classList.toggle('is-drawing', !!entry.activeTool);
+    renderTools(entry);
+  }
+
+  function renderTools(entry) {
+    entry.toolButtons.forEach(function (button) {
+      var selected = button.dataset.imageTool === entry.activeTool;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+    var active = entry.selectedId && commentById(entry, entry.selectedId);
+    entry.redraw.hidden = !active;
+    entry.remove.hidden = !active;
+    entry.redraw.disabled = !active;
+    entry.remove.disabled = !active;
+  }
+
+  function measure(entry) {
+    if (!entry.image || !entry.image.isConnected) return;
+    var rect = entry.image.getBoundingClientRect();
+    entry.width = Math.max(0, rect.width);
+    entry.height = Math.max(0, rect.height);
+    entry.svg.setAttribute('viewBox', '0 0 ' + entry.width + ' ' + entry.height);
+    entry.svg.setAttribute('width', String(entry.width));
+    entry.svg.setAttribute('height', String(entry.height));
+    render(entry);
+  }
+
+  function beginDraw(entry, point) {
+    var tool = entry.activeTool;
+    if (!tool) return;
+    var mark;
+    if (tool === 'point') mark = { kind: 'point', x: point.x, y: point.y };
+    else if (tool === 'rectangle') mark = { kind: 'rectangle', x: point.x, y: point.y, width: 0, height: 0 };
+    else if (tool === 'arrow') mark = { kind: 'arrow', from: point, to: { x: point.x, y: point.y } };
+    else mark = { kind: 'freehand', points: [point, { x: point.x, y: point.y }] };
+    entry.drag = { mode: 'draw', tool: tool, start: point, mark: mark, redrawId: entry.redrawId };
+    render(entry);
+  }
+
+
+  function beginModify(entry, id, point, handle) {
+    var comment = commentById(entry, id);
+    if (!comment) return;
+    var mark = comment.anchor.mark;
+    entry.selectedId = id;
+    entry.drag = { mode: 'modify', id: id, start: point, original: mark, mark: mark, handle: handle, bounds: markBounds(mark) };
+    render(entry);
+  }
+
+  function updateDraft(entry, point) {
+    var drag = entry.drag;
+    if (!drag || drag.mode !== 'draw') return;
+    var dx = Math.abs(point.x - drag.start.x), dy = Math.abs(point.y - drag.start.y);
+    if (!drag.moved && dx + dy < 0.004) return;
+    drag.moved = true;
+    if (drag.tool === 'rectangle') {
+      drag.mark = { kind: 'rectangle', x: Math.min(drag.start.x, point.x), y: Math.min(drag.start.y, point.y), width: Math.abs(point.x - drag.start.x), height: Math.abs(point.y - drag.start.y) };
+    } else if (drag.tool === 'arrow') {
+      drag.mark = { kind: 'arrow', from: drag.start, to: point };
+    } else if (drag.tool === 'freehand') {
+      var last = drag.mark.points[drag.mark.points.length - 1];
+      if (Math.hypot((point.x - last.x) * entry.width, (point.y - last.y) * entry.height) >= 2) {
+        drag.mark.points.push(point);
+        if (drag.mark.points.length > 2048) drag.mark.points.splice(1, 1);
+      }
+    }
+  }
+
+  function moveMark(mark, dx, dy) {
+    var bounds = markBounds(mark);
+    dx = Math.max(-bounds.x, Math.min(1 - bounds.x - bounds.width, dx));
+    dy = Math.max(-bounds.y, Math.min(1 - bounds.y - bounds.height, dy));
+    if (mark.kind === 'point') { mark.x += dx; mark.y += dy; }
+    else if (mark.kind === 'rectangle') { mark.x += dx; mark.y += dy; }
+    else if (mark.kind === 'arrow') { mark.from.x += dx; mark.from.y += dy; mark.to.x += dx; mark.to.y += dy; }
+    else mark.points.forEach(function (point) { point.x += dx; point.y += dy; });
+    return mark;
+  }
+
+  function resizeRectangle(mark, handle, point) {
+    var left = mark.x, right = mark.x + mark.width, top = mark.y, bottom = mark.y + mark.height;
+    if (handle.indexOf('w') !== -1) left = Math.min(point.x, right - 0.002);
+    if (handle.indexOf('e') !== -1) right = Math.max(point.x, left + 0.002);
+    if (handle.indexOf('n') !== -1) top = Math.min(point.y, bottom - 0.002);
+    if (handle.indexOf('s') !== -1) bottom = Math.max(point.y, top + 0.002);
+    left = Math.max(0, left); right = Math.min(1, right); top = Math.max(0, top); bottom = Math.min(1, bottom);
+    return { kind: 'rectangle', x: left, y: top, width: right - left, height: bottom - top };
+  }
+
+  function resizeFreehand(mark, originalBounds, handle, point) {
+    var anchorX = handle.indexOf('w') !== -1 ? originalBounds.x + originalBounds.width : originalBounds.x;
+    var anchorY = handle.indexOf('n') !== -1 ? originalBounds.y + originalBounds.height : originalBounds.y;
+    var nextWidth = Math.max(0.002, Math.abs(point.x - anchorX));
+    var nextHeight = Math.max(0.002, Math.abs(point.y - anchorY));
+    var left = Math.min(anchorX, point.x), top = Math.min(anchorY, point.y);
+    left = Math.max(0, Math.min(1 - nextWidth, left)); top = Math.max(0, Math.min(1 - nextHeight, top));
+    var sourceWidth = Math.max(0.002, originalBounds.width), sourceHeight = Math.max(0.002, originalBounds.height);
+    return { kind: 'freehand', points: mark.points.map(function (source) {
+      return { x: left + (source.x - originalBounds.x) / sourceWidth * nextWidth, y: top + (source.y - originalBounds.y) / sourceHeight * nextHeight };
+    }) };
+  }
+
+  function transformedMark(drag, point) {
+    var dx = point.x - drag.start.x, dy = point.y - drag.start.y;
+    var original = structuredClone(drag.original);
+    if (!drag.handle) return moveMark(original, dx, dy);
+    if (original.kind === 'point') { original.x = point.x; original.y = point.y; return original; }
+    if (original.kind === 'rectangle') return resizeRectangle(original, drag.handle, point);
+    if (original.kind === 'arrow') {
+      var endpoint = drag.handle === 'from' ? 'from' : 'to';
+      original[endpoint] = point;
+      return original;
+    }
+    return resizeFreehand(original, drag.bounds, drag.handle, point);
+  }
+
+  function updateModify(entry, point) {
+    var drag = entry.drag;
+    if (!drag || drag.mode !== 'modify') return;
+    var pixels = Math.hypot((point.x - drag.start.x) * entry.width, (point.y - drag.start.y) * entry.height);
+    if (!drag.moved && pixels < 3) return;
+    drag.moved = true;
+
+    drag.mark = transformedMark(drag, point);
+  }
+
+  function pointerDown(entry, event) {
+    if (event.button !== 0 || entry.drag) return;
+    var point = normalizedPointFromEvent(entry, event);
+    var handle = event.target.closest('[data-image-handle]');
+    var shape = event.target.closest('[data-image-mark-id]');
+    if (entry.activeTool) beginDraw(entry, point);
+    else if (handle) beginModify(entry, entry.selectedId, point, handle.dataset.imageHandle);
+    else if (shape) beginModify(entry, shape.dataset.imageMarkId, point, null);
+    else { entry.selectedId = null; render(entry); return; }
+    event.preventDefault();
+    entry.pointer = event.pointerId;
+    if (event.isTrusted) entry.surface.setPointerCapture(event.pointerId);
+  }
+
+  function pointerMove(entry, event) {
+    if (!entry.drag || entry.pointer !== event.pointerId) return;
+    var point = normalizedPointFromEvent(entry, event);
+    if (entry.drag.mode === 'draw') updateDraft(entry, point);
+    else updateModify(entry, point);
+    if (!entry.frame) entry.frame = requestAnimationFrame(function () {
+      entry.frame = null;
+      if (entry.drag) render(entry);
+    });
+  }
+
+  function pointerUp(entry, event) {
+    if (!entry.drag || entry.pointer !== event.pointerId) return;
+    pointerMove(entry, event);
+    var drag = entry.drag;
+    entry.drag = null;
+    entry.activeTool = null;
+    entry.redrawId = null;
+    if (drag.id && !drag.moved) {
+      activate(drag.id, true);
+      return;
+    }
+    var mark;
+    try { mark = normalizeMark(drag.mark); }
+    catch (_) { render(entry); return; }
+    var comment = commentById(entry, drag.id || drag.redrawId);
+    if (comment) {
+      remember();
+      comment.anchor.mark = mark;
+      entry.selectedId = comment.comment_id;
+      save();
+      render(entry);
+    } else {
+      entry.draft = mark;
+      render(entry);
+      var anchor = makeWholeAnchor(entry.block, STATE.workspace.snapshot_id);
+      anchor.kind = 'image';
+      anchor.mark = mark;
+      commitComment(anchor);
+      save();
+    }
+  }
+
+  function mount(wrap, block, selectedId) {
+    destroy();
+    var image = wrap.querySelector('img');
+    var stage = el('div', 'image-mark-stage');
+    image.replaceWith(stage);
+    stage.append(image);
+    var surface = el('div', 'image-mark-surface');
+    surface.tabIndex = 0;
+    surface.setAttribute('role', 'group');
+    surface.setAttribute('aria-label', '图片标记工具');
+    var svg = makeSvg('svg', 'image-mark-svg');
+    svg.setAttribute('aria-hidden', 'false');
+    surface.append(svg);
+    var tools = el('div', 'image-mark-tools');
+    wrap.before(tools);
+    stage.append(surface);
+
+    var entry = current = {
+      block: block, stage: stage, image: image, surface: surface, svg: svg,
+      tools: tools, toolButtons: [], selectedId: selectedId, width: 0, height: 0,
+    };
+    TOOLS.forEach(function (item) {
+      var control = toolButton(item.label, item.title, 'image-mark-tool', function () {
+        entry.activeTool = entry.activeTool === item.kind ? null : item.kind;
+        entry.redrawId = null;
+        render(entry);
+      });
+      control.dataset.imageTool = item.kind;
+      entry.toolButtons.push(control);
+      tools.append(control);
+    });
+
+    tools.append(toolButton('缩放', '切换大图', 'image-mark-action', function () { image.classList.toggle('large'); }));
+    entry.redraw = toolButton('重绘', '重绘选中的图片标记', 'image-mark-action', function () {
+      var comment = commentById(entry, entry.selectedId);
+      if (comment) { entry.activeTool = comment.anchor.mark.kind; entry.redrawId = entry.selectedId; render(entry); }
+    });
+    entry.remove = toolButton('删除', '删除选中的图片标记', 'image-mark-action image-mark-danger', function () {
+      removeComment(entry.selectedId);
+    });
+    tools.append(entry.redraw, entry.remove,
+      toolButton('↶', '撤销', 'image-mark-action', function () { restore(undos, redos); }),
+      toolButton('↷', '重做', 'image-mark-action', function () { restore(redos, undos); }));
+    surface.addEventListener('pointerdown', function (event) { pointerDown(entry, event); });
+    surface.addEventListener('pointermove', function (event) { pointerMove(entry, event); });
+    surface.addEventListener('pointerup', function (event) { pointerUp(entry, event); });
+    surface.addEventListener('pointercancel', function () { entry.drag = null; render(entry); });
+
+    surface.addEventListener('keydown', function (event) {
+      var shape = event.target.closest('[data-image-mark-id]');
+      if (shape && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        activate(shape.dataset.imageMarkId, true);
+      }
+    });
+    entry.observer = new ResizeObserver(function () { measure(entry); });
+    entry.observer.observe(image);
+    measure(entry);
+  }
+
+  function destroy() {
+    if (!current) return;
+    current.observer.disconnect();
+    current.tools.remove();
+    current = null;
+  }
+
+  function refresh(id, draft) {
+    if (!current) return;
+    current.selectedId = id;
+    current.draft = draft;
+    render(current);
+  }
+  return { valid: valid, describe: describeAnchor, mount: mount, refresh: refresh, destroy: destroy };
+})();
+
 'use strict';
 var $ = function(id){ return document.getElementById(id); };
 var DISPOSITION_LABEL = { pending: '待处理', include: '采用', exclude: '不采用', revise: '需调整', defer: '暂缓' };
@@ -3690,6 +4285,10 @@ function buildResult(workspace, draft, exportedAt){
 
 function validateAnchor(anchor, path, blocks, snapshotId, errors){
   if (!isObject(anchor)) { errors.push(path + ' 必须是对象。'); return; }
+  if (anchor.kind === 'image') {
+    if (!imageMarks.valid(anchor, blocks[anchor.block_id], snapshotId)) errors.push(path + ' 图片标记或目标无效。');
+    return;
+  }
   if (anchor.kind === 'text') {
     rejectUnknown(anchor, ['kind', 'snapshot_id', 'block_id', 'start', 'end', 'exact_quote', 'prefix', 'suffix'], path, errors);
     if (!isNonEmpty(anchor.exact_quote)) errors.push(path + '.exact_quote 必须非空。');
@@ -3865,6 +4464,14 @@ var collapsedGroups = {};
 var expandedEvidence = {};
 var toastTimer = null;
 var saveTimer = null;
+var editorSaveTimer = null;
+var EDITOR_SAVE_DELAY = 150;
+var DRAFT_SAVE_DELAY = 5000;
+var draftDirty = false;
+var lastSavedAt = null;
+var restoredEditor = null;
+var rangeDrag = null;
+var reselectingRange = false;
 var sessionBridge = window.researchspecReviewSession || null;
 var submitting = false;
 var retryResult = null;
@@ -3908,7 +4515,6 @@ $('banner-icon').append(rsIcon('alert', 15));
 $('submit-banner-icon').append(rsIcon('checkCircle', 15));
 $('copy-path-btn').prepend(rsIcon('copy', 12));
 $('close-submit-banner').append(rsIcon('x', 14));
-$('welcome-icon').append(rsIcon('book', 22));
 $('fold').append(rsIcon('fold', 14));
 $('closeL').append(rsIcon('x', 14));
 $('doc-search-ico').append(rsIcon('search', 14));
@@ -4068,7 +4674,6 @@ var blockMap = new Map(), assets = new Map(), wraps = new Map(), sections = new 
 var stops = [], undos = [], redos = [];
 var listed = [], decorated = new Map(), folded = false, anchorDraft = null, headingNodes = [];
 
-click('pick', function(){ $('file').click(); });
 click('details', function(){ $('info').showModal(); });
 click('closeModal', function(){ modal.close(); });
 click('fold', function(){ folded = !folded; renderOutline(); });
@@ -4190,46 +4795,110 @@ click('redo', function(){ restore(redos, undos); });
 
 function storageKey(){ return STATE ? 'researchspec-review-v2:' + STATE.workspace.workspace_id + ':' + STATE.workspace.snapshot_id : ''; }
 var STORAGE_BANNER_TEXT = '当前浏览器存储不可用，草稿仅暂存于内存，刷新页面后不会持久保存；仍可直接提交或下载备用结果。';
+var storageAvailable = true;
 function storageGet(key){ try { return { ok: true, value: localStorage.getItem(key) }; } catch (_) { return { ok: false, value: null }; } }
 function storageSet(key, value){ try { localStorage.setItem(key, value); return true; } catch (_) { return false; } }
 function storageRemove(key){ try { localStorage.removeItem(key); } catch (_) { } }
+
+function savedTimeLabel(){
+  if (!lastSavedAt) return '';
+  var saved = new Date(lastSavedAt);
+  if (Number.isNaN(saved.getTime())) return '';
+  return ' · 最近保存 ' + saved.toLocaleTimeString('zh-CN', { hour12: false });
+}
 
 function updateDraftIndicator(storageOk){
   var ind = $('draft-indicator');
   ind.hidden = !STATE;
   if (!STATE) return;
   ind.classList.toggle('is-warn', storageOk === false);
-  if (storageOk === false) {
+  var savedLabel = savedTimeLabel();
+  if (draftDirty) {
+    setText($('save-status'), storageOk === false ? '仅内存暂存 · 未保存' : '正在保存' + savedLabel);
+  } else if (storageOk === false) {
     setText($('save-status'), '仅内存暂存');
   } else if (STATE.export_revision > 0) {
-    setText($('save-status'), '已提交 #' + STATE.export_revision + ' · 草稿可继续编辑');
+    setText($('save-status'), '已提交 #' + STATE.export_revision + ' · 草稿可继续编辑' + savedLabel);
   } else {
-    setText($('save-status'), '草稿已存本机浏览器');
+    setText($('save-status'), '草稿已存本机浏览器' + savedLabel);
   }
 }
 
 function save(){
   if (!STATE) return;
   retryResult = null;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(persistDraft, 150);
+  if (!draftDirty) {
+    draftDirty = true;
+    updateDraftIndicator(storageAvailable);
+  }
+  clearTimeout(editorSaveTimer);
+  editorSaveTimer = setTimeout(persistDraft, EDITOR_SAVE_DELAY);
+  if (saveTimer === null) saveTimer = setTimeout(persistDraft, DRAFT_SAVE_DELAY);
 }
-window.addEventListener('pagehide', function(){ if (STATE) persistDraft(); });
 function updateStorageBanner(ok){
+  storageAvailable = !!ok;
   updateDraftIndicator(ok);
   $('banner').hidden = ok;
   if (!ok) setText($('banner-text'), STORAGE_BANNER_TEXT);
 }
-function persistDraft(){
-  var payload = JSON.stringify({ workspace_id: STATE.workspace.workspace_id, snapshot_id: STATE.workspace.snapshot_id, export_revision: STATE.export_revision, overall_note: STATE.overall_note, decisions: STATE.decisions, comments: STATE.comments });
-  updateStorageBanner(storageSet(storageKey(), payload));
+function editorPayload(){
+  if (!anchorDraft || !composer.open) return null;
+  return {
+    anchor: structuredClone(anchorDraft.anchor),
+    comment_id: anchorDraft.comment ? anchorDraft.comment.comment_id : null,
+    body: $('body').value,
+  };
 }
+function persistDraft(){
+  if (!STATE) return false;
+  clearTimeout(editorSaveTimer);
+  editorSaveTimer = null;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  var savedAt = new Date().toISOString();
+  var payload;
+  try {
+    payload = JSON.stringify({
+      workspace_id: STATE.workspace.workspace_id,
+      snapshot_id: STATE.workspace.snapshot_id,
+      export_revision: STATE.export_revision,
+      overall_note: STATE.overall_note,
+      decisions: STATE.decisions,
+      comments: STATE.comments,
+      editor: editorPayload(),
+      saved_at: savedAt,
+    });
+  } catch (_) {
+    draftDirty = true;
+    updateStorageBanner(false);
+    return false;
+  }
+  var saved = storageSet(storageKey(), payload);
+  draftDirty = !saved;
+  if (saved) lastSavedAt = savedAt;
+  updateStorageBanner(saved);
+  return saved;
+}
+window.addEventListener('pagehide', function(){ if (STATE) persistDraft(); });
+document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden' && STATE) persistDraft(); });
 
 function isUsableComment(comment){
   if (!isObject(comment) || !isId(comment.comment_id) || comment.origin !== 'user' || typeof comment.body !== 'string') return false;
   if (!isObject(comment.anchor) || !isId(comment.anchor.block_id) || typeof comment.anchor.exact_quote !== 'string') return false;
+  if (comment.anchor.kind === 'image') return isDraftAnchorUsable(comment.anchor);
   if (comment.anchor.kind === 'whole') return true;
   return comment.anchor.kind === 'text' && isNonEmpty(comment.anchor.exact_quote);
+}
+
+function isDraftAnchorUsable(anchor){
+  if (!isObject(anchor) || !STATE || anchor.snapshot_id !== STATE.workspace.snapshot_id) return false;
+  var block = blockById(anchor.block_id);
+  if (!block) return false;
+  if (anchor.kind === 'image') return imageMarks.valid(anchor, block, STATE.workspace.snapshot_id);
+  if (anchor.kind === 'whole') return anchor.exact_quote === block.text;
+  return anchor.kind === 'text' && Number.isInteger(anchor.start) && Number.isInteger(anchor.end) &&
+    anchor.start >= 0 && anchor.end > anchor.start && anchor.end <= block.text.length &&
+    block.text.slice(anchor.start, anchor.end) === anchor.exact_quote && isNonEmpty(anchor.exact_quote);
 }
 
 function loadDraft(){
@@ -4237,6 +4906,9 @@ function loadDraft(){
   STATE.decisions = {};
   STATE.overall_note = '';
   STATE.export_revision = 0;
+  restoredEditor = null;
+  lastSavedAt = null;
+  draftDirty = false;
   STATE.workspace.items.forEach(function(item){
     STATE.decisions[item.item_id] = { disposition: item.initial_disposition, note: '', proposed_text: item.recommendation.proposed_text };
   });
@@ -4248,6 +4920,7 @@ function loadDraft(){
     updateDraftIndicator(true);
     return;
   }
+  if (typeof saved.saved_at === 'string') lastSavedAt = saved.saved_at;
   STATE.overall_note = typeof saved.overall_note === 'string' ? saved.overall_note : '';
   STATE.export_revision = Number.isInteger(saved.export_revision) && saved.export_revision >= 0 ? saved.export_revision : 0;
   if (Array.isArray(saved.comments)) STATE.comments = saved.comments.filter(isUsableComment);
@@ -4257,17 +4930,24 @@ function loadDraft(){
       STATE.decisions[id] = { disposition: decision.disposition, note: typeof decision.note === 'string' ? decision.note : '', proposed_text: 'proposed_text' in decision ? decision.proposed_text : STATE.decisions[id].proposed_text };
     }
   });
+  if (isObject(saved.editor) && typeof saved.editor.body === 'string' && isDraftAnchorUsable(saved.editor.anchor)) {
+    var editorComment = saved.editor.comment_id === null ? null : STATE.comments.find(function(comment){ return comment.comment_id === saved.editor.comment_id; });
+    if (saved.editor.comment_id === null || editorComment) {
+      restoredEditor = { anchor: saved.editor.anchor, comment: editorComment, body: saved.editor.body };
+    }
+  }
   updateDraftIndicator(true);
 }
 
 function importWorkspace(raw){
-  if (isObject(raw) && raw.schema_version === '1') { $('legacy-dialog').showModal(); return; }
   if (isObject(raw) && raw.schema_version === '2' && isObject(raw.workspace)) { notify('这是导出的审阅结果，不是工作区。请导入 Agent 生成的 review-workspace.v2 工作区文件。'); return; }
   var workspace;
   try { workspace = validateWorkspace(raw); }
   catch (error) { notify('工作区校验未通过：' + error.message); return; }
   clearTimeout(saveTimer);
+  saveTimer = null;
   if (STATE) persistDraft();
+  if (composer.open) closeComposer(false, false);
   clearPending();
   stops.length = undos.length = redos.length = 0;
   updateBackButton();
@@ -4318,10 +4998,10 @@ function importWorkspace(raw){
   renderAll(true);
   sc.scrollTop = 0;
   updateCurrentSection();
+  if (restoredEditor) restoreEditorDraft();
 }
 
 function openWorkspace(){
-  $('welcome').hidden = true;
   $('details').disabled = false;
   setText($('doc'), STATE.workspace.title);
   $('doc').title = STATE.workspace.title;
@@ -4386,7 +5066,7 @@ function agentLocation(item){
 function userLocation(comment){
   var block = blockById(comment.anchor.block_id);
   if (!block) return null;
-  if (comment.anchor.kind === 'whole') return { blockId: block.id, start: 0, end: block.text.length };
+  if (comment.anchor.kind !== 'text') return { blockId: block.id, start: 0, end: block.text.length };
   if (!Number.isInteger(comment.anchor.start) || !Number.isInteger(comment.anchor.end)) return null;
   if (block.text.slice(comment.anchor.start, comment.anchor.end) !== comment.anchor.exact_quote) return null;
   return { blockId: block.id, start: comment.anchor.start, end: comment.anchor.end };
@@ -4403,7 +5083,7 @@ function allItems(){
   });
   STATE.comments.forEach(function(comment){
     var location = userLocation(comment);
-    list.push({ id: comment.comment_id, origin: 'user', comment: comment, location: location, section: location ? sectionOf(location.blockId) : null, title: comment.comment_id, body: comment.body, quote: comment.anchor.exact_quote });
+    list.push({ id: comment.comment_id, origin: 'user', comment: comment, location: location, section: location ? sectionOf(location.blockId) : null, title: comment.comment_id, body: comment.body, quote: comment.anchor.kind === 'image' ? imageMarks.describe(comment.anchor) + ' · ' + comment.anchor.exact_quote : comment.anchor.exact_quote });
   });
   return list;
 }
@@ -4540,16 +5220,15 @@ function preparedMath(block){
   try { return build(parsed, 0); } catch { return null; }
 }
 
-function inspect(block, wrap){
+modal.addEventListener('close', function(){ if (!modal.open) imageMarks.destroy(); });
+function inspect(block, wrap, selectedId){
   var image = wrap.querySelector('img');
   var view = image ? image.cloneNode() : el('pre', '', block.text);
-  if (image) {
-    view.loading = 'eager';
-    view.onclick = function(){ view.classList.toggle('large'); };
-  }
+  if (image) view.loading = 'eager';
   setText($('modalTitle'), image ? block.text || '图片' : '公式源码');
   $('viewer').replaceChildren(view);
   modal.showModal();
+  if (image) imageMarks.mount($('viewer'), block, selectedId);
 }
 
 function objectMenu(block, wrap){
@@ -4562,7 +5241,7 @@ function objectMenu(block, wrap){
   closeBtn.append(rsIcon('x', 13));
   head.append(el('span', '', KIND_LABEL[block.kind] || '对象操作'), closeBtn);
   menu.replaceChildren(head, button('添加整块批注', function(){ menu.hidden = true; addWhole(block.id); }, 'btn btn-primary btn-xs'));
-  if (block.kind !== 'citation') menu.append(button(block.kind === 'image' ? '查看大图' : '查看源码', function(){ menu.hidden = true; inspect(block, wrap); }, 'btn btn-surface btn-xs'));
+  if (block.kind !== 'citation') menu.append(button(block.kind === 'image' ? '查看大图并批注' : '查看源码', function(){ menu.hidden = true; inspect(block, wrap); }, 'btn btn-surface btn-xs'));
   (decorated.get(block.id) || []).forEach(function(entry){
     var item = itemById(entry.id);
     if (item) menu.append(button((item.origin === 'agent' ? 'Agent' : '我的批注') + ' · ' + item.body.slice(0, 26), function(){ menu.hidden = true; activate(entry.id, true); }, 'overlap-item-btn'));
@@ -4785,6 +5464,8 @@ function updateMarks(){
   });
   paper.dataset.ready = '1';
   decorated = next;
+  if (modal.open) imageMarks.refresh(activeId);
+  if (composer.open && anchorDraft) syncComposerRange();
 }
 
 var currentLink = null;
@@ -4833,6 +5514,163 @@ function rangeOffset(target, node, offset){
   return range.toString().length;
 }
 
+function pointAtOffset(target, offset){
+  var walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+  var remaining = Math.max(0, Number(offset) || 0), node;
+  while ((node = walker.nextNode())) {
+    if (remaining <= node.nodeValue.length) return { node: node, offset: remaining };
+    remaining -= node.nodeValue.length;
+  }
+  return { node: target, offset: target.childNodes.length };
+}
+
+function rangeForOffsets(target, start, end){
+  var first = pointAtOffset(target, start), last = pointAtOffset(target, end);
+  var range = document.createRange();
+  range.setStart(first.node, first.offset);
+  range.setEnd(last.node, last.offset);
+  return range;
+}
+
+function editorRange(){
+  if (!anchorDraft || anchorDraft.anchor.kind !== 'text') return null;
+  var block = blockById(anchorDraft.anchor.block_id);
+  var wrap = block && wraps.get(block.id);
+  var target = wrap && wrap.querySelector('[data-text-target]');
+  if (!block || !target || !isDraftAnchorUsable(anchorDraft.anchor)) return null;
+  return { block: block, target: target, range: rangeForOffsets(target, anchorDraft.anchor.start, anchorDraft.anchor.end) };
+}
+
+function clearRangeHighlight(){
+  if (window.CSS && CSS.highlights) CSS.highlights.delete('review-range');
+}
+
+function updateRangeHighlight(){
+  clearRangeHighlight();
+  var draft = editorRange();
+  if (draft && window.CSS && CSS.highlights) CSS.highlights.set('review-range', new Highlight(draft.range));
+}
+
+function hideRangeHandles(){
+  $('range-handles').hidden = true;
+}
+
+function caretRect(target, offset, end){
+  var position = pointAtOffset(target, offset);
+  var range = document.createRange();
+  range.setStart(position.node, position.offset);
+  range.setEnd(position.node, position.offset);
+  var rect = range.getBoundingClientRect();
+  if (!rect || (!rect.width && !rect.height)) {
+    var from = end ? Math.max(0, offset - 1) : offset;
+    var to = end ? offset : Math.min(target.textContent.length, offset + 1);
+    rect = rangeForOffsets(target, from, to).getBoundingClientRect();
+  }
+  if (!rect || (!rect.width && !rect.height)) rect = target.getBoundingClientRect();
+  return rect;
+}
+
+function positionRangeHandles(){
+  var draft = editorRange();
+  if (!draft || !anchorDraft || anchorDraft.reselecting) { hideRangeHandles(); return; }
+  var startRect = caretRect(draft.target, anchorDraft.anchor.start, false);
+  var endRect = caretRect(draft.target, anchorDraft.anchor.end, true);
+  var startHandle = $('range-start'), endHandle = $('range-end');
+  startHandle.style.left = startRect.left + 'px';
+  startHandle.style.top = startRect.top + 'px';
+  startHandle.style.height = Math.max(18, startRect.height) + 'px';
+  endHandle.style.left = endRect.right + 'px';
+  endHandle.style.top = endRect.top + 'px';
+  endHandle.style.height = Math.max(18, endRect.height) + 'px';
+  startHandle.setAttribute('aria-valuemin', '0');
+  startHandle.setAttribute('aria-valuemax', String(anchorDraft.anchor.end - 1));
+  startHandle.setAttribute('aria-valuenow', String(anchorDraft.anchor.start));
+  startHandle.setAttribute('aria-valuetext', String(anchorDraft.anchor.start + 1));
+  endHandle.setAttribute('aria-valuemin', String(anchorDraft.anchor.start + 1));
+  endHandle.setAttribute('aria-valuemax', String(draft.block.text.length));
+  endHandle.setAttribute('aria-valuenow', String(anchorDraft.anchor.end));
+  endHandle.setAttribute('aria-valuetext', String(anchorDraft.anchor.end));
+  $('range-handles').hidden = false;
+}
+
+function syncComposerRange(){
+  if (!anchorDraft) { hideRangeHandles(); clearRangeHighlight(); return; }
+  var anchor = anchorDraft.anchor, block = blockById(anchor.block_id);
+  if (!block) return;
+  composer.querySelector('.popover-range').hidden = WHOLE_KINDS.includes(block.kind);
+  setText($('excerpt'), anchor.exact_quote || '整段批注');
+  setText($('composer-loc'), sectionName(sectionOf(anchor.block_id)) || KIND_LABEL[block.kind] || '当前区块');
+  var valid = isDraftAnchorUsable(anchor);
+  setText($('range-status'), anchorDraft.reselecting ? '请在单个区块内重新选择文字' :
+    valid ? (anchor.kind === 'whole' ? '整段 · ' + anchor.exact_quote.length + ' 字符' : '文字范围 · ' + (anchor.end - anchor.start) + ' 字符') : '范围无效');
+  $('range-drag-tip').hidden = anchor.kind !== 'text' || anchorDraft.reselecting;
+  $('composer-whole').disabled = anchor.kind === 'whole';
+  $('composer-range-reset').disabled = !anchorDraft.originalAnchor || JSON.stringify(anchor) === JSON.stringify(anchorDraft.originalAnchor);
+  $('confirm').disabled = !$('body').value.trim() || !valid;
+  updateRangeHighlight();
+  if (anchor.kind === 'text' && valid) positionRangeHandles(); else hideRangeHandles();
+}
+
+function offsetAtPoint(target, clientX, clientY){
+  var block = blockById(target.dataset.blockId);
+  if (!block) return 0;
+  var rect = target.getBoundingClientRect();
+  if (clientY <= rect.top) return 0;
+  if (clientY >= rect.bottom) return block.text.length;
+  var x = Math.max(rect.left + 1, Math.min(rect.right - 1, clientX));
+  var y = Math.max(rect.top + 1, Math.min(rect.bottom - 1, clientY));
+  var caret = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
+  if (!caret && document.caretPositionFromPoint) {
+    var position = document.caretPositionFromPoint(x, y);
+    if (position) caret = { startContainer: position.offsetNode, startOffset: position.offset };
+  }
+  if (caret && target.contains(caret.startContainer)) return rangeOffset(target, caret.startContainer, caret.startOffset);
+  if (clientX <= rect.left) return 0;
+  if (clientX >= rect.right) return block.text.length;
+  return null;
+}
+
+function replaceEditorAnchor(anchor){
+  if (!anchorDraft) return;
+  var reposition = anchorDraft.reselecting;
+  anchorDraft.anchor = anchor;
+  anchorDraft.reselecting = false;
+  syncComposerRange();
+  if (reposition) {
+    var draft = editorRange();
+    if (draft) positionComposer(draft.range.getBoundingClientRect());
+  }
+  save();
+}
+
+function adjustBoundary(endpoint, offset){
+  if (!anchorDraft || anchorDraft.anchor.kind !== 'text') return;
+  var anchor = anchorDraft.anchor, block = blockById(anchor.block_id);
+  if (!block) return;
+  var start = anchor.start, end = anchor.end;
+  if (offset === null) return;
+  if (endpoint === 'start') start = Math.max(0, Math.min(end - 1, offset));
+  else end = Math.max(start + 1, Math.min(block.text.length, offset));
+  // UTF-16 offsets cannot separate a surrogate pair.
+  if (/^[\uDC00-\uDFFF]$/.test(block.text[start])) start += start > anchor.start && start + 1 < end ? 1 : -1;
+  if (/^[\uDC00-\uDFFF]$/.test(block.text[end])) end += end < anchor.end && end - 1 > start ? -1 : 1;
+  if (!block.text.slice(start, end).trim()) return;
+  if (start === anchor.start && end === anchor.end) return;
+  replaceEditorAnchor(makeTextAnchor(block, start, end, STATE.workspace.snapshot_id));
+}
+
+function startRangeDrag(endpoint, event){
+  if (!anchorDraft || anchorDraft.anchor.kind !== 'text') return;
+  event.preventDefault();
+  event.stopPropagation();
+  anchorDraft.reselecting = false;
+  rangeDrag = { endpoint: endpoint, pointerId: event.pointerId };
+  var handle = $(endpoint === 'start' ? 'range-start' : 'range-end');
+  handle.focus({ preventScroll: true });
+  if (event.isTrusted) handle.setPointerCapture(event.pointerId);
+  $('range-handles').classList.add('dragging');
+}
+
 function clearPending(){ pending = null; $('selection-action').hidden = true; }
 
 function captureSelection(){
@@ -4844,13 +5682,22 @@ function captureSelection(){
   var endNode = range.endContainer.nodeType === 1 ? range.endContainer : range.endContainer.parentElement;
   var startTarget = startNode && startNode.closest ? startNode.closest('[data-text-target]') : null;
   var endTarget = endNode && endNode.closest ? endNode.closest('[data-text-target]') : null;
-  if (!startTarget || startTarget !== endTarget) { clearPending(); notify('这次选区跨越了不同内容块，请在单个段落、单元格或对象内选择，或分别添加批注。'); return; }
+  if (!startTarget || startTarget !== endTarget) {
+    clearPending();
+    notify('这次选区跨越了不同内容块，请在单一段落、单元格或对象内选择。');
+    return;
+  }
   var block = blockById(startTarget.dataset.blockId);
   if (!block) return;
   if (WHOLE_KINDS.indexOf(block.kind) !== -1) { clearPending(); notify('公式、图片和引用标记请使用整体批注按钮。'); return; }
   var first = rangeOffset(startTarget, range.startContainer, range.startOffset);
   var last = rangeOffset(startTarget, range.endContainer, range.endOffset);
   if (last <= first || !block.text.slice(first, last).trim()) { clearPending(); return; }
+  if (composer.open && anchorDraft) {
+    clearPending();
+    if (anchorDraft.reselecting) replaceEditorAnchor(makeTextAnchor(block, first, last, STATE.workspace.snapshot_id));
+    return;
+  }
   pending = { blockId: block.id, start: first, end: last };
   var rect = range.getBoundingClientRect();
   var action = $('selection-action');
@@ -4869,56 +5716,140 @@ function nextCommentId(){
   return 'U-' + String(index).padStart(3, '0');
 }
 
-function closeComposer(restoreFocus){
+function closeComposer(restoreFocus, persist){
   if (!composer.open) return;
   var blockId = anchorDraft ? anchorDraft.anchor.block_id : null;
   anchorDraft = null;
+  rangeDrag = null;
+  $('range-handles').classList.remove('dragging');
   composer.close();
+  if (modal.open) imageMarks.refresh(activeId);
   if (window.CSS && CSS.highlights) CSS.highlights.delete('note');
+  clearRangeHighlight();
+  hideRangeHandles();
   if (getSelection()) getSelection().removeAllRanges();
-  if (restoreFocus && blockId) {
+  if (persist !== false) persistDraft();
+  if (restoreFocus && blockId && !modal.open) {
     var wrap = wraps.get(blockId);
     var target = wrap && (wrap.matches('.obj') ? wrap : wrap.querySelector('[data-text-target]'));
     if (target) target.focus({ preventScroll: true });
   }
 }
 
-function commitComment(anchor, comment){
-  var sel = getSelection();
-  var range = anchor.kind === 'text' && sel && sel.rangeCount && !sel.isCollapsed ? sel.getRangeAt(0).cloneRange() : null;
-  var wrap = wraps.get(anchor.block_id);
-  var rect = (range && range.getBoundingClientRect()) || (wrap && wrap.getBoundingClientRect()) || { left: 120, bottom: 120 };
-  anchorDraft = { anchor: anchor, comment: comment || null };
-  clearPending();
-  if (range && window.CSS && CSS.highlights) CSS.highlights.set('note', new Highlight(range));
-  $('body').value = comment ? comment.body : '';
-  $('confirm').disabled = !$('body').value.trim();
-  setText($('excerpt'), anchor.exact_quote || '整块批注');
-  setText($('composer-loc'), sectionName(sectionOf(anchor.block_id)) || KIND_LABEL[blockById(anchor.block_id).kind] || '当前区块');
-  if (!composer.open) composer.show();
-  var pos = rsClampPopup(rect.left, rect.bottom + 8, composer.offsetWidth || 352, composer.offsetHeight || 240);
+function positionComposer(rect){
+  var width = composer.offsetWidth, height = composer.offsetHeight;
+  var left = rect.left, top = rect.bottom + 10;
+  if (anchorDraft.anchor.kind === 'image') {
+    left = innerWidth - width - 18;
+    top = innerHeight - height - 18;
+  } else if (top + height + 12 > innerHeight) {
+    if (rect.top >= height + 22) top = rect.top - height - 10;
+    else if (rect.right + width + 22 <= innerWidth) left = rect.right + 10;
+    else if (rect.left >= width + 22) left = rect.left - width - 10;
+    else top = rect.top > innerHeight / 2 ? 12 : innerHeight - height - 12;
+  }
+  var pos = rsClampPopup(left, top, width, height);
   composer.style.left = pos.left + 'px';
   composer.style.top = pos.top + 'px';
+}
+
+composer.addEventListener('cancel', function(event){ event.preventDefault(); closeComposer(true); });
+function commitComment(anchor, comment, initialBody){
+  var wrap = wraps.get(anchor.block_id);
+  var target = wrap && wrap.querySelector('[data-text-target]');
+  var range = anchor.kind === 'text' && target && isDraftAnchorUsable(anchor) ? rangeForOffsets(target, anchor.start, anchor.end) : null;
+  var rect = (range && range.getBoundingClientRect()) || (wrap && wrap.getBoundingClientRect()) || { left: 120, bottom: 120 };
+  anchorDraft = {
+    anchor: structuredClone(anchor),
+    comment: comment || null,
+    originalAnchor: structuredClone(comment ? comment.anchor : anchor),
+    reselecting: false,
+  };
+  clearPending();
+  $('body').value = initialBody !== undefined ? initialBody : comment ? comment.body : '';
+  if (anchor.kind === 'image') {
+    if (!modal.open) inspect(blockById(anchor.block_id), wrap, comment && comment.comment_id);
+    imageMarks.refresh(comment && comment.comment_id, comment ? null : anchor.mark);
+    composer.showModal();
+  } else if (!composer.open) composer.show();
+  syncComposerRange();
+  positionComposer(rect);
   $('body').focus();
 }
 
-click('cancel', function(){ closeComposer(true); });
-click('composer-x', function(){ closeComposer(true); });
-$('body').addEventListener('input', function(){ $('confirm').disabled = !$('body').value.trim(); });
+function restoreEditorDraft(){
+  var editor = restoredEditor;
+  restoredEditor = null;
+  if (!editor || !isDraftAnchorUsable(editor.anchor)) return;
+  commitComment(editor.anchor, editor.comment, editor.body);
+}
+
+click('composer-reselect', function(){
+  if (!anchorDraft) return;
+  anchorDraft.reselecting = true;
+  syncComposerRange();
+  var draft = anchorDraft.anchor.kind === 'text' && wraps.get(anchorDraft.anchor.block_id);
+  var target = draft && draft.querySelector('[data-text-target]');
+  if (target) target.focus({ preventScroll: true });
+  notify('在任一段落内重新选字即可调整范围。');
+});
+click('composer-whole', function(){
+  if (!anchorDraft) return;
+  var block = blockById(anchorDraft.anchor.block_id);
+  if (block) replaceEditorAnchor(makeWholeAnchor(block, STATE.workspace.snapshot_id));
+});
+click('composer-range-reset', function(){
+  if (!anchorDraft || !anchorDraft.originalAnchor) return;
+  replaceEditorAnchor(structuredClone(anchorDraft.originalAnchor));
+});
+$('range-start').addEventListener('pointerdown', function(event){ startRangeDrag('start', event); });
+$('range-end').addEventListener('pointerdown', function(event){ startRangeDrag('end', event); });
+window.addEventListener('pointermove', function(event){
+  if (!rangeDrag || event.pointerId !== rangeDrag.pointerId || !anchorDraft || anchorDraft.anchor.kind !== 'text') return;
+  var wrap = wraps.get(anchorDraft.anchor.block_id);
+  var target = wrap && wrap.querySelector('[data-text-target]');
+  var block = blockById(anchorDraft.anchor.block_id);
+  if (!target || !block) return;
+  event.preventDefault();
+  adjustBoundary(rangeDrag.endpoint, offsetAtPoint(target, event.clientX, event.clientY));
+});
+function stopRangeDrag(event){
+  if (!rangeDrag || event.pointerId !== rangeDrag.pointerId) return;
+  rangeDrag = null;
+  $('range-handles').classList.remove('dragging');
+}
+window.addEventListener('pointerup', stopRangeDrag);
+window.addEventListener('pointercancel', stopRangeDrag);
+[['range-start', 'start'], ['range-end', 'end']].forEach(function(pair){
+  $(pair[0]).addEventListener('keydown', function(event){
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
+    event.preventDefault();
+    var offset = anchorDraft.anchor[pair[1]];
+    adjustBoundary(pair[1], event.key === 'Home' ? 0 : event.key === 'End' ? Infinity : offset + (event.key === 'ArrowLeft' ? -1 : 1));
+  });
+});
+click('cancel', function(){ closeComposer(true, true); });
+click('composer-x', function(){ closeComposer(true, true); });
+$('body').addEventListener('input', function(){
+  $('confirm').disabled = !$('body').value.trim() || !anchorDraft || !isDraftAnchorUsable(anchorDraft.anchor);
+  save();
+});
 $('body').addEventListener('keydown', function(e){
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('confirm').click(); }
   else if (e.key === 'Escape') { e.preventDefault(); closeComposer(true); }
 });
 click('confirm', function(){
-  var body = $('body').value.trim();
-  if (!body || !anchorDraft) return;
+  var body = $('body').value;
+  if (!body.trim() || !anchorDraft || !isDraftAnchorUsable(anchorDraft.anchor)) return;
   var comment = anchorDraft.comment, anchor = anchorDraft.anchor;
-  remember();
-  var note = comment || { comment_id: nextCommentId(), origin: 'user', anchor: anchor };
+  var changed = !comment || body !== comment.body || JSON.stringify(anchor) !== JSON.stringify(comment.anchor);
+  if (changed) remember();
+  var note = comment || { comment_id: nextCommentId(), origin: 'user' };
   note.body = body;
+  note.anchor = structuredClone(anchor);
   if (!comment) STATE.comments.push(note);
+  retryResult = null;
   closeComposer(false);
-  save();
   activate(note.comment_id, true);
 });
 
@@ -4994,6 +5925,9 @@ function activate(id, fromDocument){
     }
   } else if (item.location) {
     jump(item.location.blockId, false);
+    if (item.comment && item.comment.anchor.kind === 'image' && !modal.open) {
+      inspect(blockById(item.location.blockId), wraps.get(item.location.blockId), id);
+    }
   }
 }
 
@@ -5334,16 +6268,22 @@ function handleHotkeys(event){
 $('file').addEventListener('change', async function(event){
   var file = event.target.files && event.target.files[0];
   if (!file) return;
-  var raw;
-  try { raw = JSON.parse(await file.text()); }
-  catch (_) { event.target.value = ''; notify('无法读取该文件：不是有效的 JSON。'); return; }
-  event.target.value = '';
-  importWorkspace(raw);
+  $('loading').hidden = false;
+  try {
+    var raw;
+    try { raw = JSON.parse(await file.text()); }
+    catch (_) { notify('无法读取该文件：不是有效的 JSON。'); return; }
+    importWorkspace(raw);
+  } finally {
+    event.target.value = '';
+    $('loading').hidden = true;
+  }
 });
 
 $('paper').addEventListener('mouseup', function(event){ if (!event.target.closest('button')) captureSelection(); });
 $('paper').addEventListener('keyup', function(event){ if (event.shiftKey && event.key.indexOf('Arrow') === 0) captureSelection(); });
-sc.addEventListener('scroll', updateCurrentSection, { passive: true });
+sc.addEventListener('scroll', function(){ updateCurrentSection(); if (anchorDraft) positionRangeHandles(); }, { passive: true });
+window.addEventListener('resize', function(){ if (anchorDraft) positionRangeHandles(); });
 $('selection-action').addEventListener('pointerdown', function(event){ event.preventDefault(); });
 $('selection-action').addEventListener('blur', function(){
   var selection = getSelection();
@@ -5363,6 +6303,11 @@ $('overall').addEventListener('input', function(){
 $('clear').addEventListener('click', function(){
   if (!STATE || !window.confirm('清除当前工作区在本浏览器中的全部草稿？已导出的文件不受影响。')) return;
   clearTimeout(saveTimer);
+  clearTimeout(editorSaveTimer);
+  saveTimer = null;
+  if (composer.open) closeComposer(false, false);
+  restoredEditor = null;
+  draftDirty = false;
   undos.length = redos.length = 0; historyButtons();
   retryResult = null;
   $('info').close();
@@ -5376,19 +6321,24 @@ $('clear').addEventListener('click', function(){
 });
 click('download', downloadResult);
 click('export', submitResult);
-click('legacy-close', function(){ $('legacy-dialog').close(); });
 document.addEventListener('keydown', handleHotkeys);
 document.addEventListener('click', toggleOverlapOnOutsideClick);
 document.addEventListener('selectionchange', function(){
   var selection = getSelection();
-  if (narrow.matches && selection && !selection.isCollapsed && paper.contains(selection.anchorNode) && !composer.open) captureSelection();
+  if (narrow.matches && selection && !selection.isCollapsed && paper.contains(selection.anchorNode) && (!composer.open || anchorDraft && anchorDraft.reselecting)) captureSelection();
   if ((!selection || selection.isCollapsed || selection.rangeCount === 0) && document.activeElement !== $('selection-action')) clearPending();
 });
 
-if (sessionBridge) {
-  var fileLabel = document.querySelector('label[for="file"]');
-  if (fileLabel) fileLabel.hidden = true;
-  importWorkspace(sessionBridge.workspace);
+try {
+  if (sessionBridge) {
+    document.querySelector('label[for="file"]').hidden = true;
+    importWorkspace(sessionBridge.workspace);
+    if (!STATE) setText($('doc'), '稿件加载失败，请刷新重试');
+  } else {
+    setText($('doc'), '请导入审阅件');
+  }
+} finally {
+  $('loading').hidden = true;
 }
   </script>
 </body>

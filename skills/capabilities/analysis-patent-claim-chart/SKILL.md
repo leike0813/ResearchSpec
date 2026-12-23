@@ -33,7 +33,12 @@ Execute exactly one ResearchSpec capability node.
 - Load knowledge ID `tools-xlsx_minimal.py` from `tools/xlsx_minimal.py`.
 - Load knowledge ID `tools-highlights.py` from `tools/highlights.py`.
 - Load knowledge ID `tools-write_intake.py` from `tools/write_intake.py`.
+- Load knowledge ID `tools-html-chart_view.js` from `tools/html/chart_view.js`.
+- Load knowledge ID `tools-html-chart_view.html` from `tools/html/chart_view.html`.
+- Load knowledge ID `tools-html-chart_view.css` from `tools/html/chart_view.css`.
+- Load knowledge ID `tools-highlights_html.py` from `tools/highlights_html.py`.
 - Load knowledge ID `tools-emit_chart.py` from `tools/emit_chart.py`.
+- Load knowledge ID `tools-emit_chart_html.py` from `tools/emit_chart_html.py`.
 - When creating or validating a patent file index, load knowledge ID `references-schemas-patent_file_index.schema.yaml` from `references/schemas/patent_file_index.schema.yaml`.
 - When receiving or emitting the claim-chart handoff bundle, load knowledge ID `references-handoff.md` from `references/handoff.md`.
 - Load knowledge ID `tools-stdio_utf8.py` from `tools/stdio_utf8.py`.
@@ -48,7 +53,12 @@ Execute exactly one ResearchSpec capability node.
 - `tools/xlsx_minimal.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/highlights.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/write_intake.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/html/chart_view.js` is a package resource; use it as directed by the Procedure.
+- `tools/html/chart_view.html` is an optional local static review surface; it exports advisory working material and never owns workflow state.
+- `tools/html/chart_view.css` is a package resource; use it as directed by the Procedure.
+- `tools/highlights_html.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `tools/emit_chart.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
+- `tools/emit_chart_html.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - Use `references/schemas/patent_file_index.schema.yaml` when creating or validating a patent file index, as directed by the Procedure.
 - Use `references/handoff.md` when receiving or emitting the claim-chart handoff bundle, as directed by the Procedure.
 - `tools/stdio_utf8.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
@@ -199,8 +209,7 @@ python tools/write_intake.py --into <会话目录> --check
 python tools/emit_chart.py --json <会话目录>/_payload.json --into <会话目录>
 ```
 
-7. 写 `claim_chart` 与 `chart_evidence`（普通文件，xlsx 路径与逐格出处），对话里只给
-   xlsx 路径。
+7. 写 `claim_chart` 与 `chart_evidence`，给出工作簿路径与逐格出处。需要离线浏览时，用同一底稿执行 `python tools/emit_chart_html.py --json <底稿> --into <独立输出目录> --offline`，逐项核对权项、引文和强弱标记。
 
 ## 硬约束
 

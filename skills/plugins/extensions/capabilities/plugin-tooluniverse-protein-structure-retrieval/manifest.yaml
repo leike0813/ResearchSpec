@@ -62,7 +62,7 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-protein-structure-retrieval/SKILL.md
-      sha256: 66791c64360ed4fd503ac0885ff9e69b2f77250375ab9db4fdb9a78e46647f4e
+      sha256: 1bfde57a4d780b338f80d63ba43bf80ec2eb7106ab23757082c3f5e7f8679f9b
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-protein-structure-retrieval/CHECKLIST.md
       sha256: 6ba202e0ea1749b11478a348e5aff3a4f23ea650850c7154fe1c4ed9f8586d25
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-protein-structure-retrieval/examples.md

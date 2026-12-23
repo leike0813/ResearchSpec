@@ -4,7 +4,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [English Docs](https://leike0813.github.io/ResearchSpec/) · [中文文档站](https://leike0813.github.io/ResearchSpec/zh-Hans/) · [用户使用模型](docs/user/usage-model.md) · [CLI 手册](docs/user/cli-handbook.md) · [更新日志](CHANGELOG.md)
 
-> **当前版本（v0.1.3）**：已正式发布至 npm（[`researchspec`](https://www.npmjs.com/package/researchspec)），可直接通过 `npm install --global researchspec` 安装，无需从源码构建。
+> **当前版本（v0.1.4）**：已正式发布至 npm（[`researchspec`](https://www.npmjs.com/package/researchspec)），可直接通过 `npm install --global researchspec` 安装，无需从源码构建。
 
 ---
 
@@ -221,7 +221,7 @@ ResearchSpec 通过可复现的审计与转换器管道（converter pipeline）�
 
 - **核心 ARSU 工作流**（[ARS](https://github.com/leike0813/ResearchSpec) / ARSU）：`deep-research`、`academic-paper`、`academic-paper-reviewer`、`academic-pipeline`、`sr-screener`
 - **专利与知识产权**（[patent-disclosure-skill](https://github.com/handsomestWei/patent-disclosure-skill)、Chinese Patent Helper、Software Copyright Materials Skill v4.4.0）：专利检索/情报/OA 答复随基础安装提供；交底、申请、CNIPA 申报、案卷、研究转专利及软著 R11 随可选 `intellectual-property-materials` 域提供
-- **学科与工具领域插件**：ToolUniverse (v1.5.10, 130 Skills)、Scientific Agent Skills (v2.72.0, 68 Skills)、Education Agent Skills (v3.1.0, 136 Skills)、Materials-Science-Skills-For-LLM (7 Skills)、FinRobot (6 Skills)、HistAgent (3 Skills)
+- **学科与工具领域插件**：ToolUniverse (v1.6.4, 130 Skills)、Scientific Agent Skills (v2.72.0, 68 Skills)、Education Agent Skills (v3.1.0, 136 Skills)、Materials-Science-Skills-For-LLM (7 Skills)、FinRobot (6 Skills)、HistAgent (3 Skills)
 - **Zotero 文献适配器**（可选）：[Zotero-Agents](https://github.com/leike0813/zotero-agents)
 
 ---

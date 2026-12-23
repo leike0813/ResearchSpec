@@ -55,6 +55,10 @@ export const M1_AUTHORING_SOURCES: readonly CapabilityAuthoringSource[] = [
     knowledge_sources: [
       { knowledge_id: "prisma-documentation", extraction_artifact_id: "KP-M1-03", output_path: "knowledge/prisma-documentation.md" },
       { knowledge_id: "corpus-iron-rules", extraction_artifact_id: "KP-M1-04", output_path: "knowledge/corpus-iron-rules.md" },
+      { knowledge_id: "semantic-scholar-api-protocol", extraction_artifact_id: "KP-M5-16", output_path: "knowledge/semantic-scholar-api-protocol.md" },
+      { knowledge_id: "openalex-api-protocol", extraction_artifact_id: "KP-M5-17", output_path: "knowledge/openalex-api-protocol.md" },
+      { knowledge_id: "crossref-api-protocol", extraction_artifact_id: "KP-M5-18", output_path: "knowledge/crossref-api-protocol.md" },
+      { knowledge_id: "arxiv-api-protocol", extraction_artifact_id: "KP-M5-19", output_path: "knowledge/arxiv-api-protocol.md" },
     ],
     inputs: [
       { role: "rq_brief", schema_ref: "rq-brief.v1", required: true, source_policy: "node_output" },
@@ -75,6 +79,7 @@ export const M1_AUTHORING_SOURCES: readonly CapabilityAuthoringSource[] = [
     extraction_artifact_id: "CAP-M1-02",
     knowledge_sources: [
       { knowledge_id: "evidence-hierarchy", extraction_artifact_id: "KP-M1-01", output_path: "knowledge/evidence-hierarchy.md" },
+      { knowledge_id: "semantic-scholar-api-protocol", extraction_artifact_id: "KP-M5-16", output_path: "knowledge/semantic-scholar-api-protocol.md" },
     ],
     inputs: [{ role: "annotated_bibliography", schema_ref: "annotated-bibliography.v1", required: true, source_policy: "node_output" }],
     outputs: [{ role: "graded_sources", schema_ref: "graded-sources.v1", required: true }],

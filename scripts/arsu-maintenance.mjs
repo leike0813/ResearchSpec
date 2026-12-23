@@ -557,7 +557,7 @@ function diff(oldAnchor, newAnchor) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const command = args[0];
-  const anchor = command === "diff" ? args[1] : (args[1] ?? process.env.ARSU_ANCHOR ?? "v3.24.4-23807f9");
+  const anchor = command === "diff" ? args[1] : (args[1] ?? process.env.ARSU_ANCHOR ?? "v3.24.6-b6452dd");
   if (command === "baseline" && anchor) baseline(anchor);
   else if (command === "records" && anchor) records(anchor);
   else if (command === "artifacts" && anchor) artifacts(anchor);

@@ -155,5 +155,11 @@ void test("academic pipeline exposes every supported entry and the revision-to-d
   ]);
   assert.equal(graph.nodes.find((node) => node.node_id === "format")?.delivery_requirement, "quarto_available_for_qmd");
   assert.equal(graph.revision_round_template?.review_execution_node_id, "re-review");
+  const recheck = graph.nodes.find((node) => node.node_id === "citation-recheck");
+  assert.deepEqual(new Set(recheck?.expected_outputs.filter((output) => output.required).map((output) => output.role)),
+    new Set(["checked_manuscript", "citation_compliance_report"]));
+  assert.ok(graph.nodes.find((node) => node.node_id === "write")?.expected_outputs.some(
+    (output) => output.role === "initial_citation_report" && output.from_role === "citation_compliance_report" && output.required,
+  ));
   assert.equal(graph.gates.some((gate) => gate.gate_id === "final-integrity-gate"), true);
 });

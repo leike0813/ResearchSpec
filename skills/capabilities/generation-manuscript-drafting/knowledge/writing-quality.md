@@ -9,6 +9,7 @@ ARS 提取工件（Extraction Artifact）— M2 写作段
 来源对照（source mapping）:
     - vendor/ars/academic-paper/references/writing_quality_check.md（全文）
 变更台账（ledger）:
+  0. v3.24.6 增量同步：同步上游 L130–137 的相邻陈述关系与无效段落诊断；正文逐字节保留。
   0. v3.22.2 增量同步：保留上游切片并校验来源范围。
     1. [保留] 全文逐字节保留。
     2. [标注-新增] **决策清单外新增**：M2 决策清单未列本包，但 drafting 两变体（draft_writer Step 2.7、report_compiler final check）内嵌引用本包作为自审诊断工具，属于 M2 完整性所需；特此标出供审阅确认。
@@ -146,6 +147,14 @@ Exception: Roadmap sentences in the Introduction ("Section 2 reviews the literat
 - **Pattern**: Every section has the same internal structure (topic sentence → 3 evidence points → synthesis sentence)
 - **Check**: Does the repeated structure fit each section's purpose, or leave analysis missing or padded?
 - **Possible revision**: Let section structure follow content needs. Methods can be procedural and discussion can be exploratory; keep parallel structures when they aid comparison or satisfy the required format
+
+### Unstated Relationship Between Adjacent Statements
+- **Check**: When two adjacent sentences are placed as if one supports, explains, or qualifies the other, is the implied relationship clear, and does the evidence support it? Trying the connective the passage implies ("because", "so", "although", "therefore") helps find out
+- **Possible revision**: If the relationship is already clear and supported, leave it as written. If it is unclear, state only what the evidence supports. If the juxtaposition suggests an inference the evidence does not support, rephrase or separate the statements. Do not add a causal or inferential connective that the evidence does not support (see `shared/references/claim_strength_ladder.md`)
+
+### Paragraph That Does No Work for This Paper
+- **Check**: Could this paragraph appear unchanged in another paper on the same topic? If so, what purpose does it serve here? Examples: background readers need to interpret this study, a necessary definition, a procedure, instrument, or data-access description needed for reproducibility, a required venue or reporting statement, a synthesis of cited work tied to this paper's question or gap, or a step in this paper's argument
+- **Possible revision**: Keep a paragraph when you can identify its purpose here, and preserve required content and wording (standard procedures, validated instruments, venue-mandated statements). Generic background that this study does not use is not such a purpose. If no purpose can be identified, revise it to serve a specific purpose in this paper, or trim it
 
 ---
 

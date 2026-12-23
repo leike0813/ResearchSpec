@@ -7,12 +7,11 @@ import { z } from "zod";
 import { AnnotationSetCandidateSchema } from "../core/contracts/annotation.js";
 import { resolveBoundaryPath } from "../core/runtime/boundary-path.js";
 import { annotationCandidateReviewWorkspaceV2, paperHumanizerComparisonReviewWorkspaceV2, paperHumanizerReviewWorkspaceV2, PaperHumanizerPlanSchema } from "./adapters.js";
-import { ReviewWorkspaceManuscriptSchema } from "./contracts.js";
-import { prepareReviewDocument, type ReviewDocumentFormat } from "./formats.js";
+import { discoverReviewSourceFiles, prepareReviewDocument, type ReviewDocumentFormat, type ReviewSourceDocument } from "./formats.js";
 import { reviewSessionTool, reviewTemplate } from "./instructions.js";
 import { assembleReviewWorkspace, captureReviewSources, compareReviewSources, pairReviewDocuments, readFrozenSource } from "./prepare.js";
 import { prepareWorkbench } from "./prepare-workbench.js";
-import { ReviewAlignmentSchema, ReviewDocumentFormatSchema, ReviewItemLocationSchema, type ReviewBlock } from "./v2.js";
+import { ReviewAlignmentSchema, ReviewDocumentFormatSchema, ReviewTextFormatSchema, ReviewItemLocationSchema, type ReviewBlock } from "./v2.js";
 
 const extensions: Record<string, ReviewDocumentFormat> = {
   ".md": "markdown", ".markdown": "markdown", ".txt": "plain", ".qmd": "quarto",
@@ -29,7 +28,7 @@ const options = {
 
 const help = {
   usage: "node <prepare_tool_path> --entry FILE [--project-root ROOT] [--title TITLE] [--source FILE ...]",
-  paths: "Use project-relative paths with / under ROOT (default current directory). Repeat --source for each local image or included file. No network listener.",
+  paths: "Use project-relative paths with / under ROOT (default current directory). Generic review captures referenced local images automatically. Pass included documents and Revision Master images via --source. No directory scan, download or network listener.",
   formats: ReviewDocumentFormatSchema.options, extensions,
   modes: {
     "--format FORMAT": "Override extension detection. Use latex-project for a multi-file TeX entry.",
@@ -41,10 +40,10 @@ const help = {
     "--context FILE": "Revision Master context JSON and a text manuscript. ROOT is the task with revision-master.db. Requires Python 3.",
   },
   alignment_example: { source_language: "en", translation_language: "zh-Hans", translation_path: "zh.md", rows: [{ source: ["b1"], translation: ["b1"] }] },
-  text_formats: ReviewWorkspaceManuscriptSchema.shape.format.options,
+  text_formats: ReviewTextFormatSchema.options,
   output: "review_prepared returns workspace_path, asset_path, session_args and warnings. --inspect returns blocks_path. On failure read review_error on stderr.",
   prerequisites: "HTML, DOCX and LaTeX use sandboxed Pandoc or Quarto. PDF uses pdftotext and scanned pages use pdftoppm.",
-  next: "Check warnings. Ask local or trusted LAN for this launch, then append --scope local|lan to session_args. Use --address IPv4 when needed.",
+  next: "Choose local|trusted LAN once for the first task grant, then run session_args with --scope local|lan [--address IPV4] [--wait]. Reuse --session ID with --resume, --publish (with --workspace and --asset), --wait-once [--after CURSOR], or --revoke without selecting the network again.",
 };
 
 function argumentsForReview() {
@@ -131,7 +130,14 @@ async function prepare(args: Options) {
     }
     sourcePaths.push(base);
   }
-  const typedFormat = (plan || candidate) ? ReviewWorkspaceManuscriptSchema.shape.format.parse(format === "qmd" ? "quarto" : format) : undefined;
+  const documents: ReviewSourceDocument[] = [{ path: entryPath, format }];
+  for (const file of sourcePaths) {
+    const sourceFormat = extensions[path.extname(file).toLowerCase()];
+    const included = sourceFormat === "latex" && (format === "latex" || format === "latex-project") && file !== base && file !== alignment?.translation_path;
+    if (sourceFormat) documents.push({ path: file, format: sourceFormat, latexEntry: included ? entryPath : undefined });
+  }
+  sourcePaths.push(...await discoverReviewSourceFiles({ projectRoot, documents }));
+  const typedFormat = (plan || candidate) ? ReviewTextFormatSchema.parse(format === "qmd" ? "quarto" : format) : undefined;
   const frozen = await captureReviewSources({ projectRoot, workRoot, entryPath, sourcePaths });
   const dir = path.join(workRoot, frozen.workspace_id);
   const render = (sourcePath: string, kind: ReviewDocumentFormat) => prepareReviewDocument({ workRoot, frozen, sourcePath, format: kind });
@@ -146,7 +152,7 @@ async function prepare(args: Options) {
   async function project() {
     if (!typedFormat) return assembleReviewWorkspace({ frozen, format, title, adapter: "annotation-intake", ...doc });
     const manuscript = async (file: string) => ({
-      path: file, format: typedFormat, entryPath: typedFormat === "latex-project" ? file : undefined,
+      path: file, format: typedFormat,
       content: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await readFrozenSource(workRoot, frozen.workspace_id, file)),
     });
     const input = { ...doc, frozen, workspaceId: frozen.workspace_id, title, manuscript: await manuscript(entryPath), itemLocations };

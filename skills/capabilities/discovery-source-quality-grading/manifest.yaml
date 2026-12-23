@@ -30,13 +30,18 @@ knowledge_refs:
     path: knowledge/evidence-hierarchy.md
     content_hash: cc0bbc75a183e458550cca087e6d5ebc3dc32365d4b645bd7d8ff1d66fbb8368
     license: CC BY-NC 4.0
+  - knowledge_id: semantic-scholar-api-protocol
+    path: knowledge/semantic-scholar-api-protocol.md
+    content_hash: 031e4c9762244143d0758d44ea6a5a0c0905fb62b7521d25a6d1327f218546ba
+    license: CC BY-NC 4.0
 gate_policy: required
 provenance:
   origin: ars-derived
   extraction_artifact_ids:
     - CAP-M1-02
     - KP-M1-01
+    - KP-M5-16
   upstream_sources:
     - path: authoring/ars/m1-research/capabilities/02_source_quality_grading.md
-      sha256: 52c3550a986880bb2fbd1dacd1b25ceb837803cf0750781c3b4cff3dc9ca7f9a
+      sha256: eab2b788f7a82519ac57bac983714d0342feb1cf18f7a5663479b1570b1d011f
 license: CC BY-NC 4.0

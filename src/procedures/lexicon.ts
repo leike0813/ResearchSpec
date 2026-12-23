@@ -89,7 +89,7 @@ export const CONCEPT_GROUPS: readonly (readonly string[])[] = [
   ["monitoring", "监测", "监控"],
   ["report", "报告", "研究报告"],
   ["socratic", "苏格拉底", "启发式提问"],
-  ["humanization", "人性化", "去ai味"],
+  ["humanization", "humanize", "人性化", "ai味", "ai 味", "ai痕迹", "ai 痕迹", "机器味", "像人写的", "像机器写的"],
   ["contamination", "污染"],
   ["temporal integrity", "时效性", "时间一致性"],
   ["preflight", "预检", "预检查"],

@@ -70,9 +70,10 @@ node "$PREPARE_TOOL" --project-root "$TASK_ROOT" --entry manuscript.md --context
 
 All input files are task-relative. Repeat `--source FILE` for local images
 and supporting text. Check warnings and unresolved references. Retain
-`workspace_path` and use `offline_path` for direct offline access. Ask for
-the current network scope before adding `--scope local` or `--scope lan`
-to the returned `session_args`. The command does not start a listener.
+`workspace_path` and use `offline_path` for direct offline access. When the
+first task grant is created, ask once for `--scope local` or `--scope lan`
+and add the answer to the returned `session_args`. The command does not start
+a listener.
 
 For a host integration with the package available, the equivalent API follows.
 The context file must contain `task_id`, the exact `node:<run>/<node>[@<round>]`
@@ -81,8 +82,9 @@ selector, matching `run_id`, `node_id`, `round_id` (null before execution),
 values from the current graph instructions. Never infer the round from SQLite.
 
 ```javascript
-import { prepareRevisionMasterReview, readRevisionMasterProjection,
-  startReviewSession, validateRevisionMasterResult } from 'researchspec/review-workspace';
+import { prepareRevisionMasterReview, publishReviewSnapshot, readRevisionMasterProjection,
+  resumeReviewSession, revokeReviewSession, startReviewSession, validateRevisionMasterResult,
+  waitForReviewSubmission } from 'researchspec/review-workspace';
 import { readFile } from 'node:fs/promises';
 
 const context = JSON.parse(await readFile(contextPath, 'utf8'));
@@ -105,15 +107,19 @@ const session = await startReviewSession({
   workspacePath: ready.workspacePath,
   assetPath: packageHtmlPath,
 });
-// Give the user session.url and show session.resultPath.
+// Give the user session.url, session.sessionId, session.cursor and session.resultPath.
 // Keep ready.htmlPath as the offline backup.
 // Independently retain ready.workspacePath and the captured sources.
-const receipt = await session.waitForResult(); // Optional; default timeout is 10 minutes.
+// Pause by closing the process, then resume with resumeReviewSession(taskRoot, session.sessionId).
+// Publish a later snapshot with publishReviewSnapshot(taskRoot, session.sessionId, nextSource).
+// Use this only when the host can wake on a completed background command.
+const receipt = await waitForReviewSubmission(taskRoot, session.sessionId, session.cursor);
 const checked = validateRevisionMasterResult(
   JSON.parse(await readFile(receipt.history_path, 'utf8')),
   JSON.parse(await readFile(ready.workspacePath, 'utf8')),
 );
-await session.close(); // The main Agent decides when the review session ends.
+await session.close(); // Pausing may reuse the same grant and URL.
+// On completion or a network change, call revokeReviewSession(taskRoot, session.sessionId).
 ```
 
 The variables above are Agent-resolved task and installed-package paths.
@@ -126,32 +132,51 @@ session `assetPath`; the server embeds the retained workspace itself. Use
 `ready.htmlPath` only for the offline fallback and do not deliver the original
 template directly.
 
-Ask the user before every launch or restart to choose local access or trusted LAN.
-Explain that LAN uses unencrypted HTTP. Anyone on the network with the link
-can read the review and submit. Wait for the answer. Use the complete session URL. The
-page keeps drafts in browser-local state and posts an explicit export to the
-session. The receiver validates `workspace.json`, atomically publishes
-`result.json` beside it, and retains every complete submission as
-`results/<submission-id>.json`. Wait for a receipt and validate its immutable
-`history_path`; `result.json` is only the mutable latest copy. `waitForResult`
-can resume with `after`, accepts `timeoutMs` and an `AbortSignal`, and observes
-submissions already committed in the current service. After a restart, read
-the retained files directly. Waiting never applies feedback. Reopening the same
-snapshot reuses its `review-session.json` port. Changing hosts isolates drafts; report an
-occupied port instead of changing it.
+Ask for local-only or trusted LAN once when the first task grant is created, then
+wait. Explain that LAN uses unencrypted HTTP. The address, link, and grant persist
+across pauses, restarts, refreshes, and later publications, so anyone who retains
+the link can read later frozen snapshots until it is revoked. Use the complete
+session URL only with the reviewer. The page keeps drafts in browser-local state
+and posts an explicit export to the session. The receiver validates
+`workspace.json`, atomically publishes `result.json` beside it, and retains every
+complete submission as `results/<submission-id>.json`. Validate an immutable
+`history_path`; `result.json` is only the mutable latest copy. Waiting never
+applies feedback. Reuse the fixed address on restart. Report an occupied port
+instead of changing the address.
 
 The installed instructions expose the real session tool as
-`review_workspace.session_tool_path`. Set `SCOPE` to `local` or `lan` according to this launch’s answer.
+`review_workspace.session_tool_path`. Set `SCOPE` to `local` or `lan` for the once-per-task
+network choice.
 
 ```bash
 node <session_tool_path> --project-root ROOT --workspace WORKSPACE_JSON \
-  --asset HTML --scope SCOPE [--address PRIVATE_IPV4] [--wait]
+  --asset HTML --scope SCOPE [--address PRIVATE_IPV4]
 ```
 
-`--wait` prints successful receipt events and leaves the service running; the
-main Agent decides when to close it. The prepared HTML also opens offline with
-its explicit backup download. A failed submission stays retryable and never
-switches to download automatically.
+The command prints `review_ready` with `session_id`, `url`, `result_path`,
+`history_dir` and `cursor`. Resume after a pause or restart with
+
+```bash
+node <session_tool_path> --project-root ROOT --session SESSION_ID --resume
+```
+
+After preparing a later snapshot, use its new `session_args` plus
+`--session SESSION_ID --publish`. The fixed address and link stay in use. Tell the reviewer
+to preserve unsent work and refresh the same URL when the page reports that the snapshot changed.
+
+Receive one result through a separate background command when the host can wake the
+coordinator on completion:
+
+```bash
+node <session_tool_path> --project-root ROOT --session SESSION_ID \
+  --wait-once [--after CURSOR]
+```
+
+It prints `review_saved` with the next `cursor` and exits. Continue the next wait from that cursor.
+Without host wake support, read the fixed files when the user returns. On completion, or before a
+network or address change, run `--session SESSION_ID --revoke` and discard the link. A network change
+needs a fresh choice and a new grant. The prepared HTML also opens offline with its explicit backup
+download. A failed submission stays retryable and never switches to download automatically.
 
 ## Checking a returned result
 

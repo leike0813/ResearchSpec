@@ -92,6 +92,8 @@ claim, not by distance from a generic source quota.
 
 Prefer DOI or Semantic Scholar IDs. When two records resolve to the same ID, keep the most complete bibliographic entry. If the service is unavailable, fall back to normalized title/year deduplication and record the degradation.
 
+Apply each bibliographic API protocol's exact title normalization before treating a lookup as matched. Punctuation, whitespace, dotted acronyms, Unicode dash/quote variants, and Chinese-aware forms count where the protocol defines them. For a title search, require the exact normalized title and the protocol's author check, and use a matching year only as a tie-break. A similarity score alone does not confirm identity. Distinguish an unmatched lookup from a degraded or unavailable lookup.
+
 ### Citation Chaining and Stopping
 
 - Repeated appearance in backward citation chaining is a prioritization signal

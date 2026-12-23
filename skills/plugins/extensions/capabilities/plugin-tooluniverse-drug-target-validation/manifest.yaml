@@ -66,7 +66,7 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-drug-target-validation/SKILL.md
-      sha256: 419ddf9f1a85be9a6e163fa2f90acc098d1995139de68a4bd89653f3b2c00b42
+      sha256: 252fab439941d6f69fc79a0e6903fab0a5f1800607505e124b35c43ef068510a
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-drug-target-validation/QUICK_START.md
       sha256: ca3e48a6967490c86405b8a52a1f3be31e8515131ff06629f884d1672514b77c
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-drug-target-validation/REPORT_TEMPLATE.md

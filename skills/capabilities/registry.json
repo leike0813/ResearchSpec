@@ -20,17 +20,22 @@
     {
       "capability_id": "analysis-patent-claim-chart",
       "source_path": "analysis-patent-claim-chart",
-      "manifest_sha256": "2dc48229c8baad85387fe0edd1c12e7a99f9ad629e045966fece1158d6c85f02"
+      "manifest_sha256": "0dfffdec377e12177ec9a8a6cc2ef6e4bb01214f5df1567df9b6dc5f7b4bcfc5"
+    },
+    {
+      "capability_id": "analysis-patent-distillation",
+      "source_path": "analysis-patent-distillation",
+      "manifest_sha256": "6b215b43178ca2cc18cb1057b4f1c9503db3cc760b21f8bd44b4f72d71a350b0"
     },
     {
       "capability_id": "analysis-patent-prior-art",
       "source_path": "analysis-patent-prior-art",
-      "manifest_sha256": "1624ced04795b61d20c28d8ae5d271338c7bcf28277e30a77926ebc0cc0c81dd"
+      "manifest_sha256": "1bf2b96bbf30500f82bb221bf145a944a81aacde501786eac6f9d99e90d78c43"
     },
     {
       "capability_id": "analysis-patent-reading",
       "source_path": "analysis-patent-reading",
-      "manifest_sha256": "869eda412d98499cf9bdf2a923baa260cce2483bb9f44eff74f7669215c9a2f7"
+      "manifest_sha256": "45b673ac409ea7bf81984beeac70b58c9f96a34722529d51bd4d06c90ce51ca7"
     },
     {
       "capability_id": "analysis-review-response-manuscript-analysis",
@@ -45,12 +50,12 @@
     {
       "capability_id": "check-citation-existence-verification",
       "source_path": "check-citation-existence-verification",
-      "manifest_sha256": "f6f81c30de7ccbe993ceb4a6fa0e23b32c953519dbec94d8da6a4b8992996e09"
+      "manifest_sha256": "18b1fad24556350917a9d0721a095cb543831eeea153e73657da1732f4550a29"
     },
     {
       "capability_id": "check-citation-format-compliance",
       "source_path": "check-citation-format-compliance",
-      "manifest_sha256": "f439349974bc2deb8c363b3c5221b0f9cf57e2732cbc6ac07b17073a1a34e03e"
+      "manifest_sha256": "d1cca2ab2a9f801bd20c871d6a05c3cd295876985d2cfdcf99a4d3b822746ec0"
     },
     {
       "capability_id": "check-citation-verification-summary",
@@ -80,12 +85,12 @@
     {
       "capability_id": "check-paper-humanization-review",
       "source_path": "check-paper-humanization-review",
-      "manifest_sha256": "33963f45691be02757e3c65ce2d20f0e88aae8b9cc0a2fff7b0d08763312757b"
+      "manifest_sha256": "fae1207af1bc8bafebf3cd55960df4f5d14d737e4db796f41242a11f666a30fb"
     },
     {
       "capability_id": "check-paper-humanization-verification",
       "source_path": "check-paper-humanization-verification",
-      "manifest_sha256": "f16f6a5d7a269159d2d64512dc77b796cf6d43a1966b630680ea69329dd694fd"
+      "manifest_sha256": "8720dbdb9dc84d2abe3ed7ade4c6dda04e4399bcc1f0040542bd08652f523826"
     },
     {
       "capability_id": "check-passport-verifier",
@@ -95,22 +100,22 @@
     {
       "capability_id": "check-patent-application",
       "source_path": "check-patent-application",
-      "manifest_sha256": "058364c63d41d24dcad10e88c78725d58053540241fa42dcc9f1e2880796fe03"
+      "manifest_sha256": "7f4a9937d6eeecd475dadc9e1008d107acd92667c6a7d59c5e3b3235d271fab6"
     },
     {
       "capability_id": "check-patent-disclosure",
       "source_path": "check-patent-disclosure",
-      "manifest_sha256": "5a00cb914639dbbedabaa721e2f88b94ec10c55d70feadecdd292dc7c0e4ad0d"
+      "manifest_sha256": "01a8b02370c4ae59b79733816af8e44794b208212e6e15a1ba2e9d282441baff"
     },
     {
       "capability_id": "check-patent-docket",
       "source_path": "check-patent-docket",
-      "manifest_sha256": "1949bd755e302f33e823e4d3b7c09b7531dab3ee7bb41cf223a91372ab0099a7"
+      "manifest_sha256": "0f0f2ff414b830cdd163a0d7240188c439d290e1b50ad712c2e281de09e46ff9"
     },
     {
       "capability_id": "check-patent-oa-response",
       "source_path": "check-patent-oa-response",
-      "manifest_sha256": "afd7f0feb27a14e48977e9ab043a848d271808445421584993960236d466c38d"
+      "manifest_sha256": "aebb6639a5d7ad6ef18602bd8aa065c8f54cac590da96b063c24652a1fa73dcc"
     },
     {
       "capability_id": "check-pdf-read-preflight",
@@ -120,7 +125,7 @@
     {
       "capability_id": "check-pre-submission-self-check",
       "source_path": "check-pre-submission-self-check",
-      "manifest_sha256": "778e8dedc12f29b636d7a46589e29e2e4c59abcbd18dc84e5719c83d72a7ab21"
+      "manifest_sha256": "65f64768f8c47b4ade6e1460e47d97d8a62cbe095f682e479076cb8c596b9456"
     },
     {
       "capability_id": "check-reference-integrity-verification",
@@ -160,17 +165,17 @@
     {
       "capability_id": "design-patent-intake",
       "source_path": "design-patent-intake",
-      "manifest_sha256": "9f116328b21fe999d6e92aa3d430212efac85d581709b4440f780d76ed64fa07"
+      "manifest_sha256": "69ba2fe87ef9741a2ccdffb837f60084802948a2769877a0132ad6d21b299c19"
     },
     {
       "capability_id": "design-patent-invention-mining",
       "source_path": "design-patent-invention-mining",
-      "manifest_sha256": "51541e8c0947b4b0de4387eafb2752cc0094c3347f77e2b83dd0ca323b496053"
+      "manifest_sha256": "96344370664a365f0b01dba0488f21bd761fc66674b33ca933a0e6f3f1cad180"
     },
     {
       "capability_id": "design-patent-protection-layout",
       "source_path": "design-patent-protection-layout",
-      "manifest_sha256": "fdae82b6c63d3186431162c80d87719d1902d47dbb4b7b5a386e1d02ff35bee9"
+      "manifest_sha256": "509ec30be45e37b5a89ebb298af4f108547c9a19225b087cee418c2c679495a4"
     },
     {
       "capability_id": "design-research-question-formulation",
@@ -180,7 +185,7 @@
     {
       "capability_id": "design-review-panel-config",
       "source_path": "design-review-panel-config",
-      "manifest_sha256": "8898e588549ba280a4aff2ffdc4ca0e2090c1e35a09ac026b453c4c2b2d45188"
+      "manifest_sha256": "16cf6a08907bf5ba81516529463f34af85f0c9df52f565a3d0fa7b3082d33958"
     },
     {
       "capability_id": "design-review-response-intake",
@@ -190,7 +195,7 @@
     {
       "capability_id": "design-review-response-workboard-planning",
       "source_path": "design-review-response-workboard-planning",
-      "manifest_sha256": "bf60e686e573c87613f80e779f51c825368158956e900cd3207f00534867013e"
+      "manifest_sha256": "766fb1ec10ff2612f4d6c5a7b7d495ad650b9a02359cfb349c9d1d7a07708a41"
     },
     {
       "capability_id": "design-writing-intake",
@@ -205,32 +210,32 @@
     {
       "capability_id": "discovery-literature-search-screening",
       "source_path": "discovery-literature-search-screening",
-      "manifest_sha256": "d5b7069e65ffc3164996491372e40c9e064100aa3f5cb1e1e5e10c74e0791cac"
+      "manifest_sha256": "ae2a205350994f3d089ffae8a338692704ff439ad2dac0fd67b0fc1a61c2b55e"
     },
     {
       "capability_id": "discovery-patent-exam-policy",
       "source_path": "discovery-patent-exam-policy",
-      "manifest_sha256": "6f3282ed0adbe52328d5848ea8af5e4d371a4e0d28d341462477a5b70959bd09"
+      "manifest_sha256": "037798533d8e0f5c534dfc8f81666123f714a99d9ac2129bbf7ac463409b556b"
     },
     {
       "capability_id": "discovery-patent-search",
       "source_path": "discovery-patent-search",
-      "manifest_sha256": "872ae0c30d1cb5d8e61e2a30eb1e86d0503b3541585a96b12f17e73ed40340e4"
+      "manifest_sha256": "48fb1db9b030de24212c5d53c4e23b0255f5910f69b31ab91a4e9088e09a4e89"
     },
     {
       "capability_id": "discovery-source-quality-grading",
       "source_path": "discovery-source-quality-grading",
-      "manifest_sha256": "730453570d3ccac97238e84b04695923b2814dc6d753e1c856ded79cb4a72b96"
+      "manifest_sha256": "d07cce120ecd311f44ecc92bf98c427f96c3295b29da7eddb4cb8ab9112b0438"
     },
     {
       "capability_id": "generation-abstract-writing",
       "source_path": "generation-abstract-writing",
-      "manifest_sha256": "b95a50816b7ec904a845180398ee4dcb67743b5f9d1885d51dd2b74e50399e54"
+      "manifest_sha256": "76bd4ce0da0699e3fa278cd195f62f359f09ee38b8e33ace43e538dabe4808a7"
     },
     {
       "capability_id": "generation-chinese-patent-filing",
       "source_path": "generation-chinese-patent-filing",
-      "manifest_sha256": "a393d6ca926b964ef8acf142eff803c13661e78df39829d00757d00a207c3977"
+      "manifest_sha256": "95dac569ef7dabd7eb61f84f33b222ff891c6adbaa830bf2d703a2d02e91c778"
     },
     {
       "capability_id": "generation-figure-generation",
@@ -240,57 +245,57 @@
     {
       "capability_id": "generation-format-rendering",
       "source_path": "generation-format-rendering",
-      "manifest_sha256": "c6367de2b76979fdff2bd35fd88a987ffde1b902e4f5c6c2df2a39f0b77bd465"
+      "manifest_sha256": "d8f5afc6b587995637dbd6d78a04475fa1f6087c0b6dd4037447c5656f854be9"
     },
     {
       "capability_id": "generation-humanization-reference",
       "source_path": "generation-humanization-reference",
-      "manifest_sha256": "21163e55acf6c7c40219cd64d49d5b6b59f4f0beeeb4c82e7fc11c7b279a3912"
+      "manifest_sha256": "2745ad1581e819ad1143296c91f9d59cd3c607b887adc83d271996377c52704f"
     },
     {
       "capability_id": "generation-manuscript-drafting",
       "source_path": "generation-manuscript-drafting",
-      "manifest_sha256": "fcee584a7e1ba5ef3c859895e0ff6bb587c5e1c726c73d6b690e58530fe3ab6d"
+      "manifest_sha256": "d7afc61a5dd2be6743a7d81b09d471a0ae483e4dc706787c1675a0d03f609898"
     },
     {
       "capability_id": "generation-patent-application",
       "source_path": "generation-patent-application",
-      "manifest_sha256": "c7559fddfbc33be552cdfda45c41b0a36f76f219d9f0f4d9cbfb09246551ddc9"
+      "manifest_sha256": "b338e14ea034870cde866083b13b23bcd2429a7043a27ee3db265e7c5a7b007a"
     },
     {
       "capability_id": "generation-patent-disclosure",
       "source_path": "generation-patent-disclosure",
-      "manifest_sha256": "9e71971d1da0d02cb5277b544289f18ed6000a213e7d294c8829859aa1a4ef53"
+      "manifest_sha256": "b04c82dc78f03bd28fe00aa6faf1c206e1cb7b97e8d674e48e67926f3187c362"
     },
     {
       "capability_id": "generation-patent-map",
       "source_path": "generation-patent-map",
-      "manifest_sha256": "9f765632b14d28da124dc4433e386ca698418fa4878b9dc199a09165dbe86000"
+      "manifest_sha256": "1dd94839c3119bc110232ae824713526a2ff103fb7beed38ba453d022ae5d372"
     },
     {
       "capability_id": "generation-patent-oa-response",
       "source_path": "generation-patent-oa-response",
-      "manifest_sha256": "edc49870ddd4f2f071f1ba222cf0e401cc1382871135b42631024990893b04e8"
+      "manifest_sha256": "cb47defb5490987be5e37b792850a541ada029551410d7759bbf130f2d00c67b"
     },
     {
       "capability_id": "generation-report-compilation",
       "source_path": "generation-report-compilation",
-      "manifest_sha256": "8f46c5fc0613066d32e67bb64a93c0f5c7747036f4af5358225fe5acc3548047"
+      "manifest_sha256": "a758473ea6b59fc61b037f527bd00beef96258865d227aa61bdf5d4424b060b7"
     },
     {
       "capability_id": "generation-review-response-round",
       "source_path": "generation-review-response-round",
-      "manifest_sha256": "9779c17652cec6d1ceeeb7e230a5b40c7ac26fb6e591e121af52f96ba4e05f5d"
+      "manifest_sha256": "e9dd79e7e58a11bde0ceaff163b0c0caa9d541bfb73962f11de768ce83420ebf"
     },
     {
       "capability_id": "judgment-devils-advocate-stress-test",
       "source_path": "judgment-devils-advocate-stress-test",
-      "manifest_sha256": "ae4972d22aee4795c1716e4690a683fffb594ffabda5e395a61c368ccd2439a5"
+      "manifest_sha256": "6ea67c2ea82d2a38d165ec612859d5d0bf904fa845b0e304d86175bcac14a1a6"
     },
     {
       "capability_id": "judgment-editorial-judgment",
       "source_path": "judgment-editorial-judgment",
-      "manifest_sha256": "a033ffb4c83cb09da8cad5255e6c28fe7da35694dfd6cbc15f92e067048d33a6"
+      "manifest_sha256": "89a32b79565afa5e3de0bff8030362e63cbee09399c18be15408af5493e35d48"
     },
     {
       "capability_id": "judgment-review-synthesis",
@@ -300,7 +305,7 @@
     {
       "capability_id": "judgment-specialist-review",
       "source_path": "judgment-specialist-review",
-      "manifest_sha256": "c66ecd469b7a66057a6c15f8467e5b6f1becea57bd97a6f788c44eb5d4bea6bf"
+      "manifest_sha256": "8ecec48c996f08926c6de3893b99331507647bec2057387f432562a185860fce"
     },
     {
       "capability_id": "screening-adjudicate",
@@ -350,22 +355,22 @@
     {
       "capability_id": "transform-paper-humanization-revision",
       "source_path": "transform-paper-humanization-revision",
-      "manifest_sha256": "6b83a6743539767e73930053e4e2500d8cded6e269732b83dabeace855d140c8"
+      "manifest_sha256": "1c6ccfa73bedd2d763026ebf20ba5885ccb4f4e4c32a91457f6b61d8644e4827"
     },
     {
       "capability_id": "transform-patent-docket-revision",
       "source_path": "transform-patent-docket-revision",
-      "manifest_sha256": "314cfc35197e0530dc6c8a2df288eed3bbb0bfc6254c3a7d1655a39203e4495d"
+      "manifest_sha256": "3bb45adfa1ab501f7dbce77da52083eec97fc0d4c679ea72a3de0ef5381a4cec"
     },
     {
       "capability_id": "transform-patent-research-evidence",
       "source_path": "transform-patent-research-evidence",
-      "manifest_sha256": "8262aec62591cda27ca636af51f2524f00129622e110d5840f78cece9bce0f05"
+      "manifest_sha256": "624cdde17a95cabcfe97e8ddb4437ff0aa789e39cdf15d6934662e2836517dd1"
     },
     {
       "capability_id": "transform-review-response-comment-atomization",
       "source_path": "transform-review-response-comment-atomization",
-      "manifest_sha256": "7234fa737b76dc3cf2a5f6080a1a5c2a4eb6aa684713be675a9a0c94b67f02dc"
+      "manifest_sha256": "1c64bfeaa14602a99ba6cb2134a05f814c8417351db459c2ab5b8cf6c38068cd"
     },
     {
       "capability_id": "transform-revision-patching",

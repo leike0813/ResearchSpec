@@ -58,7 +58,7 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-metabolomics-analysis/SKILL.md
-      sha256: 2d1dbb659bcae04a40a97a4e753be1a40c4e33f36d51a8dd445da7c9624b4b49
+      sha256: 85908ba7626b21bc0a78e083916a1ea36908d3b3aba87675ba08030ad458ac74
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-metabolomics-analysis/code_examples.md
       sha256: 3ab493bc9524617720562503afbfbe10b1076dc50f1772139a0f5b6db905e72b
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-metabolomics-analysis/report_template.md

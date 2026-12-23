@@ -20,16 +20,16 @@
 |---|---|---|---|---|---|---|
 | `analysis-review-response-manuscript-analysis` | 0.933 | 1.000 | 119 | 6 | yes | none |
 | `design-review-response-intake` | 1.000 | 1.000 | 122 | 6 | yes | none |
-| `design-review-response-workboard-planning` | 1.000 | 1.000 | 123 | 12 | yes | none |
-| `generation-review-response-round` | 0.950 | 1.000 | 148 | 13 | yes | none |
+| `design-review-response-workboard-planning` | 1.000 | 1.000 | 122 | 11 | yes | none |
+| `generation-review-response-round` | 0.950 | 1.000 | 147 | 12 | yes | none |
 | `transform-review-response-comment-atomization` | 1.000 | 1.000 | 125 | 10 | yes | none |
 
 ## Artifact Hashes
 
 | artifact | path | sha256 |
 |---|---|---|
-| parity report | `artifacts/generated/capability-parity-report.json` | `4fedd1bfb0d113b5a26c29e32fa97eaaca6510c2b8d4f629de8b7b391bc9b08b` |
-| parity package slice | `audits/own-vendors/revision-master/snapshot-13e69610/artifacts/parity-packages.json` | `d73c59a697258db14ca611c576721827b5bfde43907c83f4d759b9eb23974d73` |
+| parity report | `artifacts/generated/capability-parity-report.json` | `973e108ae482bb411f87d8086fb5ed570b7d470a65efff6571c9c7571706e353` |
+| parity package slice | `audits/own-vendors/revision-master/snapshot-13e69610/artifacts/parity-packages.json` | `4386c228383c8fa85b94b565789e1e973301cd37f3dd7931320499509e162206` |
 
 ## Human Confirmation
 

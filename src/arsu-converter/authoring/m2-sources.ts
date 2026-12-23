@@ -90,7 +90,14 @@ export const M2_AUTHORING_SOURCES: readonly CapabilityAuthoringSource[] = [
     license: CC,
     extraction_artifact_id: "CAP-M2-06",
     knowledge_sources: [{ knowledge_id: "citation-format-standards", extraction_artifact_id: "KP-M2-05", output_path: "knowledge/citation-format-standards.md" }, { knowledge_id: "apa7-chinese-citation-guide", extraction_artifact_id: "KP-M5-28", output_path: "knowledge/apa7-chinese-citation-guide.md" }],
-    inputs: [{ role: "manuscript_draft", schema_ref: "manuscript-draft.v1", required: true, source_policy: "node_output" }],
-    outputs: [{ role: "citation_compliance_report", schema_ref: "citation-compliance.v1", required: true }],
+    inputs: [
+      { role: "manuscript_draft", schema_ref: "manuscript-draft.v1", required: true, source_policy: "node_output" },
+      { role: "initial_citation_report", schema_ref: "citation-compliance.v1", required: false, source_policy: "node_output" },
+      { role: "revision_response", schema_ref: "response-letter.v1", required: false, source_policy: "node_output" },
+    ],
+    outputs: [
+      { role: "citation_compliance_report", schema_ref: "citation-compliance.v1", required: true },
+      { role: "checked_manuscript", schema_ref: "manuscript-draft.v1", required: false },
+    ],
   }
 ];

@@ -2,7 +2,7 @@
 
 Joshua Reed (leike0813) authorized MIT distribution of the original material
 from [Chinese Patent Helper](https://github.com/leike0813/chinese_patent_helper)
-at revision `14d40f003e9ca7d1d55dabbbd7d1aea455367368`.
+at revision `e35870336b319fe3f89e06a8f091c3d7ea2778e0`.
 
 The bundled five-book DOCX is the unchanged China National Intellectual
 Property Administration template. The official download page publishes the

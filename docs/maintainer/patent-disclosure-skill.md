@@ -1,12 +1,12 @@
 # Patent fixed capability maintenance
 
 The third-party source is pinned at commit
-`91e3b43a3e6b568c627bc83ffcb73ff453bf0304`, tree
-`b2ffa8dfca682ae9535c6e43c68cabe7ebf9e3d2`. The root Skill reports 5.2.1.
-The `snapshot-91e3b43a` source audit accounts for all 540 tracked files.
+`c314bf1caa87b67bd4af0bb35b8023b340c0b18e`, tree
+`1514dd3c94ff4871ff81a81bacdd124b8cfd83db`. The root Skill reports 5.7.0.
+The `snapshot-c314bf1c` source audit accounts for all 644 tracked files.
 
-The nine businesses become eighteen stages maintained in the ordinary capability
-registry. Seven graph profiles are authored in
+The eleven businesses become nineteen stages maintained in the ordinary capability
+registry. Layout uses the existing protection stage and keeps its human confirmation. The intellectual property materials domain also delivers drafting distillation as a standalone Procedure for explicitly selected cases. Seven graph profiles are authored in
 `src/arsu-converter/workflow/graph-profiles/patent.ts`; the ARSU conversion
 projects them together with the academic profiles and owns
 `skills/arsu/profiles` plus the entries that describe it in the ARSU conversion
@@ -35,7 +35,7 @@ source and independent package copies. Business variants remain distinct.
 The standalone `analysis-paper-patent-comparison` package is authored directly
 under `skills/capabilities/` with original MIT provenance. Register its manifest
 hash in the fixed registry. The maintenance catalog includes it in the reviewed
-package trees separately from the eighteen upstream-derived stages.
+package trees separately from the nineteen upstream-derived stages.
 
 `scripts/patent-source-audit.mjs` records source hashes, dispositions, resources
 and authored knowledge derivation. Capability extraction preserves upstream

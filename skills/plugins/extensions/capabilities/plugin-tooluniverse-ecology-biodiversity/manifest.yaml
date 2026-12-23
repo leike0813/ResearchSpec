@@ -50,5 +50,5 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-ecology-biodiversity/SKILL.md
-      sha256: 94ae41049cbcbfcdedfe25ad172a3c5d8aac4cb6c8978df88abf1acb83bab39a
+      sha256: 4d8ac9bfb8526ef997ef3172bb7121a46de2be744cd5b6087192958e57ca16b3
 license: Apache-2.0

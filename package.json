@@ -1,6 +1,6 @@
 {
   "name": "researchspec",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Agent-neutral spec-driven framework for ARSU-facing academic writing workflows.",
   "repository": {
     "type": "git",
@@ -35,7 +35,6 @@
     "skills",
     "hooks/paper-humanizer",
     "review-workspace/index.html",
-    "review-workspace/v1.html",
     "review-workspace/revision-master.html",
     "literature-adapters",
     "semantic-search/runtime/package.json",

@@ -52,5 +52,5 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-admet-prediction/SKILL.md
-      sha256: 251751ac74341ba113549d31f01a0c56544ce67ddb3069f0c55f19a64566605a
+      sha256: cd91f0ecc87862ab33e31326e99252260389a8054ab2a69d1a0e48132e218220
 license: Apache-2.0

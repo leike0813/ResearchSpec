@@ -107,7 +107,7 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-variant-analysis/SKILL.md
-      sha256: bcc1f0691739ad4943a19181b810ca9cec46c983f4fd5b18b2af633640d3738d
+      sha256: 08c0d6e3bfd9c2f23960bd15f3f7fa88a2394e1ce72d37aee67ca63b89457f21
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-variant-analysis/QUICK_START.md
       sha256: 4d5cd1e82721b90575f63e096cf4d66c30553c012afb47422589cdd0be08c0d8
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-variant-analysis/python_implementation.py

@@ -1,10 +1,10 @@
 # ToolUniverse Vendor Conversion
 
-- Release: `v1.5.10`
-- Revision: `6b50abef032a702554e2b34a4f592ee674f12f8f`
+- Release: `v1.6.4`
+- Revision: `77a31d4d411967aad7cb8155c6dbadbd20db1ba6`
 - Generated Skills: 130
-- Excluded Skills: 99
-- Dependency decisions: 8 required, 154 related, 83 routing
+- Excluded Skills: 103
+- Dependency decisions: 8 required, 154 related, 84 routing
 
 This converter emits the isolated ToolUniverse vendor bundle. The source-neutral domain catalog and central assembler own production domain membership and registry assembly.
 

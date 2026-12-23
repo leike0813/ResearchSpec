@@ -7,7 +7,19 @@ Define a portable, local-first browser workspace that lets a person inspect manu
 ## Requirements
 
 ### Requirement: Review workspace uses one versioned portable contract
-The system SHALL validate `review-workspace.v2` and `review-workspace-result.v2` as separate, strict documents. A v2 workspace SHALL identify its unique workspace and frozen rendered snapshot, source adapter, source format, ordered annotatable blocks, local assets, zero or more Agent review items, and workflow-authority guidance. A v2 result SHALL bind to that exact workspace and snapshot and preserve Agent-item decisions separately from user-authored comments. Each result SHALL be a complete snapshot with an export revision, not a sequence of patches. The system SHALL reject duplicate identities, invalid targets, and cross-version workspace/result pairs before using them as review evidence.
+Generic review SHALL accept only strict `review-workspace.v2` and `review-workspace-result.v2` documents. Each result SHALL bind to the exact workspace and frozen snapshot, carry an export revision and preserve all item decisions separately from user comments. The system SHALL reject duplicate identities, invalid targets and unsupported versions before using review evidence.
+
+#### Scenario: A frozen workspace is prepared
+- **WHEN** an adapter prepares a generic workspace
+- **THEN** it records unique workspace and snapshot identities, source adapter and format, ordered annotatable blocks, local assets, zero or more Agent items and workflow-authority guidance
+
+#### Scenario: Review is exported again
+- **WHEN** a reviewer exports another revision
+- **THEN** the result contains a complete snapshot of the current review state
+
+#### Scenario: Contract versions are mixed
+- **WHEN** a result from another contract version is paired with a v2 workspace
+- **THEN** validation rejects the pair without conversion or an alternate reader
 
 #### Scenario: Workspace is reopened
 - **WHEN** the same valid v2 workspace document is imported again
@@ -21,9 +33,13 @@ The system SHALL validate `review-workspace.v2` and `review-workspace-result.v2`
 - **WHEN** a v2 workspace omits required identities, contains duplicate block or item IDs, or refers to a missing block or asset
 - **THEN** validation fails before the input can be treated as review evidence
 
-#### Scenario: Contract versions are mixed
-- **WHEN** a v1 result is paired with a v2 workspace, or a v2 result with a different workspace or snapshot
-- **THEN** the pair is rejected with guidance to use the matching version or prepare a fresh workspace
+#### Scenario: Result belongs to another workspace or snapshot
+- **WHEN** a result names a different workspace or frozen snapshot
+- **THEN** the system rejects the result before using it as review evidence
+
+#### Scenario: Unsupported document version
+- **WHEN** an unsupported generic workspace or result is supplied, even as a matching pair
+- **THEN** the system rejects the input and leaves stored drafts and files untouched
 
 ### Requirement: Browser review is local and authority-neutral
 The browser workspace SHALL load the retained v2 JSON from its local session, or import a user-selected file when opened offline, retain editable drafts in browser-local state scoped to the workspace and snapshot identity, and export a result only after an explicit user action. It SHALL run without a model service, database, remote asset, or external network dependency and SHALL NOT mutate the manuscript, `researchspec/`, handoff, or workflow state. Exporting SHALL leave the draft editable; each later export SHALL contain the entire current review state under a later revision.
@@ -144,17 +160,6 @@ Each exported user comment SHALL retain the frozen snapshot identity, block or o
 #### Scenario: Reviewer deletes a draft comment
 - **WHEN** the reviewer deletes a user comment and exports again
 - **THEN** the new complete result omits that comment and retains its own later revision identity
-
-### Requirement: Legacy review artifacts stay on their original contract
-The system SHALL continue to validate and process v1 workspace/result pairs under the v1 contract. The v2 page SHALL reject v1 input and explain how to reopen a v1 draft in the retained v1 page or hand a previously exported v1 result to the Agent. It SHALL NOT convert v1 drafts or results into v2.
-
-#### Scenario: Reviewer needs an unfinished v1 draft
-- **WHEN** the reviewer has a v1 workspace and browser-local draft
-- **THEN** the retained v1 page can reopen the matching v1 workspace and recover that draft according to its existing identity rules
-
-#### Scenario: Previously exported v1 result arrives
-- **WHEN** the Agent receives a valid v1 result
-- **THEN** the Agent handles it under the v1 contract without pairing it with a v2 workspace
 
 ### Requirement: Agent items use verified display locations
 A v2 workspace MAY carry a display location for an Agent item separately from its original evidence target. The system SHALL validate the display block and range against the frozen document and SHALL leave an item visibly unlocated when no reliable display location exists. Display placement SHALL NOT replace source evidence or authorize source edits.
@@ -356,3 +361,47 @@ At narrow viewport widths, the workspace SHALL preserve single-column manuscript
 #### Scenario: Reviewer switches panes on a narrow screen
 - **WHEN** the viewport is narrow and the reviewer opens the outline or annotation drawer from the bottom navigation bar and later dismisses it with Escape or the backdrop
 - **THEN** the full outline or annotation list is accessible without horizontal overflow and dismissing returns cleanly to the reading canvas
+
+### Requirement: Task-scoped review access
+The coordinator SHALL obtain a network choice once per task grant, reuse the URL on restart and publication, and revoke it on completion or scope/address change. A local waiter SHALL return one durable submission per cursor.
+
+#### Scenario: Publish and resume
+- **WHEN** a reviewer refreshes the same URL after publication or restart
+- **THEN** the current frozen snapshot is served and stale submissions cannot overwrite it
+
+### Requirement: Recoverable manuscript markup
+The generic reader SHALL restore unfinished browser drafts, support reselecting and dragging text boundaries in one block, and offer point, rectangle, arrow and pen marks on automatically captured local images.
+
+#### Scenario: Resume editing
+- **WHEN** a reviewer reloads a compact manuscript while editing a mark
+- **THEN** its draft is available only on the matching snapshot and no submission occurs
+
+### Requirement: Open the manuscript directly
+The generic reader SHALL open a prepared v2 session without an intermediate welcome or import screen. It SHALL show delayed loading feedback for slow loads, respect reduced motion, and retain offline v2 import.
+
+#### Scenario: Session is ready immediately
+- **WHEN** the manuscript becomes available before the loading animation starts
+- **THEN** the reader displays it immediately without waiting for the animation
+
+#### Scenario: Session takes time to load
+- **WHEN** a prepared review is loading
+- **THEN** the user sees loading feedback until the manuscript or a loading error appears
+
+#### Scenario: Reduced motion
+- **WHEN** a reviewer requests reduced motion and a manuscript is loading
+- **THEN** the loading status remains readable without animation
+
+#### Scenario: Offline review
+- **WHEN** the reviewer opens the standalone reader and selects a valid v2 workspace from the toolbar
+- **THEN** the manuscript opens with any matching local draft and can be exported offline
+
+#### Scenario: Unsupported input
+- **WHEN** a reviewer imports an unsupported document
+- **THEN** the reader rejects it without switching workspaces or offering another version of the reader
+
+### Requirement: Distribute only the current generic reader
+The release and capability packages SHALL omit the generic v1 reader, its recovery links and recovery instructions. Revision Master SHALL retain its independent workbench and protocol.
+
+#### Scenario: Packaged workbenches
+- **WHEN** the release and its capability assets are assembled
+- **THEN** the generic manuscript reader is v2 only and the dedicated Revision Master reader remains available

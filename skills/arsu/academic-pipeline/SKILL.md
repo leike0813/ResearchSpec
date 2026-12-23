@@ -2,8 +2,8 @@
 name: academic-pipeline
 description: "Cross-stage orchestration from research through writing, integrity, review, revision, and finalization. Routes: academic-pipeline:end-to-end, academic-pipeline:mid-entry. Use for: complete a research-to-publication workflow; continue a cross-stage paper workflow; enter the pipeline from existing materials. Near-miss routing: perform one focused research task -> deep-research:full; write from completed research materials -> academic-paper:full; review one existing manuscript -> academic-paper-reviewer:full. Before each start, present stable-spec and handoff prerequisites, boundary outputs, formal Gates, risk, cost, and obtain an instance-scoped confirmation."
 metadata:
-  version: "3.24.4"
-  last_updated: "2026-11-19"
+  version: "3.24.6"
+  last_updated: "2026-12-13"
   depends_on: "deep-research, academic-paper, academic-paper-reviewer"
   status: active
   data_access_level: raw
@@ -54,7 +54,7 @@ For a small wording correction that leaves meaning, claims, structure and delive
 
 Coordinator checkpoint: at the first substantive revision judgment, and before handing off a draft, proposed edits or a revised manuscript for review, proactively recommend browser annotation and offer dialogue. Do this even without a request for the tool or any Agent suggestions. Ask how the user wants to review and wait before preparing the browser workspace. Reuse an applicable task choice of review method. Minor wording corrections may stay in dialogue. Workers return to the coordinator for this choice.
 
-Before every start or restart of either review service, ask the user to choose this computer only (recommended) or trusted LAN, then wait. A browser preference never selects network access. Explain that LAN uses unencrypted HTTP and anyone with the private link and network access can read the frozen material and submit feedback. Pass the current answer as --scope local or --scope lan. If several private interfaces exist, ask which address to use and pass --address IPv4. Share the complete URL only with the reviewer and close the service when finished.
+Choose one network grant when the task first creates either review session. Ask the user then to choose this computer only (recommended) or trusted LAN, and wait. A browser preference never selects network access. Local binds 127.0.0.1. LAN binds one chosen private IPv4 address. Use --address IPv4 when several interfaces exist. Explain that HTTP is unencrypted, and the address, link, and task grant persist across pauses, resumes, refreshes, and later publications until revoked. Anyone on the network with the link can read later snapshots and submit feedback. Reuse the grant with --resume and publish later frozen snapshots through their new session_args with --session ID --publish. On completion, or before any network or address change, run --session ID --revoke and discard the link. A network change requires a fresh choice and a new task grant. Share the complete URL only with the reviewer.
 
 Review feedback remains advisory and follows the owning task's source checks and authorization boundaries.
 
@@ -116,7 +116,7 @@ This generated block uses profile researchspec-preflight-v11 for
 academic-pipeline and the current file-based protocol:
 status -> instructions <selector> -> start/decide/advance -> status.
 
-# Academic Pipeline v3.24.4 — Full Academic Research Workflow Orchestrator
+# Academic Pipeline v3.24.6 — Full Academic Research Workflow Orchestrator
 
 A lightweight orchestrator that manages the complete academic pipeline from research exploration to final manuscript. It does not perform substantive work — it only detects stages, recommends modes, dispatches skills, manages transitions, and tracks state.
 
@@ -917,8 +917,8 @@ Stage 3': academic-paper-reviewer
 Stage 4/4': academic-paper (revision mode)
 Stage 5: academic-paper (format-convert mode)
   - Step 1: Consume the citation-style decision recorded at the Stage 5 entry gate; ask which academic formatting style (APA 7.0 / Chicago / IEEE, etc.) only when no gate decision exists (direct format-convert / mid-entry invocation)
-  - Then the Stage 5 output process in `agents/pipeline_orchestrator_agent.md`: MD, only the files the user wants (a DOCX via Pandoc when available; a PDF compiled from LaTeX generated from the MD, using the corresponding document class, e.g., apa7 for APA 7.0; the .tex source only when asked for), content confirmation, PDF; if tectonic is unavailable, say so instead of substituting another route
-  - Fonts: Times New Roman (English) + Source Han Serif TC VF (Chinese) + Courier New (monospace)
+  - Then the Stage 5 output process in `agents/pipeline_orchestrator_agent.md`: MD, only the files the user wants (a DOCX via Pandoc when available; a PDF compiled from LaTeX generated from the MD, using the corresponding document class, e.g., apa7 for APA 7.0; the .tex source when asked for, or both paper.tex and references.bib if a requested PDF cannot be delivered), content confirmation, PDF; after content confirmation, follow “PDF (via LaTeX)” in references/cross-skill/academic-paper/agents/formatter_agent.md. Use tectonic when installed. Otherwise use XeLaTeX with the bibliography backend selected from the generated paper.tex. If the requested PDF cannot be delivered, report why and follow the formatter’s PDF source-delivery and build-command instructions.
+  - Fonts: Times New Roman (English) + Courier New (monospace). For CJK text, use the installed CJK main font for the target OS from "Chinese LaTeX Compilation Settings" in references/cross-skill/academic-paper/agents/formatter_agent.md.
   - ⚠️ IRON RULE: PDF must be compiled from LaTeX (HTML-to-PDF is prohibited)
 ```
 
@@ -957,8 +957,8 @@ invalid, disclose the limitation and continue with a single-model result.
 
 | Item | Content |
 |------|---------|
-| Skill Version | 3.24.4 |
-| Last Updated | 2026-11-19 |
+| Skill Version | 3.24.6 |
+| Last Updated | 2026-12-13 |
 | Maintainer | Cheng-I Wu |
 | Dependent Skills | deep-research v2.0+, academic-paper v2.0+, academic-paper-reviewer v1.1+ |
 | Role | Full academic research workflow orchestrator |

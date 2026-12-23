@@ -1,6 +1,6 @@
 ---
 name: check-citation-existence-verification
-description: "Deterministic resolver-based citation existence report."
+description: "Computes citation existence from supplied resolver observations without making network requests."
 metadata:
   capability_id: check-citation-existence-verification
   node_kind: checker
@@ -24,6 +24,10 @@ Execute exactly one ResearchSpec capability node.
 ## Knowledge
 
 - Load knowledge ID `degradation-registry` from `knowledge/degradation-registry.json`.
+- Load knowledge ID `semantic-scholar-api-protocol` from `knowledge/semantic-scholar-api-protocol.md`.
+- Load knowledge ID `openalex-api-protocol` from `knowledge/openalex-api-protocol.md`.
+- Load knowledge ID `crossref-api-protocol` from `knowledge/crossref-api-protocol.md`.
+- Load knowledge ID `arxiv-api-protocol` from `knowledge/arxiv-api-protocol.md`.
 - Load knowledge ID `validators-citations.py` from `validators/citations.py`.
 
 ## Tools
@@ -57,6 +61,15 @@ observation contains status (`matched`, `unmatched`, `unreachable`, `skipped`)
 and queried_by (`id` or `title` for matched/unmatched, null otherwise). Preserve
 the citation metadata and evidence accompanying those observations. Missing
 outcomes are allowed and reported as not_checked.
+
+For a title lookup, accept only an exact normalized title under the base,
+dotted-acronym, or Chinese-aware form defined by the resolver protocol. A
+similarity score at or above 0.70 is not sufficient to mark a title candidate
+matched. A DOI or other identifier must also match exactly, and its title
+cross-check still applies. Semantic Scholar Tier 0 additionally requires the
+first author's family name to match case-insensitively. An arXiv record is
+applicable only when the citation has an arXiv ID. A title-only arXiv miss is
+coverage, not unmatched evidence.
 
 1. Resolve each reference through the declared index/API matrix and preserve every
    resolver outcome, including skipped, unreachable, matched, and unmatched.

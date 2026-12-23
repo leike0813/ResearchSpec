@@ -2,9 +2,9 @@
 
 - Output kind: `final`
 - Source: `vendor/ars`
-- Source commit: `23807f987024f2e038d12fd9e4e5d2a7cc228674`
+- Source commit: `b6452dd7294ca0c34eded07bc8e5fac723528359`
 - Output: `skills/arsu`
-- Generated at: `2026-12-17T09:46:07Z`
+- Generated at: `2026-12-23T02:36:53Z`
 - Validation: pass
 
 ## Source Checkout
@@ -31,7 +31,7 @@
 - Anchor replacement coverage: 56/56 replaceable anchors
 - Diagnostic anchors matched: 2/2
 - Human replacement report: `anchor-replacement-report.md`
-- Runtime policy catalog: `ars-v3.24.4-agent-neutral-runtime`
+- Runtime policy catalog: `ars-v3.24.6-agent-neutral-runtime`
 - Runtime policy coverage: 41 classified sources
 - Runtime policy report: `runtime-policy-report.md`
 
@@ -66,9 +66,9 @@
 ## File Summary
 
 - Output files: 936
-- Excluded source files: 1701
-- Unclassified source files: 828
-- Risk findings: 5166
+- Excluded source files: 1713
+- Unclassified source files: 836
+- Risk findings: 5268
 
 ## Risk Findings
 
@@ -81,24 +81,25 @@
 - `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 133: issue_reference `issue_or_pr_reference`
 - `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 139: issue_reference `issue_or_pr_reference`
 - `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 147: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 156: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 194: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 216: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 221: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 289: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 304: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 311: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 315: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 319: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 157: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 166: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 204: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 226: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 231: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 299: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 314: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 321: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 325: issue_reference `issue_or_pr_reference`
 - `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 329: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 344: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 381: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 391: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 416: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 418: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 419: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 450: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 477: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 339: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 354: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 393: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 403: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 428: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 430: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 431: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 462: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/devils_advocate_reviewer_agent.md` line 489: issue_reference `issue_or_pr_reference`
 - `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 32: issue_reference `issue_or_pr_reference`
 - `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 32: platform_term `hook`
 - `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 70: issue_reference `issue_or_pr_reference`
@@ -107,22 +108,21 @@
 - `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 125: issue_reference `issue_or_pr_reference`
 - `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 132: issue_reference `issue_or_pr_reference`
 - `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 147: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 158: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 164: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 205: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 274: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 282: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 411: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 413: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 429: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 430: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 434: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 157: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 168: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 174: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 215: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 284: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 292: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 421: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 423: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 439: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 440: issue_reference `issue_or_pr_reference`
+- `academic-paper-reviewer/agents/domain_reviewer_agent.md` line 444: issue_reference `issue_or_pr_reference`
 - `academic-paper-reviewer/agents/editorial_synthesizer_agent.md` line 31: issue_reference `issue_or_pr_reference`
 - `academic-paper-reviewer/agents/editorial_synthesizer_agent.md` line 31: platform_term `hook`
 - `academic-paper-reviewer/agents/editorial_synthesizer_agent.md` line 85: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/editorial_synthesizer_agent.md` line 154: issue_reference `issue_or_pr_reference`
-- `academic-paper-reviewer/agents/editorial_synthesizer_agent.md` line 155: issue_reference `issue_or_pr_reference`
-- ... 5116 more findings in `conversion-manifest.json`
+- ... 5218 more findings in `conversion-manifest.json`
 
 ## Validation
 

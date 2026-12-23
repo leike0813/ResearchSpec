@@ -216,7 +216,7 @@
       {
         "path": "skills/tooluniverse-clinical-risk-scoring/SKILL.md",
         "line": 3,
-        "text": "description: Compute and interpret validated bedside clinical risk scores and pretest probabilities for an INDIVIDUAL patient — pick the right score for the scenario, gather inputs, run the deterministic calculator tool, and read the result against an interpretation table. Covers CHA2DS2-VASc (AF stroke risk), HAS-BLED (bleeding on anticoagulation), CURB-65 (pneumonia severity / admit decision), qSOFA (sepsis screen), Child-Pugh + MELD-Na (cirrhosis severity / transplant priority), Wells DVT and Wells PE (VTE pretest probability), ASCVD (10-year cardiovascular risk / statin decision), and eGFR CKD-EPI (kidney function / drug dosing). Use when asked things like \"stroke risk for this AF patient\", \"should this patient be anticoagulated\", \"pneumonia severity — admit or not?\", \"sepsis screen this patient\", \"DVT/PE pretest probability\", \"10-year cardiovascular risk\", \"cirrhosis severity / MELD score\", or \"eGFR / kidney function\". Pairs CHA2DS2-VASc with HAS-BLED to weigh anticoagulation. NOT for polygenic/genetic risk (use tooluniverse-polygenic-risk-score), NOT for population-level epidemiology/incidence (use tooluniverse-epidemiological-analysis), and NOT for diagnostic test sensitivity/specificity/likelihood-ratio math (use tooluniverse-diagnostic-test-evaluation)."
+        "text": "description: Compute and interpret validated bedside clinical risk scores and pretest probabilities for an INDIVIDUAL patient — pick the right score for the scenario, gather inputs, run the deterministic calculator tool, and read the result against an interpretation table. Covers CHA2DS2-VASc (AF stroke risk), HAS-BLED (bleeding on anticoagulation), CURB-65 (pneumonia severity / admit decision), qSOFA (sepsis screen), Child-Pugh + MELD-Na (cirrhosis severity / transplant priority), Wells DVT and Wells PE (VTE pretest probability), ASCVD (10-year cardiovascular risk / statin decision), and eGFR CKD-EPI (kidney function / drug dosing). Also covers liver-fibrosis indices (APRI, FIB-4), PERC (PE rule-out, pairs with Wells PE), CHADS2 (older AF stroke score), Cockcroft-Gault creatinine clearance (renal drug dosing), and common bedside calculators (anion gap, albumin-corrected calcium, FENa, mean arterial pressure, QTc, Glasgow Coma Scale, weight/BSA-based dosing). Use when asked things like \"stroke risk for this AF patient\", \"should this patient be anticoagulated\", \"pneumonia severity — admit or not?\", \"sepsis screen this patient\", \"DVT/PE pretest probability\", \"10-year cardiovascular risk\", \"cirrhosis severity / MELD score\", or \"eGFR / kidney function\". Pairs CHA2DS2-VASc with HAS-BLED to weigh anticoagulation. NOT for polygenic/genetic risk (use tooluniverse-polygenic-risk-score), NOT for population-level epidemiology/incidence (use tooluniverse-epidemiological-analysis), and NOT for diagnostic test sensitivity/specificity/likelihood-ratio math (use tooluniverse-diagnostic-test-evaluation)."
       }
     ]
   },
@@ -228,7 +228,7 @@
       {
         "path": "skills/tooluniverse-clinical-risk-scoring/SKILL.md",
         "line": 3,
-        "text": "description: Compute and interpret validated bedside clinical risk scores and pretest probabilities for an INDIVIDUAL patient — pick the right score for the scenario, gather inputs, run the deterministic calculator tool, and read the result against an interpretation table. Covers CHA2DS2-VASc (AF stroke risk), HAS-BLED (bleeding on anticoagulation), CURB-65 (pneumonia severity / admit decision), qSOFA (sepsis screen), Child-Pugh + MELD-Na (cirrhosis severity / transplant priority), Wells DVT and Wells PE (VTE pretest probability), ASCVD (10-year cardiovascular risk / statin decision), and eGFR CKD-EPI (kidney function / drug dosing). Use when asked things like \"stroke risk for this AF patient\", \"should this patient be anticoagulated\", \"pneumonia severity — admit or not?\", \"sepsis screen this patient\", \"DVT/PE pretest probability\", \"10-year cardiovascular risk\", \"cirrhosis severity / MELD score\", or \"eGFR / kidney function\". Pairs CHA2DS2-VASc with HAS-BLED to weigh anticoagulation. NOT for polygenic/genetic risk (use tooluniverse-polygenic-risk-score), NOT for population-level epidemiology/incidence (use tooluniverse-epidemiological-analysis), and NOT for diagnostic test sensitivity/specificity/likelihood-ratio math (use tooluniverse-diagnostic-test-evaluation)."
+        "text": "description: Compute and interpret validated bedside clinical risk scores and pretest probabilities for an INDIVIDUAL patient — pick the right score for the scenario, gather inputs, run the deterministic calculator tool, and read the result against an interpretation table. Covers CHA2DS2-VASc (AF stroke risk), HAS-BLED (bleeding on anticoagulation), CURB-65 (pneumonia severity / admit decision), qSOFA (sepsis screen), Child-Pugh + MELD-Na (cirrhosis severity / transplant priority), Wells DVT and Wells PE (VTE pretest probability), ASCVD (10-year cardiovascular risk / statin decision), and eGFR CKD-EPI (kidney function / drug dosing). Also covers liver-fibrosis indices (APRI, FIB-4), PERC (PE rule-out, pairs with Wells PE), CHADS2 (older AF stroke score), Cockcroft-Gault creatinine clearance (renal drug dosing), and common bedside calculators (anion gap, albumin-corrected calcium, FENa, mean arterial pressure, QTc, Glasgow Coma Scale, weight/BSA-based dosing). Use when asked things like \"stroke risk for this AF patient\", \"should this patient be anticoagulated\", \"pneumonia severity — admit or not?\", \"sepsis screen this patient\", \"DVT/PE pretest probability\", \"10-year cardiovascular risk\", \"cirrhosis severity / MELD score\", or \"eGFR / kidney function\". Pairs CHA2DS2-VASc with HAS-BLED to weigh anticoagulation. NOT for polygenic/genetic risk (use tooluniverse-polygenic-risk-score), NOT for population-level epidemiology/incidence (use tooluniverse-epidemiological-analysis), and NOT for diagnostic test sensitivity/specificity/likelihood-ratio math (use tooluniverse-diagnostic-test-evaluation)."
       }
     ]
   },
@@ -240,7 +240,7 @@
       {
         "path": "skills/tooluniverse-clinical-risk-scoring/SKILL.md",
         "line": 3,
-        "text": "description: Compute and interpret validated bedside clinical risk scores and pretest probabilities for an INDIVIDUAL patient — pick the right score for the scenario, gather inputs, run the deterministic calculator tool, and read the result against an interpretation table. Covers CHA2DS2-VASc (AF stroke risk), HAS-BLED (bleeding on anticoagulation), CURB-65 (pneumonia severity / admit decision), qSOFA (sepsis screen), Child-Pugh + MELD-Na (cirrhosis severity / transplant priority), Wells DVT and Wells PE (VTE pretest probability), ASCVD (10-year cardiovascular risk / statin decision), and eGFR CKD-EPI (kidney function / drug dosing). Use when asked things like \"stroke risk for this AF patient\", \"should this patient be anticoagulated\", \"pneumonia severity — admit or not?\", \"sepsis screen this patient\", \"DVT/PE pretest probability\", \"10-year cardiovascular risk\", \"cirrhosis severity / MELD score\", or \"eGFR / kidney function\". Pairs CHA2DS2-VASc with HAS-BLED to weigh anticoagulation. NOT for polygenic/genetic risk (use tooluniverse-polygenic-risk-score), NOT for population-level epidemiology/incidence (use tooluniverse-epidemiological-analysis), and NOT for diagnostic test sensitivity/specificity/likelihood-ratio math (use tooluniverse-diagnostic-test-evaluation)."
+        "text": "description: Compute and interpret validated bedside clinical risk scores and pretest probabilities for an INDIVIDUAL patient — pick the right score for the scenario, gather inputs, run the deterministic calculator tool, and read the result against an interpretation table. Covers CHA2DS2-VASc (AF stroke risk), HAS-BLED (bleeding on anticoagulation), CURB-65 (pneumonia severity / admit decision), qSOFA (sepsis screen), Child-Pugh + MELD-Na (cirrhosis severity / transplant priority), Wells DVT and Wells PE (VTE pretest probability), ASCVD (10-year cardiovascular risk / statin decision), and eGFR CKD-EPI (kidney function / drug dosing). Also covers liver-fibrosis indices (APRI, FIB-4), PERC (PE rule-out, pairs with Wells PE), CHADS2 (older AF stroke score), Cockcroft-Gault creatinine clearance (renal drug dosing), and common bedside calculators (anion gap, albumin-corrected calcium, FENa, mean arterial pressure, QTc, Glasgow Coma Scale, weight/BSA-based dosing). Use when asked things like \"stroke risk for this AF patient\", \"should this patient be anticoagulated\", \"pneumonia severity — admit or not?\", \"sepsis screen this patient\", \"DVT/PE pretest probability\", \"10-year cardiovascular risk\", \"cirrhosis severity / MELD score\", or \"eGFR / kidney function\". Pairs CHA2DS2-VASc with HAS-BLED to weigh anticoagulation. NOT for polygenic/genetic risk (use tooluniverse-polygenic-risk-score), NOT for population-level epidemiology/incidence (use tooluniverse-epidemiological-analysis), and NOT for diagnostic test sensitivity/specificity/likelihood-ratio math (use tooluniverse-diagnostic-test-evaluation)."
       }
     ]
   },
@@ -910,7 +910,7 @@
       {
         "path": "skills/tooluniverse-functional-genomics-screens/SKILL.md",
         "line": 52,
-        "text": "**DepMap per-cell-line Chronos scores**: `DepMap_get_gene_dependencies` returns metadata only. For the actual per-cell-line scores, use the bundled script in the cell-line-profiling skill — `tooluniverse-cell-line-profiling/scripts/depmap_gene_dependency.py` (downloads the current DepMap Public CRISPRGeneEffect.csv once, cached; queries by `gene` or `cell-line`):"
+        "text": "**DepMap per-cell-line Chronos scores**: `DepMap_get_gene_dependencies` returns Sanger Bayes factors, not Chronos. For Chronos scores, use the bundled script in the cell-line-profiling skill — `tooluniverse-cell-line-profiling/scripts/depmap_gene_dependency.py` (downloads the current DepMap Public CRISPRGeneEffect.csv once, cached; queries by `gene` or `cell-line`):"
       }
     ]
   },
@@ -981,7 +981,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-gene-enrichment/SKILL.md",
-        "line": 173,
+        "line": 171,
         "text": "- Single gene function lookup → Use `tooluniverse-disease-research`"
       }
     ]
@@ -993,12 +993,12 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-gene-enrichment/SKILL.md",
-        "line": 172,
+        "line": 170,
         "text": "- Disease characterization → Use `tooluniverse-multiomic-disease-characterization`"
       },
       {
         "path": "skills/tooluniverse-gene-enrichment/SKILL.md",
-        "line": 493,
+        "line": 495,
         "text": "For disease characterization: [tooluniverse-multiomic-disease-characterization](../tooluniverse-multiomic-disease-characterization/SKILL.md)"
       }
     ]
@@ -1010,12 +1010,12 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-gene-enrichment/SKILL.md",
-        "line": 171,
+        "line": 169,
         "text": "- Network pharmacology / drug repurposing → Use `tooluniverse-network-pharmacology`"
       },
       {
         "path": "skills/tooluniverse-gene-enrichment/SKILL.md",
-        "line": 492,
+        "line": 494,
         "text": "For network-level analysis: [tooluniverse-network-pharmacology](../tooluniverse-network-pharmacology/SKILL.md)"
       }
     ]
@@ -1027,12 +1027,12 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-gene-enrichment/SKILL.md",
-        "line": 175,
+        "line": 173,
         "text": "- Protein-protein interaction analysis only → Use `tooluniverse-protein-interactions`"
       },
       {
         "path": "skills/tooluniverse-gene-enrichment/SKILL.md",
-        "line": 495,
+        "line": 497,
         "text": "For protein interactions: [tooluniverse-protein-interactions](../tooluniverse-protein-interactions/SKILL.md)"
       }
     ]
@@ -1044,12 +1044,12 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-gene-enrichment/SKILL.md",
-        "line": 174,
+        "line": 172,
         "text": "- Spatial omics analysis → Use `tooluniverse-spatial-omics-analysis`"
       },
       {
         "path": "skills/tooluniverse-gene-enrichment/SKILL.md",
-        "line": 494,
+        "line": 496,
         "text": "For spatial omics: [tooluniverse-spatial-omics-analysis](../tooluniverse-spatial-omics-analysis/SKILL.md)"
       }
     ]
@@ -1061,7 +1061,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-gene-enrichment/SKILL.md",
-        "line": 410,
+        "line": 414,
         "text": "| `gProfiler_annotate_snps` | snp_list (comma-sep rsIDs, ~200 max), organism | Genomic coordinates, mapped gene(s), variant consequence | Feeds a GWAS/variant hit list into gene-level enrichment (map SNPs -> genes -> `gProfiler_enrichment` or `gseapy`); verified live: rs429358 -> APOE (chr19:44908684, missense_variant), consistent with this rsID's known coordinates used elsewhere in ToolUniverse (`tooluniverse-variant-analysis`) |"
       }
     ]
@@ -1181,7 +1181,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-immune-repertoire-analysis/SKILL.md",
-        "line": 124,
+        "line": 137,
         "text": "- `tooluniverse-rnaseq-deseq2` - Bulk RNA-seq analysis"
       }
     ]
@@ -1193,7 +1193,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-immune-repertoire-analysis/SKILL.md",
-        "line": 123,
+        "line": 136,
         "text": "- `tooluniverse-single-cell` - Single-cell transcriptomics"
       }
     ]
@@ -1205,7 +1205,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-immune-repertoire-analysis/SKILL.md",
-        "line": 125,
+        "line": 138,
         "text": "- `tooluniverse-variant-analysis` - Somatic hypermutation analysis (BCR)"
       }
     ]
@@ -1244,7 +1244,7 @@
       },
       {
         "path": "skills/tooluniverse-inorganic-physical-chemistry/SKILL.md",
-        "line": 97,
+        "line": 114,
         "text": "- **For peak counting**: Draw the structure, identify all symmetry operations, group equivalent H atoms. Use `python3 skills/tooluniverse-organic-chemistry/scripts/chemistry_facts.py` for reference data."
       }
     ]
@@ -1427,7 +1427,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-metabolomics-analysis/SKILL.md",
-        "line": 173,
+        "line": 192,
         "text": "| `tooluniverse-gene-enrichment` | Pathway enrichment | Phase 6 |"
       }
     ]
@@ -1437,6 +1437,11 @@
     "to": "tooluniverse-metabolomics",
     "relation": "related",
     "evidence": [
+      {
+        "path": "skills/tooluniverse-metabolomics-analysis/SKILL.md",
+        "line": 2,
+        "text": "name: tooluniverse-metabolomics-analysis"
+      },
       {
         "path": "skills/tooluniverse-metabolomics-analysis/SKILL.md",
         "line": 133,
@@ -1451,8 +1456,20 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-metabolomics-analysis/SKILL.md",
-        "line": 176,
+        "line": 195,
         "text": "| `tooluniverse-multi-omics-integration` | Comprehensive integration | Phase 7 |"
+      }
+    ]
+  },
+  {
+    "from": "tooluniverse-metabolomics-analysis",
+    "to": "tooluniverse-natural-product-dereplication",
+    "relation": "routing",
+    "evidence": [
+      {
+        "path": "skills/tooluniverse-metabolomics-analysis/SKILL.md",
+        "line": 163,
+        "text": "`tooluniverse-natural-product-dereplication`."
       }
     ]
   },
@@ -1463,7 +1480,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-metabolomics-analysis/SKILL.md",
-        "line": 175,
+        "line": 194,
         "text": "| `tooluniverse-proteomics-analysis` | Protein levels for integration | Phase 7 |"
       }
     ]
@@ -1475,7 +1492,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-metabolomics-analysis/SKILL.md",
-        "line": 174,
+        "line": 193,
         "text": "| `tooluniverse-rnaseq-deseq2` | Enzyme expression for integration | Phase 7 |"
       }
     ]
@@ -1761,7 +1778,12 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-natural-product-dereplication/SKILL.md",
-        "line": 167,
+        "line": 3,
+        "text": "description: Dereplicate a putative natural product and assign its chemical taxonomy. Use to answer \"is [compound] a known natural product\", \"what microbe/organism produces [compound]\", \"what chemical class is [compound]\", \"dereplicate this metabolite (by formula/exact mass/InChIKey/SMILES)\", or \"classify this molecule into ChemOnt\". Searches NPAtlas for known microbial natural products (producing organism + literature reference), assigns the ChemOnt kingdom→superclass→class→subclass hierarchy via ClassyFire, resolves systematic IUPAC names to structure via OPSIN, and cross-references identity in PubChem. NOT for general drug/compound identity or ADMET (use tooluniverse-chemical-compound-retrieval / tooluniverse-small-molecule-discovery) and NOT for metabolomics pathway/enrichment analysis (use tooluniverse-metabolomics skills)."
+      },
+      {
+        "path": "skills/tooluniverse-natural-product-dereplication/SKILL.md",
+        "line": 201,
         "text": "- General drug/compound **identity & ADMET**, properties, bioassays → **tooluniverse-chemical-compound-retrieval** / **tooluniverse-small-molecule-discovery**."
       }
     ]
@@ -1773,7 +1795,12 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-natural-product-dereplication/SKILL.md",
-        "line": 168,
+        "line": 3,
+        "text": "description: Dereplicate a putative natural product and assign its chemical taxonomy. Use to answer \"is [compound] a known natural product\", \"what microbe/organism produces [compound]\", \"what chemical class is [compound]\", \"dereplicate this metabolite (by formula/exact mass/InChIKey/SMILES)\", or \"classify this molecule into ChemOnt\". Searches NPAtlas for known microbial natural products (producing organism + literature reference), assigns the ChemOnt kingdom→superclass→class→subclass hierarchy via ClassyFire, resolves systematic IUPAC names to structure via OPSIN, and cross-references identity in PubChem. NOT for general drug/compound identity or ADMET (use tooluniverse-chemical-compound-retrieval / tooluniverse-small-molecule-discovery) and NOT for metabolomics pathway/enrichment analysis (use tooluniverse-metabolomics skills)."
+      },
+      {
+        "path": "skills/tooluniverse-natural-product-dereplication/SKILL.md",
+        "line": 202,
         "text": "- Metabolomics **pathway/enrichment** analysis → **tooluniverse-metabolomics** skills."
       }
     ]
@@ -1785,7 +1812,12 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-natural-product-dereplication/SKILL.md",
-        "line": 167,
+        "line": 3,
+        "text": "description: Dereplicate a putative natural product and assign its chemical taxonomy. Use to answer \"is [compound] a known natural product\", \"what microbe/organism produces [compound]\", \"what chemical class is [compound]\", \"dereplicate this metabolite (by formula/exact mass/InChIKey/SMILES)\", or \"classify this molecule into ChemOnt\". Searches NPAtlas for known microbial natural products (producing organism + literature reference), assigns the ChemOnt kingdom→superclass→class→subclass hierarchy via ClassyFire, resolves systematic IUPAC names to structure via OPSIN, and cross-references identity in PubChem. NOT for general drug/compound identity or ADMET (use tooluniverse-chemical-compound-retrieval / tooluniverse-small-molecule-discovery) and NOT for metabolomics pathway/enrichment analysis (use tooluniverse-metabolomics skills)."
+      },
+      {
+        "path": "skills/tooluniverse-natural-product-dereplication/SKILL.md",
+        "line": 201,
         "text": "- General drug/compound **identity & ADMET**, properties, bioassays → **tooluniverse-chemical-compound-retrieval** / **tooluniverse-small-molecule-discovery**."
       }
     ]
@@ -2423,7 +2455,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-proteomics-analysis/SKILL.md",
-        "line": 62,
+        "line": 60,
         "text": "| `tooluniverse-gene-enrichment` | Pathway enrichment | Phase 5 |"
       }
     ]
@@ -2435,7 +2467,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-proteomics-analysis/SKILL.md",
-        "line": 65,
+        "line": 63,
         "text": "| `tooluniverse-multi-omics-integration` | Cross-omics analysis | Phase 7 |"
       }
     ]
@@ -2447,7 +2479,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-proteomics-analysis/SKILL.md",
-        "line": 63,
+        "line": 61,
         "text": "| `tooluniverse-protein-interactions` | PPI networks | Phase 6 |"
       }
     ]
@@ -2459,8 +2491,13 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-proteomics-analysis/SKILL.md",
-        "line": 67,
+        "line": 65,
         "text": "| `tooluniverse-proteomics-data-retrieval` | Find a public cancer-proteomics study/quant matrix (PDC/CPTAC) to reanalyze | Phase 1 (input) |"
+      },
+      {
+        "path": "skills/tooluniverse-proteomics-analysis/SKILL.md",
+        "line": 74,
+        "text": "PDC's cancer-cohort quantitative data (`tooluniverse-proteomics-data-retrieval`)."
       }
     ]
   },
@@ -2471,7 +2508,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-proteomics-analysis/SKILL.md",
-        "line": 64,
+        "line": 62,
         "text": "| `tooluniverse-rnaseq-deseq2` | RNA-seq for integration | Phase 7 |"
       }
     ]
@@ -2483,7 +2520,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-proteomics-analysis/SKILL.md",
-        "line": 66,
+        "line": 64,
         "text": "| `tooluniverse-target-research` | Protein annotation | Phase 8 |"
       }
     ]
@@ -2738,7 +2775,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-single-cell/SKILL.md",
-        "line": 45,
+        "line": 43,
         "text": "- Gene enrichment only -> `tooluniverse-gene-enrichment`"
       }
     ]
@@ -2750,7 +2787,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-single-cell/SKILL.md",
-        "line": 44,
+        "line": 42,
         "text": "- Bulk RNA-seq DESeq2 only -> `tooluniverse-rnaseq-deseq2`"
       }
     ]
@@ -2762,7 +2799,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-single-cell/SKILL.md",
-        "line": 46,
+        "line": 44,
         "text": "- VCF/variant analysis -> `tooluniverse-variant-analysis`"
       }
     ]
@@ -2947,7 +2984,7 @@
     "evidence": [
       {
         "path": "skills/tooluniverse-variant-analysis/SKILL.md",
-        "line": 480,
+        "line": 478,
         "text": "`tooluniverse-gene-disease-association`'s Phase 4/Phase 5)."
       }
     ]

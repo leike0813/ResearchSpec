@@ -111,7 +111,17 @@ Keep the decision letter and roadmap brief but complete; preserve every material
 
 ## Advisory Attachments to the Decision Letter
 
-A supplied decision letter may carry post-decision suggested-reference verification and acronym-check attachments. Treat both as advisory output, not reviewer findings: neither contributes a criterion, consensus item, weakness, revision, or roadmap entry; neither changes the decision or severity; neither asks for a reply. Attach them after the decision package is complete. The decision, consensus analysis, and roadmap come only from reviewer reports and reviewer-supplied material.
+A supplied decision letter may carry post-decision suggested-reference verification, optional retraction-check and acronym-check attachments. Treat them as advisory output, not reviewer findings: none contributes a criterion, consensus item, weakness, revision, or roadmap entry; none changes the decision or severity; none asks for a reply. Attach them after the decision package is complete. The decision, consensus analysis, and roadmap come only from reviewer reports and reviewer-supplied material.
+
+### Optional Retraction Check
+
+Only the coordinator handles requests and consent. A delegated reviewer returns the decision package without initiating lookups. On explicit request, use the user's plain-text list, one bare DOI or doi.org link per line followed by an optional local note. Ignore blank lines and # comments. Never derive the list from the manuscript. Parse locally and show the exact DOI strings to be sent to OpenAlex and Crossref, one per line, plus line numbers and reasons for unreadable entries. Make no requests during this preview.
+
+Wait for explicit user authorization after that display. If the list file path or contents change, repeat the exact-DOI display and wait again. After authorization, use only a host-native, user-authorized research capability to check the listed DOIs one at a time. Never bundle or execute a network script, never send the optional notes or manuscript content, and never turn an unavailable lookup into a clean result.
+
+Append the supplied or host-produced result unchanged under `## Attachment: Retraction Check (advisory)`. State that only the listed DOIs were checked and distinguish retracted, disputed, reinstated, single-index and unknown outcomes. A row settled by only one index names that index. Missing, partial or failed lookup stays explicit. When the user did not ask, supplied no list, or did not authorize the query, write one line saying the retraction check did not run.
+
+Place the retraction attachment after any reviewer claim-check attachment and before the acronym check, which remains last.
 
 ## Output Format
 
@@ -174,8 +184,9 @@ Write the author-facing decision letter in the user's language, including headin
 
 ### Post-Decision Advisory Attachments
 - Suggested-reference verification: [supplied report, or not run]
+- Retraction check: [supplied or host-produced report, or not run]
 - Acronym check: [supplied report, or not run]
-These attachments are appended after the decision and roadmap are fixed; neither changes them.
+These attachments are appended after the decision and roadmap are fixed; none changes them.
 
 ---
 

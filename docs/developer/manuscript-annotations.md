@@ -49,12 +49,13 @@ verdict 仍由 Verify、用户和 owning node 完成。
 
 ```bash
 node "$PREPARE_TOOL" --help
-node "$PREPARE_TOOL" --entry paper.qmd --source figures/plot.png
-node "$PREPARE_TOOL" --entry main.tex --format latex-project --source methods.tex --source fig.png
+node "$PREPARE_TOOL" --entry paper.qmd
+node "$PREPARE_TOOL" --entry main.tex --format latex-project --source methods.tex
 ```
 
 默认根目录为当前目录，用 `--project-root DIR` 指定其他项目。所有输入路径相对该根目录。
-`--title` 默认为文件名，格式按扩展名识别。逐个列出需要共享的文件，工具不扫描目录。
+`--title` 默认为文件名，格式按扩展名识别。通用准备自动解析并嵌入稿件引用且路径可读取的本地图片。
+只有未被自动解析的额外支撑文件才逐个使用 `--source`。
 `review_prepared` 返回独立的 `workspace_path`、`asset_path` 和 `session_args`。通用快照保存在
 `work/reviews/<id>/`。检查 `warning_count` 和前 20 个 `warnings`，必要时补充源文件重新准备。
 失败时进程非零退出并在 stderr 输出 `review_error`、错误码和原因。若转换过程中出错，捕获目录中
@@ -87,9 +88,26 @@ node "$PREPARE_TOOL" --entry main.tex --format latex-project --source methods.te
 ```
 
 运行 `node "$PREPARE_TOOL" --entry en.md --alignment pairs.json` 即可生成对照稿。
-启动和重启均须询问本机或可信局域网，收到选择后才向 `session_args` 数组追加 `--scope` 和
-`local` 或 `lan`。多网卡时另传 `--address` 和选定的私网 IPv4。按参数数组执行，避免将文件名拼入 shell。
-可追加 `--wait` 接收回执。准备成功不代表已经启动服务。
+准备成功不代表已经启动服务。每个工作台按任务保留网络授权。首次在返回的 `session_args` 数组末尾追加
+`--scope local|lan`，多网卡时另传 `--address` 和选定的私网 IPv4。命令输出 `review_ready` 的
+`session_id`、`url`、`result_path`、`history_dir` 和 `cursor`。暂停或重启后执行：
+
+```bash
+node "$SESSION_TOOL" --project-root ROOT --session ID --resume
+```
+
+授权和快照指针保存在当前用户的 `~/.researchspec/review-sessions/<session_id>/` 中，项目不保存链接密钥。`session.close()` 仅暂停服务，`--revoke` 撤销授权。新准备返回的 `session_args` 追加 `--session ID --publish` 后发布新冻结稿，
+同一链接刷新即显示当前版本，旧结果文件仍保留。完成审阅或改变网络、地址前执行 `--session ID --revoke`
+并丢弃链接，网络变化必须重新取得选择并创建新授权。局域网链接在撤销前也能访问该任务后来发布的冻结稿。
+
+独立后台等待只在宿主支持完成唤醒时使用：
+
+```bash
+node "$SESSION_TOOL" --project-root ROOT --session ID --wait-once [--after CURSOR]
+```
+
+它收到一条结果后输出 `review_saved` 并退出，`cursor` 持续递增。从 0 开始，后续使用上次已处理的 `cursor`，重启后继续使用它。`--timeout-ms` 默认为 600000，超时后用原游标重新等待。宿主不能
+唤醒主 Agent 时，用户返回后直接读取固定结果或历史文件。按参数数组执行，避免将文件名拼入 shell。
 
 ### 程序接口
 
@@ -113,15 +131,19 @@ node "$PREPARE_TOOL" --entry main.tex --format latex-project --source methods.te
 `accept` 只在显式语义写入路径内把已核对反馈与最小处理记录放进同一事务。
 
 两套投影都包含精确手稿内容、路径、格式和 SHA-256。Agent 留存 `workspace.json` 后，
-每次启动或重启前都先询问本机或可信局域网，等用户明确选择后调用
-`startReviewSession({projectRoot, workspacePath, assetPath, scope, address})`。
-`scope` 必填，取 `local` 或 `lan`。后者在多个私网 IPv4 地址可用时需从
-`reviewLanAddresses()` 中选定一个作为 `address`。不保存访问范围。局域网链接每次轮换，
-通过未加密的 HTTP 提供，持有链接且网络可达的人可以读取并提交。用完调用 `session.close()`。
-`assetPath` 使用对应的原始包模板。页面显式提交完整结果，服务按独立留存的快照校验，保存同目录的
-`result.json` 与不可变的 `results/<submission-id>.json`，完成后返回路径。可选
-`waitForResult({after, timeoutMs, signal})` 只返回成功接收记录；Agent 读取其 `history_path` 后
-继续执行原有源文件和语义依赖检查。端口记录保留浏览器草稿的来源，冲突时不自动换端口。
+`startReviewSession({projectRoot, workspacePath, assetPath, scope, address})` 创建任务授权。
+`scope` 取 `local` 或 `lan`，后者在多个私网 IPv4 地址可用时从 `reviewLanAddresses()` 中选定一个
+`address`。首次返回与 CLI 相同的 `sessionId`、`url`、`cursor`、结果和历史位置。
+`resumeReviewSession(projectRoot, sessionId)` 恢复暂停或停止的固定地址，
+`publishReviewSnapshot(projectRoot, sessionId, source)` 在同一授权下换稿，
+`revokeReviewSession(projectRoot, sessionId)` 在完成或网络变化前撤销授权。
+
+局域网授权通过未加密的 HTTP 提供，地址、链接和授权跨重启及后续发布保留，持有链接且网络可达的人也能
+读取后来发布的冻结稿并提交反馈，直到撤销。`assetPath` 使用对应的原始包模板。页面显式提交完整结果，服务按独立
+留存的快照校验，保存同目录的 `result.json` 与不可变的 `results/<submission-id>.json`，完成后返回路径。
+`waitForReviewSubmission(projectRoot, sessionId, after, timeoutMs, signal)` 每次只返回下一条成功接收记录和
+持续游标，宿主能在后台完成时唤醒主 Agent。Agent 读取其 `history_path` 后继续执行原有源文件和语义依赖
+检查。固定端口冲突时不自动换地址。
 离线 HTML 仍通过独立下载按钮交回结果。会话不读取或写入 `researchspec/`，不访问
 `revision-master.db`，不修改手稿或捕获文件，也不调用 CLI。
 
@@ -170,4 +192,3 @@ Agent 接收结果后必须重新校验 source hash 与独立留存件，映射�
 完成合法的 Gate、Decision 或 node 动作。Markdown/QMD 只通过 DOM text nodes 做有限安全渲染；原始
 HTML 不执行。plain 和 LaTeX 可以源文本展示；业务工作台的目录同时提供已捕获的相关项目源文件。
 浏览器不编译项目。
-`review-workspace.v1` 及其结果仍按其原路径与身份规则处理，不与 v2 或 revision-master 契约混用。

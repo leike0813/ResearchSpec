@@ -87,7 +87,7 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-image-analysis/SKILL.md
-      sha256: 9671c76b8368b579e3818ed532d9be230a6362a40ae1d5ba4f408321d51c0ec2
+      sha256: a7799147c39c607fc10eb2d4c8a4bca6a1c1e33838189c8f823762dea40c8acb
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-image-analysis/references/cell_counting.md
       sha256: c2a44a411401c50c37b1ff9f661055c82f28901aded6ecbf302cbb3761beccc9
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-image-analysis/references/fluorescence_analysis.md

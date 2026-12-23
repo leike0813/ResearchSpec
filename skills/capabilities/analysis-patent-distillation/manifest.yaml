@@ -1,0 +1,132 @@
+schema_version: "1"
+capability_id: analysis-patent-distillation
+title: 专利文风与权要策略蒸馏 (Patent Drafting Analysis)
+description: 用户明确指定一组申请文件时，归纳可复用的写作文风，按案件提取权利要求选择依据与适用限制。
+maturity: operational
+class: analysis
+node_kind: producer
+execution_type: mixed
+params: {}
+inputs:
+  - role: application_documents
+    schema_ref: application-documents.v1
+    required: true
+    source_policy:
+      - handoff
+      - node_output
+outputs:
+  - role: drafting_guidance
+    schema_ref: drafting-guidance.v1
+    required: true
+validators:
+  - validator_id: capability.policy.output_roles
+    kind: policy
+    inputs:
+      - application_documents
+    outputs: []
+    error_codes:
+      - output_roles_invalid
+knowledge_refs:
+  - knowledge_id: PD-KP-01
+    path: knowledge/pd-kp-01-patent-guardrails.md
+    content_hash: ab01580829ba0ab322cf8c51f93304a1d09f971c1c27e76339ea8540aff62d27
+    license: MIT
+  - knowledge_id: PD-KP-17
+    path: knowledge/pd-kp-17-runtime-tools-rules.md
+    content_hash: 4a3d1f31f37d0883de8837f5b597cd432ca1f38314640b2a1e11a13cdd2f6985
+    license: MIT
+  - knowledge_id: contracts-patent-file-index.v1.md
+    path: contracts/patent-file-index.v1.md
+    content_hash: 71560ac1cd62bb2c61c374e6e9786739af1fa8d6fa9af5b55bfad6f232c560f7
+    license: MIT
+  - knowledge_id: contracts-patent-role-schemas.v1.md
+    path: contracts/patent-role-schemas.v1.md
+    content_hash: a214889a337b31c78ba6632cfcce1b51f4a02494e3d4b21d0caca407218bc4d6
+    license: MIT
+  - knowledge_id: tools-validate_distill.py
+    path: tools/validate_distill.py
+    content_hash: e9bb9dfe2ab235e448ed5016aa5a7e7c4239156bcef13ac7c2580179cb6b3aa8
+    license: MIT
+  - knowledge_id: tools-stdio_utf8.py
+    path: tools/stdio_utf8.py
+    content_hash: b66838457a55499568ffcce347e75b348ccccb2af4cd73f5799b16e4ed127e84
+    license: MIT
+  - knowledge_id: tools-distill_validate.py
+    path: tools/distill_validate.py
+    content_hash: 8d0f77d38eb215685c364cda2f572cb257788bc83a97362827cb86a6c9b0b724
+    license: MIT
+  - knowledge_id: tools-distill_spec.py
+    path: tools/distill_spec.py
+    content_hash: cfe528e92479def9491b29608cd261565833860c804135df12a901eb6fb09ca1
+    license: MIT
+  - knowledge_id: tools-README.md
+    path: tools/README.md
+    content_hash: 3d774c1bad264de158bd777c41093fd4a633fb1c31421748ff67ac6124c13772
+    license: MIT
+  - knowledge_id: tools-init_distill.py
+    path: tools/init_distill.py
+    content_hash: d7fb63bbb9ae517742428b1108c38b8350e360ccbc82dbb76f6ae6727866c2c6
+    license: MIT
+  - knowledge_id: tools-distill_paths.py
+    path: tools/distill_paths.py
+    content_hash: 53e76aea46ceb1bb6d4522ccf4b8b650c8de4da65ae2a7f532a2e60848d9674b
+    license: MIT
+  - knowledge_id: tools-html-distill_view.js
+    path: tools/html/distill_view.js
+    content_hash: 9b7446cdbb0f2c8183fb4b88004e606d93ae1c8d465e5687148b9aba60a90aab
+    license: MIT
+  - knowledge_id: tools-html-distill_view.html
+    path: tools/html/distill_view.html
+    content_hash: 0c06017592c027076384972b34489341d8c7a969def0158227819adf4c7d940f
+    license: MIT
+  - knowledge_id: tools-html-distill_view.css
+    path: tools/html/distill_view.css
+    content_hash: b291078b22a58ace7cf69ac35565e9db9c202021258443b789d960e0fe00fed8
+    license: MIT
+  - knowledge_id: tools-emit_distill_html.py
+    path: tools/emit_distill_html.py
+    content_hash: d2dd4a0b01e774c2bb65642349a023d52fd006fbcc30b6fa37cdcec993385569
+    license: MIT
+  - knowledge_id: tools-distill_md.py
+    path: tools/distill_md.py
+    content_hash: adcfacc8e4a55429dff2a58800be987eb13caf85e96d812ea111b766e4250746
+    license: MIT
+  - knowledge_id: tools-classify_inputs.py
+    path: tools/classify_inputs.py
+    content_hash: 248b2ab67673cb5fa0bbddc363843abc742a8463e9fe152b5d644211cff0fd6e
+    license: MIT
+  - knowledge_id: tools-classify_distill.py
+    path: tools/classify_distill.py
+    content_hash: 42e38ee7770e3e384728518e67b76eea0c5b5285670352180c7b96a00d03c87a
+    license: MIT
+  - knowledge_id: references-schemas-patent_file_index.schema.yaml
+    path: references/schemas/patent_file_index.schema.yaml
+    content_hash: 09cb810f603f0f6648c4603939adaa033a5e4eaa0f037dc60ecb0466e9bed8e1
+    license: MIT
+  - knowledge_id: references-contract.yaml
+    path: references/contract.yaml
+    content_hash: 0f37abed47f15e421a44ef80139b8beb6990f1caf82187a8387efc80a22f382d
+    license: MIT
+  - knowledge_id: tools-patent_files.py
+    path: tools/patent_files.py
+    content_hash: 642269c8d3005216d8b42fa4c332cb9a3533d0e228468edfc823b017db8fca25
+    license: MIT
+  - knowledge_id: NOTICE.md
+    path: NOTICE.md
+    content_hash: 55759f01709ecea4a5dafc354e211bd6d828cca26609d48564d8d4e2f1d51370
+    license: MIT
+  - knowledge_id: LICENSE
+    path: LICENSE
+    content_hash: d9329ae3b2de58aebaa015d8d1570513d48f1702318e6423896a4620845ab798
+    license: MIT
+gate_policy: none
+provenance:
+  origin: vendor-derived
+  extraction_artifact_ids:
+    - PD-CAP-19
+    - PD-KP-01
+    - PD-KP-17
+  upstream_sources:
+    - path: authoring/patent-disclosure-skill/extracted/capabilities/19.md
+      sha256: af47f956c8c09feff25b3d6aee88c2642951a7939afcd4c0a8feb8355ced3b94
+license: MIT

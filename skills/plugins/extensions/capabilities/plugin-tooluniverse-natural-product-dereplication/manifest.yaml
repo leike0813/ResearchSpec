@@ -57,5 +57,5 @@ provenance:
   origin: vendor-derived
   upstream_sources:
     - path: skills/plugins/vendors/tooluniverse/tooluniverse-natural-product-dereplication/SKILL.md
-      sha256: 54528263cfc63d90efd052934f069e3a476b3c47780b9716e18c60e66d17cd55
+      sha256: 2573c261c5dce60a8fdea71e214dc89d1c0133787b244299538f84d178c8a780
 license: Apache-2.0

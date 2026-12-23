@@ -56,39 +56,59 @@ ResearchSpec should not become:
   own the output.
 
 The optional interactive manuscript review workspace serves frozen
-`review-workspace.v2` documents. Before every launch or restart of either
-workbench the coordinator must ask for local-only or trusted LAN access and
-wait for a fresh choice. Local binds 127.0.0.1. LAN binds one assigned private
-IPv4 address with a fresh secret link. Explain that HTTP is unencrypted and
-anyone on the network with the link may read and submit. Close the session
-after review. The prepared HTML remains usable offline. After browser selection the coordinator uses
-`review_workspace.prepare_args` from the selected instructions or
-`show procedure:academic-paper` for ordinary annotation. The packaged tool
-captures explicitly selected files inside the project, outside `researchspec/`,
-and returns the retained `workspace_path`, warnings and `session_args`.
-Preparation never starts a listener. Check degraded content before launch. The browser keeps drafts locally, and an explicit export posts an advisory
+`review-workspace.v2` documents. Both workbenches use the same task-grant and
+receipt-cursor protocol. When the first review session is created the
+coordinator asks once for local-only or trusted LAN access, then waits. Local
+binds 127.0.0.1. LAN binds one chosen private IPv4 address and link. Explain
+that HTTP is unencrypted. The address, link, and grant persist across pauses,
+resumes, refreshes, and publications, so anyone who retains a LAN link can read
+later frozen snapshots and submit feedback until revocation. On completion, or before
+any network or address change, run `--session ID --revoke` and discard the
+link. A network change requires a fresh choice and a new grant.
+
+After browser selection the coordinator uses `review_workspace.prepare_args`
+from the selected instructions or `show procedure:academic-paper` for ordinary
+annotation. The generic tool automatically embeds readable local images
+referenced by the manuscript inside the project and outside `researchspec/`.
+Pass included files and Revision Master images with `--source`. Inspect warnings
+before launch. Prepared offline HTML remains usable. Preparation returns the
+retained `workspace_path`, warnings and `session_args` and never starts a listener.
+The first `session_args` run plus `--scope local|lan [--address IP]` returns
+`review_ready` with `session_id`, `url`, `result_path`, `history_dir` and
+`cursor`. Pause or restart resumes the same fixed URL with
+`--project-root ROOT --session ID --resume`. A new preparation publishes its
+snapshot with the new `session_args` plus `--session ID --publish`, and the
+reviewer preserves unsent work and refreshes the same URL. A separate
+`--session ID --wait-once [--after CURSOR]` command returns one `review_saved`
+receipt with its next `cursor`, then exits. Use it only when the host can wake
+the coordinator, otherwise read the fixed files when the user returns.
+
+The generic page automatically embeds local referenced images, autosaves its
+browser-local draft after a brief pause and every five seconds during continuous
+input, including annotation
+edits, uses compact paragraph spacing, supports reselecting or dragging text
+boundaries within one block, and offers point, rectangle, arrow and freehand
+marks on captured images. An explicit export posts an advisory
 `review-workspace-result.v2` snapshot to a task-local receiver. The receiver
 validates the retained workspace, writes `result.json` beside `workspace.json`,
 and preserves every complete submission under `results/`. It does not apply the
 result or fall back to download automatically. The workspace never rerenders
 changed source, relocates annotations, installs host tools, or owns manuscript,
 capture, SQLite, handoff, Gate, Decision, node, or other ResearchSpec workflow
-mutations. The retained
-`review-workspace/v1.html` page and the v1 contract keep existing v1 drafts and
-results on their original path; v1 and v2 are never mixed. Browser failure falls
-back to the same review in Agent dialogue.
+mutations. Generic manuscript review accepts only v2 workspaces and results.
+Browser failure falls back to the same review in Agent dialogue.
 
 review-response additionally offers the independent
 `revision-master-review-workspace.v1` workbench at
 `review-workspace/revision-master.html`, delivered with its package-local
 `workbench/` read-only projection, receipt DDL, and write guidance. Its retained
-workspace, fixed result, complete history, and session state stay in the owning
-task directory. The session receives the original package template as its
+workspace, fixed result, complete history, and task session anchor stay in the
+owning task directory. The session receives the original package template as its
 asset; the prepared embedded HTML is the offline fallback. It carries
 four handoffs: coverage mapping, whole workboard, current strategy, and round
 revision/response, and exports `revision-master-review-result.v1`. Internal
 confirmation is explicit and scoped to coverage, the whole board, or the current
-strategy; a round seen marker is separate. The Agent validates each returned
+strategy. A round seen marker is separate. The Agent validates each returned
 result against its retained snapshot and per-scope dependencies, applies
 accepted feedback through package-local semantic writes, and commits the
 successful processing receipt with that semantic write in one task transaction.
@@ -118,6 +138,11 @@ it through an explicit OpenSpec change before implementation.
 
 The locked direction is:
 
+- In initialized workspaces, give Navigate priority over overlapping personal
+  Skills for implicit research requests. Honor explicit Skill choices and
+  opt-outs, and leave unrelated tasks to the host. Keep common workflow hints
+  in the shared Navigate guidance. For “去 AI 味”, distinguish standalone
+  diagnosis from the full `paper-humanizer` profile with plan approval.
 - Before new manuscript prose or substantive revision, the coordinating Agent
   inspects current materials, resolves source/delivery and venue/citation choices,
   discusses unresolved direction, researches evidence gaps within the authorized
@@ -128,8 +153,10 @@ The locked direction is:
   At the first substantive revision judgment and before handing over a draft,
   proposal or revision for review, proactively offer browser annotation alongside
   dialogue, including when there are no Agent suggestions. Prepare only after
-  selection or an applicable task preference. Network scope always needs a new
-  choice. Freeze Markdown, text, QMD, HTML, LaTeX projects or files, DOCX and PDF
+  selection or an applicable task preference. Choose network scope once per task
+  review grant and reuse it across pauses, restarts and publication. Revoke on
+  completion or before a network/address change. Freeze Markdown, text, QMD, HTML,
+  LaTeX projects or files, DOCX and PDF
   before review. For bilingual review retain both originals, ordered passage
   groups and language tags. Review remains advisory and retains source and
   authorization checks.
@@ -320,11 +347,11 @@ discovery and installation. A selected domain that becomes empty is unavailable
 recovery state until it is safely uninstalled or repopulated.
 
 `vendor/tooluniverse` is the maintainer-only pinned input for the ToolUniverse
-vendor converter. Production admission is controlled by the v1.5.10 audit and
+vendor converter. Production admission is controlled by the v1.6.4 audit and
 converter policies: 130 reviewed research Skills are generated into an isolated
 vendor bundle and assigned by the source-neutral catalog to 28 ANZSRC Group
-domains and two non-empty tool domains. The complete 229-Skill audit excludes
-99 surfaces, including 20 business candidates awaiting separate admission.
+domains and two non-empty tool domains. The complete 233-Skill audit excludes
+103 surfaces, including 23 business candidates awaiting separate admission.
 Reviewed tool-contract adaptations live in
 `src/vendor-converters/tooluniverse/semantic-adaptations.ts`; unchanged Skills
 retain their audited source release and revision so incremental regeneration
@@ -349,7 +376,7 @@ SSOT. `scripts/tooluniverse-maintenance.mjs` and
 `.agents/skills/tooluniverse-maintenance/SKILL.md` provide catalog-driven
 `artifacts / records / baseline / check / diff` anchors and the Agent semantic
 review gate; `artifacts` regenerates the 130 packages first. The current anchor
-is `v1.5.10-6b50abe`. Follow the maintenance Skill before regenerating any
+is `v1.6.4-77a31d4`. Follow the maintenance Skill before regenerating any
 `plugin-tooluniverse-*` package or profile.
 
 `vendor/scientific-agent-skills` is the maintainer-only pinned input for the
@@ -674,11 +701,11 @@ installs PyYAML/Jinja2. Vendor root licensing does not replace an evidenced
 Skill-level content license.
 
 `vendor/patent-disclosure-skill` is a third-party pinned input at commit
-`91e3b43a3e6b568c627bc83ffcb73ff453bf0304`, tree
-`b2ffa8dfca682ae9535c6e43c68cabe7ebf9e3d2`. Its complete 540-file inventory
-feeds eighteen capabilities and seven profiles, including research-to-patent and
+`c314bf1caa87b67bd4af0bb35b8023b340c0b18e`, tree
+`1514dd3c94ff4871ff81a81bacdd124b8cfd83db`. Its complete 644-file inventory
+feeds nineteen capabilities and seven profiles, including research-to-patent and
 patent-informed-paper. The `intellectual-property-materials` tool domain delivers
-disclosure, application, docket, research-to-patent and the Procedures exclusive
+standalone drafting distillation, disclosure, application, docket, research-to-patent and the Procedures exclusive
 to those profiles. Patent search is shared with built-in patent intelligence.
 Patent-informed paper and office-action responses are built-in. Navigate is the
 host entry. The source root is MIT; copied Mermaid/Three.js assets retain their notices.
@@ -691,7 +718,7 @@ dependencies. Maintain this source through
 `audits/patent-disclosure-skill/catalog.json`,
 `scripts/patent-disclosure-skill-maintenance.mjs` and
 `.agents/skills/patent-disclosure-skill-maintenance/SKILL.md`; the dedicated
-`snapshot-91e3b43a` anchor binds the complete semantically reviewed output tree.
+`snapshot-c314bf1c` anchor binds the complete semantically reviewed output tree.
 Patent search and reading use authorized sources, record jurisdiction and
 retrieval completeness, and stop the current request on provider rate limits.
 Invention divisionals use the existing one-case workflow with traceable
@@ -743,11 +770,14 @@ Owned bundles may expose domain-delivered standalone Procedures without graph
 profiles; add a profile only where graph composition is needed.
 
 Paper-humanizer is pinned to local upstream commit
-`84eb2edf9570aea85a799e4c4db559882c19928c` at
-`audits/own-vendors/paper-humanizer/snapshot-84eb2ed/`. Its snapshot maps the
+`94bf4381eda4718de35f87ca8725cef16be3db63` at
+`audits/own-vendors/paper-humanizer/snapshot-94bf438/`. Its snapshot maps the
 `paper-humanizer/` subtree and the root academic diagnostic reference through
 `vendor/paper-humanizer/SOURCE.json`. Reference carries all 43 numbered patterns
-and qualitative output checks; Review and Verification conditionally load
+and qualitative output checks. Revision and Verification consume the same approved
+review plan. Both use the package-local paragraph replay helper. Browser review
+preserves the optional paragraph_edit on each item and leaves approval to the Gate.
+Review and Verification conditionally load
 academic diagnostic context. Source information-unit preservation governs
 examples and protects section conventions. The extracted Hook guard and its
 dependency-free publisher are the reviewed delivery assets behind the
@@ -769,9 +799,9 @@ schemas are allowed only when the Skill actually uses and documents them.
 ARSU is a skill package and converter project. ResearchSpec is the framework
 layer that should eventually own it.
 
-The ARS maintenance target is `v3.24.4` at
-`23807f987024f2e038d12fd9e4e5d2a7cc228674`; its audit lives under
-`audits/arsu/v3.24.4-23807f9/`. Follow `.agents/skills/arsu-maintenance/SKILL.md`
+The ARS maintenance target is `v3.24.6` at
+`b6452dd7294ca0c34eded07bc8e5fac723528359`; its audit lives under
+`audits/arsu/v3.24.6-b6452dd/`. Follow `.agents/skills/arsu-maintenance/SKILL.md`
 for incremental extraction, conversion and semantic review. ResearchSpec owns
 the current revision-patch contract; upstream revision authorization and
 role-scoped reviewer criteria are adapted without importing upstream passport,
@@ -782,6 +812,14 @@ The academic-paper preset binds intake configuration to drafting and abstract
 nodes through their optional `writing_configuration` role. Output-language pair
 and abstract cardinality travel as ordinary configuration material; omission
 uses the declared default, and conflicting supplied declarations stop visibly.
+
+The academic pipeline exports the writing child's first citation report as
+`initial_citation_report`. Completing revision unlocks `citation-recheck`;
+format consumes only its `checked_manuscript`. Resolve repeated outputs by
+round even when an older handoff was updated later. Recheck if any revision
+changed citations or references or the history is incomplete. The coordinator
+obtains one confirmation before formatting if acceptance is unclear or the
+checked manuscript or references differ from the accepted copy.
 
 The seven deterministic ARS checker packages use ResearchSpec-authored
 report computations and read-only recomputation validators under

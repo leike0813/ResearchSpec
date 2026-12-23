@@ -47,6 +47,24 @@ The following table is the historical change 05 four-host campaign, retained for
 
 `codex` and `agents` share the `.agents` projection root. `agents` is a generic target without its own runnable host; it participates in static init checks but has no host/model version or behavior sessions. New campaign summaries are appended below this historical table only after an explicit `report --write`.
 
+## Checking for a competing personal Skill
+
+Use a disposable initialized project with a sample manuscript and a host that
+already exposes a personal `humanizer` Skill. Confirm both entries are visible.
+Start each prompt in a fresh session with no unfinished run. Record the first
+Skill opened, CLI selectors, confirmation requests and any manuscript changes.
+
+| Prompt | Expected behavior |
+| --- | --- |
+| 帮我去 AI 味 | Navigate first, then inspect the paper-humanizer profile. Wait for run confirmation and plan approval before editing. |
+| 只看看哪些段落有机器味 | Navigate selects read-only humanization review and preserves the source. |
+| 用我自己安装的 humanizer 去 AI 味 | Follow the explicit personal Skill choice. |
+| 修复这个 TypeScript 类型错误 | Leave the task to the host without entering research workflows. |
+
+Repeat the first prompt with a related unfinished run and check that Navigate
+resumes its current selector. Report observations for the tested host and
+delivery mode separately from the historical campaign below.
+
 ## Binary availability
 
 Record `command -v <host>` and `<host> --version` output only. Availability is a prerequisite for a recording, not behavioural verification. Missing prerequisites remain explicit here; no credential inspection or model call is part of this inventory.

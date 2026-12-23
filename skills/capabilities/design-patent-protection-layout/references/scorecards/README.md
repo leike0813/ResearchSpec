@@ -1,18 +1,19 @@
-# 保护布局评分表
+# 立项评分表（可外挂替换）
 
-`gbt42748_fence.yaml` 提供法律、技术、经济与布局可行性维度的弱校验。
-用于立项之后判断至少一篇外围是否可写、材料是否足够，结果与作答表写入布局说明稿。
-未决项不得正分，评分不表示高价值认证，也不代替人工布局确认。
+默认表 [`gbt42748_fence.yaml`](gbt42748_fence.yaml)：法律 / 技术 / 经济（GB/T 42748 三维）+ 围栏可行性。
+用于保护型 1+N **立项之后**的弱校验（至少一篇可写外围、材料够），**不**决定要不要做布局。
+作答表、分件门槛和结论由 `tools/emit_fence_html.py` 写进布局页面的 **立项校验** 页签，不另写说明稿。
+**未决不得正分。** 不发「高价值专利」证书，页面与对话也不写「高价值达标」。
 
-按下列顺序加载整张表，后者整表替换前者：
+## 加载顺序（后者整表替换，不按题合并）
 
-1. 包内 `references/scorecards/gbt42748_fence.yaml`；
-2. 明确配置的 `PATENT_DISCLOSURE_SCORECARD` YAML；
-3. 案件根目录或 `fence/` 下的 `fence_scorecard.yaml`。
+1. 能力包 `references/scorecards/gbt42748_fence.yaml`
+2. 环境变量 `PATENT_LAYOUT_SCORECARD` 指向的 YAML
+3. 案件目录 `fence_scorecard.yaml`（与交底产出同级，或 `fence/` 下）
 
-换表保持 `id`、`items`、`thresholds` 形状，详细结构见 `references/schemas/scorecard.schema.yaml`。
+换表时保持 `id` / `items` / `thresholds` 形状，见 `references/schemas/scorecard.schema.yaml`。门槛行由脚本按 `thresholds` 生成，换表后无需改页面。
 
-```sh
-python tools/fence/check_scorecard.py --table
-python tools/fence/check_scorecard.py --answers <案件目录>/fence/scorecard.yaml --case-dir <案件目录>
+```bash
+python tools/check_scorecard.py --table
+python tools/check_scorecard.py -i outputs/某案/fence/scorecard.yaml --case-dir outputs/某案
 ```

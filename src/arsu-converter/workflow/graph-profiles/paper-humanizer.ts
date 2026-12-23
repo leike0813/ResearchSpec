@@ -5,7 +5,7 @@ import type { CapabilityGraphProfile } from "../../../core/contracts/capability-
 export const PAPER_HUMANIZER_GRAPH_PROFILE = {
   schema_version: "2",
   profile_id: "paper-humanizer",
-  profile_version: "0.1.0",
+  profile_version: "0.2.0",
   capability_registry_version: "0.1.0",
   entries: [{ entry_id: "review", kind: "end-to-end", node_id: "review" }],
   nodes: [
@@ -74,6 +74,7 @@ export const PAPER_HUMANIZER_GRAPH_PROFILE = {
       input_bindings: [
         { role: "manuscript_source", source: "handoff" },
         { role: "humanization_candidate_artifact", source: "node_output", from_node_id: "revision" },
+        { role: "humanization_revision_plan", source: "node_output", from_node_id: "review" },
       ],
       expected_outputs: [{ role: "humanization_verification_report", required: true }],
       prerequisites: ["revision"],
