@@ -207,6 +207,21 @@ void test("frontier advances deterministically through node submissions", async 
   }
 });
 
+void test("a project overview cannot replace the missing stable input of an active node", async () => {
+  const root = await tempRoot();
+  try {
+    const workspace = await writeBaseWorkspace(root);
+    const started = await startGraphRun({ index: await loadGraphWorkspaceIndex(workspace), profileId: "minimal", command: startCommand("minimal"), confirmedBy: "researcher" });
+    await writeFile(path.join(root, "RESEARCH.md"), "Current goal");
+    await rm(path.join(workspace, "specs/project.md"));
+    const index = await loadGraphWorkspaceIndex(workspace);
+    await assert.rejects(submitGraphNode({
+      index, runId: started.run_id, nodeId: "rq", outputs: [{ role: "rq_brief", path: "rq.md" }], submittedAt: TIME_0,
+    }), { code: "node_input_unresolved" });
+    assert.deepEqual((await loadGraphWorkspaceIndex(workspace)).runs[0].nodeEntries, []);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 void test("out-of-order node submission is rejected without writes", async () => {
   const root = await tempRoot();
   try {

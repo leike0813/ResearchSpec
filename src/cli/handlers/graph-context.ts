@@ -4,6 +4,9 @@ import { parse as parseYaml, stringify } from "yaml";
 import { strToU8, zipSync, type Zippable } from "fflate";
 
 import { renderRunHandoff, RunHandoffSchema } from "../../core/contracts/graph-workspace.js";
+import { ProjectChangeTargetSchema } from "../../core/contracts/project-change.js";
+import { ResearchSchemaSelector } from "../../core/contracts/control-selector.js";
+import { RESEARCH_SCHEMA, STABLE_SPECS } from "../../core/contracts/research-schema.js";
 import { loadGraphWorkspaceIndex, type GraphWorkspaceFile } from "../../core/runtime/graph-workspace-index.js";
 import { GraphRunError, writeGraphHandoff } from "../../core/runtime/graph-run.js";
 import { requireGraphWorkspace } from "../../core/workspace/graph-discover.js";
@@ -92,6 +95,14 @@ export async function handleGraphList(type: string | undefined, options: GraphLi
 }
 
 export async function handleGraphShow(selector: string, context: CommandContext): Promise<CommandResult> {
+  if (selector.startsWith("schema:")) {
+    if (selector !== ResearchSchemaSelector) throw new CliError("selector_invalid", `Expected ${ResearchSchemaSelector}.`, 2);
+    const specs = STABLE_SPECS.map(({ id, path, description, when_to_use, selector }) => ({
+      id, path, description, when_to_use, selector, instructions: `instructions ${selector}`,
+    }));
+    const data = { selector, kind: "schema", ...RESEARCH_SCHEMA, specs };
+    return success("show", data, { stdout: `${JSON.stringify(data, null, 2)}\n` });
+  }
   if (selector.startsWith("procedure:")) {
     const procedure = (await loadProcedureCatalog()).get(selector.slice("procedure:".length));
     if (!procedure) throw new CliError("item_not_found", `Procedure not found: ${selector}`, 1);
@@ -187,7 +198,7 @@ export async function handleGraphPropose(changeId: string, options: GraphPropose
   const workspace = await graphWorkspace(context);
   const targets = commaSeparated(options.targets);
   if (!targets.length) throw new CliError("change_targets_required", "Project change requires at least one target spec.", 2);
-  for (const target of targets) if (!["project.md", "sources.yaml", "claims.yaml", "manuscript.yaml"].includes(target)) throw new CliError("change_target_invalid", `Unknown change target: ${target}`, 2);
+  for (const target of targets) if (!ProjectChangeTargetSchema.safeParse(target).success) throw new CliError("change_target_invalid", `Unknown change target: ${target}`, 2);
   const withDocuments = commaSeparated(options.with ?? "");
   for (const doc of withDocuments) if (!["design", "tasks", "delta"].includes(doc)) throw new CliError("change_documents_invalid", "--with accepts only design,tasks,delta.", 2);
   const directory = path.join(workspace, "changes", changeId);

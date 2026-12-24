@@ -3,7 +3,7 @@ import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 
-import { stringify } from "yaml";
+import { parse, stringify } from "yaml";
 
 import { loadPluginExtensionRegistry } from "../src/plugins/extensions.js";
 import { planWorkspacePluginTransaction } from "../src/plugins/graph-delivery.js";
@@ -59,6 +59,51 @@ void test("graph list and show inspect profiles and changes", async () => {
   } finally {
     await cleanup(root);
   }
+});
+
+void test("research discovery lists purpose cards and returns only the requested empty template", async () => {
+  const root = await tempProject();
+  try {
+    init(root);
+    const specs = path.join(root, "researchspec", "specs");
+    const paths = { project: "project.md", sources: "sources.yaml", claims: "claims.yaml", manuscript: "manuscript.yaml" };
+    await appendFile(path.join(specs, paths.project), "Private project note\n");
+    const before = await hashPath(root);
+    type Card = { id: string; path: string; selector: string; description: string; when_to_use: string };
+    const schema = parseEnvelope<{ name: string; version: number; specs: Card[] }>(
+      runCli(["show", "schema:academic-research", "--json"], root),
+    ).data;
+    assert.equal(schema?.name, "academic-research");
+    assert.equal(schema.version, 1);
+    assert.equal(schema.specs.length, 4);
+    assert.deepEqual(Object.fromEntries(schema.specs.map(card => [card.id, card.path])), paths);
+    for (const card of schema.specs) {
+      assert.ok(card.description && card.when_to_use);
+      assert.equal(card.selector, `spec:${card.id}`);
+      assert.ok(!("template" in card) && !("instruction" in card));
+      const result = runCli(["instructions", card.selector, "--json"], specs);
+      assert.equal(result.status, 0, result.stdout);
+      assert.ok(!result.stdout.includes("Private project note"));
+      const detail = parseEnvelope<{ schema: { name: string }; id: string; project_path: string; instruction: string; template: string }>(result).data;
+      assert.equal(detail?.id, card.id);
+      assert.equal(detail.schema.name, schema.name);
+      assert.equal(detail.project_path, `researchspec/specs/${card.path}`);
+      assert.ok(detail.instruction && detail.template);
+      assert.ok(!("packet" in detail) && !("specs" in detail));
+      if (card.id !== "project") assert.deepEqual(parse(detail.template), parse(await readFile(path.join(specs, card.path), "utf8")));
+    }
+    for (const args of [
+      ["show", "schema:unknown"], ["show", "schema:../custom"], ["show", "spec:claims"],
+      ["instructions", "spec:unknown"], ["instructions", "spec:../project.md"], ["instructions", "schema:academic-research"],
+    ]) {
+      const result = runCli([...args, "--json"], root);
+      assert.equal(result.status, 2, result.stdout);
+      assert.equal(parseEnvelope(result).error?.code, "selector_invalid");
+    }
+    const invalid = runCli(["instructions", "spec:claims", "--input", "missing.yaml", "--json"], root);
+    assert.equal(parseEnvelope(invalid).error?.code, "procedure_material_option_invalid");
+    assert.equal(await hashPath(root), before);
+  } finally { await cleanup(root); }
 });
 
 void test("procedure discovery is global and activation is workspace-bound", async () => {
@@ -186,7 +231,10 @@ void test("graph propose, decide and archive manage schema 2 project changes", a
   const root = await tempProject();
   try {
     init(root);
-    const proposedRaw = runCli(["propose", "rejected-change", "--targets", "claims.yaml", "--with", "design,tasks", "--json"], root);
+    const invalid = runCli(["propose", "invalid", "--targets", "../claims.yaml", "--json"], root);
+    assert.equal(invalid.status, 2);
+    assert.equal(parseEnvelope(invalid).error?.code, "change_target_invalid");
+    const proposedRaw = runCli(["propose", "rejected-change", "--targets", "project.md,sources.yaml,claims.yaml,manuscript.yaml", "--with", "design,tasks", "--json"], root);
     const proposed = parseEnvelope(proposedRaw);
     assert.equal(proposed.ok, true, proposedRaw.stdout);
     const listedChanges = runCli(["list", "changes", "--json"], root);

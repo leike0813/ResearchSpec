@@ -112,7 +112,9 @@ Use these user-owned files in both standalone and graph work. In status, \`overv
 
 - Read \`RESEARCH.md\` for the current picture. Check the relevant confirmed specs, actual inputs and current outputs. For a history question or a decision that depends on prior attempts, search \`RESEARCH-HISTORY.md\` by topic, date or recent relevant events and follow the necessary evidence. Avoid scanning the project or replaying the whole history.
 - For sustained work, maintain a nearby README or reuse an existing report or equivalent record in place. Verify the version, prior preferences and next step. Reuse confirmed choices that still apply. Never select by modification time. A corrected dataset alone does not establish that a model was rerun. Report differences and continue when clear, correcting confirmed references. If task identity, required input or next step remains unclear, ask one focused question naming the alternatives or affected material. Pause only dependent work.
-- Stable specs govern accepted commitments. Only the CLI establishes workflow state. If a record says a Gate passed but the CLI shows it pending, report it pending and follow its exact instructions.
+- Stable specs govern accepted commitments. Compare the request with the purpose cards from \`researchspec show schema:academic-research --json\`. Reuse known cues. For relevant specs only, read \`researchspec instructions spec:<id> --json\` as needed and inspect the actual \`project_path\`. The template is an empty example. Guidance grants no action. Keep undecided matters open and use the project change lifecycle for new or changed commitments.
+- A venue can be settled before claims or sources. For a stronger abstract check project contribution, claim strength and limits, and manuscript audience. Trace relevant evidence by source ID. Keep search candidates in working bibliographies until adopted.
+- Only the CLI establishes workflow state. If a record says a Gate passed but the CLI shows it pending, report it pending and follow its exact instructions.
 
 ### Maintain Only What Changed
 

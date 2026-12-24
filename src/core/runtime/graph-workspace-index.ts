@@ -27,19 +27,12 @@ import {
   type ParsedRunHandoff,
   type SourcesSpecV2,
 } from "../contracts/graph-workspace.js";
+import { RESEARCH_SPECS } from "../contracts/research-schema.js";
 import type { Diagnostic } from "../validation/types.js";
+import { REQUIRED_DIRECTORIES, REQUIRED_FILES } from "../workspace/layout.js";
 import { sha256 } from "../workspace/write-plan.js";
 import { assertPathWithinRoot } from "../workspace/path-boundary.js";
 
-const REQUIRED_DIRECTORIES = ["profiles", "specs", "runs", "changes"] as const;
-const REQUIRED_FILES = [
-  "config.yaml",
-  "tool-installation-manifest.json",
-  "specs/project.md",
-  "specs/sources.yaml",
-  "specs/claims.yaml",
-  "specs/manuscript.yaml",
-] as const;
 const CHANGE_DOCUMENTS = new Set(["change.md", "design.md", "tasks.md", "delta.yaml"]);
 
 export interface GraphWorkspaceFile {
@@ -145,25 +138,25 @@ export async function loadGraphWorkspaceIndex(workspace: string): Promise<GraphW
   }
   const manifest = manifestStatus === "valid" && parsedManifest ? parsedManifest
     : ToolInstallationManifestSchema.parse({ schema_version: "1", package_version: readPackageVersion(), plugin_resolutions: [], literature_adapter_resolutions: [], installations: [] });
-  const project = parseRequired(files, "specs/project.md", parseProjectSpecV2, diagnostics)
+  const project = parseRequired(files, RESEARCH_SPECS.project.workspacePath, parseProjectSpecV2, diagnostics)
     ?? parseProjectSpecV2("---\nschema_version: \"2\"\nproject_id: invalid\n---\n");
-  const sources = parseRequired(files, "specs/sources.yaml", (text) => SourcesSpecV2Schema.parse(parseYaml(text)), diagnostics)
-    ?? SourcesSpecV2Schema.parse({ schema_version: "2", sources: [] });
-  const claims = parseRequired(files, "specs/claims.yaml", (text) => ClaimsSpecV2Schema.parse(parseYaml(text)), diagnostics)
-    ?? ClaimsSpecV2Schema.parse({ schema_version: "2", claims: [] });
-  const manuscript = parseRequired(files, "specs/manuscript.yaml", (text) => ManuscriptSpecV2Schema.parse(parseYaml(text)), diagnostics)
-    ?? ManuscriptSpecV2Schema.parse({ schema_version: "2", manuscript_id: "invalid", output_type: null, working_title: null, language: null, audience: null, venue: null, citation_requirements: [], format_requirements: [], delivery: { working_format: null, final_output_format: null }, outline: [] });
+  const sources = parseRequired(files, RESEARCH_SPECS.sources.workspacePath, (text) => SourcesSpecV2Schema.parse(parseYaml(text)), diagnostics)
+    ?? SourcesSpecV2Schema.parse(parseYaml(RESEARCH_SPECS.sources.template));
+  const claims = parseRequired(files, RESEARCH_SPECS.claims.workspacePath, (text) => ClaimsSpecV2Schema.parse(parseYaml(text)), diagnostics)
+    ?? ClaimsSpecV2Schema.parse(parseYaml(RESEARCH_SPECS.claims.template));
+  const manuscript = parseRequired(files, RESEARCH_SPECS.manuscript.workspacePath, (text) => ManuscriptSpecV2Schema.parse(parseYaml(text)), diagnostics)
+    ?? { ...ManuscriptSpecV2Schema.parse(parseYaml(RESEARCH_SPECS.manuscript.template)), manuscript_id: "invalid" };
 
-  addDuplicateStrings(sources.sources.map((item) => item.source_id), "duplicate_source_id", path.join(workspace, "specs/sources.yaml"), diagnostics);
-  addDuplicateStrings(claims.claims.map((item) => item.claim_id), "duplicate_claim_id", path.join(workspace, "specs/claims.yaml"), diagnostics);
-  addDuplicateStrings(manuscript.outline.map((item) => item.section_id), "duplicate_section_id", path.join(workspace, "specs/manuscript.yaml"), diagnostics);
+  addDuplicateStrings(sources.sources.map((item) => item.source_id), "duplicate_source_id", path.join(workspace, RESEARCH_SPECS.sources.workspacePath), diagnostics);
+  addDuplicateStrings(claims.claims.map((item) => item.claim_id), "duplicate_claim_id", path.join(workspace, RESEARCH_SPECS.claims.workspacePath), diagnostics);
+  addDuplicateStrings(manuscript.outline.map((item) => item.section_id), "duplicate_section_id", path.join(workspace, RESEARCH_SPECS.manuscript.workspacePath), diagnostics);
   const sourceIds = new Set(sources.sources.map((item) => item.source_id));
   for (const claim of claims.claims) for (const sourceId of claim.supporting_source_ids) {
-    if (!sourceIds.has(sourceId)) diagnostics.push(problem("claim_source_missing", `Claim references missing source: ${sourceId}`, path.join(workspace, "specs/claims.yaml")));
+    if (!sourceIds.has(sourceId)) diagnostics.push(problem("claim_source_missing", `Claim references missing source: ${sourceId}`, path.join(workspace, RESEARCH_SPECS.claims.workspacePath)));
   }
   const claimIds = new Set(claims.claims.map((item) => item.claim_id));
   for (const section of manuscript.outline) for (const claimId of section.claim_ids ?? []) {
-    if (!claimIds.has(claimId)) diagnostics.push(problem("section_claim_missing", `Section references missing claim: ${claimId}`, path.join(workspace, "specs/manuscript.yaml")));
+    if (!claimIds.has(claimId)) diagnostics.push(problem("section_claim_missing", `Section references missing claim: ${claimId}`, path.join(workspace, RESEARCH_SPECS.manuscript.workspacePath)));
   }
 
   const profileFiles = new Map<string, GraphWorkspaceFile>();

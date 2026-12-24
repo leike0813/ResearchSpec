@@ -20,7 +20,8 @@ import { executeWritePlan, planDirectFileEdit, sha256, type PlannedWrite } from 
 import type { GraphNodeScanRecord, GraphRunScanRecord, GraphWorkspaceIndex } from "./graph-workspace-index.js";
 import { BoundaryPathError, resolveBoundaryPath } from "./boundary-path.js";
 import { runCapabilityValidators, type ValidatorInput } from "../../capabilities/validators.js";
-import { STABLE_SPEC_PATHS, validateGraphAgainstCapabilityRegistry, type LoadedCapabilityRegistry } from "../../capabilities/registry.js";
+import { validateGraphAgainstCapabilityRegistry, type LoadedCapabilityRegistry } from "../../capabilities/registry.js";
+import { STABLE_SPEC_PATHS } from "../contracts/research-schema.js";
 import type { CapabilityManifest } from "../contracts/capability-manifest.js";
 
 export class GraphRunError extends Error {

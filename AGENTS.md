@@ -200,6 +200,14 @@ The locked direction is:
   requirements. Candidate questions, provisional positions, and draft outlines
   remain in ordinary working files. Promoting or changing a commitment uses
   the existing project change lifecycle.
+- The single built-in Research Schema is `academic-research` definition version
+  1. Keep its four specs, paths, templates, guidance and `specs.*` bindings in
+  `src/core/contracts/research-schema.ts`. Workspace schema `"2"` owns layout
+  and authority. Existing data validators own field and reference rules.
+  Discover purposes with `show schema:academic-research` and request only
+  relevant `instructions spec:<id>`. Read the actual project file separately.
+  An empty template grants no write permission or Graph action. Specs can
+  be addressed independently, without selection, migration or custom loaders.
 - Standalone material inspection is optional, bounded and read-only. It reports
   explicit role/file facts, never execution permission or semantic adequacy.
   Missing material pauses only dependent work. Navigate may bridge ordinary

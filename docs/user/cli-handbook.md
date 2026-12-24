@@ -54,6 +54,7 @@ A valid selector shape does not imply that the action is available in the curren
 | `gate` | `gate:<run-id>/<gate-id>[@round]` |
 | `decision` | `decision:<run-id>/<decision-id>[@round]` |
 | `change` | `change:<change-id>` |
+| `schema` | `schema:academic-research` |
 | `spec` | `spec:project`<br>`spec:sources`<br>`spec:claims`<br>`spec:manuscript` |
 | `profile` | `profile:<profile-id>` |
 | `tool` | `tool:<tool-id>` |
@@ -162,9 +163,9 @@ researchspec status --json
 
 ### `researchspec instructions <selector>`
 
-Load the executable contract for a procedure, profile, run, node, Gate, Decision, or change
+Read stable spec guidance or a procedure, profile, run, node, Gate, Decision or change contract
 
-- When to use: Run before executing a Procedure or taking any graph action; returns prerequisites, input/output roles, blockers, and required confirmations.
+- When to use: Use `spec:<id>` in a current workspace for guidance and an empty template. Read the project file for actual commitments. For Procedure and graph actions, inspect prerequisites, roles, blockers and confirmations before execution.
 - Workspace: `required`
 - Static effect: `read`
 - Related commands: `status`, `start`, `advance`, `decide`
@@ -175,16 +176,17 @@ Load the executable contract for a procedure, profile, run, node, Gate, Decision
 
 #### Input shape
 
-One exact procedure or graph control/inspection selector.
+One stable spec, procedure or graph selector.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `selector` | `procedure:... \| profile:... \| run:... \| node:<run>/<node>[@round] \| gate:... \| decision:... \| change:...` | yes | Procedure or current graph item whose action contract is needed. |
+| `selector` | `spec:<id> \| procedure:... \| profile:... \| run:... \| node:<run>/<node>[@round] \| gate:... \| decision:... \| change:...` | yes | Spec guidance is read-only and grants no action. Use the exact selector for an execution contract. |
 | `--input` | `YAML/JSON material bindings` | no | Standalone Procedure context only: inputs[{role,path}\|{role,value}], planned outputs[{role,path}]. Omitted arrays are uninspected; empty arrays inspect declared omissions. |
 
 Examples:
 
 ```bash
+researchspec instructions spec:claims --json
 researchspec instructions procedure:deep-research --json
 researchspec instructions profile:academic-paper --json
 researchspec instructions node:run-01/draft --json
@@ -350,24 +352,25 @@ researchspec list profiles
 
 ### `researchspec show <selector>`
 
-Inspect full metadata for one procedure, profile, run, node, or change
+Inspect the built-in research schema or one procedure, profile, run, node or change
 
-- When to use: Run after `list` to inspect one candidate's input/output roles, eligibility, or current state before loading full instructions.
+- When to use: Discover which stable specs apply, even outside a project, or inspect a candidate's roles, eligibility or current state before loading instructions.
 - Workspace: `optional`
 - Static effect: `read`
 - Related commands: `list`, `check`
 
 #### Input shape
 
-One exact procedure, profile, run, node, or project change selector.
+One research schema, procedure, profile, run, node or project change selector.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `selector` | `procedure:... \| profile:... \| run:... \| node:... \| change:...` | yes | Exact item to inspect. |
+| `selector` | `schema:academic-research \| procedure:... \| profile:... \| run:... \| node:... \| change:...` | yes | The schema lists spec purposes and usage cues without project values or templates. |
 
 Examples:
 
 ```bash
+researchspec show schema:academic-research --json
 researchspec show procedure:academic-paper --json
 researchspec show profile:deep-research
 researchspec show run:run-01

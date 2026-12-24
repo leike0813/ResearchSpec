@@ -168,6 +168,7 @@ function createProgram(): Command {
       "  3. researchspec check all --strict          # Verify workspace health at any time",
       "",
       "Common workflows:",
+      "  Research specifications researchspec show schema:academic-research -> instructions spec:<id>",
       '  Discover capabilities   researchspec list procedures --query "<your goal>"',
       "  Supported AI tools      researchspec list tools",
       "  Domain plugins          researchspec plugin list --summary",

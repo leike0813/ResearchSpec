@@ -1,5 +1,6 @@
 import { Command, Option } from "commander";
 
+import { ProjectChangeTargetSchema } from "../core/contracts/project-change.js";
 import { getCliPayloadDefinition, type CliPayloadDefinition } from "./payload-catalog.js";
 
 export type CliCommandGroup =
@@ -113,11 +114,12 @@ const definitions: readonly CliCommandDefinition[] = [
       "researchspec status --json",
     ],
   }),
-  command("instructions", ["instructions"], "instructions <selector>", "control-plane", "Load the executable contract for a procedure, profile, run, node, Gate, Decision, or change", "required", "read", [
+  command("instructions", ["instructions"], "instructions <selector>", "control-plane", "Read stable spec guidance or a procedure, profile, run, node, Gate, Decision or change contract", "required", "read", [
     option("input", "--input <materials.yaml|json>", "optional standalone Procedure input and planned output bindings"),
   ], ["status", "start", "advance", "decide"], {
-    whenToUse: "Run before executing a Procedure or taking any graph action; returns prerequisites, input/output roles, blockers, and required confirmations.",
+    whenToUse: "Use `spec:<id>` in a current workspace for guidance and an empty template. Read the project file for actual commitments. For Procedure and graph actions, inspect prerequisites, roles, blockers and confirmations before execution.",
     examples: [
+      "researchspec instructions spec:claims --json",
       "researchspec instructions procedure:deep-research --json",
       "researchspec instructions profile:academic-paper --json",
       "researchspec instructions node:run-01/draft --json",
@@ -183,9 +185,10 @@ const definitions: readonly CliCommandDefinition[] = [
       "researchspec list profiles",
     ],
   }),
-  command("show", ["show"], "show <selector>", "inspection", "Inspect full metadata for one procedure, profile, run, node, or change", "optional", "read", [], ["list", "check"], {
-    whenToUse: "Run after `list` to inspect one candidate's input/output roles, eligibility, or current state before loading full instructions.",
+  command("show", ["show"], "show <selector>", "inspection", "Inspect the built-in research schema or one procedure, profile, run, node or change", "optional", "read", [], ["list", "check"], {
+    whenToUse: "Discover which stable specs apply, even outside a project, or inspect a candidate's roles, eligibility or current state before loading instructions.",
     examples: [
+      "researchspec show schema:academic-research --json",
       "researchspec show procedure:academic-paper --json",
       "researchspec show profile:deep-research",
       "researchspec show run:run-01",
@@ -211,7 +214,7 @@ const definitions: readonly CliCommandDefinition[] = [
     ],
   }),
   command("propose", ["propose"], "propose <change-id>", "governance", "Propose a high-impact update to confirmed stable specs", "required", "write", [
-    option("targets", "--targets <specs>", "comma-separated project.md, sources.yaml, claims.yaml, or manuscript.yaml", true),
+    option("targets", "--targets <specs>", `comma-separated ${new Intl.ListFormat("en", { type: "disjunction" }).format(ProjectChangeTargetSchema.options)}`, true),
     option("with", "--with <documents>", "optional comma-separated design,tasks,delta documents"),
   ], ["decide", "show", "check"], {
     whenToUse: "Run when confirmed research questions, accepted sources, core claims, or manuscript structure need a reviewable change before editing specs.",

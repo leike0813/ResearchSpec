@@ -1,12 +1,12 @@
 ---
 sidebar_position: 9
 title: "show"
-description: "查看单个 procedure、profile、run、node 或 change 的完整元数据"
+description: "查看内置研究规格集合或单个 Procedure、profile、run、node、change 的元数据"
 ---
 
 # `researchspec show <selector>`
 
-查看单个 procedure、profile、run、node 或 change 的完整元数据
+查看内置研究规格集合或单个 Procedure、profile、run、node、change 的元数据。
 
 - **分组**：发现与检查（Inspection）
 - **工作区**：`optional`
@@ -15,20 +15,23 @@ description: "查看单个 procedure、profile、run、node 或 change 的完整
 
 ## 使用场景
 
-在 `list` 之后运行，用于在加载完整指令前检查某个候选的输入/输出角色、适用资格或当前状态。
+用 `schema:academic-research` 查看四份稳定规格的用途和适用场景，在工作区外也可查询。进入工作区后，用 `instructions spec:<id>` 查看相关规格的详细指导。
+
+也可在 `list` 之后检查候选条目的输入输出角色、适用条件或当前状态。
 
 #### 输入结构
 
-一个精确的 procedure、profile、run、node 或 project change selector。
+指定内置研究规格集合或一个待检查的条目。
 
 | 字段或选项 | 类型 | 必填 | 含义 |
 | --- | --- | --- | --- |
-| `selector` | `procedure:... \| profile:... \| run:... \| node:... \| change:...` | 是 | 要检查的精确条目。 |
+| `selector` | `schema:academic-research \| procedure:... \| profile:... \| run:... \| node:... \| change:...` | 是 | 要检查的集合或条目。 |
 
 
 ### 示例
 
 ```bash
+researchspec show schema:academic-research --json
 researchspec show procedure:academic-paper --json
 researchspec show profile:deep-research
 researchspec show run:run-01

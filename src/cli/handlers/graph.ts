@@ -19,6 +19,7 @@ import { loadGraphWorkspaceIndex, type GraphWorkspaceIndex } from "../../core/ru
 import { INTELLECTUAL_PROPERTY_DOMAIN_ID, OPTIONAL_PATENT_PROFILE_IDS } from "../../graph-profiles/intellectual-property.js";
 import { buildGraphRunSummary, type GraphRunSummary } from "../../core/runtime/graph-recovery.js";
 import { requireGraphWorkspace } from "../../core/workspace/graph-discover.js";
+import { RESEARCH_SCHEMA, STABLE_SPECS } from "../../core/contracts/research-schema.js";
 import { validateGraphAgainstCapabilityRegistry } from "../../capabilities/registry.js";
 import type { CapabilityManifest } from "../../core/contracts/capability-manifest.js";
 import { getArsuRoute } from "../../arsu-converter/routing/catalog.js";
@@ -209,6 +210,20 @@ function withReviewPrompt(content: string, review: ReturnType<typeof reviewWorks
 export async function handleGraphInstructions(selector: string, context: CommandContext, options: GraphInstructionsOptions = {}): Promise<CommandResult> {
   if (options.input !== undefined && !selector.startsWith("procedure:")) {
     throw new CliError("procedure_material_option_invalid", "Material bindings apply only to standalone Procedure instructions.", 2);
+  }
+  if (selector.startsWith("spec:")) {
+    const spec = STABLE_SPECS.find(item => item.selector === selector);
+    if (!spec) throw new CliError("selector_invalid", `Unknown stable spec selector: ${selector}`, 2);
+    await graphWorkspace(context);
+    const { id, path, projectPath, description, when_to_use, instruction, template } = spec;
+    const usage = "Read the existing project file for actual commitments. The empty template grants no permission to overwrite it or advance a workflow.";
+    const data = {
+      selector, kind: "spec", schema: RESEARCH_SCHEMA, id, path, project_path: projectPath,
+      description, when_to_use, instruction, usage, template,
+    };
+    return success("instructions", data, {
+      stdout: `${RESEARCH_SCHEMA.name} v${String(RESEARCH_SCHEMA.version)} · ${selector} (${projectPath})\n${description}\n${when_to_use}\n${instruction}\n\n${usage}\n${template}`,
+    });
   }
   const workspace = await graphWorkspace(context);
   const index = await loadGraphWorkspaceIndex(workspace);

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { StableIdSchema } from "./stable-specs.js";
+import { RESEARCH_SCHEMA, STABLE_SPECS } from "./research-schema.js";
 
 const RunIdSchema = z.string().regex(/^run-[a-f0-9]+$/);
 export const RunControlSelectorSchema = z.templateLiteral(["run:", RunIdSchema]);
@@ -8,7 +9,8 @@ export const NodeControlSelectorSchema = z.string().regex(/^node:run-[a-f0-9]+\/
 export const GateControlSelectorSchema = z.string().regex(/^gate:run-[a-f0-9]+\/[A-Za-z0-9][A-Za-z0-9._-]*(?:@[1-9][0-9]*)?$/);
 export const DecisionControlSelectorSchema = z.string().regex(/^decision:run-[a-f0-9]+\/[A-Za-z0-9][A-Za-z0-9._-]*(?:@[1-9][0-9]*)?$/);
 export const ChangeControlSelectorSchema = z.templateLiteral(["change:", StableIdSchema]);
-export const SpecInspectionSelectorSchema = z.enum(["spec:project", "spec:sources", "spec:claims", "spec:manuscript"]);
+export const ResearchSchemaSelector = `schema:${RESEARCH_SCHEMA.name}` as const;
+export const SpecInspectionSelectorSchema = z.enum(STABLE_SPECS.map(spec => spec.selector));
 export const ProfileInspectionSelectorSchema = z.templateLiteral(["profile:", StableIdSchema]);
 export const ToolInspectionSelectorSchema = z.templateLiteral(["tool:", StableIdSchema]);
 export const ProcedureInspectionSelectorSchema = z.templateLiteral(["procedure:", StableIdSchema]);
@@ -27,6 +29,7 @@ export const InspectionSelectorSchema = z.union([
   GateControlSelectorSchema,
   DecisionControlSelectorSchema,
   ChangeControlSelectorSchema,
+  z.literal(ResearchSchemaSelector),
   SpecInspectionSelectorSchema,
   ProfileInspectionSelectorSchema,
   ToolInspectionSelectorSchema,
@@ -46,7 +49,8 @@ export const CONTROL_SELECTOR_FAMILY_DISPLAYS = [
 
 export const INSPECTION_SELECTOR_FAMILY_DISPLAYS = [
   ...CONTROL_SELECTOR_FAMILY_DISPLAYS,
-  { id: "spec", patterns: ["spec:project", "spec:sources", "spec:claims", "spec:manuscript"] },
+  { id: "schema", patterns: [ResearchSchemaSelector] },
+  { id: "spec", patterns: SpecInspectionSelectorSchema.options },
   { id: "profile", patterns: ["profile:<profile-id>"] },
   { id: "tool", patterns: ["tool:<tool-id>"] },
   { id: "procedure", patterns: ["procedure:<procedure-id>"] },

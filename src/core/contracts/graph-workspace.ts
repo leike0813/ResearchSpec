@@ -11,6 +11,7 @@ import {
 } from "./stable-specs.js";
 import { CapabilityGraphProfileSchema } from "./capability-graph.js";
 import { SafeProjectRelativePathSchema } from "./project-path.js";
+import { ProjectChangeTargetSchema } from "./project-change.js";
 
 export const GRAPH_WORKSPACE_SCHEMA_VERSION = "2" as const;
 
@@ -97,7 +98,7 @@ export const ProjectChangeFrontmatterV2Schema = z.strictObject({
   schema_version: z.literal(GRAPH_WORKSPACE_SCHEMA_VERSION),
   id: StableIdSchema,
   status: z.enum(["draft", "proposed", "accepted", "rejected", "deferred", "superseded", "applied"]),
-  targets: z.array(z.enum(["project.md", "sources.yaml", "claims.yaml", "manuscript.yaml"])).min(1),
+  targets: z.array(ProjectChangeTargetSchema).min(1),
   decision: z.strictObject({
     outcome: z.enum(["accepted", "rejected", "deferred", "superseded"]),
     decided_by: NonEmptySchema,

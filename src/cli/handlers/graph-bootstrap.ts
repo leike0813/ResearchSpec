@@ -7,6 +7,7 @@ import { detectTools, orderTools, parseToolExpression, type DeliveryMode } from 
 import { planWorkspaceDelivery } from "../../adapters/workspace-delivery.js";
 import { renderToolInstallationManifest } from "../../adapters/installations.js";
 import { GraphWorkspaceConfigSchema } from "../../core/contracts/graph-workspace.js";
+import { STABLE_SPECS } from "../../core/contracts/research-schema.js";
 import { loadPluginRegistry } from "../../plugins/registry.js";
 import { inspectGraphWorkspaceFormat, loadGraphWorkspaceIndex } from "../../core/runtime/graph-workspace-index.js";
 import { resolveInitTarget } from "../../core/workspace/layout.js";
@@ -33,17 +34,6 @@ export interface GraphBootstrapPromptPort {
 }
 
 const DEFAULT_BOOTSTRAP_PROMPTS: GraphBootstrapPromptPort = { multiSelect: searchableMultiSelect, confirm, select };
-
-const PROJECT_SPEC = '---\nschema_version: "2"\nproject_id: project\n---\n\n# Project intent\n\n## Research question\n\n## Scope and boundaries\n\n## Method stance\n\n## Expected contribution\n';
-
-function initialStableSpecs(workspace: string): Array<{ path: string; content: string }> {
-  return [
-    { path: path.join(workspace, "specs/project.md"), content: PROJECT_SPEC },
-    { path: path.join(workspace, "specs/sources.yaml"), content: stringify({ schema_version: "2", sources: [] }) },
-    { path: path.join(workspace, "specs/claims.yaml"), content: stringify({ schema_version: "2", claims: [] }) },
-    { path: path.join(workspace, "specs/manuscript.yaml"), content: stringify({ schema_version: "2", manuscript_id: "manuscript", output_type: null, working_title: null, language: null, audience: null, venue: null, citation_requirements: [], format_requirements: [], delivery: { working_format: null, final_output_format: null }, outline: [] }) },
-  ];
-}
 
 async function resolveZotero(
   projectRoot: string, context: CommandContext, online: boolean, index?: Awaited<ReturnType<typeof loadGraphWorkspaceIndex>>,
@@ -149,7 +139,12 @@ async function applyGraphWorkspaceProjection(input: {
     ? planDirectFileEdit({ boundaryRoot: projectRoot, path: configPath, relativePath: "researchspec/config.yaml", content: configContent, previousContent: input.index.files.get("config.yaml")?.text, scope: "project", reason: "update graph workspace configuration" })
     : await planFile({ boundaryRoot: projectRoot, path: configPath, relativePath: "researchspec/config.yaml", content: configContent, scope: "project", ownership: "user" })];
   if (!input.index) {
-    for (const file of initialStableSpecs(input.workspace)) projectOperations.push(await planFile({ boundaryRoot: projectRoot, path: file.path, relativePath: path.relative(projectRoot, file.path).split(path.sep).join("/"), content: file.content, scope: "project", ownership: "user" }));
+    for (const spec of STABLE_SPECS) {
+      projectOperations.push(await planFile({
+        boundaryRoot: projectRoot, path: path.join(input.workspace, spec.workspacePath),
+        relativePath: spec.projectPath, content: spec.template, scope: "project", ownership: "user",
+      }));
+    }
   }
   const manifestPath = path.join(input.workspace, "tool-installation-manifest.json");
   const manifestContent = renderToolInstallationManifest({

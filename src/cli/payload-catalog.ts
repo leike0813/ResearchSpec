@@ -1,3 +1,5 @@
+import { ProjectChangeTargetSchema } from "../core/contracts/project-change.js";
+
 export type CliPayloadKind = "none" | "options" | "selector-options" | "yaml-json" | "positional-list";
 
 export interface CliPayloadFieldDefinition {
@@ -46,8 +48,8 @@ export const CLI_PAYLOADS = {
     field("--paper-humanizer-guard", "on | off", false, "Enable or disable the project-level writing guard; omission preserves current intent."),
   ]),
   status: none("No command payload. Reads the nearest current workspace and returns a bounded snapshot."),
-  instructions: payload("selector-options", "One exact procedure or graph control/inspection selector.", [
-    field("selector", "procedure:... | profile:... | run:... | node:<run>/<node>[@round] | gate:... | decision:... | change:...", true, "Procedure or current graph item whose action contract is needed."),
+  instructions: payload("selector-options", "One stable spec, procedure or graph selector.", [
+    field("selector", "spec:<id> | procedure:... | profile:... | run:... | node:<run>/<node>[@round] | gate:... | decision:... | change:...", true, "Spec guidance is read-only and grants no action. Use the exact selector for an execution contract."),
     field("--input", "YAML/JSON material bindings", false, "Standalone Procedure context only: inputs[{role,path}|{role,value}], planned outputs[{role,path}]. Omitted arrays are uninspected; empty arrays inspect declared omissions."),
   ]),
   start: payload("yaml-json", "A confirmed root profile selector with --input, or an eligible node selector for an inherited child run.", [
@@ -95,8 +97,8 @@ export const CLI_PAYLOADS = {
     field("--cursor", "opaque base64url cursor", false, "Cursor returned by the immediately preceding page for the same unchanged collection."),
     field("--query", "string", false, "Original Chinese, English or mixed natural-language request, used only with procedures."),
   ]),
-  show: payload("selector-options", "One exact procedure, profile, run, node, or project change selector.", [
-    field("selector", "procedure:... | profile:... | run:... | node:... | change:...", true, "Exact item to inspect."),
+  show: payload("selector-options", "One research schema, procedure, profile, run, node or project change selector.", [
+    field("selector", "schema:academic-research | procedure:... | profile:... | run:... | node:... | change:...", true, "The schema lists spec purposes and usage cues without project values or templates."),
   ]),
   handoff: payload("yaml-json", "Optional YAML or JSON replacement payload supplied through --input; without it the command renders the current handoff.", [
     field("inputs", "HandoffInput[]", true, "Input role descriptors; each may add source_instance_id."),
@@ -113,7 +115,7 @@ export const CLI_PAYLOADS = {
   ]),
   propose: payload("options", "A safe change ID, target stable specs, and optional supporting documents.", [
     field("change-id", "safe kebab-case ID", true, "New project change directory and selector identity."),
-    field("--targets", "comma-separated project.md | sources.yaml | claims.yaml | manuscript.yaml", true, "Stable specs whose meaning may change."),
+    field("--targets", `comma-separated ${ProjectChangeTargetSchema.options.join(" | ")}`, true, "Stable specs whose meaning may change."),
     field("--with", "comma-separated design | tasks | delta", false, "Optional supporting documents; duplicates are ignored."),
   ]),
   decide: payload("selector-options", "One selector-specific human decision; option groups cannot be mixed.", [

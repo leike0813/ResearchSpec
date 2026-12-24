@@ -17,6 +17,7 @@ import {
   type CapabilityGraphDiagnostic,
 } from "../core/contracts/capability-graph.js";
 import type { Diagnostic } from "../core/validation/types.js";
+import { STABLE_SPEC_PATHS } from "../core/contracts/research-schema.js";
 import { OPTIONAL_PATENT_CAPABILITY_IDS } from "../graph-profiles/intellectual-property.js";
 
 const NonEmptySchema = z.string().trim().min(1);
@@ -221,12 +222,7 @@ export function capabilityIds(loaded: LoadedCapabilityRegistry): Set<string> {
   return new Set(loaded.capabilities.keys());
 }
 
-export const STABLE_SPEC_PATHS: Readonly<Record<string, string>> = {
-  "specs.project": "researchspec/specs/project.md",
-  "specs.sources": "researchspec/specs/sources.yaml",
-  "specs.claims": "researchspec/specs/claims.yaml",
-  "specs.manuscript": "researchspec/specs/manuscript.yaml",
-};
+export { STABLE_SPEC_PATHS };
 
 export function validateGraphAgainstCapabilityRegistry(
   loaded: { registry: { registry_version: string }; capabilities: ReadonlyMap<string, { manifest: CapabilityManifest }> },

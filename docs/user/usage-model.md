@@ -76,16 +76,31 @@ researchspec/
   runs/
 ```
 
-四份 stable specs 只保存已确认的研究承诺，包括范围、主张、限制和交付要求：
+工作区使用协议 `"2"`。内置研究规格集合 `academic-research`（定义版本 1）描述四份稳定规格的用途、
+路径与空模板。文件的字段和相互引用仍按工作区原有规则校验。无需选择集合、迁移或按顺序填写。
+四份规格只保存已确认的研究承诺。
 
-| 文件 | 内容 |
-| --- | --- |
-| `project.md` | 研究问题、范围、边界、方法立场和贡献 |
-| `sources.yaml` | 已接受来源、identifier、用途和限制 |
-| `claims.yaml` | 稳定 claim、强度、证据和适用范围 |
-| `manuscript.yaml` | 体裁、语言、读者、venue、结构与交付格式 |
+| 文件 | 图输入引用 | 内容 |
+| --- | --- | --- |
+| `project.md` | `specs.project` | 研究问题、范围、边界、方法立场和贡献 |
+| `sources.yaml` | `specs.sources` | 采纳的来源、标识、用途和限制 |
+| `claims.yaml` | `specs.claims` | 主张措辞、强度、证据和适用范围 |
+| `manuscript.yaml` | `specs.manuscript` | 体裁、语言、读者、期刊、结构与交付格式 |
 
-早期 workspace 可以有空的 sources、claims 或 manuscript。不要为了通过检查编造占位事实。
+不确定要查哪份规格时，先看四张用途简卡。确定相关规格后，按需查看单项指导。同一会话可以复用已知的用途提示。
+
+```bash
+researchspec show schema:academic-research --json
+researchspec instructions spec:claims --json
+```
+
+简卡里的 `path` 相对于 `researchspec/specs/`。单项指导给出相对于项目根目录的 `project_path`，
+请打开对应文件核对实际承诺。`template` 是空白示例，不能据此覆盖已有文件。两条命令都不授予写入或推进流程的权限。
+
+- **先定期刊**时，查 `manuscript` 即可。来源和主张可以留空，其他交付要求也可以待定。
+- **摘要突出贡献**时，先核对 `project` 的预期贡献、`claims` 的措辞和适用范围、`manuscript` 的目标读者。
+  涉及证据时，再沿 `supporting_source_ids` 核对相关来源。证据不足就写明限制。`tentative` 描述证据强度，用户是否接受这条主张要另行确认。
+- **筛选几百篇候选文献**时，先保留在工作书目或获准使用的文献库中。只把正式采纳、需要跨阶段追踪的来源纳入 `sources`。
 
 候选研究问题、暂定观点和草稿提纲留在 `researchspec/` 外的普通工作文件中，可自由迭代。候选内容
 成为已确认承诺，或已确认承诺发生改变时，经 `propose -> decide -> 实际修改 specs -> archive` 完成。
@@ -525,8 +540,9 @@ selectors、待确认控制与阻塞材料。摘要辅助定位，不选择任�
 - `change:<change-id>`。
 - `procedure:<procedure-id>`（全局发现，workspace 内激活）。
 
-`list` 与 `check` 还接受 stable spec、handoff 和 tool 等 inspection selector；`show` 也可展示
-Procedure 卡片。机器调用必须使用命令实际声明的稳定 selector。
+`list` 按类型列出条目，`check specs` 检查稳定规格及其引用。`show` 可查看 Procedure 卡片，也可在工作区外
+用 `schema:academic-research` 查看内置集合。`instructions spec:<id>` 在当前工作区提供只读指导。
+这两个规格查询入口都不能用于启动或推进任务。
 
 `list` 的 cursor 来自稳定排序后的扫描结果；同一 workspace 未变化时可重复分页。`pack` 可以按
 specs、profiles、runs、changes 或单个 owner 生成有界上下文包，不复制 handoff 指向的外部文件。

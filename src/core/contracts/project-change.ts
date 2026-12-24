@@ -2,9 +2,10 @@ import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
 import { ClaimRecordSchema, SourceRecordSchema, StableIdSchema } from "./stable-specs.js";
+import { STABLE_SPECS } from "./research-schema.js";
 import { CURRENT_WORKSPACE_SCHEMA_VERSION } from "./workspace-format.js";
 
-export const ProjectChangeTargetSchema = z.enum(["project.md", "sources.yaml", "claims.yaml", "manuscript.yaml"]);
+export const ProjectChangeTargetSchema = z.enum(STABLE_SPECS.map(spec => spec.path));
 export const ProjectChangeOutcomeSchema = z.enum(["accepted", "rejected", "deferred", "superseded"]);
 export const ProjectChangeStatusSchema = z.enum(["draft", "proposed", "accepted", "rejected", "deferred", "superseded", "applied"]);
 

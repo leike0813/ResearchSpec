@@ -3,6 +3,17 @@
 ResearchSpec 是 ARSU 面向的 Agent-neutral、spec-driven 文件框架。它把“研究事实”“可执行能力图”
 和“一次运行的状态”分开保存，让任何宿主 Agent 都能通过同一组文件合同工作。
 
+## 研究规格与工作区
+
+工作区协议 `schema_version: "2"` 决定受管布局、发现与写入边界。内置研究集合
+`academic-research` 的定义版本为 1，独立于工作区协议和 Procedure 激活包版本。
+`src/core/contracts/research-schema.ts` 集中声明四项用途、文件名、空模板和维护指导。
+同一文件名派生工作区内的 `specs/` 路径和项目内的 `researchspec/specs/` 路径。
+图通过 manifest 的 `schema_ref` 解析 `specs.<id>`，不能从角色名猜测路径。
+
+`stable-specs.ts` 和 `graph-workspace.ts` 保留数据校验职责，工作区索引核对跨文件引用。
+发现集合和读取指导只返回内置数据，不读取外部定义，不产生正式动作或修改许可。
+
 ## 系统边界
 
 ```text

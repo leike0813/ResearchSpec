@@ -377,6 +377,14 @@ void test("graph input admission reports each contract violation with node and r
         role: "brief",
       },
       {
+        name: "a stable input needs a mapped schema reference even for a familiar role",
+        inputs: [{ role: "project_intent", schema_ref: "specs.unknown", source_policy: "stable_spec" }],
+        bindings: [{ role: "project_intent", source: "stable_spec" }],
+        upstreamRoles: [],
+        code: "node_input_unresolved",
+        role: "project_intent",
+      },
+      {
         name: "producer output role is unknown",
         inputs: [{ role: "synthesis_report", schema_ref: "synthesis.v1", source_policy: "node_output" }],
         bindings: [{ role: "synthesis_report", source: "node_output", from_node_id: "upstream", from_role: "missing_output" }],
