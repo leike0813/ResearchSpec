@@ -227,6 +227,23 @@ The locked direction is:
   are allowed; every supplied binding must resolve, including the applicable round.
 - Boundary deliverables are ordinary project files outside `researchspec/`;
   ResearchSpec does not register, hash-bind, copy, or lifecycle-manage them.
+- Before writing, distinguish read access, creation, authorized in-place edits
+  and delivery. Protect originals. Within safety, consent and package constraints,
+  prefer the user's explicit destination, confirmed conventions or delivery
+  requirements, the active project, then other verified locations for that use.
+  Reuse renamed, nested or multilingual directories and keep references intact.
+- Create only needed locations on first write. Defaults are `data/`,
+  `literature/`, `code/` for reusable code, `experiments/`, `manuscript/`,
+  `work/<topic>/` across sessions and runs, `outputs/` for independent releases
+  and `work/scratch/` for disposable material. Preserve useful evidence outside
+  scratch. Never reorganize or clean up user files without authorization.
+  Reserve new root files for research context, explicit user destinations or
+  project/tool requirements. Deliver existing files in place when appropriate.
+- Keep Navigate and both activation modes aligned through the advisory
+  `file_guidance` in `src/procedures/file-guidance.ts`. Delegate only when the
+  packet conveys protected inputs and disjoint output targets. Check actual
+  returns before claiming delivery. Graph outputs belong to their producing
+  instance and round. Use the owning handoff for boundary exchange.
 - Every formal Gate requires human confirmation. Failed-Gate overrides and
   branch choices are recorded only in the owning node instance. Ordinary
   exploration belongs in working material.

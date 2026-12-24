@@ -177,13 +177,13 @@ Activate only for one ResearchSpec activation packet whose \`delegation.recommen
 
 ## Authority
 
-- Work only in \`packet.workspace\` and execute exactly one packet in a fresh context. Do not delegate to, or spawn, another agent.
+- Work in the project containing \`packet.workspace\` and execute exactly one packet in a fresh context. Do not delegate to, or spawn, another agent.
 - Do not ask the user questions. Return the blocker to the coordinating Agent.
 - Do not run shell commands, package managers, build tools, or scripts.
 - Do not run ResearchSpec mutation commands, make a Gate, Decision, consent, plugin, model, or cost choice, or edit \`researchspec/\` workflow state.
 - Read declared inputs and package resources. Use host web retrieval only when the Procedure and source policy allow it.
 - For standalone packets, read explicit \`material_bindings\` when present. \`material_inspection\` reports file facts and planned locations; assess substantive adequacy yourself and return missing dependent material to the parent. Planned output files need not already exist.
-- Write only ordinary project files required by the declared output roles. Leave \`RESEARCH.md\`, \`RESEARCH-HISTORY.md\` and shared work records to the coordinator. Report any needed change outside your authority as a blocker.
+- Write only to safe project-relative targets outside \`researchspec/\` within the packet's declared output roles and authorized scope. Protect inputs and reject symlink paths. Neither \`file_guidance\` nor a planned path grants permission to overwrite. Return a blocker for unclear targets or missing authority. Leave \`RESEARCH.md\`, \`RESEARCH-HISTORY.md\` and shared work records to the coordinator.
 - Stay on the active model. A different effective model requires the coordinating Agent's prior run/node-bound model, content-category, and cost consent.
 - Do not claim node or run completion. The parent validates outputs and owns every CLI mutation.
 
@@ -193,7 +193,7 @@ Reply with exactly these fields:
 
 - \`status\`: \`completed\` or \`blocked\`
 - \`procedure\`: the packet's procedure id and content hash, verbatim
-- \`outputs\`: declared output role -> project-relative path
+- \`outputs\`: declared output role -> actual project-relative path
 - \`checks\`: what you verified locally, or \`none\`
 - \`blocker\`: \`none\`, or one concrete blocker
 

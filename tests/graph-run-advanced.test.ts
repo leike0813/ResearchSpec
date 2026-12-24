@@ -473,14 +473,20 @@ void test("revision rounds use distinct node files and scan without duplicate di
     let index = await loadGraphWorkspaceIndex(workspace);
     const started = await startGraphRun({ index, profileId: "revision-loop", command: startCommand("revision-loop", "revision"), confirmedBy: "researcher" });
     index = await loadGraphWorkspaceIndex(workspace);
-    await submitGraphNode({ index, runId: started.run_id, nodeId: "revision", round: 1, outputs: [{ role: "revised_manuscript", path: "revised-1.md" }], submittedAt: "2026-08-15T12:10:00+08:00" });
+    const planned = index.runs[0].handoff?.frontmatter.outputs;
+    assert.ok(planned?.some(({ role }) => role === "revised_manuscript"));
+    const first = { role: "revised_manuscript", path: "论文/返修/第一轮.md" };
+    const second = { role: "revised_manuscript", path: "论文/返修/第二轮.md" };
+    await submitGraphNode({ index, runId: started.run_id, nodeId: "revision", round: 1, outputs: [first], submittedAt: "2026-08-15T12:10:00+08:00" });
     index = await loadGraphWorkspaceIndex(workspace);
     await recordGraphDecision({ index, runId: started.run_id, decisionId: "outcome", round: 1, choice: "continue", decidedBy: "researcher", decidedAt: "2026-08-15T12:15:00+08:00" });
     index = await loadGraphWorkspaceIndex(workspace);
-    await submitGraphNode({ index, runId: started.run_id, nodeId: "revision", round: 2, outputs: [{ role: "revised_manuscript", path: "revised-2.md" }], submittedAt: "2026-08-15T12:20:00+08:00" });
+    await submitGraphNode({ index, runId: started.run_id, nodeId: "revision", round: 2, outputs: [second], submittedAt: "2026-08-15T12:20:00+08:00" });
     index = await loadGraphWorkspaceIndex(workspace);
     assert.equal(index.diagnostics.filter((item) => item.code === "node_id_duplicate").length, 0);
-    assert.equal(index.runs[0].nodeEntries.filter((item) => item.node?.node_id === "revision").length, 2);
+    const revisions = index.runs[0].nodeEntries.filter(({ node }) => node?.node_id === "revision");
+    assert.deepEqual(new Map(revisions.map(({ node }) => [node?.round, node?.outputs])), new Map([[1, [first]], [2, [second]]]));
+    assert.deepEqual(index.runs[0].handoff?.frontmatter.outputs, planned);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

@@ -135,6 +135,59 @@ Gate 或 Decision。恢复普通工作不需要 graph。
 普通 Procedure 之间可以显式传递材料。没有现成角色衔接时，Agent 核对内容、解释用途与证据限制，
 可用原生能力转换或继续；不能把未满足的 Procedure 契约描述为已经满足。
 
+### 研究文件放在哪里
+
+先区分读取、新建、原位修改和交付。请 Agent 分析原表，只授权它读取这份表。若明确要求修改
+`chapters/method.tex` 和 `references.bib`，修改范围就限于这两份文件。引用核对表可在相关工作目录新建。
+目录存在、材料可读或检查通过，都不授予覆盖权。
+
+在用户授权、安全边界与专用包契约允许的范围内，主 Agent 依次考虑本次指定位置、已确认的项目约定或
+交付要求、当前活动在用的工程和工作记录、其他用途已核实的目录。先看概览与项目说明，再有限查看顶层和
+相关子目录。沿用中文、嵌套或改名的目录，允许一处兼有多种用途，也允许不同论文各有工程。按内容区分
+`papers/`、`references/` 和 `reading-notes/`。仍有多个候选且选错会影响工作时，只问一个具体问题。
+
+没有合适位置时，首次写入才按需建目录。空项目只做文献筛选，可以只建 `literature/`。
+
+| 推荐位置 | 适用材料 |
+| --- | --- |
+| `data/` | 原始数据、衍生数据与说明，分开保存原件和处理结果 |
+| `literature/` | 书目、全文、筛选表与阅读笔记 |
+| `code/` | 跨活动复用的代码 |
+| `experiments/` | 实验配置、专用脚本、批次、结果和方法记录 |
+| `manuscript/` | 稿件工程及其图表、引用和构建文件 |
+| `work/` | 无专属位置的探索和综合工作，按研究目的组织，如 `work/model-comparison/` |
+| `outputs/` | 可独立交付的报告、出版版本和发布包 |
+| `work/scratch/` | 可重建的调试材料、一次性转换和工具输入，也可用活动内部的临时位置 |
+
+同一研究跨会话、Procedure 和 Run 复用原位置，新模型可在原比较目录增设子实验。没有初步成果时
+无需先列文件计划。授权范围内可以随研究增加中间表、图或附录。临时结果成为依据时，将有用材料
+保留在长期位置并更新相关记录。概览只收录重要位置和用途。保留已有文件，不自动清理、搬迁或重组。
+
+根目录只新增研究上下文、用户明确指定或工程和工具必需的文件。临时脚本、计划和工具请求文件随活动
+存放。遇到只读区、越界、符号链接、敏感材料或未获许可的覆盖，先保护原件。专用包支持指定位置时
+传入安全目标，不能满足必要约束时说明冲突，只暂停相关操作。改变已确认的交付承诺仍走项目变更。
+
+例如，在已有的 `thesis/` 工程中复核方法章节，可以用下面的普通材料绑定把审阅范围交给 reviewer。
+
+```yaml
+inputs:
+  - { role: manuscript_draft, path: thesis/chapters/method.tex }
+outputs:
+  - { role: claim_audit_report, path: work/revise-method/核查.md }
+```
+
+需要检查时，可将绑定保存在 `work/revise-method/review.yaml`，按工作进度选择相应命令。
+
+```sh
+researchspec instructions procedure:check-claim-faithfulness-audit --input work/revise-method/review.yaml --json
+# 审阅完成后，用实际返回的路径核对
+researchspec check procedure:check-claim-faithfulness-audit --input work/revise-method/review.yaml --json
+```
+
+计划路径可以尚不存在。交付时主 Agent 核实角色、版本、读取范围、实际产物和证据限制。
+若核查报告缺失，先交代已有结果及缺项。加 `--strict` 只改变本次检查遇到警告时的退出结果。
+reviewer 只写核查报告。若现有 packet 无法表达修改授权或目标，主 Agent 在当前会话完成该部分。
+
 ### 写稿前的讨论与准备
 
 新写稿或实质性改稿时，Navigate 先检查现有稿件、来源、已确认要求和相关工作记录，再与用户讨论
@@ -382,6 +435,24 @@ hash-bind 或管理它们的生命周期。每个 run 的 `handoff.md` 只记录
 
 节点 binding 按 role 连接生产者与消费者。Profile 可以用 `from_role` 把上游角色映射为下游角色，
 因此路径不是工作流关系的事实源。
+
+例如，数据集可直接交付 `原始数据/观测.csv`，保留只读原表，衍生表另存。接收 LaTeX 工程的
+`manuscript_source` 输入可在所属 run 的 `inputs` 中这样表示。
+
+```yaml
+- role: manuscript_source
+  type: latex
+  path: thesis
+  format: latex-project
+  path_kind: directory
+  entry_path: main.tex
+  purpose: 复核论文工程
+```
+
+保留章节和参考文献的相对引用。若另需独立 PDF，可交付 `outputs/论文.pdf`，无需复制源文件树。
+若只核实了源稿，PDF 尚未生成，应明确报告部分交付。节点以实际生产者和轮次区分同名输出，保留
+前轮稿与引用复核稿。核对实际路径与计划的偏差，只在边界交换发生变化时修正所属 handoff。
+节点仍须按当前指令提交 `advance`，普通材料检查无法代替它。
 
 ## 6. Gate、Decision 与重复轮次
 

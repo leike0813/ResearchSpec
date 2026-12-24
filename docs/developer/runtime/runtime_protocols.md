@@ -37,9 +37,14 @@ snapshot 和 probe summary；带 delivery requirement 的 format child 可在自
 
 ## 2. Boundary files
 
-Procedure 在显式安全路径写文件；graph producer 还在自己的 handoff 中记录 role、type、path、purpose 和
-source/consumer。消费动作才检查文件存在与可读性。ResearchSpec 不复制外部 bytes，也不从文件名
-推断 role。
+两种激活模式的 schema `"1"` packet 都提供可选的 `file_guidance`。它与 Navigate 共用
+`src/procedures/file-guidance.ts` 中的优先级、用途与位置建议和例外。该字段独立于
+`procedure.content_sha256` 和 `authority`。目录名不决定角色、授权或完成状态。
+
+主 Agent 在写入前确认受保护输入、可修改范围与交付位置。普通工作可通过 `material_bindings`
+明确交换文件。输出在 `instructions` 时按计划路径检查，在 `check` 时才核实文件可读性。
+图节点根据冻结定义、解析输入、生产者和轮次提交实际输出。所属 run 的 handoff 记录边界交换的
+role、type、path、purpose、来源或消费者和适用格式。不同轮次不按同名角色同步路径。
 
 ## 3. Gate 与 change
 

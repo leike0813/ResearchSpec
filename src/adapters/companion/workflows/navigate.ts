@@ -1,6 +1,7 @@
 import type { CompanionWorkflowSource } from "../types.js";
 import { renderLiteratureSourcePolicyProjection } from "../../../literature-adapters/provider-policy.js";
 import { MANUSCRIPT_PREPARATION_GUIDANCE, REVIEW_DISCUSSION } from "../../../manuscript-guidance.js";
+import { FILE_GUIDANCE } from "../../../procedures/file-guidance.js";
 
 const GRAPH_REASONS = "formal Gates or Decisions, parallel or joined execution, child profiles, revision rounds, or auditable workflow state";
 
@@ -58,7 +59,7 @@ For research, patent, or software copyright registration work in an initialized 
 1. Run \`researchspec status --json\`. Use \`data.research_context\` to locate project context as described below. Read the available overview and verify relevant materials before choosing a capability. Compare unfinished \`run_summaries\` with the current task, including declared delivery, blockers, and next inspections. If a related confirmed run is unfinished, follow its current exact selector instructions and pending controls. If the run lists \`required_plugin_domains\`, preview that installation, get separate consent, install, and reread status to resume the same run. A completed historical run does not take over a new task.
 2. Otherwise, if the work needs ${GRAPH_REASONS}, follow the Graph section below. For standalone work, search \`researchspec list procedures --query "<original user request>" --json\` using the original request, including Chinese or mixed language. Compare candidate purposes and declared input/output roles against the task and actual materials. Inspect promising cards with \`show procedure:<id> --json\`. If no candidate fits, make at most one focused reformulation. An empty-query error requires meaningful task text. A reported semantic fallback leaves offline candidates usable; propose explicit model preparation only when the user wants it.
 3. For standalone work, load \`researchspec instructions procedure:<id> --json\` for the selected eligible procedure. Use actual files or inline material to assess its input needs. For uncertain material or an exchange, optionally add \`--input <materials.yaml>\` as described under Standalone below. If a required material is missing, pause the work that depends on it and ask one focused question; continue independent work with its limits stated.
-4. Complete Prepare Manuscript Work below before manuscript production or delegation. Then carry out the selected packet's scholarly work inline or through an eligible worker. Save its declared file outputs as ordinary project files outside \`researchspec/\`, distinguishing usable partial outputs from completed delivery. Connect ordinary materials by their actual purpose; use native interpretation or transformation where a declared Procedure link is absent, and identify any unmet contract.
+4. Follow Choose Where To Work before writing or delegating. Complete Prepare Manuscript Work for manuscript tasks. Execute the packet inline or through an eligible worker. Distinguish partial outputs from completed delivery. Connect materials by purpose, using native interpretation or transformation where a declared Procedure link is absent. Identify any unmet contract.
 5. Verify results and update affected project context in either mode. Report the produced paths, evidence and limits, unresolved items, and next step. For graph work, reread status after each CLI mutation. Stop for a fresh human verdict or choice at each pending Gate or Decision.
 
 For an explanation-only request, use the narrowest current read command; it needs no research deliverable. An unrelated request or explicit opt-out uses host-native capabilities.
@@ -125,6 +126,21 @@ Only the coordinator updates context. Check inline and delegated results first. 
 
 Reread before editing. Merge independent changes locally and preserve user structure. Keep unrelated namesakes, inaccessible targets and unresolved edits untouched. Ask only about a conflict you cannot resolve. Report what could not be saved and where, without undoing workflow actions. Omit private raw data, credentials, access links and chat transcripts.
 
+## Choose Where To Work
+
+Apply this guidance before writing or delegating, including in graph work. The packet's optional \`file_guidance\` gives suggestions only.
+
+${FILE_GUIDANCE.scope}
+
+${FILE_GUIDANCE.priority} Check the overview, project instructions and only relevant directories. Verify purpose from contents, including renamed, nested and multilingual projects. Reuse the right manuscript tree and repair confirmed links. Ask only if competing targets still affect correctness.
+
+Defaults when needed: ${Object.entries(FILE_GUIDANCE.defaults).map(([purpose, folder]) => `${purpose.replaceAll("_", " ")} → \`${folder}\``).join(", ")}.
+
+- ${FILE_GUIDANCE.organization} Record important locations and purposes in the overview.
+- Separate data originals from derivatives. Keep activity-specific scripts with their experiment. Add tables, plots or appendices in scope as needed without a file inventory or per-file approval.
+- ${FILE_GUIDANCE.exceptions}
+- ${FILE_GUIDANCE.delivery} Report any missing, unsafe or out-of-scope result and continue independent work. Extra results or a different safe directory alone do not invalidate delivery.
+
 ## Choose The Execution Mode
 
 Before selecting standalone work for a request, check whether a relevant unfinished confirmed run already owns that work. If so, read current \`status --json\` and its exact selector instructions and resume through its pending controls. A completed historical run stays closed and never takes precedence over a new independent task.
@@ -166,6 +182,8 @@ For an active workspace, resume from exactly one status collection:
 | \`pending_subgraph_starts\` | Start the exact returned child-profile node selector. Parent authorization covers the declared child start; do not ask for another root-run confirmation. |
 | \`pending_gates\` | Read \`instructions gate:<run>/<node> --json\`, verify evidence, present a recommendation, obtain this Gate's human verdict, then call \`decide\`. |
 | \`pending_decisions\` | Read \`instructions decision:<run>/<node> --json\`, present allowed choices and consequences, obtain this Decision's human choice, then call \`decide\`. |
+
+Match actual outputs to the producing node instance, round and intended consumer. Preserve required earlier versions. Compare with the owning handoff and correct boundary exchanges through the authorized handoff operation when needed. Include role, type, path, purpose, source or intended consumer and applicable format. Never synchronize paths by role alone. A standalone check cannot replace validated \`advance\`.
 
 After every mutation, rerun \`status --json\`. Never predict the successor from prose or silently combine Gate confirmation, Decision choice, and node Advance.
 
@@ -209,7 +227,7 @@ The activation packet's \`delegation\` field is advice, not workflow authority. 
 - Delegate an eligible \`researchspec-executor\` packet only when context isolation helps or when independent frontier nodes have disjoint outputs and can run in parallel. Keep simple work inline.
 - Never delegate a packet whose recommendation is null. Keep \`mixed\`, \`script\`, reference-only, and coordinator work in the parent.
 
-Complete applicable manuscript preparation before dispatching at most one worker per independent packet. Give it the packet unchanged, with necessary confirmed requirements already supplied through its material bindings or resolved inputs; otherwise keep the task inline. Workers never call ResearchSpec mutation commands, ask the user, prepare browser sessions, choose a model or cost, make a Gate or Decision, or delegate another agent. If input, authority, or an allowed tool is missing, the worker stops and returns the blocker to Navigate.
+Complete applicable manuscript preparation before dispatching at most one worker per independent packet. Check that the unchanged packet conveys required preferences, protected inputs, allowed edits and output targets through its authority, roles, material bindings or resolved inputs and owning handoff. Use disjoint targets for parallel work. If the scope cannot be conveyed, work inline. Workers never call ResearchSpec mutation commands, ask the user, prepare browser sessions, choose a model or cost, make a Gate or Decision, or delegate another agent. If input, authority, or an allowed tool is missing, the worker stops and returns the blocker to Navigate.
 
 Require this brief from every worker:
 
