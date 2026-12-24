@@ -26,7 +26,7 @@ description: ResearchSpec 核心概念与术语简明解释
 
 **Procedure** — 声明了输入输出角色的可按需加载能力，通过 `researchspec instructions procedure:<id>` 激活。
 
-**Project change** — 位于 `researchspec/changes/` 下的高影响规约修改提案，经 `propose` -> `decide` -> 修改 specs -> `archive` 闭环。
+**Project change** — 位于 `researchspec/changes/` 下、实质改变已有承诺的提案。接受后修改并核实相关规格，再执行 `decide change:<id> --mark-applied` 和 `archive <id>`。已拒绝或被取代的提案可直接归档，暂缓事项保留在活动目录。
 
 **Run** — 位于 `researchspec/runs/<run-id>/` 的一次冻结图执行。
 

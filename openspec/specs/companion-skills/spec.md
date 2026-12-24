@@ -133,8 +133,8 @@ Companions SHALL use stable specs, profiles, run/node records, handoffs and proj
 - **AND** it asks one focused question only when a difference changes the task identity, its inputs, or the next step and the materials do not settle it
 
 ### Requirement: Companion Decisions Respect File Ownership
-Verify SHALL propose Gate findings, Decide SHALL record only the relevant owning run/node decision,
-and Propose SHALL create adaptable project change documents.
+
+Verify SHALL propose findings. Propose SHALL prepare adaptable change packages. Decide SHALL record scoped human choices through the owning CLI, keeping project changes separate from run and node decisions. Navigate SHALL coordinate authorized direct spec maintenance, verify application and initiate eligible project archives. Semantic workers SHALL NOT perform these mutations.
 
 #### Scenario: Formal Gate is reviewed
 - **WHEN** Verify has prepared a recommendation and the user confirms a verdict
@@ -144,6 +144,10 @@ and Propose SHALL create adaptable project change documents.
 - **WHEN** a producer has submitted outputs
 - **THEN** the Companion SHALL direct `advance node:<run>/<node>` through the CLI and SHALL NOT edit
   node state directly
+
+#### Scenario: Application follows an already explicit choice
+- **WHEN** a user has approved the current proposal within its exact scope
+- **THEN** the coordinator uses that decision once and checks dependent effects without treating it as a Gate, branch choice or worker authorization
 
 ### Requirement: Navigate Separates Alternate-Model Consent
 

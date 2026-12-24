@@ -535,7 +535,7 @@ A safe change ID, target stable specs, and optional supporting documents.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `change-id` | `safe kebab-case ID` | yes | New project change directory and selector identity. |
+| `change-id` | `safe unique ID` | yes | Unused across active and archived changes. The name archive is reserved. |
 | `--targets` | `comma-separated project.md \| sources.yaml \| claims.yaml \| manuscript.yaml` | yes | Stable specs whose meaning may change. |
 | `--with` | `comma-separated design \| tasks \| delta` | no | Optional supporting documents; duplicates are ignored. |
 
@@ -547,9 +547,9 @@ researchspec propose refine-scope --targets project.md,claims.yaml --with delta
 
 ### `researchspec decide <selector>`
 
-Record a human verdict on a Gate, graph Decision, or project change
+Record a human decision or mark an accepted project change as applied
 
-- When to use: Run when a human explicitly confirms a formal Gate verdict, overrides a failed Gate, chooses a graph branch, or resolves a proposed spec change.
+- When to use: Record an explicit human choice for a Gate, override, graph branch or project change. Acceptance leaves specs untouched. After editing and verifying every approved target, use `--mark-applied` alone.
 - Workspace: `required`
 - Static effect: `write`
 - Related commands: `instructions`, `show`, `archive`
@@ -557,6 +557,7 @@ Record a human verdict on a Gate, graph Decision, or project change
 | Command option | Required | Purpose |
 | --- | --- | --- |
 | `--decision <choice>` | no | accept, reject, defer, or supersede |
+| `--mark-applied` | no | record verified application of an accepted change, preserving its decision |
 | `--actor-name <name>` | no | human actor name |
 | `--reason <text>` | no | decision rationale |
 | `--verdict <verdict>` | no | Gate verdict: pass, pass_with_conditions, or fail |
@@ -566,11 +567,12 @@ Record a human verdict on a Gate, graph Decision, or project change
 
 #### Input shape
 
-One selector-specific human decision; option groups cannot be mixed.
+Choose one decision or application action for the selector.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `change:<id>` | `--decision + --actor-name + optional --reason` | no | Project change outcome: accept, reject, defer, or supersede. |
+| `change:<id>` | `--decision + --actor-name + --reason` | no | Project change outcome: accept, reject, defer, or supersede. |
+| `change:<id>` | `--mark-applied` | no | Attest that the accepted scope matches the current specs after verifying references and delta results. |
 | `gate:<run>/<gate>` | `--verdict + --actor-name + optional --reason` | no | Append pass, pass_with_conditions, or fail. |
 | `gate:<run>/<gate>` | `--override + --actor-name + --reason` | no | Approve the current failed Gate override. |
 | `decision:<run>/<decision>` | `--choice + --actor-name + optional --reason` | no | Record the confirmed branch choice. |
@@ -586,13 +588,14 @@ Examples:
 researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"
 researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"
 researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"
+researchspec decide change:refine-scope --mark-applied
 ```
 
 ### `researchspec archive <change-id>`
 
 Archive a finalized project change after resolution
 
-- When to use: Run after a proposed change has been applied to stable specs (or rejected/deferred/superseded) to close it out cleanly.
+- When to use: Archive the current verified applied, rejected or superseded change. Deferred changes remain active. Use the original change selector to inspect history.
 - Workspace: `required`
 - Static effect: `write`
 - Related commands: `list`, `show`
@@ -603,7 +606,7 @@ One project change ID.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `change-id` | `safe change ID` | yes | Applied, rejected, deferred, or superseded change to archive. |
+| `change-id` | `safe change ID` | yes | Applied, rejected or superseded change to archive. |
 
 Examples:
 

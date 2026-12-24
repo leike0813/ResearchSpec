@@ -169,7 +169,8 @@ The locked direction is:
   LaTeX projects or files, DOCX and PDF
   before review. For bilingual review retain both originals, ordered passage
   groups and language tags. Review remains advisory and retains source and
-  authorization checks.
+  authorization checks. Preparing, reading, and discussing a browser review
+  stay read-only; submission writes only the scoped review result.
 - `researchspec init` prepares a schema `"2"` graph workspace and preset
   profiles; it does not start academic work.
 - User-Agent dialogue starts from a natural research task and discovers suitable
@@ -198,8 +199,21 @@ The locked direction is:
   state. Resume a related unfinished run there even if a note claims completion.
 - Stable specs hold confirmed scope, claims, limitations, and delivery
   requirements. Candidate questions, provisional positions, and draft outlines
-  remain in ordinary working files. Promoting or changing a commitment uses
-  the existing project change lifecycle.
+  remain in ordinary working files. A first confirmed journal, an accepted
+  source identifier correction that preserves its evidence, or a supplement
+  that does not change claim strength may be recorded directly by the main
+  Agent and validated. Any material change to an existing commitment uses a
+  project change even when the user has already decided; an empty destination
+  field does not make such a change ordinary maintenance. Inquiry, preference,
+  and approval of one identifiable current proposal are distinct; reuse an
+  explicit decision across its stated scope without asking it again, and ask
+  only about genuinely new consequences or unresolved choices. A valid
+  acceptance records the human decision; the main Agent applies only the
+  approved scope, checks it, and then explicitly marks it applied. Do not infer
+  authorization from keywords, CLI output, workers, checks, or review
+  feedback. Browser annotations and review results never substitute for Gate,
+  Decision, branch, alternate-model, plugin, destructive, or experiment
+  consent.
 - The single built-in Research Schema is `academic-research` definition version
   1. Keep its four specs, paths, templates, guidance and `specs.*` bindings in
   `src/core/contracts/research-schema.ts`. Workspace schema `"2"` owns layout
@@ -971,7 +985,11 @@ Writing and review skills should refer to claim IDs instead of inferring allowed
 claims from prose.
 
 High-impact changes to claim scope, strength, contribution, or causal language
-require a proposed contract change and human decision.
+require a project change and human decision. An annotation that materially
+changes these commitments identifies its owning current project change and
+waits for acceptance; wording, formatting, explanation, or evidence organization
+alone needs no proposal. Review feedback is advisory and grants no approval or
+execution permission.
 
 ### 3. Make Human Decisions First-Class
 
@@ -980,7 +998,12 @@ residue.
 
 Changing research questions, target output, contribution scope, manuscript
 structure, review-response strategy, or accepted limitations must be represented
-in the relevant graph Decision or proposed project change.
+in the relevant graph Decision or project change. An explicit current decision
+is recorded once and applied within its exact scope without asking again. New
+material consequences or unresolved choices remain subject to human decision.
+Gate verdicts, branch choices, alternate-model use, plugin installation,
+destructive work, and experiment reruns keep their separate confirmation
+boundaries.
 
 ### 4. Keep Workflow State Separate From Research Specs
 
@@ -1002,9 +1025,13 @@ deterministic single-owner mutations.
 Follow the OpenSpec pattern: current specs are the truth; proposed changes live
 separately until accepted.
 
-Do not silently edit stable specs for high-impact changes. Create a reviewable
-project change. Accepting a change does not apply it; the specs must be edited
-explicitly and validated before the change becomes `applied`.
+Use `instructions change:<id>` to resume from the current decision, targets
+and work records. After acceptance, edit the approved scope and verify every
+target before `decide change:<id> --mark-applied`. The coordinator archives
+the current verified applied, rejected or superseded change without further
+consent. Deferred changes await a new decision. Keep the original selector
+in history. Retry only the outstanding step after interruption. Manuscript
+edits still follow the ARSU revision contract.
 
 ## ARSU Mapping Guidance
 
@@ -1095,7 +1122,8 @@ For research contract files:
 
 - create during init or migration;
 - do not overwrite during update;
-- only overwrite with explicit `--force` or accepted contract patches.
+- honor explicit user consent and the owning project change scope for edits;
+  `--force` never authorizes overwriting stable specs or changes.
 
 ## Agent Behavior When Editing This Repository
 
@@ -1110,7 +1138,7 @@ When implementing features:
 4. Keep human review in the loop for high-impact research changes.
 5. Keep adapters simple and file-based.
 6. Add tests around generated file trees, schema validation, drift detection,
-   contract patch behavior, and ARSU mapping rules when those surfaces change.
+   project change transitions, and ARSU mapping rules when those surfaces change.
 7. Do not introduce runtime LLM dependencies.
 
 ## Definition of Done

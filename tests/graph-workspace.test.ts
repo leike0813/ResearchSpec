@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { access, appendFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, appendFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -32,6 +32,30 @@ void test("graph workspace format accepts schema 2 and rejects schema 1", async 
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+void test("the change index reports inconsistent packages while retaining historic deferrals", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "researchspec-change-"));
+  try {
+    const workspace = await writeBaseWorkspace(root);
+    const decision = { outcome: "deferred", decided_by: "Reviewer", decided_at: "2026-12-01T00:00:00Z", reason: "Wait for evidence" };
+    for (const entry of [
+      { id: "history", status: "deferred", decision },
+      { id: "duplicate", status: "draft", targets: ["claims.yaml", "claims.yaml"] },
+      { id: "wrong", status: "applied", decision },
+      { id: "extra", status: "proposed" },
+    ]) {
+      const dir = path.join(workspace, "changes", entry.id === "history" ? "archive" : "", entry.id);
+      await mkdir(dir, { recursive: true });
+      const header = { schema_version: "2", targets: ["project.md"], ...entry };
+      await writeFile(path.join(dir, "change.md"), `---\n${stringify(header)}---\n# Change\n`);
+      if (entry.id === "extra") await writeFile(path.join(dir, "notes.md"), "Working notes");
+    }
+    const index = await loadGraphWorkspaceIndex(workspace);
+    assert.deepEqual(index.archivedChanges[0]?.change.decision, decision);
+    assert.deepEqual(index.diagnostics.filter(d => d.code === "change_invalid").map(d => path.basename(path.dirname(d.path ?? ""))).sort(), ["duplicate", "wrong"]);
+    assert.ok(index.diagnostics.some(d => d.code === "change_document_unexpected"));
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 void test("init creates empty stable specs once and preserves later research through re-init and update", async () => {

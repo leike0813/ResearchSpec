@@ -222,8 +222,9 @@ const definitions: readonly CliCommandDefinition[] = [
       "researchspec propose refine-scope --targets project.md,claims.yaml --with delta",
     ],
   }),
-  command("decide", ["decide"], "decide <selector>", "governance", "Record a human verdict on a Gate, graph Decision, or project change", "required", "write", [
+  command("decide", ["decide"], "decide <selector>", "governance", "Record a human decision or mark an accepted project change as applied", "required", "write", [
     option("decision", "--decision <choice>", "accept, reject, defer, or supersede"),
+    option("markApplied", "--mark-applied", "record verified application of an accepted change, preserving its decision"),
     option("actorName", "--actor-name <name>", "human actor name"),
     option("reason", "--reason <text>", "decision rationale"),
     option("verdict", "--verdict <verdict>", "Gate verdict: pass, pass_with_conditions, or fail"),
@@ -231,15 +232,16 @@ const definitions: readonly CliCommandDefinition[] = [
     option("override", "--override", "approve an override of the current failed Gate"),
     option("evidenceRole", "--evidence-role <role>", "owning handoff role used as Gate evidence"),
   ], ["instructions", "show", "archive"], {
-    whenToUse: "Run when a human explicitly confirms a formal Gate verdict, overrides a failed Gate, chooses a graph branch, or resolves a proposed spec change.",
+    whenToUse: "Record an explicit human choice for a Gate, override, graph branch or project change. Acceptance leaves specs untouched. After editing and verifying every approved target, use `--mark-applied` alone.",
     examples: [
       'researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"',
       'researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"',
       'researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"',
+      "researchspec decide change:refine-scope --mark-applied",
     ],
   }),
   command("archive", ["archive"], "archive <change-id>", "governance", "Archive a finalized project change after resolution", "required", "write", [], ["list", "show"], {
-    whenToUse: "Run after a proposed change has been applied to stable specs (or rejected/deferred/superseded) to close it out cleanly.",
+    whenToUse: "Archive the current verified applied, rejected or superseded change. Deferred changes remain active. Use the original change selector to inspect history.",
     examples: [
       "researchspec archive refine-scope",
     ],

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -227,6 +227,153 @@ void test("non-interactive plugin installation requires explicit confirmation", 
   }
 });
 
+void test("change instructions and writes agree across active states and read-only history", async () => {
+  const root = await tempProject();
+  try {
+    init(root);
+    const changes = path.join(root, "researchspec", "changes");
+    const run = (...args: string[]) => runCli([...args, "--json"], root);
+    const decision = (id: string, outcome: string) => run("decide", `change:${id}`, "--decision", outcome, "--actor-name", "Reviewer", "--reason", `Grounds for ${outcome}`);
+    const inspect = (id: string, status: string, actions: string[]) => {
+      const data = parseEnvelope<{ change: { status: string }; allowed_actions: string[]; documents: string[] }>(run("instructions", `change:${id}`)).data;
+      assert.equal(data?.change.status, status);
+      assert.deepEqual(data.allowed_actions, actions);
+      assert.deepEqual(data.documents, ["change.md"]);
+    };
+    const before = await hashPath(changes);
+    for (const targets of ["claims.yaml,claims.yaml", "project.md,", ",", ""]) {
+      assert.equal(run("propose", "bad", "--targets", targets).status, 2);
+    }
+    assert.equal(await hashPath(changes), before);
+    for (const [id, outcome, status] of [["draft", "supersede", "superseded"], ["proposed", "reject", "rejected"]] as const) {
+      const directory = path.join(changes, id);
+      if (id === "draft") {
+        await mkdir(directory);
+        await writeFile(path.join(directory, "change.md"), '---\nschema_version: "2"\nid: draft\nstatus: draft\ntargets: [project.md]\n---\n# Draft\n');
+      } else {
+        assert.equal(run("propose", id, "--targets", "project.md").status, 0);
+        assert.deepEqual(await readdir(directory), ["change.md"]);
+      }
+      inspect(id, id, ["decide"]);
+      assert.notEqual(run("archive", id).status, 0);
+      assert.notEqual(run("decide", `change:${id}`, "--mark-applied").status, 0);
+      if (id === "draft") {
+        assert.equal(decision(id, "defer").status, 0);
+        inspect(id, "deferred", ["decide"]);
+        assert.notEqual(run("archive", id).status, 0);
+      }
+      assert.equal(decision(id, outcome).status, 0);
+      inspect(id, status, ["archive"]);
+      assert.notEqual(decision(id, "accept").status, 0);
+      assert.equal(run("archive", id).status, 0);
+      inspect(id, status, []);
+      const archived = await hashPath(changes);
+      assert.notEqual(decision(id, "accept").status, 0);
+      assert.notEqual(run("archive", id).status, 0);
+      assert.equal(await hashPath(changes), archived);
+      if (id === "draft") assert.ok((await readFile(path.join(changes, "archive", id, "change.md"), "utf8")).includes("Grounds for defer"));
+    }
+  } finally { await cleanup(root); }
+});
+
+void test("acceptance and successful checks alone never apply a change, and every target must remain valid", async () => {
+  const root = await tempProject();
+  try {
+    init(root);
+    const project = path.join(root, "researchspec/specs/project.md");
+    const change = path.join(root, "researchspec/changes/scope/change.md");
+    const run = (...args: string[]) => runCli([...args, "--json"], root);
+    const mark = () => run("decide", "change:scope", "--mark-applied");
+    assert.equal(run("propose", "scope", "--targets", "project.md,claims.yaml").status, 0);
+    assert.equal(run("decide", "change:scope", "--decision", "accept", "--actor-name", "Reviewer", "--reason", "Use pilot only").status, 0);
+    const accepted = await readFile(change, "utf8");
+    const original = await readFile(project, "utf8");
+    assert.equal(run("check", "all", "--strict").status, 0);
+    assert.notEqual(run("archive", "scope").status, 0);
+    await rm(project);
+    assert.notEqual(mark().status, 0);
+    await writeFile(project, original + "Pilot only\n");
+    await writeFile(path.join(root, "researchspec/specs/claims.yaml"), stringify({
+      schema_version: "2", claims: [{ claim_id: "pilot", wording: "Pilot", strength: "tentative", supporting_source_ids: ["unknown"] }],
+    }));
+    assert.notEqual(mark().status, 0);
+    assert.equal(await readFile(change, "utf8"), accepted);
+  } finally { await cleanup(root); }
+});
+
+void test("mark-applied verifies the actual delta and preserves the scoped approval through archive", async () => {
+  const root = await tempProject();
+  try {
+    init(root);
+    const workspace = path.join(root, "researchspec");
+    const specs = path.join(workspace, "specs");
+    const dir = path.join(workspace, "changes", "evidence");
+    const run = (...args: string[]) => runCli([...args, "--json"], root);
+    const selector = "change:evidence";
+    const mark = (...args: string[]) => run("decide", selector, "--mark-applied", ...args);
+    const accept = () => run("decide", selector, "--decision", "accept", "--actor-name", "Researcher", "--reason", "Replace pilot");
+    const show = () => parseEnvelope<{ frontmatter: { status: string; decision: unknown }; body: string; archived: boolean }>(run("show", selector)).data;
+    const actions = () => parseEnvelope<{ allowed_actions: string[] }>(run("instructions", selector)).data?.allowed_actions;
+    assert.equal(run("propose", "evidence", "--targets", "sources.yaml,claims.yaml", "--with", "delta").status, 0);
+    assert.deepEqual((await readdir(dir)).sort(), ["change.md", "delta.yaml"]);
+    const header = path.join(dir, "change.md");
+    await writeFile(header, (await readFile(header, "utf8")).replace("status: proposed", "status: proposed # review note"));
+    const source = { source_id: "final", title: "New data", source_type: "dataset" };
+    const old = { ...source, source_id: "pilot" };
+    const claim = { claim_id: "result", wording: "May improve", strength: "tentative", supporting_source_ids: ["final"] };
+    const writeSpec = (id: string, rows: unknown[]) => writeFile(path.join(specs, `${id}.yaml`), stringify({ schema_version: "2", [id]: rows }));
+    const operations = [
+      { operation: "remove", target: "sources", id: "pilot" },
+      { operation: "add", target: "sources", id: "final", value: source },
+      { operation: "add", target: "claims", id: "result", value: claim },
+    ];
+    await writeFile(path.join(dir, "delta.yaml"), stringify({ schema_version: "2", operations }));
+    await writeSpec("sources", [source]);
+    assert.notEqual(run("check", "changes").status, 0);
+    assert.notEqual(accept().status, 0);
+    await writeSpec("sources", [old]);
+    const before = await hashPath(specs);
+    assert.equal(accept().status, 0);
+    const accepted = show();
+    assert.equal(accepted?.frontmatter.status, "accepted");
+    assert.equal(await hashPath(specs), before);
+    const pending = await hashPath(dir);
+    assert.notEqual(accept().status, 0);
+    assert.notEqual(run("archive", "evidence").status, 0);
+    assert.notEqual(mark().status, 0);
+    await writeSpec("claims", [claim]);
+    assert.notEqual(mark("--dry-run").status, 0);
+    await writeSpec("sources", [old, source]);
+    assert.notEqual(mark().status, 0);
+    await writeSpec("sources", [source]);
+    for (const group of ["specs", "changes"]) assert.equal(run("check", group).status, 0);
+    assert.deepEqual(actions(), ["mark-applied"]);
+    for (const flags of [["--actor-name", "Other"], ["--reason", "Different"], ["--decision", "reject"], ["--verdict", "pass"], ["--choice", "x"], ["--override"], ["--evidence-role", "x"]]) {
+      assert.equal(mark(...flags).status, 2);
+    }
+    assert.equal(run("decide", "gate:run-01/test", "--mark-applied").status, 2);
+    assert.equal(mark("--dry-run").status, 0);
+    assert.equal(await hashPath(dir), pending);
+    await appendFile(path.join(dir, "change.md"), "\nReplaced pilot with final data and verified the claim.\n");
+    const result = mark();
+    assert.equal(result.status, 0, result.stdout);
+    assert.deepEqual(actions(), ["archive"]);
+    assert.notEqual(mark().status, 0);
+    await writeSpec("sources", [{ ...source, title: "Changed" }]);
+    assert.notEqual(run("archive", "evidence").status, 0);
+    await writeSpec("sources", [source]);
+    assert.equal(run("archive", "evidence").status, 0);
+    const archived = show();
+    assert.equal(archived?.archived, true);
+    assert.equal(archived.frontmatter.status, "applied");
+    assert.ok((await readFile(path.join(workspace, "changes/archive/evidence/change.md"), "utf8")).includes("# review note"));
+    assert.deepEqual(archived.frontmatter.decision, accepted.frontmatter.decision);
+    assert.equal(archived.body, accepted.body + "\nReplaced pilot with final data and verified the claim.\n");
+    await writeSpec("sources", [{ ...source, title: "Later change" }]);
+    assert.equal(run("check", "changes").status, 0);
+  } finally { await cleanup(root); }
+});
+
 void test("graph propose, decide and archive manage schema 2 project changes", async () => {
   const root = await tempProject();
   try {
@@ -237,6 +384,7 @@ void test("graph propose, decide and archive manage schema 2 project changes", a
     const proposedRaw = runCli(["propose", "rejected-change", "--targets", "project.md,sources.yaml,claims.yaml,manuscript.yaml", "--with", "design,tasks", "--json"], root);
     const proposed = parseEnvelope(proposedRaw);
     assert.equal(proposed.ok, true, proposedRaw.stdout);
+    assert.deepEqual((await readdir(path.join(root, "researchspec", "changes", "rejected-change"))).sort(), ["change.md", "design.md", "tasks.md"]);
     const listedChanges = runCli(["list", "changes", "--json"], root);
     const listed = parseEnvelope<{ items: Array<{ id: string }> }>(listedChanges);
     assert.equal(listed.ok, true, listedChanges.stdout);

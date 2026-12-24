@@ -18,7 +18,8 @@ status --json
 
 运行 selectors 包括 `profile:`、`run:`、`node:`、`gate:`、`decision:` 和 `change:`。
 Inspection 命令另有 stable spec、handoff 与 tool selectors；每个命令只接受 catalog 声明的子集。
-`show` 接受 `procedure:`、`profile:`、`run:`、`node:` 和 `change:` selectors。其他命令的 selector 子集以 CLI handbook 和 typed catalog 为准。
+`show` 接受 `schema:academic-research`、`procedure:`、`profile:`、`run:`、`node:` 和 `change:` selectors。
+`instructions spec:<id>` 只提供单份规格的维护指导。其他选择器以 CLI handbook 和 typed catalog 为准。
 
 ## 十六个顶层命令
 
@@ -32,11 +33,11 @@ Inspection 命令另有 stable spec、handoff 与 tool selectors；每个命令�
 | `advance` | 校验并完成执行节点 |
 | `check` | 对选定 owner 或 workspace 做只读结构检查 |
 | `list` | 稳定排序并以 cursor 分页列出 owner；`list tools` 展示入口机制与发现回退 |
-| `show` | 展示一个 procedure、profile、run、node 或 project change |
+| `show` | 展示内置研究规格集合、procedure、profile、run、node 或 project change |
 | `handoff` | 渲染或替换一个 run handoff |
 | `pack` | 为一组 owner 或单个 owner 生成确定性上下文包 |
 | `propose` | 创建 project change |
-| `decide` | 记录 Gate、override、graph Decision 或 change decision |
+| `decide` | 记录 Gate、override、graph Decision、项目变更决定或经核实的应用结果 |
 | `archive` | 归档达到终态的 project change |
 | `doctor` | 只读诊断 workspace 与受管投影 |
 | `plugin` | 管理静态、经审查的 domain Skill 投影 |
@@ -52,9 +53,12 @@ delivery snapshot，用于 format 前的 Quarto 可用性判断。
 
 ## 写入与失败
 
-Stable specs、project changes、handoffs 和外部交付物可由用户或 Agent 直接维护。CLI 独占
-`run.yaml`、`graph.yaml` 和 node instances 中的 lifecycle、Gate、override、Decision 与
-transition。
+主 Agent 可在授权范围内维护稳定规格、项目变更正文、handoff 和外部交付物。CLI 独占变更状态和决定，
+以及 `run.yaml`、`graph.yaml` 和 node instances 中的 lifecycle、Gate、override、Decision 与 transition。
+
+`instructions change:<id>` 和写命令按同一状态规则选择动作。接受时规格保持原样。协调者落实批准范围并
+核对所有目标后，单独执行 `decide change:<id> --mark-applied`。CLI 校验文件、引用和可选 delta 的终值，
+自由正文的语义仍由协调者核实。仅已应用、已拒绝和已取代的变更可以归档。归档后仍用原选择器查阅。
 
 所有 CLI 文件输入使用同一安全项目相对路径合同：拒绝绝对路径、遍历、空路径、当前目录、
 反斜杠歧义和解析到 `researchspec/` 内的路径。验证失败时不写控制文件。

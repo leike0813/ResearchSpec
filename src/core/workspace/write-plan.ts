@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { chmod, lstat, mkdir, readFile, readdir, readlink, rename, rm, writeFile } from "node:fs/promises";
+import { chmod, lstat, mkdir, readFile, readdir, readlink, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { assertPathWithinRoot } from "./path-boundary.js";
@@ -26,16 +26,18 @@ export interface WritePlan {
   operations: PlannedWrite[];
   readPreconditions?: ReadPrecondition[];
   ensureDirectories?: string[];
+  createDirectories?: string[];
   boundaryRoot?: string;
 }
 
 export interface WritePlanExecutionOptions {
+  dryRun?: boolean;
   validateCommittedState?: () => Promise<void>;
 }
 
 export interface ReadPrecondition {
   path: string;
-  expectedHash: string;
+  expectedHash: string | null;
   reason: string;
 }
 
@@ -150,13 +152,24 @@ export async function executeWritePlan(plan: WritePlan, options: WritePlanExecut
     await assertPlanBoundaries(plan, transaction);
     for (const precondition of plan.readPreconditions ?? []) {
       await assertPlanBoundary(plan.boundaryRoot, precondition.path);
-      if (!(await exists(precondition.path)) || await hashPath(precondition.path) !== precondition.expectedHash) {
+      const present = await exists(precondition.path);
+      if (precondition.expectedHash === null ? present : !present || await hashPath(precondition.path) !== precondition.expectedHash) {
         throw writeConflict(`Read precondition changed (${precondition.reason}): ${precondition.path}`);
       }
     }
     for (const entry of transaction) {
       await assertTransactionBoundaries(entry);
       await verifyPrecondition(entry.operation);
+    }
+    for (const directory of plan.createDirectories ?? []) {
+      await assertPlanBoundary(plan.boundaryRoot, directory);
+      if (await exists(directory)) throw writeConflict(`Directory already exists: ${directory}`);
+    }
+    if (options.dryRun) return;
+    for (const directory of plan.createDirectories ?? []) {
+      await assertPlanBoundary(plan.boundaryRoot, directory);
+      await mkdir(directory);
+      createdDirectories.push(directory);
     }
     for (const directory of [...new Set(plan.ensureDirectories ?? [])].sort(compareText)) {
       await assertPlanBoundary(plan.boundaryRoot, directory);
@@ -183,12 +196,14 @@ export async function executeWritePlan(plan: WritePlan, options: WritePlanExecut
         await assertTransactionBoundaries(entry);
         await mkdir(path.dirname(entry.operation.path), { recursive: true });
         await assertTransactionBoundaries(entry);
+        await verifyPrecondition(entry.operation);
         await rename(entry.operation.sourcePath, entry.operation.path);
         entry.committed = true;
         continue;
       }
       await assertTransactionBoundaries(entry);
-      entry.hadOriginal = await exists(entry.operation.path);
+      await verifyPrecondition(entry.operation);
+      entry.hadOriginal = entry.operation.action !== "create";
       if (entry.hadOriginal) {
         await assertTransactionBoundaries(entry);
         await rename(entry.operation.path, entry.backup);
@@ -201,6 +216,7 @@ export async function executeWritePlan(plan: WritePlan, options: WritePlanExecut
     }
     await options.validateCommittedState?.();
   } catch (error) {
+    if (options.dryRun) throw error;
     for (const entry of [...transaction].reverse()) {
       if (entry.committed && entry.operation.action === "move" && entry.operation.sourcePath) {
         if (await canMutateTransaction(entry, [entry.operation.path, entry.operation.sourcePath])) {
@@ -217,7 +233,7 @@ export async function executeWritePlan(plan: WritePlan, options: WritePlanExecut
       if (await canMutateTransaction(entry, [entry.temporary])) await rm(entry.temporary, { force: true }).catch(() => undefined);
     }
     for (const directory of [...createdDirectories].reverse()) {
-      if (await canUseBoundary(plan.boundaryRoot, [directory])) await rm(directory, { recursive: false, force: true }).catch(() => undefined);
+      if (await canUseBoundary(plan.boundaryRoot, [directory])) await rmdir(directory).catch(() => undefined);
     }
     throw error;
   }
@@ -304,9 +320,13 @@ export async function hashPath(target: string): Promise<string> {
   if (info.isSymbolicLink()) return sha256(`symlink:${await readlink(target)}`);
   if (info.isFile()) return sha256(await readFile(target));
   if (!info.isDirectory()) return sha256(`other:${String(info.mode)}`);
-  const parts: string[] = [];
-  for (const entry of (await readdir(target)).sort(compareText)) parts.push(`${entry}\0${await hashPath(path.join(target, entry))}`);
-  return sha256(parts.join("\n"));
+  const entries = new Map<string, string>();
+  for (const entry of await readdir(target)) entries.set(entry, await hashPath(path.join(target, entry)));
+  return hashDirectoryEntries(entries);
+}
+
+export function hashDirectoryEntries(entries: ReadonlyMap<string, string>): string {
+  return sha256([...entries.keys()].sort(compareText).map(name => `${name}\0${entries.get(name) ?? ""}`).join("\n"));
 }
 
 async function verifyPrecondition(operation: PlannedWrite): Promise<void> {

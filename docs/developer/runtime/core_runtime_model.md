@@ -4,7 +4,9 @@
 
 ## 1. 文件 owner
 
-四份 stable specs 拥有已确认的研究承诺；graph profiles 拥有能力执行图；每个 run 拥有 frozen graph 与 lifecycle；每个 node instance 拥有状态、Gate attempts 和 Decisions；handoff 拥有边界 input/output role/path；project change 拥有尚未应用的高影响更新。
+四份 stable specs 保存已确认的研究承诺。graph profiles 定义能力执行图，每个 run 保存 frozen graph 与 lifecycle。
+node instance 记录状态、Gate attempts 和 Decisions。handoff 声明边界 input/output role/path。
+project change 记录对已有承诺的实质修改、用户决定与应用结果，归档后保留原有身份。
 
 论文、报告、评审、图表和数据保存在项目内、`researchspec/` 外，跨 run 使用时通过 handoff 声明。
 

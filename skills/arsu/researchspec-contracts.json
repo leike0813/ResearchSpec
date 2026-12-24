@@ -31,8 +31,8 @@
       ],
       "mutation_authorities": [
         "ResearchSpec CLI exclusively mutates run, node, handoff, Gate, Decision, override, and transition state",
-        "the owning Agent or human authors boundary files and project change documents",
-        "stable specs may be edited directly; high-impact changes should be proposed and reviewed first"
+        "the producer authors boundary files. Only the coordinator maintains change bodies and uses the CLI for decisions, application and archival",
+        "the coordinator can record first confirmed facts and meaning-preserving updates directly, then validate. Material revisions require an accepted project change"
       ],
       "notes": [
         "academic-paper uses the shared current ResearchSpec file-contract preflight.",
@@ -61,8 +61,8 @@
       ],
       "mutation_authorities": [
         "ResearchSpec CLI exclusively mutates run, node, handoff, Gate, Decision, override, and transition state",
-        "the owning Agent or human authors boundary files and project change documents",
-        "stable specs may be edited directly; high-impact changes should be proposed and reviewed first"
+        "the producer authors boundary files. Only the coordinator maintains change bodies and uses the CLI for decisions, application and archival",
+        "the coordinator can record first confirmed facts and meaning-preserving updates directly, then validate. Material revisions require an accepted project change"
       ],
       "notes": [
         "academic-paper-reviewer uses the shared current ResearchSpec file-contract preflight.",
@@ -91,8 +91,8 @@
       ],
       "mutation_authorities": [
         "ResearchSpec CLI exclusively mutates run, node, handoff, Gate, Decision, override, and transition state",
-        "the owning Agent or human authors boundary files and project change documents",
-        "stable specs may be edited directly; high-impact changes should be proposed and reviewed first"
+        "the producer authors boundary files. Only the coordinator maintains change bodies and uses the CLI for decisions, application and archival",
+        "the coordinator can record first confirmed facts and meaning-preserving updates directly, then validate. Material revisions require an accepted project change"
       ],
       "notes": [
         "academic-pipeline uses the shared current ResearchSpec file-contract preflight.",
@@ -121,8 +121,8 @@
       ],
       "mutation_authorities": [
         "ResearchSpec CLI exclusively mutates run, node, handoff, Gate, Decision, override, and transition state",
-        "the owning Agent or human authors boundary files and project change documents",
-        "stable specs may be edited directly; high-impact changes should be proposed and reviewed first"
+        "the producer authors boundary files. Only the coordinator maintains change bodies and uses the CLI for decisions, application and archival",
+        "the coordinator can record first confirmed facts and meaning-preserving updates directly, then validate. Material revisions require an accepted project change"
       ],
       "notes": [
         "deep-research uses the shared current ResearchSpec file-contract preflight.",
@@ -151,8 +151,8 @@
       ],
       "mutation_authorities": [
         "ResearchSpec CLI exclusively mutates run, node, handoff, Gate, Decision, override, and transition state",
-        "the owning Agent or human authors boundary files and project change documents",
-        "stable specs may be edited directly; high-impact changes should be proposed and reviewed first"
+        "the producer authors boundary files. Only the coordinator maintains change bodies and uses the CLI for decisions, application and archival",
+        "the coordinator can record first confirmed facts and meaning-preserving updates directly, then validate. Material revisions require an accepted project change"
       ],
       "notes": [
         "sr-screener uses the shared current ResearchSpec file-contract preflight.",

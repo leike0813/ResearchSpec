@@ -20,7 +20,9 @@ work/annotation-intake/<session-id>/
 - Patch mapping 将 annotation IDs 映射到 ARSU revision patch operations。
 
 Raw observation、normalized interpretation 和最终学术判断必须明确分开。模糊或高影响批注在用户
-确认前保持 pending。
+确认前保持 pending。若批注会改变研究范围、主张、稿件结构或来源政策，协调者记录影响并关联
+对应的 `change:<id>`，在该范围获得明确接受后再落实。措辞、格式、解释或证据整理不改变承诺时
+无需提案。审阅结果仅提供反馈，不授予编辑或推进流程的权限。
 
 ## 3. 跨边界使用
 

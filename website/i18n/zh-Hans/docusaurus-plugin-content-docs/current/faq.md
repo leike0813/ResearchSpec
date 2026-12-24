@@ -50,7 +50,7 @@ description: 关于安装、AI Agent 支持、工作流模式、插件与许可�
 
 ### 可以直接手改 ResearchSpec 目录里的文件吗？
 
-你可以直接编辑 `researchspec/specs/*`、`researchspec/changes/` 下的 project change，以及 run 的 `handoff.md` 文件（还有 `researchspec/` 外的全部交付物）；但不要手改 `run.yaml`、`graph.yaml` 或 `nodes/*.yaml`——工作流状态必须始终通过 CLI 修改。
+你可以编辑规格内容、变更正文、run 的 `handoff.md` 和外部交付物。首次确认的事实可直接记录并检查。实质改变已有承诺时，要先接受对应的项目变更。变更状态、决定以及 `run.yaml`、`graph.yaml`、`nodes/*.yaml` 中的流程状态均由 CLI 维护。
 
 ### `doctor` 会自动修复问题吗？旧版工作区怎么办？
 

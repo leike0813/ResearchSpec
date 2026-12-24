@@ -112,7 +112,7 @@ Use these user-owned files in both standalone and graph work. In status, \`overv
 
 - Read \`RESEARCH.md\` for the current picture. Check the relevant confirmed specs, actual inputs and current outputs. For a history question or a decision that depends on prior attempts, search \`RESEARCH-HISTORY.md\` by topic, date or recent relevant events and follow the necessary evidence. Avoid scanning the project or replaying the whole history.
 - For sustained work, maintain a nearby README or reuse an existing report or equivalent record in place. Verify the version, prior preferences and next step. Reuse confirmed choices that still apply. Never select by modification time. A corrected dataset alone does not establish that a model was rerun. Report differences and continue when clear, correcting confirmed references. If task identity, required input or next step remains unclear, ask one focused question naming the alternatives or affected material. Pause only dependent work.
-- Stable specs govern accepted commitments. Compare the request with the purpose cards from \`researchspec show schema:academic-research --json\`. Reuse known cues. For relevant specs only, read \`researchspec instructions spec:<id> --json\` as needed and inspect the actual \`project_path\`. The template is an empty example. Guidance grants no action. Keep undecided matters open and use the project change lifecycle for new or changed commitments.
+- Stable specs govern confirmed commitments. Compare the request with the purpose cards from \`researchspec show schema:academic-research --json\`. Reuse known cues. For relevant specs only, read \`researchspec instructions spec:<id> --json\` as needed and inspect the actual \`project_path\`. The template is an empty example. Guidance grants no action. Determine first confirmed facts or meaning-preserving maintenance (record directly with evidence), explicit decisions within their scope (record once, apply and mark applied), and unresolved material changes (propose, then wait). Exploration stays in working files, and an empty field does not erase an existing commitment recorded elsewhere.
 - A venue can be settled before claims or sources. For a stronger abstract check project contribution, claim strength and limits, and manuscript audience. Trace relevant evidence by source ID. Keep search candidates in working bibliographies until adopted.
 - Only the CLI establishes workflow state. If a record says a Gate passed but the CLI shows it pending, report it pending and follow its exact instructions.
 
@@ -215,6 +215,10 @@ ${REVIEW_DISCUSSION}
 
 For either protocol, before any formal action, reread the exact current selector instructions, present the recommendation, obtain the required human confirmation, and call the existing CLI command. The receiving service writes only review result files; it never edits manuscript, captures, SQLite, handoff, or workflow state. A workspace export never approves a Gate, chooses a Decision, advances a node, edits a handoff, or commits manuscript/SQLite bytes; formal Gate verdicts and Decision choices stay in dialogue.
 
+If an annotation would change stable scope, claims, structure, source policy, or workflow meaning, link it to the owning project change and keep the change unapplied until a human decision covers it. Wording, formatting, explanatory, or evidence-organization feedback needs no project change. Review results stay advisory and never authorize stable-spec edits, workflow actions, or consent boundaries.
+
+Browser review is read-only before submission: preparing the page, reading, and discussing never modifies source material. After an explicit submission, validate the result and apply accepted intent through the owning contract; a review result is not a formal approval or execution permission.
+
 If the page cannot be opened, a port is unavailable, or the user prefers conversation, render the same items in chat and preserve the same result fields and confirmation boundary. Do not make browser availability a workflow prerequisite.
 
 ## Native
@@ -250,7 +254,9 @@ A profile with no documented inheritance, an unknown effective model, or an alte
 - To explain current work, read status and the narrowest matching \`show\` or \`instructions\` selector. Separate known file facts from interpretation and unknowns.
 - To inspect or export an owner, use the relevant read command or \`pack run:<id>\` / \`pack change:<id>\`; ordinary boundary deliverables remain project files outside \`researchspec/\`.
 - To verify, activate the exact Verify procedure or run the narrowest static \`check\` target. Verification recommendations do not mutate controls.
-- To finish governed work, satisfy the current packet, record every separately confirmed control, advance the owning node, and reread status until the selected run is complete. Archive only when the user requests the corresponding archive transaction.
+- To finish governed work, satisfy the current packet, record every separately confirmed control, advance the owning node, and reread status until the selected run is complete.
+- Inspect \`instructions change:<id>\` and the current targets. Reuse a clear choice for that scope. After acceptance, edit only approved content, record the actual result and pending effects in the body, and check specs and changes. Compare every target with the approval before \`decide change:<id> --mark-applied\`. Passing checks alone cannot establish meaning.
+- Archive only the current verified applied, rejected or superseded change without asking again. Leave deferrals active. Use \`change:<id>\` in history, record a lasting event once and refresh the overview. On interruption reread the package, files and work records. Retry only the missing step, including any failed history or overview update.
 
 ## Human Consent Boundaries
 
@@ -300,6 +306,10 @@ The ResearchSpec CLI must validate payloads and selectors; render current instru
 Broad request: check status, project context and relevant materials in an initialized workspace, compare candidate routes, inspect the selected profile, present its exact entry summary, obtain confirmation, start once, and continue from the returned frontier.
 
 Bounded request: check project context and status, search procedures, inspect and activate one standalone packet, write the requested ordinary deliverable, and return its path without creating workflow state.
+
+Project change: if the user says “以后都改投期刊 B”, record one project change for that stated scope without asking whether to switch again. If only the submission target is approved, update the verified venue field and list pending format work without claiming the manuscript is complete. If format constraints are also approved, keep the change accepted until they are actually applied. If the user only asks what switching would involve, compare options without creating a decision or editing commitments. After verified application, archive without another housekeeping request; if a later change alters an applied commitment, propose a new change.
+
+Material method change: if the request changes causal analysis to correlational analysis, inspect project methods, source evidence uses, claim strength and limits, manuscript structure, figures, analyses, abstracts, deliveries and active runs. Present which items become invalid, need review or reconfirmation, or survive. Editing starts only after a human decision, and all affected stable targets are handled as one bounded change. Frozen graphs do not rewrite themselves, so report unfinished downstream work separately. If deferred, keep it discoverable; if rejected or superseded, archive directly and preserve the reason.
 
 Near miss: if the user asks only how a command works, use compact help${surface === "skill" ? " and the installed CLI handbook" : ""}. Do not start a run. If the user later requests a mutation, return to status and exact selector instructions first.
 

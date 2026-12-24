@@ -39,10 +39,13 @@ import { reviewWorkspaceInstruction } from "../../review-workspace/instructions.
 import { inspectProjectEntries } from "../../adapters/project-entry.js";
 import { inspectPaperHumanizerHooks } from "../../adapters/prompt-guard.js";
 import { CliError, success, type CommandContext, type CommandResult } from "../types.js";
+import { changeInstructions } from "./graph-context.js";
 
 export type GraphDoctorOptions = Record<string, never>;
 export interface GraphStartOptions { input?: string; selector: string; confirmedBy?: string }
 export interface GraphDecideOptions {
+  markApplied?: boolean;
+  evidenceRole?: string;
   verdict?: "pass" | "pass_with_conditions" | "fail";
   override?: boolean;
   choice?: string;
@@ -327,21 +330,7 @@ export async function handleGraphInstructions(selector: string, context: Command
       ...(reviewWorkspace === undefined ? {} : { review_workspace: reviewWorkspace }),
     }, { stdout: `Graph profile instructions: ${profileId}\n` });
   }
-  if (selector.startsWith("change:")) {
-    const changeId = selector.slice("change:".length);
-    const record = [...index.changes, ...index.archivedChanges].find((item) => item.id === changeId);
-    if (!record) throw new CliError("change_not_found", `Project change not found: ${changeId}`, 1);
-    const pending = ["draft", "proposed"].includes(record.change.status);
-    return success("instructions", {
-      selector,
-      kind: "change",
-      change: record.change,
-      archived: record.archived,
-      documents: ["change.md", ...record.documents.keys()],
-      allowed_actions: record.archived ? [] : pending ? ["decide"] : ["archive"],
-      mutation_authority: "researchspec decide/archive",
-    }, { stdout: `Change instructions: ${changeId}\n` });
-  }
+  if (selector.startsWith("change:")) return changeInstructions(index, selector.slice("change:".length));
   if (selector.startsWith("run:")) {
     const runId = selector.slice("run:".length);
     const record = index.runs.find((item) => item.run?.run_id === runId);
@@ -675,7 +664,7 @@ function diagnosticMatchesTarget(filePath: string | undefined, target: CurrentCh
   if (target === "profiles") return normalized.includes("/profiles/");
   if (target === "runs") return normalized.includes("/runs/") && !normalized.endsWith("/handoff.md");
   if (target === "handoffs") return normalized.endsWith("/handoff.md");
-  if (target === "changes") return normalized.includes("/changes/");
+  if (target === "changes") return normalized.includes("/changes/") || normalized.endsWith("/changes");
   if (target === "tools") return normalized.includes("tool-installation-manifest") || normalized.includes("/.agents/") || normalized.includes("/.claude/");
   if (target === "plugins") return normalized.includes("/plugins/") || normalized.includes("plugin");
   if (target === "literature-adapters") return normalized.includes("zotero") || normalized.includes("literature");

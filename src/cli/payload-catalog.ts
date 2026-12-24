@@ -114,12 +114,13 @@ export const CLI_PAYLOADS = {
     field("--scope", "all | specs | profiles | runs | changes | run:<id> | change:<id>", false, "Bundle scope; defaults to all."),
   ]),
   propose: payload("options", "A safe change ID, target stable specs, and optional supporting documents.", [
-    field("change-id", "safe kebab-case ID", true, "New project change directory and selector identity."),
+    field("change-id", "safe unique ID", true, "Unused across active and archived changes. The name archive is reserved."),
     field("--targets", `comma-separated ${ProjectChangeTargetSchema.options.join(" | ")}`, true, "Stable specs whose meaning may change."),
     field("--with", "comma-separated design | tasks | delta", false, "Optional supporting documents; duplicates are ignored."),
   ]),
-  decide: payload("selector-options", "One selector-specific human decision; option groups cannot be mixed.", [
-    field("change:<id>", "--decision + --actor-name + optional --reason", false, "Project change outcome: accept, reject, defer, or supersede."),
+  decide: payload("selector-options", "Choose one decision or application action for the selector.", [
+    field("change:<id>", "--decision + --actor-name + --reason", false, "Project change outcome: accept, reject, defer, or supersede."),
+    field("change:<id>", "--mark-applied", false, "Attest that the accepted scope matches the current specs after verifying references and delta results."),
     field("gate:<run>/<gate>", "--verdict + --actor-name + optional --reason", false, "Append pass, pass_with_conditions, or fail."),
     field("gate:<run>/<gate>", "--override + --actor-name + --reason", false, "Approve the current failed Gate override."),
     field("decision:<run>/<decision>", "--choice + --actor-name + optional --reason", false, "Record the confirmed branch choice."),
@@ -127,7 +128,7 @@ export const CLI_PAYLOADS = {
     "Exactly one selector-specific option group is valid.",
     "--override cannot be combined with --verdict.",
   ]),
-  archive: payload("options", "One project change ID.", [field("change-id", "safe change ID", true, "Applied, rejected, deferred, or superseded change to archive.")]),
+  archive: payload("options", "One project change ID.", [field("change-id", "safe change ID", true, "Applied, rejected or superseded change to archive.")]),
   plugin: none("No direct payload. Select one of the plugin subcommands."),
   "plugin-list": payload("options", "Optional discovery filters.", [
     field("--installed", "boolean", false, "Show only workspace-selected domains."),

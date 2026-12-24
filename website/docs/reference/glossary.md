@@ -26,7 +26,7 @@ description: Key ResearchSpec terms explained plainly
 
 **Procedure** — A loadable capability with declared input and output roles, activated on demand via `researchspec instructions procedure:<id>`.
 
-**Project change** — A reviewable proposal under `researchspec/changes/` for high-impact edits to stable specs, resolved via `propose` -> `decide` -> spec edits -> `archive`.
+**Project change** — A proposal under `researchspec/changes/` to alter an existing commitment. After acceptance, edit and verify the affected specs, then run `decide change:<id> --mark-applied` and `archive <id>`. Rejected and superseded changes can be archived directly. Deferred changes remain active.
 
 **Run** — One frozen graph execution under `researchspec/runs/<run-id>/`.
 
