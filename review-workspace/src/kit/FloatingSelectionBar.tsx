@@ -1,5 +1,5 @@
 import { autoUpdate, flip, offset, shift, useFloating, type VirtualElement } from "@floating-ui/react-dom";
-import { Pencil } from "lucide-react";
+import { MessageCircle, Pencil } from "lucide-react";
 import { useEffect } from "react";
 
 interface FloatingSelectionBarProps {
@@ -8,6 +8,7 @@ interface FloatingSelectionBarProps {
   label?: string;
   getReferenceRect: () => DOMRect | null;
   onActivate(): void;
+  onDiscuss?: () => void;
   onBlurEmpty?: () => void;
 }
 
@@ -17,6 +18,7 @@ export function FloatingSelectionBar({
   label = "添加批注",
   getReferenceRect,
   onActivate,
+  onDiscuss,
   onBlurEmpty,
 }: FloatingSelectionBarProps) {
   const { refs, floatingStyles, update } = useFloating({
@@ -38,20 +40,36 @@ export function FloatingSelectionBar({
     update();
   }, [open, getReferenceRect, refs, update]);
 
-  return (
+  const trigger = (
     <button
-      ref={refs.setFloating}
+      ref={onDiscuss ? undefined : refs.setFloating}
       id={id}
       type="button"
-      className="selection-toolbar-btn"
+      className={onDiscuss ? undefined : "selection-toolbar-btn"}
       hidden={!open}
-      style={open ? floatingStyles : undefined}
+      style={open && !onDiscuss ? floatingStyles : undefined}
       onPointerDown={(event) => event.preventDefault()}
-      onBlur={() => onBlurEmpty?.()}
+      onBlur={onDiscuss ? undefined : onBlurEmpty}
       onClick={onActivate}
     >
       <Pencil size={13} aria-hidden="true" />
       <span>{label}</span>
     </button>
+  );
+  if (!onDiscuss) return trigger;
+  return (
+    <div
+      ref={refs.setFloating}
+      className="selection-toolbar-btn selection-toolbar"
+      hidden={!open}
+      style={open ? floatingStyles : undefined}
+      onPointerDown={(event) => event.preventDefault()}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) onBlurEmpty?.(); }}
+    >
+      {trigger}
+      <button id="selection-discuss" type="button" onClick={onDiscuss}>
+        <MessageCircle size={13} aria-hidden="true" />讨论
+      </button>
+    </div>
   );
 }

@@ -11,8 +11,9 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { assembleReviewWorkspace, createReviewWorkspaceResultV2, createRevisionMasterResult, reviewBlocksFromMarkdown, startReviewSession } from "../src/review-workspace.js";
-import { publishReviewSnapshot, resumeReviewSession, revokeReviewSession, waitForReviewSubmission } from "../src/review-workspace/session.js";
+import { publishReviewSnapshot, resumeReviewSession, reviewDiscussionCommand, revokeReviewSession, waitForReviewSubmission } from "../src/review-workspace/session.js";
 import { revisionMasterFixture } from "./helpers/revision-master.js";
+import { createDiscussion } from "../src/review-workspace/discussion.js";
 
 async function fixture(revisionMaster = false) {
   const root = await mkdtemp(path.join(tmpdir(), "rs-session-"));
@@ -37,8 +38,68 @@ async function fixture(revisionMaster = false) {
   const post = (payload: unknown, headers: Record<string, string> = {}) => fetch(session.url + "result", {
     method: "POST", headers: { "Content-Type": "application/json", Origin: new URL(session.url).origin, "X-Review-Token": token, ...headers }, body: JSON.stringify(payload),
   });
-  return { input, session, workspace, result, post, root, dir, token };
+  const discuss = (payload: unknown, route = "discussion", currentToken = token) => fetch(session.url + route, {
+    method: "POST", headers: { "Content-Type": "application/json", Origin: new URL(session.url).origin, "X-Review-Token": currentToken },
+    body: JSON.stringify(payload),
+  });
+  return { input, session, workspace, result, post, root, dir, token, discuss };
 }
+
+void test("page contact renews discussion and 15 minutes without contact retires it", async t => {
+  const f = await fixture();
+  t.after(() => f.session.close());
+  assert.equal(f.workspace.schema_version, "2");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const chat = createDiscussion(f.workspace, []);
+  const state = () => chat.browser({ action: "state", after: 0 });
+  for (let i = 0; i < 2; i++) {
+    t.mock.timers.tick(14 * 60_000);
+    assert.equal(state().status, "online");
+  }
+  t.mock.timers.tick(15 * 60_000);
+  assert.equal(state().status, "expired");
+  t.mock.timers.reset();
+});
+
+void test("discussion authenticates separate roles, retries one frozen question and preserves receipt delivery", { timeout: 10000 }, async t => {
+  const f = await fixture();
+  t.after(() => f.session.close());
+  const { sessionId } = f.session;
+  const agent = (action: unknown) => reviewDiscussionCommand(f.root, sessionId, action);
+  const wait = { action: "wait", after: 0 };
+  const state = { action: "state", after: 0 };
+  assert.equal(f.workspace.schema_version, "2");
+  const block = f.workspace.document.blocks[1];
+  const anchor = { kind: "text", snapshot_id: f.workspace.snapshot_id, block_id: block.id,
+    start: 0, end: 7, exact_quote: "Visible", prefix: "", suffix: "" };
+  const ask = { action: "ask", id: randomUUID(), question: "Explain this.", anchor };
+  assert.equal((await f.discuss(wait, "discussion-agent")).status, 403);
+  assert.equal((await f.discuss({ ...ask, anchor: { ...anchor, exact_quote: "Changed" } })).status, 400);
+  const question = agent(wait);
+  assert.ok((await f.discuss(ask)).ok);
+  assert.ok((await f.discuss(ask)).ok);
+  assert.equal((await f.discuss({ ...ask, question: "Conflict" })).status, 409);
+  assert.equal((await f.discuss({ ...ask, id: randomUUID() })).status, 409);
+  const event = await question;
+  assert.equal(event.paragraph, block.text);
+  assert.deepEqual(await agent(wait), event);
+  const reply = { action: "reply", id: event.id, answer: "A suggestion" };
+  await assert.rejects(agent({ ...reply, id: ask.id }));
+  await agent(reply);
+  await agent(reply);
+  const data = await (await f.discuss(state)).json() as { turns: { answer: string }[] };
+  assert.deepEqual(data.turns.map(turn => turn.answer), [reply.answer]);
+  assert.deepEqual(await readdir(f.session.historyDir), []);
+  const waiting = agent(wait);
+  const result = f.result();
+  assert.ok((await f.post({ submission_id: randomUUID(), result })).ok);
+  assert.deepEqual(await waiting, { event: "review_saved", ...await waitForReviewSubmission(f.root, sessionId) });
+  assert.deepEqual(JSON.parse(await readFile(f.session.resultPath, "utf8")), result);
+  const done = agent({ action: "wait", after: 1 });
+  assert.ok((await f.discuss({ action: "end" })).ok);
+  assert.deepEqual(await done, { event: "discussion_ended", reason: "ended" });
+  assert.ok((await f.post({ submission_id: randomUUID(), result: f.result(2) })).ok);
+});
 
 for (const revisionMaster of [false, true]) {
   void test(`session preserves complete exports, retries and receipt ordering (${revisionMaster ? "revision-master" : "v2"})`, async (t) => {
@@ -209,8 +270,9 @@ void test("Node session entry reports ready and committed files to a waiting Age
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
   const readyLine = await lines.next();
   assert.ok(!readyLine.done);
-  const ready = JSON.parse(readyLine.value) as { event: string; url: string; result_path: string };
+  const ready = JSON.parse(readyLine.value) as { event: string; url: string; result_path: string; discussion: boolean };
   assert.equal(ready.event, "review_ready");
+  assert.equal(ready.discussion, true);
   assert.equal(ready.result_path, f.session.resultPath);
   const html = await (await fetch(ready.url)).text();
   const token = JSON.parse(html.match(/'X-Review-Token':("[a-f0-9]+")/)?.[1] ?? "null") as string;
@@ -239,6 +301,7 @@ for (const revision of [false, true]) {
     const f = await fixture(revision);
     const { sessionId: id, url } = f.session;
     t.after(() => f.session.close());
+    assert.equal((await f.discuss({action: "state", after: 0})).status, revision ? 404 : 200);
     const first = { submission_id: randomUUID(), result: f.result() };
     const waiting = waitForReviewSubmission(f.root, id, 0, 3000);
     assert.equal((await f.post(first)).status, 200);
@@ -248,9 +311,26 @@ for (const revision of [false, true]) {
     await mkdir(dir);
     const workspacePath = path.join(dir, "workspace.json");
     await writeFile(workspacePath, JSON.stringify(next));
+    const block = f.workspace.schema_version === "2" && f.workspace.document.blocks[1];
+    const ask = block && { action: "ask", id: randomUUID(), question: "Discuss this paragraph.", anchor: {
+      kind: "whole", block_id: block.id, snapshot_id: f.workspace.snapshot_id,
+      exact_quote: block.text, prefix: "", suffix: "", resource_id: null,
+    } };
+    const wait = { action: "wait", after: 1 };
+    if (ask) assert.ok((await f.discuss(ask)).ok);
+    const previous = ask && await reviewDiscussionCommand(f.root, id, wait);
     await publishReviewSnapshot(f.root, id, { ...f.input, workspacePath });
     const updated = await (await fetch(url)).text();
     assert.match(updated, /Next manuscript/);
+    assert.equal((await f.discuss({action: "end"})).status, revision ? 404 : 409);
+    const token = updated.match(/'X-Review-Token':"([a-f0-9]+)"/)?.[1] ?? "";
+    if (ask && previous) {
+      const repeated = { ...ask, anchor: { ...ask.anchor, snapshot_id: next.snapshot_id } };
+      assert.ok((await f.discuss(repeated, "discussion", token)).ok);
+      const current = await reviewDiscussionCommand(f.root, id, wait);
+      await assert.rejects(reviewDiscussionCommand(f.root, id, { action: "reply", id: previous.id, answer: "Old response" }));
+      assert.deepEqual(await reviewDiscussionCommand(f.root, id, wait), current);
+    }
     assert.equal((await f.post(first)).status, 409);
     assert.deepEqual(await readdir(path.join(dir, "results")), []);
     await f.session.close();
@@ -260,7 +340,6 @@ for (const revision of [false, true]) {
     assert.equal(resumed.cursor, 1);
     assert.equal(resumed.resultPath, path.join(dir, "result.json"));
     assert.equal((await waitForReviewSubmission(f.root, id)).submission_id, first.submission_id);
-    const token = updated.match(/'X-Review-Token':"([a-f0-9]+)"/)?.[1] ?? "";
     const result = next.schema_version === "2"
       ? createReviewWorkspaceResultV2({ workspace: next, revision: 1, exportedAt: new Date().toISOString() })
       : createRevisionMasterResult({ workspace: next, revision: 1 });

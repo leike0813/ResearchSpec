@@ -10,6 +10,7 @@ import {
   Keyboard,
   ListTree,
   Lock,
+  MessageCircle,
   MessageSquare,
   PanelLeft,
   PanelRight,
@@ -27,9 +28,11 @@ import {
   makeWholeFlowTextAnchor,
 } from "../../core/flow-anchor";
 import { copyTextToClipboard, scrollIntoContainer } from "../../core/storage";
-import type { ReviewBlock } from "../../core/types";
+import type { CommentAnchor, ReviewBlock } from "../../core/types";
+import { discussionContext } from "../../../../src/review-workspace/discussion-target";
 import { isDraftAnchorUsable, makeWholeAnchor, WHOLE_KINDS } from "../../core/v2-contract";
 import { BrandMark } from "../../kit/BrandMark";
+import { ConfirmDialog } from "../../kit/ConfirmDialog";
 import { FloatingComposer } from "../../kit/FloatingComposer";
 import { FloatingOverlapMenu, type FloatingMenuAction } from "../../kit/FloatingOverlapMenu";
 import { FloatingSelectionBar } from "../../kit/FloatingSelectionBar";
@@ -41,6 +44,8 @@ import { notifyToast } from "../../kit/toast";
 import { ToastViewport } from "../../kit/ToastViewport";
 import { TooltipButton } from "../../kit/TooltipButton";
 import { AnnotationRail } from "./AnnotationRail";
+import { DiscussionPanel } from "./DiscussionPanel";
+import { useDiscussion, type DiscussionTarget } from "./discussion";
 import type { RenderedMark } from "./BlockView";
 import { rangeForTextAnchor, rangeOffset } from "./dom-range";
 import { InfoDialog } from "./InfoDialog";
@@ -117,6 +122,11 @@ export function App() {
   const [isNarrow, setIsNarrow] = useState(() => window.matchMedia("(max-width:768px)").matches);
   const [leftOpen, setLeftOpen] = useState(() => !window.matchMedia("(max-width:768px)").matches);
   const [rightOpen, setRightOpen] = useState(() => !window.matchMedia("(max-width:768px)").matches);
+  const [discussing, setDiscussing] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const chat = useDiscussion(workspace);
+  const { target, setTarget, setUnread } = chat;
+  const canDiscuss = chat.available && (chat.status === "online" || chat.status === "reconnecting");
   const [infoOpen, setInfoOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [currentSectionId, setCurrentSectionId] = useState<string | null>(null);
@@ -185,6 +195,63 @@ export function App() {
   // Derived entries, filters, marks, search hits
   const allEntries = useMemo(() => computeUnifiedEntries(workspace, indexes, comments), [workspace, indexes, comments]);
 
+  useEffect(() => {
+    if (chat.unread && rightOpen && discussing) setUnread(false);
+  }, [chat.unread, rightOpen, discussing, setUnread]);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport || !isNarrow || !discussing || !rightOpen) return;
+    const style = document.documentElement.style;
+    const adjust = () => {
+      style.setProperty("--discussion-height", viewport.height + "px");
+      style.setProperty("--discussion-top", viewport.offsetTop + "px");
+    };
+    adjust();
+    viewport.addEventListener("resize", adjust);
+    viewport.addEventListener("scroll", adjust);
+    return () => {
+      viewport.removeEventListener("resize", adjust);
+      viewport.removeEventListener("scroll", adjust);
+      style.removeProperty("--discussion-height");
+      style.removeProperty("--discussion-top");
+    };
+  }, [isNarrow, discussing, rightOpen]);
+
+  const startDiscussion = useCallback((anchor: CommentAnchor, annotation?: string) => {
+    if (!workspace) return;
+    setTarget({ anchor, annotation, ...discussionContext(workspace.document, anchor.block_id) });
+    setPendingSelection(null);
+    window.getSelection()?.removeAllRanges();
+    setDiscussing(true);
+    setRightOpen(true);
+    if (isNarrow) setLeftOpen(false);
+    requestAnimationFrame(() => document.getElementById("discussion-question")?.focus({ preventScroll: true }));
+  }, [workspace, isNarrow, setPendingSelection, setTarget]);
+
+  const discussBlock = useCallback((id: string) => {
+    const block = indexes?.blockMap.get(id);
+    if (block && workspace) startDiscussion(makeWholeFlowTextAnchor(workspace.document.blocks, id, workspace.snapshot_id)
+      ?? makeWholeAnchor(block, workspace.snapshot_id));
+  }, [indexes, workspace, startDiscussion]);
+
+  const discussSelection = useCallback(() => {
+    if (!pendingSelection || !workspace) return;
+    const { startBlockId, start, endBlockId, end } = pendingSelection;
+    const anchor = makeFlowTextAnchor(workspace.document.blocks, startBlockId, start, endBlockId, end, workspace.snapshot_id);
+    if (anchor) startDiscussion(anchor);
+  }, [pendingSelection, workspace, startDiscussion]);
+
+  const discussEntry = useCallback((entry: (typeof allEntries)[number]) => {
+    if (!entry.location || !workspace) return;
+    const { blockId, start, end } = entry.location;
+    const block = indexes?.blockMap.get(blockId);
+    if (!block) return;
+    const anchor = entry.comment?.anchor ?? makeFlowTextAnchor(workspace.document.blocks, blockId, start, blockId, end, workspace.snapshot_id)
+      ?? makeWholeAnchor(block, workspace.snapshot_id);
+    startDiscussion(anchor, entry.body);
+  }, [workspace, indexes, startDiscussion]);
+
   const isVisibleEntry = useCallback(
     (entry: (typeof allEntries)[number]) => {
       if (originFilter !== "all" && entry.origin !== originFilter) return false;
@@ -249,8 +316,15 @@ export function App() {
       });
       map.set(entry.location.blockId, list);
     }
+    if (target && canDiscuss) {
+      for (const slice of expandAnchorToBlockSlices(workspace.document.blocks, target.anchor)) {
+        const list = map.get(slice.blockId) ?? [];
+        list.push({ ...slice, id: "", discussion: true, active: false, mine: false });
+        map.set(slice.blockId, list);
+      }
+    }
     return map;
-  }, [allEntries, activeId, workspace]);
+  }, [allEntries, activeId, workspace, target, canDiscuss]);
 
   const searchHitBlocks = useMemo(() => {
     const q = docSearch.trim().toLowerCase();
@@ -292,7 +366,7 @@ export function App() {
         setRightOpen(false);
       }
       const prevY = sc.scrollTop;
-      const target = wrap.querySelector<HTMLElement>("mark.active") ?? wrap;
+      const target = wrap.querySelector<HTMLElement>(".discussion-quote, mark.active") ?? wrap;
       const nextTop = Math.max(0, sc.scrollTop + target.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight * 0.23);
       sc.scrollTop = nextTop;
       if (Math.abs(prevY - sc.scrollTop) > 20) pushScrollStop(prevY);
@@ -307,12 +381,23 @@ export function App() {
     [isNarrow, pushScrollStop, setShowComparison],
   );
 
+  const locateDiscussion = (where: DiscussionTarget) => {
+    setTarget(where);
+    const id = where.anchor.block_id;
+    if (workspace?.document.comparison) {
+      if (where.side === "左稿") setShowComparison(true);
+      if (!blockElsRef.current.has(id)) useV2Store.getState().setOnlyChangedDiffs(false);
+    }
+    requestAnimationFrame(() => jumpToBlock(id, true));
+  };
+
   const activateAnnotation = useCallback(
     (id: string, fromDocument: boolean) => {
       const entry = allEntries.find((e) => e.id === id);
       if (!entry) return;
       setActiveId(id, { forceVisible: fromDocument });
       if (fromDocument) {
+        setDiscussing(false);
         setRightOpen(true);
         if (isNarrow) setLeftOpen(false);
         requestAnimationFrame(() => {
@@ -434,14 +519,14 @@ export function App() {
         if (!st.composer || st.composer.reselecting) captureSelection();
       }
       if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
-        if (document.activeElement?.id !== "selection-action") {
+        if (!document.activeElement?.closest("#selection-action, .selection-toolbar")) {
           setPendingSelection(null);
         }
       }
     };
     const onDocClick = (event: MouseEvent) => {
       const target = event.target as Element | null;
-      if (useV2Store.getState().pendingSelection && !target?.closest("#selection-action, [data-text-target], [data-block-wrap]")) {
+      if (useV2Store.getState().pendingSelection && !target?.closest("#selection-action, .selection-toolbar, [data-text-target], [data-block-wrap]")) {
         setPendingSelection(null);
       }
     };
@@ -456,11 +541,19 @@ export function App() {
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (infoOpen || shortcutsOpen || imageModal || formulaSourceBlockId) return;
+      if (infoOpen || shortcutsOpen || imageModal || formulaSourceBlockId || confirmEnd || event.isComposing) return;
       const target = event.target as HTMLElement | null;
       const inInput = Boolean(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable));
 
       if (event.key === "Escape") {
+        if (discussing && target?.closest(".rs-right-pane")) {
+          event.preventDefault();
+          setDiscussing(false);
+          if (isNarrow) setRightOpen(false);
+          const anchor = chat.target?.anchor;
+          if (anchor) blockElsRef.current.get(anchor.block_id)?.querySelector<HTMLElement>("[data-text-target]")?.focus({ preventScroll: true });
+          return;
+        }
         if (composer) {
           event.preventDefault();
           closeComposer(true);
@@ -498,8 +591,13 @@ export function App() {
         stepAnnotation(-1);
       } else if (event.key === "/") {
         event.preventDefault();
+        setDiscussing(false);
         setRightOpen(true);
         requestAnimationFrame(() => cardSearchInputRef.current?.focus());
+      } else if (canDiscuss && event.key.toLowerCase() === "d") {
+        const id = target?.closest<HTMLElement>("[data-block-wrap]")?.dataset.blockId;
+        if (pendingSelection) discussSelection();
+        else if (id) discussBlock(id);
       } else if (event.key === "?") {
         event.preventDefault();
         setShortcutsOpen(true);
@@ -521,6 +619,7 @@ export function App() {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [
+    confirmEnd, discussing, chat.target, canDiscuss, discussBlock, discussSelection,
     infoOpen,
     shortcutsOpen,
     imageModal,
@@ -778,11 +877,12 @@ export function App() {
           <TooltipButton
             id="openR"
             className={`icon-btn hide-narrow${rightOpen ? " on" : ""}`}
-            label="批注面板"
+            label={chat.available ? "批注与讨论" : "批注面板"}
             disabled={!workspace}
             onClick={() => setRightOpen((v) => !v)}
           >
             <PanelRight size={15} />
+            {chat.unread && <span className="overall-dot" aria-label="讨论有新回复" />}
           </TooltipButton>
 
           <button
@@ -879,7 +979,7 @@ export function App() {
           }}
           leftAriaLabel="文档目录与搜索"
           centerAriaLabel="稿件阅读区"
-          rightAriaLabel="批注"
+          rightAriaLabel={chat.available ? "批注与讨论" : "批注"}
           leftPane={
             <TocRail
               currentSectionId={currentSectionId}
@@ -908,6 +1008,7 @@ export function App() {
               onScroll={updateScrollTracking}
               onCaptureSelection={captureSelection}
               onAddWhole={openComposerForWhole}
+              onDiscussBlock={canDiscuss ? discussBlock : undefined}
               onOpenMarks={handleOpenMarks}
               onOpenObjectMenu={handleOpenObjectMenu}
               registerBlockEl={registerBlockEl}
@@ -915,6 +1016,21 @@ export function App() {
           }
           rightPane={
             <AnnotationRail
+              discussion={chat.available ? {
+                open: discussing, unread: chat.unread, toggle: setDiscussing, start: canDiscuss ? discussEntry : undefined,
+                panel: <DiscussionPanel
+                  target={target} turns={chat.turns} status={chat.status} busy={chat.busy}
+                  onAsk={chat.ask} onTarget={setTarget} onLocate={locateDiscussion}
+                  onSave={(turn, body) => {
+                    if (!saveComposer({ anchor: turn.target.anchor, body })) return false;
+                    setDiscussing(false);
+                    locateDiscussion(turn.target);
+                    notifyToast("已保存为我的批注");
+                    return true;
+                  }}
+                  onRetry={chat.retry} onEnd={() => setConfirmEnd(true)}
+                />,
+              } : undefined}
               allEntries={allEntries}
               shownEntries={shownEntries}
               isForcedShown={isForcedShown}
@@ -949,18 +1065,29 @@ export function App() {
               id: "mnav-ann",
               label: `批注 (${allEntries.length})`,
               icon: <MessageSquare size={17} />,
-              active: rightOpen,
+              active: rightOpen && !discussing,
               onClick: () => {
-                setRightOpen((v) => !v);
+                setRightOpen(!rightOpen || discussing);
+                setDiscussing(false);
                 setLeftOpen(false);
               },
             },
+            ...(chat.available ? [{
+              id: "mnav-discuss", label: chat.unread ? "讨论 ·" : "讨论", icon: <MessageCircle size={17} />,
+              active: rightOpen && discussing,
+              onClick: () => {
+                setRightOpen(!rightOpen || !discussing);
+                setDiscussing(true);
+                setLeftOpen(false);
+              },
+            }] : []),
           ]}
         />
       )}
 
       <FloatingSelectionBar
         id="selection-action"
+        onDiscuss={canDiscuss ? discussSelection : undefined}
         open={Boolean(pendingSelection && !composer)}
         getReferenceRect={getSelectionRect}
         onActivate={() => {
@@ -1079,8 +1206,13 @@ export function App() {
         </Dialog.Portal>
       </Dialog.Root>
 
+      <ConfirmDialog open={confirmEnd} onOpenChange={setConfirmEnd} title="结束讨论？"
+        description="结束后不能继续提问。已有回复仍可转为批注，审阅结果不会自动提交。"
+        confirmLabel="结束讨论" onConfirm={() => void chat.end()} />
       <InfoDialog open={infoOpen} onOpenChange={setInfoOpen} />
-      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} shortcuts={V2_SHORTCUTS} />
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} shortcuts={canDiscuss
+        ? [...V2_SHORTCUTS, { action: "讨论选区或当前段落", keys: "d" }, { action: "发送问题", keys: "Ctrl/⌘Enter" }]
+        : V2_SHORTCUTS} />
       <ToastViewport />
     </Tooltip.Provider>
   );

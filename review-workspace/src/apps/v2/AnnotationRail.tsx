@@ -11,6 +11,13 @@ interface AnnotationRailProps {
   cardsContainerRef: React.RefObject<HTMLDivElement | null>;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
   onActivateFromRail(id: string): void;
+  discussion?: {
+    open: boolean;
+    unread: boolean;
+    toggle(open: boolean): void;
+    start?: (entry: UnifiedReviewEntry) => void;
+    panel: React.ReactNode;
+  };
   onCloseRail(): void;
 }
 
@@ -21,6 +28,7 @@ export function AnnotationRail({
   cardsContainerRef,
   searchInputRef,
   onActivateFromRail,
+  discussion,
   onCloseRail,
 }: AnnotationRailProps) {
   const workspace = useV2Store((s) => s.workspace);
@@ -130,7 +138,14 @@ export function AnnotationRail({
     <>
       <div className="ann-head">
         <div className="rail-title-row">
-          <div className="rs-row" style={{ gap: "6px" }}>
+          {discussion ? <div className="review-switch" role="group" aria-label="审阅侧栏">
+            <button type="button" aria-pressed={!discussion.open} onClick={() => discussion.toggle(false)}>
+              批注 <span className="badge badge-muted">{counts.total}</span>
+            </button>
+            <button type="button" aria-pressed={discussion.open} onClick={() => discussion.toggle(true)}>
+              讨论{discussion.unread && <span className="overall-dot" aria-label="有新回复" />}
+            </button>
+          </div> : <div className="rs-row" style={{ gap: "6px" }}>
             <span className="rail-title">批注</span>
             <span className="badge badge-muted" id="rail-count">
               {counts.total}
@@ -138,14 +153,14 @@ export function AnnotationRail({
             <span className="rs-meta" id="card-count">
               显示 {shownEntries.length} / {counts.total} 项
             </span>
-          </div>
+          </div>}
           <div className="rs-row" style={{ gap: "4px" }}>
             <button
               type="button"
               className="btn btn-ghost btn-xs"
               id="btn-overall"
               aria-expanded={overallOpen}
-              onClick={() => setOverallOpen((v) => !v)}
+              onClick={() => { discussion?.toggle(false); setOverallOpen((v) => !v); }}
             >
               <FileText size={13} aria-hidden="true" />
               <span>整体说明</span>
@@ -157,6 +172,7 @@ export function AnnotationRail({
           </div>
         </div>
 
+        {!discussion?.open && <>
         <div className="filter-pills" role="group" aria-label="批注来源筛选">
           <button
             type="button"
@@ -240,9 +256,11 @@ export function AnnotationRail({
             <option value="defer">暂缓</option>
           </select>
         </div>
+        </>}
       </div>
 
-      {overallOpen && (
+      {discussion && <div className="discussion-wrapper" hidden={!discussion.open}>{discussion.panel}</div>}
+      {overallOpen && !discussion?.open && (
         <div className="overall-note-box" id="overall-box">
           <label htmlFor="overall">整体说明</label>
           <textarea
@@ -256,13 +274,13 @@ export function AnnotationRail({
         </div>
       )}
 
-      {isForcedShown && (
+      {isForcedShown && !discussion?.open && (
         <p className="forced-bar" id="forced">
           已临时显示所选批注，筛选条件未改变。
         </p>
       )}
 
-      <div ref={cardsContainerRef} className="ann-list" id="cards">
+      <div ref={cardsContainerRef} className="ann-list" id="cards" hidden={discussion?.open}>
         {grouped.length === 0 ? (
           <div className="empty-state">
             <div className="empty-state-icon">
@@ -308,6 +326,7 @@ export function AnnotationRail({
                     isExpanded={Boolean(expandedIds[entry.id])}
                     decision={entry.origin === "agent" ? decisions[entry.id] : undefined}
                     onActivate={onActivateFromRail}
+                    onDiscuss={discussion?.start}
                     onToggleExpand={handleToggleCardExpand}
                     onDisposition={setItemDisposition}
                     onNoteChange={setItemNote}

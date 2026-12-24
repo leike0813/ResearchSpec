@@ -1,22 +1,11 @@
-import type { CommentAnchor, ReviewBlock, TableCoords, TextAnchor } from "./types";
+import { getFlowGroup } from "../../../src/review-workspace/discussion-target";
+export { getFlowGroup, sameTableCell } from "../../../src/review-workspace/discussion-target";
+import type { CommentAnchor, ReviewBlock, TextAnchor } from "./types";
 
 export interface AnchorBlockSlice {
   blockId: string;
   start: number;
   end: number;
-}
-
-export function sameTableCell(a: TableCoords | undefined, b: TableCoords | undefined): boolean {
-  if (!a && !b) return true;
-  if (!a || !b) return false;
-  return (
-    a.id === b.id &&
-    a.row === b.row &&
-    a.column === b.column &&
-    a.header === b.header &&
-    a.rowspan === b.rowspan &&
-    a.colspan === b.colspan
-  );
 }
 
 export function isFlowInlineAtomic(block: ReviewBlock): boolean {
@@ -27,26 +16,6 @@ export function isFlowSelectableBlock(block: ReviewBlock): boolean {
   if (block.kind === "image") return false;
   if (block.kind === "formula") return block.display !== true;
   return true;
-}
-
-export function getFlowGroup(blocks: readonly ReviewBlock[], blockId: string): ReviewBlock[] {
-  const index = blocks.findIndex((b) => b.id === blockId);
-  if (index < 0) return [];
-  const target = blocks[index]!;
-  if (target.flow === undefined) return [target];
-  let start = index;
-  while (start > 0) {
-    const prev = blocks[start - 1]!;
-    if (prev.flow !== target.flow || prev.source_path !== target.source_path || !sameTableCell(prev.table, target.table)) break;
-    start -= 1;
-  }
-  let end = index;
-  while (end + 1 < blocks.length) {
-    const next = blocks[end + 1]!;
-    if (next.flow !== target.flow || next.source_path !== target.source_path || !sameTableCell(next.table, target.table)) break;
-    end += 1;
-  }
-  return blocks.slice(start, end + 1);
 }
 
 export function canSpanFlowRange(group: readonly ReviewBlock[], startIdx: number, endIdx: number): boolean {

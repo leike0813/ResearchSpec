@@ -392,6 +392,14 @@ export const ReviewAnchorSchema = z.discriminatedUnion("kind", [
   ReviewImageAnchorSchema,
 ]);
 
+export function reviewAnchorError(workspace: ReviewWorkspaceV2, anchor: ReviewAnchor, block: ReviewBlock | undefined) {
+  if (!block || anchor.snapshot_id !== workspace.snapshot_id) return "Comment target missing or stale.";
+  if (anchor.kind === "text") return validateFlowTextAnchorSpan(workspace.document.blocks, anchor);
+  if ((anchor.kind === "image" && block.kind !== "image") || anchor.exact_quote !== block.text || anchor.resource_id !== block.resource_id) {
+    return "Whole-block context does not match.";
+  }
+}
+
 export const ReviewUserCommentSchema = z.strictObject({
   comment_id: Id,
   origin: z.literal("user"),
@@ -421,18 +429,8 @@ export const ReviewWorkspaceResultV2Schema = z.strictObject({
   for (const [index, comment] of result.comments.entries()) {
     const anchor = comment.anchor;
     const block = blocks.get(anchor.block_id);
-    if (!block || anchor.snapshot_id !== workspace.snapshot_id) {
-      context.addIssue({ code: "custom", message: "Comment target missing or stale.", path: ["comments", index, "anchor"] });
-      continue;
-    }
-    if (anchor.kind === "text") {
-      const flowError = validateFlowTextAnchorSpan(workspace.document.blocks, anchor);
-      if (flowError) context.addIssue({ code: "custom", message: flowError, path: ["comments", index, "anchor"] });
-    } else if (anchor.kind === "whole") {
-      if (anchor.exact_quote !== block.text || anchor.resource_id !== block.resource_id) context.addIssue({ code: "custom", message: "Whole-block context does not match.", path: ["comments", index, "anchor"] });
-    } else if (block.kind !== "image" || anchor.exact_quote !== block.text || anchor.resource_id !== block.resource_id) {
-      context.addIssue({ code: "custom", message: "Whole-block context does not match.", path: ["comments", index, "anchor"] });
-    }
+    const error = reviewAnchorError(workspace, anchor, block);
+    if (error) context.addIssue({ code: "custom", message: error, path: ["comments", index, "anchor"] });
   }
 });
 

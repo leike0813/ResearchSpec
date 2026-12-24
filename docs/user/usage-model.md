@@ -228,10 +228,15 @@ Reviewer 获得独立上下文；producer 只在隔离或并行确有帮助时�
 
 首次 `session_args` 加 `--scope local|lan [--address IP]` 后输出 `review_ready` 的 `session_id`、
 `url` 和 `cursor`。暂停或重启使用 `--project-root ROOT --session ID --resume`。新准备
-`session_args` 加 `--session ID --publish` 在同一固定地址发布当前冻结稿。每次接收结果使用独立后台
+`session_args` 加 `--session ID --publish` 在同一固定地址发布当前冻结稿。仅等待结果时使用独立后台
 `--session ID --wait-once [--after CURSOR]`，输出 `review_saved` 后退出并给出下一游标。只有宿主能在
 后台命令完成时唤醒 Agent 才使用该等待方式，否则在用户返回后直接读取固定文件。完成审阅或改变网络、
 地址前执行 `--session ID --revoke` 并丢弃链接。网络变化必须重新取得选择并创建新授权。
+
+本机通用审阅支持[选段讨论](review-workspace.md#选段讨论)。当 `review_ready.discussion` 为真，主 Agent 用一次
+`--session ID --wait-discussion --after CURSOR` 同时等待提问和提交回执。优先使用宿主后台完成通知，
+无法唤醒时在当前会话保持阻塞等待。问答只用于解释和形成修改意见，仅显式保存的批注进入审阅结果。
+结束讨论或所有页面断联 15 分钟后，审阅授权继续有效。换稿或重启服务后重新开始讨论。
 
 通用 `review-workspace.v2` 与独立的
 `revision-master-review-workspace.v1` 都无需手动导入 JSON。通用工作区先保存为 `workspace.json` 再

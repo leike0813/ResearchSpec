@@ -150,7 +150,7 @@ export interface V2StoreState {
   setComposerAnchor(anchor: CommentAnchor, stopReselect?: boolean): void;
   setComposerReselecting(flag: boolean): void;
   closeComposer(persist?: boolean): void;
-  saveComposer(): UserComment | null;
+  saveComposer(fromDiscussion?: Pick<UserComment, "anchor" | "body">): UserComment | null;
 
   // Image modal & formula modal
   openImageModal(blockId: string, selectedCommentId?: string | null): void;
@@ -691,8 +691,9 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       if (persist) saver?.flush();
     },
 
-    saveComposer() {
-      const { workspace, indexes, composer, comments, history } = get();
+    saveComposer(fromDiscussion) {
+      const { workspace, indexes, composer: editor, comments, history } = get();
+      const composer = fromDiscussion ? { ...fromDiscussion, commentId: null } : editor;
       if (!workspace || !indexes || !composer) return null;
       if (!composer.body.trim() || !isDraftAnchorUsable(composer.anchor, workspace.document.blocks, workspace.snapshot_id)) return null;
       const existing = composer.commentId ? comments.find((c) => c.comment_id === composer.commentId) : null;
@@ -715,7 +716,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       set({
         comments: nextComments,
         history: nextHistory,
-        composer: null,
+        composer: fromDiscussion ? editor : null,
         activeId: saved.comment_id,
         forcedId: saved.comment_id,
       });

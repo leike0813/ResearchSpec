@@ -360,6 +360,7 @@ export interface ReviewSessionReceipt {
 
 export interface ReviewSessionBridge {
   uuid(): string;
+  discuss?(message: unknown, signal: AbortSignal): Promise<unknown>;
   workspace: unknown;
   resultPath: string;
   submit(result: unknown): Promise<ReviewSessionReceipt>;

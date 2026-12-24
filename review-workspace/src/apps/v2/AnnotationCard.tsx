@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, MapPin, Pencil, Sparkles, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, MapPin, MessageCircle, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { memo, useEffect, useRef } from "react";
 import type { ItemDecisionDraft, ReviewAdapter, ReviewDisposition, UserComment } from "../../core/types";
 import type { UnifiedReviewEntry } from "./store";
@@ -30,6 +30,7 @@ interface AnnotationCardProps {
   isExpanded: boolean;
   decision?: ItemDecisionDraft;
   onActivate(id: string): void;
+  onDiscuss?: (entry: UnifiedReviewEntry) => void;
   onToggleExpand(id: string): void;
   onDisposition(itemId: string, disp: ReviewDisposition): void;
   onNoteChange(itemId: string, note: string): void;
@@ -47,6 +48,7 @@ export const AnnotationCard = memo(function AnnotationCard({
   isExpanded,
   decision,
   onActivate,
+  onDiscuss,
   onToggleExpand,
   onDisposition,
   onNoteChange,
@@ -232,6 +234,9 @@ export const AnnotationCard = memo(function AnnotationCard({
           )}
         </>
       )}
+      {onDiscuss && entry.location && <button type="button" className="btn btn-xs discuss-card" onClick={() => onDiscuss(entry)}>
+        <MessageCircle size={12} aria-hidden="true" /> 发起讨论
+      </button>}
     </article>
   );
 });

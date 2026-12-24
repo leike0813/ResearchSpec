@@ -11,6 +11,7 @@ export interface RenderedMark {
   end: number;
   mine: boolean;
   active: boolean;
+  discussion?: boolean;
 }
 
 const KIND_LABEL: Record<string, string> = {
@@ -125,7 +126,11 @@ function renderSegmentedText(
         </span>
       );
     }
-    const cover = marks.filter((m) => m.start < end && m.end > start);
+    const covering = marks.filter((m) => m.start < end && m.end > start);
+    const cover = covering.filter(m => !m.discussion);
+    if (covering.length > cover.length) {
+      node = <span className="discussion-quote">{node}</span>;
+    }
     if (cover.length > 0) {
       const isMine = cover.every((entry) => entry.mine);
       const isOverlap = cover.length > 1;
@@ -190,6 +195,7 @@ interface BlockViewProps {
   isCurrentHit: boolean;
   isFlashing: boolean;
   onAddWhole(blockId: string): void;
+  onDiscussBlock?: (blockId: string) => void;
   onOpenMarks(entries: RenderedMark[], event: React.MouseEvent | React.KeyboardEvent): void;
   onOpenObjectMenu(block: ReviewBlock, rect: DOMRect): void;
   registerBlockEl(blockId: string, el: HTMLElement | null): void;
@@ -205,16 +211,18 @@ export const BlockView = memo(function BlockView({
   isCurrentHit,
   isFlashing,
   onAddWhole,
+  onDiscussBlock,
   onOpenMarks,
   onOpenObjectMenu,
   registerBlockEl,
 }: BlockViewProps) {
   const isObject = WHOLE_KINDS.has(block.kind);
   const label = wholeLabel(block.kind);
-  const hasMarks = marks.length > 0;
+  const annotations = marks.filter(mark => !mark.discussion);
+  const hasMarks = annotations.length > 0;
   const isActive = marks.some((m) => m.active);
-  const inlineMine = inline && isObject && hasMarks && marks.every((m) => m.mine);
-  const inlineOverlap = inline && isObject && marks.length > 1;
+  const inlineMine = inline && isObject && hasMarks && annotations.every((m) => m.mine);
+  const inlineOverlap = inline && isObject && annotations.length > 1;
   const wrapClass = [
     "review-block",
     block.kind,
@@ -226,6 +234,7 @@ export const BlockView = memo(function BlockView({
     inlineOverlap ? "overlap" : "",
     isActive ? "active" : "",
     isFlashing ? "flash" : "",
+    marks.length !== annotations.length ? "discussing" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -240,7 +249,7 @@ export const BlockView = memo(function BlockView({
       if (sel && !sel.isCollapsed) return;
     }
     if (inline && hasMarks) {
-      onOpenMarks(marks.slice(), event);
+      onOpenMarks(annotations, event);
       return;
     }
     onOpenObjectMenu(block, event.currentTarget.getBoundingClientRect());
@@ -331,6 +340,8 @@ export const BlockView = memo(function BlockView({
           <span>{label}</span>
         </button>
       )}
+      {onDiscussBlock && !inline && !isObject && <button type="button" className="discuss-whole"
+        onClick={() => onDiscussBlock(block.id)}>讨论整段</button>}
       {renderInner()}
       {block.note && <span className="kind-note">{block.note}</span>}
     </WrapTag>

@@ -30,6 +30,7 @@ interface PaperReaderProps {
   onScroll(): void;
   onCaptureSelection(): void;
   onAddWhole(blockId: string): void;
+  onDiscussBlock?: (blockId: string) => void;
   onOpenMarks(entries: RenderedMark[], event: React.MouseEvent | React.KeyboardEvent): void;
   onOpenObjectMenu(block: ReviewBlock, rect: DOMRect): void;
   registerBlockEl(blockId: string, el: HTMLElement | null): void;
@@ -68,6 +69,7 @@ export function PaperReader({
   onScroll,
   onCaptureSelection,
   onAddWhole,
+  onDiscussBlock,
   onOpenMarks,
   onOpenObjectMenu,
   registerBlockEl,
@@ -105,6 +107,7 @@ export function PaperReader({
       isCurrentHit={currentHitBlockId === block.id}
       isFlashing={flashingBlockId === block.id}
       onAddWhole={onAddWhole}
+      onDiscussBlock={onDiscussBlock}
       onOpenMarks={onOpenMarks}
       onOpenObjectMenu={onOpenObjectMenu}
       registerBlockEl={registerBlockEl}
@@ -170,6 +173,7 @@ export function PaperReader({
       }
       return (
         <p key={key} className="paper-flow-p">
+          {onDiscussBlock && <button type="button" className="discuss-whole" onClick={() => onDiscussBlock(first.id)}>讨论整段</button>}
           {group.map((b) => renderBlock(b, true))}
         </p>
       );

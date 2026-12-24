@@ -113,6 +113,15 @@ for (const revisionMaster of [false, true]) {
           await delay();
           document.getElementById('confirm').click(); await delay();
           assert(document.querySelectorAll('#paper math').length === 2, 'both formulas render');
+          await select(document.querySelector('#paper [lang="zh-Hans"] p[data-text-target]'));
+          document.getElementById('selection-discuss').click(); await delay();
+          const draft = document.getElementById('discussion-question');
+          assert(document.querySelector('.discussion-source').textContent.includes('译文'), 'discussion identifies the translation');
+          setTextarea(draft, 'Unsubmitted question');
+          draft.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          await delay();
+          document.querySelector('.review-switch button:last-child').click(); await delay();
+          assert(document.getElementById('discussion-question').value === 'Unsubmitted question', 'draft retained');
         `}
         const themeBtn = document.getElementById('themeMenuBtn');
         assert(themeBtn, 'theme switcher button exists');
@@ -157,6 +166,7 @@ for (const revisionMaster of [false, true]) {
     if (revisionMaster) assert.equal(validateRevisionMasterResult(result, workspace).feedback.annotations.length, 1);
     else {
       const validated = validateReviewResultAgainstWorkspace(result, workspace);
+      assert.ok(!JSON.stringify(result).includes("Unsubmitted question"));
       const pair = validated.workspace.document.bilingual?.rows[1];
       assert.ok(pair);
       assert.equal(validated.comments.length, 2);

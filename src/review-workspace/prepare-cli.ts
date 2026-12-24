@@ -43,7 +43,7 @@ const help = {
   text_formats: ReviewTextFormatSchema.options,
   output: "review_prepared returns workspace_path, asset_path, session_args and warnings. --inspect returns blocks_path. On failure read review_error on stderr.",
   prerequisites: "HTML, DOCX and LaTeX use sandboxed Pandoc or Quarto. PDF uses pdftotext and scanned pages use pdftoppm.",
-  next: "Choose local|trusted LAN once for the first task grant, then run session_args with --scope local|lan [--address IPV4] [--wait]. Reuse --session ID with --resume, --publish (with --workspace and --asset), --wait-once [--after CURSOR], or --revoke without selecting the network again.",
+  next: "Choose local|trusted LAN once for the first task grant, then run session_args with --scope local|lan [--address IPV4] [--wait]. Reuse --session ID with --resume, --publish (with --workspace and --asset), --wait-discussion (when review_ready.discussion is true) or --wait-once [--after CURSOR], or --revoke without selecting the network again.",
 };
 
 function argumentsForReview() {
