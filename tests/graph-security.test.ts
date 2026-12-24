@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readlink, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -51,6 +51,42 @@ void test("boundary resolution rejects an existing symlink component", async () 
   } finally {
     await rm(root, { recursive: true, force: true });
     await rm(outside, { recursive: true, force: true });
+  }
+});
+
+void test("research context stays user-owned and external links remain unavailable", async () => {
+  const container = await tempProject();
+  const root = path.join(container, "project");
+  try {
+    await mkdir(root);
+    const overview = path.join(root, "RESEARCH.md");
+    const history = path.join(root, "RESEARCH-HISTORY.md");
+    const outside = path.join(container, "private.md");
+    await writeFile(outside, "external research notes");
+    await symlink(outside, overview);
+    await writeFile(history, "private project history");
+
+    for (const args of [["init", "--tools", "none"], ["update", "--force"], ["check", "all"]]) {
+      const result = runCli([...args, "--json"], root);
+      assert.equal(result.status, 0, result.stdout);
+      assert.equal(await readlink(overview), outside);
+      assert.equal(await readFile(outside, "utf8"), "external research notes");
+      assert.equal(await readFile(history, "utf8"), "private project history");
+      const manifest = JSON.parse(await readFile(path.join(root, "researchspec/tool-installation-manifest.json"), "utf8")) as ToolInstallationManifest;
+      assert.ok(!manifest.installations.some(({ target }) => target.path === "RESEARCH.md" || target.path === "RESEARCH-HISTORY.md"));
+    }
+    const result = runCli(["status", "--json"], root);
+    assert.equal(result.status, 0);
+    assert.deepEqual(parseEnvelope<{ research_context: unknown }>(result).data?.research_context,
+      { overview: "unavailable", history: "present" });
+    assert.doesNotMatch(result.stdout, /external research notes|private project history|private\.md/);
+    const pack = runCli(["pack", "--output", "context.zip", "--scope", "all", "--json"], root);
+    assert.equal(pack.status, 0, pack.stdout);
+    const entries = parseEnvelope<{ entries: Array<{ path: string }> }>(pack).data?.entries;
+    assert.ok(entries?.length);
+    assert.ok(!entries.some((entry) => entry.path === "RESEARCH.md" || entry.path === "RESEARCH-HISTORY.md"));
+  } finally {
+    await cleanup(container);
   }
 });
 

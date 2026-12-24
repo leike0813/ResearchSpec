@@ -107,7 +107,7 @@ const definitions: readonly CliCommandDefinition[] = [
     ],
   }),
   command("status", ["status"], "status", "control-plane", "Show workspace state, active runs, and next valid selectors", "required", "read", [], ["instructions", "show", "list"], {
-    whenToUse: "Run first when resuming work or inspecting active runs, frontier nodes, pending Gates/Decisions, and installed tools or plugins.",
+    whenToUse: "Start research with status --json. data.research_context reports availability of RESEARCH.md (overview) and RESEARCH-HISTORY.md (history) without reading their contents. Check active runs, frontier nodes, pending Gates/Decisions and installed tools or plugins here.",
     examples: [
       "researchspec status",
       "researchspec status --json",

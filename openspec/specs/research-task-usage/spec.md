@@ -30,14 +30,14 @@ The product SHALL treat a natural research request as the entry condition for it
 
 ### Requirement: Ordinary Task Notes Carry Continuity
 
-Sustained ordinary research work SHALL persist in plain Markdown task notes under `work/researchspec-notes/<task-id>.md` outside `researchspec/`. A task note SHALL record the user's goal and delivery expectations, inputs and produced files with their purpose, completed substantive work with evidence limits, open questions and the next step, and any related run selector. The Agent SHALL update the note when it reaches a stage output, becomes blocked, or ends a work session. A task note SHALL NOT be workflow state: ResearchSpec SHALL NOT register it in an installation manifest, scan it in `status`, validate it, or expose a CLI selector for it.
+Sustained ordinary work SHALL use a plain local work record (task note) beside the activity, normally README.md or an equivalent existing document outside `researchspec/`. It SHALL preserve the goal, delivery expectations, relevant inputs, outputs and purpose, progress, evidence limits, open choices, next step and any related run. Update affected facts at a milestone, blockage or handover. No registry, manifest, status scan, CLI validation or task selector owns these notes.
 
 #### Scenario: Sustained task is recorded
 - **WHEN** ordinary work spans more than a single exchange or is expected to continue
-- **THEN** the Agent maintains a task note at the defined path describing goal, inputs and outputs, completed work, open questions, and next step
+- **THEN** the Agent maintains a task note with the materials for that activity describing goal, inputs and outputs, completed work, open questions, and next step
 
 #### Scenario: One-off request needs no note
-- **WHEN** a request is a single self-contained exchange
+- **WHEN** a request is a single self-contained exchange without continuing work
 - **THEN** the Agent does not create a task note
 
 #### Scenario: Task note is not workflow authority
@@ -47,7 +47,7 @@ Sustained ordinary research work SHALL persist in plain Markdown task notes unde
 
 ### Requirement: Continuing Ordinary Work Does Not Require A Graph
 
-Continuing ordinary research work SHALL NOT by itself require a graph run, and persistent continuity SHALL be provided by task notes rather than by a run. Standalone continuation SHALL apply only when no unfinished related run exists; when a related run is unfinished, the Agent SHALL read `status --json` and exact node instructions and SHALL NOT continue that work as an ordinary task. A completed historical run SHALL NOT block standalone continuation of a new task. Work that needs a formal Gate or Decision, parallel or joined execution, revision rounds, or auditable workflow state SHALL still use a graph run.
+Continuity alone SHALL NOT require a graph. Restore ordinary work from project context, its work record and actual materials. An unfinished related run SHALL take precedence over ordinary continuation. A completed historical run SHALL NOT take over new work. Formal Gates, Decisions, parallel or joined scheduling, revision rounds or auditable workflow state SHALL use a graph.
 
 #### Scenario: Ordinary task continues in a new session
 - **WHEN** a user returns in a new session to continue ordinary work
@@ -129,7 +129,7 @@ The Agent SHALL resolve working source format, final deliverables, venue or gene
 
 ### Requirement: Coordinators Retain Preparation Across Delegation
 
-The coordinating Agent SHALL own user discussion and preparation before worker dispatch, pass required confirmed context through existing material bindings or resolved inputs, and keep work inline when the packet cannot carry necessary context. Sustained task notes SHALL retain confirmed preferences, evidence limits and unresolved choices without becoming workflow authority.
+The coordinating Agent SHALL own user discussion and preparation before worker dispatch, pass required confirmed context through existing material bindings or resolved inputs, and keep work inline when the packet cannot carry necessary context. Local work records SHALL retain confirmed preferences, evidence limits and unresolved choices without becoming workflow authority.
 
 #### Scenario: Worker lacks delivery context
 - **WHEN** a worker packet cannot express necessary confirmed manuscript requirements
@@ -137,6 +137,6 @@ The coordinating Agent SHALL own user discussion and preparation before worker d
 - **AND** a worker does not choose missing user preferences or conduct the interview
 
 #### Scenario: Ordinary work resumes
-- **WHEN** the user continues manuscript work recorded in a task note
+- **WHEN** the user continues manuscript work documented in a local work record
 - **THEN** the coordinator checks that recorded preferences and materials remain applicable and reuses them
 - **AND** changed commitments follow the existing project change lifecycle

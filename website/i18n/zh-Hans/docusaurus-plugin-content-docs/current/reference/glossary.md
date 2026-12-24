@@ -34,4 +34,4 @@ description: ResearchSpec 核心概念与术语简明解释
 
 **Standalone mode（普通模式）** — 不创建 run、node、handoff、Gate 或 Decision，直接将成果写入 `researchspec/` 之外的工作方式。
 
-**Task note（任务笔记）** — 主 Agent 在 `work/researchspec-notes/<task-id>.md` 维护的普通 Markdown 笔记，用于跨会话延续普通任务。
+**Task note（任务笔记）** — 材料旁的工作记录，可以直接复用 README 或报告。它说明做过哪些尝试、证据能支持什么以及下一步做什么。

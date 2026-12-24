@@ -178,19 +178,24 @@ The locked direction is:
   revision rounds, or auditable workflow state require a graph; persistence or
   continuation alone does not. An unfinished related run takes precedence over
   standalone continuation; a completed historical run does not.
-- Navigate's main Agent maintains plain notes at
-  `work/researchspec-notes/<task-id>.md` for sustained ordinary work, after
-  validating any delegated output. Notes record the goal, inputs and outputs,
-  completed work and evidence limits, open questions, next step, and any
-  related run.
-  They are informal files outside `researchspec/`: they are not registered in
-  the installation manifest, scanned by `status` or `check`, exposed through a
-  CLI selector, or accepted as proof of run, node, or Gate completion. Resume
-  ordinary work by checking the note against current materials and outputs,
-  never by note modification order. Ask one focused question only when
-  candidate tasks or changed materials leave task identity, inputs, or the
-  next step unresolved; report other differences and continue. Resume an
-  unfinished related run through `status --json` and exact node instructions.
+- Before research discovery, Navigate checks `status --json` and the project's
+  `RESEARCH.md` overview. Consult `RESEARCH-HISTORY.md` by date or topic as
+  needed. Only the main Agent maintains these user-owned Markdown files across
+  ordinary and graph work. Keep the overview current and concise. Append dated
+  events for significant findings, failed approaches and decisions, including
+  corrections and links to evidence. Create only when useful, preserve user
+  edits and never follow context symlinks or overwrite unrelated files.
+- For sustained ordinary work keep a README or equivalent record beside the
+  materials outside `researchspec/`. After verifying outputs, update affected
+  records with goals, inputs, outputs, progress, evidence limits, open choices,
+  next step and any related run. Workers return briefs only. No task registry,
+  selector, CLI note scan or migration. `status` reports availability of the two
+  root files from metadata only. Installation and packs exclude these files.
+- Verify relevant records against real materials and confirmed specs. Never
+  pick work by modification order. Report differences and continue unless the
+  task, required inputs or next step remain unclear, then ask one focused
+  question. Only current CLI status and exact instructions establish workflow
+  state. Resume a related unfinished run there even if a note claims completion.
 - Stable specs hold confirmed scope, claims, limitations, and delivery
   requirements. Candidate questions, provisional positions, and draft outlines
   remain in ordinary working files. Promoting or changing a commitment uses

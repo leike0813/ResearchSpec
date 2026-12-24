@@ -36,7 +36,7 @@ researchspec init . --tools codex --literature-adapters zotero-library
 1. 你的 Agent 触发 `researchspec-navigate`。
 2. Navigate 运行 `researchspec list procedures --query "<你的原始需求>" --json` 检索候选能力，用 `show` 检查候选，再用 `instructions procedure:<id> --json` 加载匹配的执行契约。
 3. 对于不需要正式 Gate 或多阶段编排的普通任务，Agent 停留在 **Standalone 模式**，把产出写到 `researchspec/` 之外（如 `work/`、`manuscript/`）。
-4. 对于跨会话的普通任务，Agent 会在 `work/researchspec-notes/<task-id>.md` 保存普通 Markdown 笔记，方便你在新会话中直接衔接。
+4. 在新会话中直接说明想继续哪项工作。主 Agent 会核对 `RESEARCH.md` 和相关文件，优先恢复该任务尚未完成的 Run。
 
 ## 2. 启动受控流程（Graph 模式）
 

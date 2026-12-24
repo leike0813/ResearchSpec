@@ -34,4 +34,4 @@ description: Key ResearchSpec terms explained plainly
 
 **Standalone mode** — Ordinary research work that produces project files outside `researchspec/` without creating a run, node, handoff, Gate, or Decision.
 
-**Task note** — An informal Markdown note at `work/researchspec-notes/<task-id>.md` used by the main Agent to continue sustained standalone work across sessions.
+**Task note** — A local record of ongoing work, such as a README or report beside the materials. It describes what was tried, what the evidence supports and what to do next.

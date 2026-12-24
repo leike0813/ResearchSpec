@@ -162,7 +162,7 @@ researchspec check all --strict
 > - “请帮我把 `draft/paper.md` 按目标期刊要求润色并检查论证和引用完整性，润色前先给我看方案。”
 > - “请帮我为当前仓库的代码准备中国软件著作权登记 R11 一般交存材料。”
 
-持续性的普通工作，主 Agent 会在 `work/researchspec-notes/<task-id>.md` 记录进展、材料和下一步，下次新开会话可以接着做，无需启动 Graph。
+新会话从项目根目录的 `RESEARCH.md` 了解目标、进展和材料位置。需要追溯重要决定或更正时，查阅 `RESEARCH-HISTORY.md`。继续具体工作前，主 Agent 会用实际材料核对就地的 README 或报告。
 
 #### 方式 B：受控流程模式（Graph Run，适合正式科研与多轮迭代）
 

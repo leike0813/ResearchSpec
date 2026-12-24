@@ -6,13 +6,13 @@ export const SHARED_CLI_GUIDANCE = `## Shared CLI Discipline
 - Graph profiles own executable workflow structure. Each run's \`run.yaml\` plus its frozen \`graph.yaml\` is that run's sole runtime authority; every node instance owns its own state file.
 - Changes to confirmed stable-spec commitments use the project change lifecycle: propose, decide, edit the specs, check, then archive. Project change files and run handoffs are directly editable under their contracts. Only the ResearchSpec CLI may modify run/node state.
 - Boundary deliverables remain outside \`researchspec/\`. Exchange them through explicit handoff roles and safe project-relative paths.
-- Task notes are ordinary project files outside \`researchspec/\`, not workflow state; the CLI neither indexes nor validates them.
+- Only Navigate's coordinator maintains user-owned project context outside \`researchspec/\`. Verify the overview, relevant history and local records against actual materials. Only current CLI state and exact instructions establish workflow progress.
 - Do not invent a registry, ledger, receipt, runtime index, plan hash, or second workflow state.
 
 ### Read before acting
 
 1. Discover the nearest schema \`"2"\` workspace unless the user supplies \`--workspace\` or \`--cwd\`.
-2. Begin workspace work with the smallest relevant \`status --json\`, \`list\`, or \`show\` read.
+2. Start research with \`status --json\` and the available project overview. For a read-only question, use the smallest relevant read.
 3. Before a run or node action, read \`instructions <selector> --json\`. Use its actual prerequisites, handoff roles, boundary outputs, formal Gates, cost, blockers, and allowed actions.
 4. Use machine run and node IDs in selectors. Directory names are for browsing and never resolve identity.
 

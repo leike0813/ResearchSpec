@@ -106,7 +106,7 @@ Navigate SHALL be the complete entry controller for standalone procedure selecti
 
 ### Requirement: Companions Use Current File Contracts
 
-Navigate, Propose, Decide and Verify SHALL use stable specs, graph profiles, run/node files, run handoffs and project changes. Navigate SHALL additionally maintain ordinary task notes under `work/researchspec-notes/<task-id>.md` for sustained standalone research work, which SHALL be non-authoritative and SHALL NOT be treated as workflow state. When resuming ordinary work, Navigate SHALL check the note against the recorded project materials and SHALL NOT report or act on any run, node, Gate, Decision, or handoff state that the CLI does not confirm. Companions SHALL NOT reconstruct or guess the workflow frontier from Skill prose.
+Companions SHALL use stable specs, profiles, run/node records, handoffs and project changes. Navigate SHALL read project context, maintain local task notes for sustained ordinary work, and check them against real materials before resuming. Context never authorizes state. Companions SHALL use current CLI status and selectors for workflow claims and actions, never infer the frontier from prose.
 
 #### Scenario: Navigate explains current work
 - **WHEN** a user asks to understand a project

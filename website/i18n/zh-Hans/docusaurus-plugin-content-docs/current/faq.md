@@ -32,7 +32,7 @@ description: 关于安装、AI Agent 支持、工作流模式、插件与许可�
 
 ### 普通任务必须走 Graph 流程吗？
 
-不需要。大多数文献综述、起草、润色、单次专利/软著制作都可以留在 **Standalone 模式**，产出保存在 `researchspec/` 之外，并用 `work/researchspec-notes/<task-id>.md` 延续多轮会话。只有需要 formal Gate、Decision、并行汇合、多轮修订或可审计记录时才用 Graph。
+不需要。文献综述、起草、润色和单次专利或软著材料准备都可以在 **Standalone 模式**下跨会话继续，工作记录放在材料旁的 README 或报告中。需要正式 Gate、分支 Decision、并行汇合、多轮修订或可审计状态时才使用 Graph。
 
 ### 稿件、报告和专利文件保存在哪里？
 

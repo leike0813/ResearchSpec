@@ -58,7 +58,7 @@ Standalone procedure instructions and graph-node instructions SHALL return schem
 
 ### Requirement: Standalone Activation Is Stateless And Open-World
 
-Standalone activation SHALL require a current schema `"2"` workspace, MAY read and write ordinary project files outside `researchspec/`, including plain task notes under `work/researchspec-notes/`, and SHALL NOT create or mutate runs, nodes, handoffs, Gates, Decisions, profiles, or workflow state. Procedures MAY compose by passing explicit ordinary file paths. If no procedure matches, Navigate SHALL permit host-native Agent work clearly identified as outside a governed ResearchSpec run.
+Standalone activation SHALL require schema `"2"` and permit ordinary project files outside `researchspec/` without creating or mutating workflow state, profiles, nodes, runs, handoffs, Gates or Decisions. Procedures MAY compose by explicit paths. Only the coordinating Agent maintains shared context and local work records. If discovery finds no match, Navigate SHALL permit clearly identified host-native work outside a governed run.
 
 #### Scenario: Bounded one-shot work is requested
 - **WHEN** the request does not need formal controls, parallel joins, or audit state

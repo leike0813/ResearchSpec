@@ -14,7 +14,7 @@ ResearchSpec lets you choose the lightest workflow that fits your task: **Standa
 | --- | --- | --- |
 | **Best for** | Literature synthesis, drafting, polishing, single-pass patent/copyright prep | Full peer review, multi-round revision, systematic screening, formal multi-stage pipelines |
 | **Control plane** | None (writes only outside `researchspec/`) | Frozen `graph.yaml`, `run.yaml`, `nodes/*.yaml`, `handoff.md` |
-| **Cross-session resume** | Task note at `work/researchspec-notes/<task-id>.md` | `researchspec status --json` -> `instructions <selector>` |
+| **Cross-session resume** | Project overview in root `RESEARCH.md`, history in root `RESEARCH-HISTORY.md` as needed, and a `README.md` or equivalent beside the materials | `researchspec status --json` -> `instructions <selector>` |
 | **Formal Gates / Decisions** | Not used | Human confirmation required via `decide` |
 
 If an unfinished Graph run already exists for the same task, `status --json` takes precedence over standalone task notes. A completed historical run never blocks a new standalone task.
@@ -24,10 +24,10 @@ If an unfinished Graph run already exists for the same task, `status --json` tak
 ## Standalone Mode
 
 1. Describe your research goal to your AI Agent.
-2. `researchspec-navigate` discovers a Procedure (`list procedures --query`), inspects it (`show`), and loads its contract (`instructions procedure:<id>`).
+2. `researchspec-navigate` checks `status --json`, the project overview and relevant files. It then finds a Procedure (`list procedures --query`), inspects it (`show`) and loads its contract (`instructions procedure:<id>`).
 3. Before writing substantive manuscript prose, the Agent reviews existing files, aligns scope/venue/format/citation requirements, and checks evidence limits.
 4. Outputs are written to ordinary paths outside `researchspec/` (e.g., `work/` or `manuscript/`).
-5. For sustained tasks, the main Agent updates `work/researchspec-notes/<task-id>.md` with the goal, files, completed work, evidence limits, open questions, and next step.
+5. When work will continue, update the nearby README or report with the verified inputs, outputs, evidence limits, open questions and next step. Update the overview when the project changes and record lasting decisions in the history.
 
 You can optionally check standalone material bindings with `instructions procedure:<id> --input materials.yaml` and `check procedure:<id> --input delivered.yaml`.
 

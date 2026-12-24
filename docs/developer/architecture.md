@@ -40,13 +40,19 @@ Git 可以管理外部文件版本；ResearchSpec 只保存边界角色与安全
 | node 状态、Gate attempts、overrides、Decisions | `runs/<run>/nodes/*.yaml` |
 | 跨节点和跨 run 的输入输出 | `runs/<run>/handoff.md` |
 | 高影响 proposed/current 分离 | `changes/<change-id>/` |
+| 当前研究全貌、材料入口与未决项 | 项目根 `RESEARCH.md`（用户所有） |
+| 有长期价值的研究事件与依据（按需） | 项目根 `RESEARCH-HISTORY.md`（用户所有） |
+| 可复用分析细节与局部交接 | 就地 README、已有报告或等效工作记录（用户所有） |
 
 Status、history、parent/child summary、frontier 和 completion readiness 都是扫描 owner 文件得到的
 read model，不持久化全局索引或 children list。
 
-普通任务笔记 `work/researchspec-notes/<task-id>.md` 位于 `researchspec/` 外，是非正式工作材料，
-不属于上表的受管 owner 文件，也不参与工作流状态推导。Stable specs 只保存已确认的研究承诺；
-候选问题、暂定观点和草稿提纲留在普通工作文件，承诺的建立或修改走 project change。
+研究上下文是用户在 `researchspec/` 外维护的普通材料。概览链接当前依据，历史按研究价值追加，
+局部交接可以复用已有报告。它们按需存在，不进入安装 manifest、投影、pack 或正式状态。
+主 Agent 验证产物后仅更新受影响的部分。写前重读并合并用户改动，遇到未决冲突保留原件。
+
+稳定规格决定已确认的承诺，建立或改变承诺走 project change。候选问题和草稿提纲留在工作材料中。
+恢复时核对实际输入与成果，按需追溯当时的证据和 `change:<id>`。正式动作以当前 CLI 状态和精确指令为准。
 
 ## Graph 是自由组合层
 
@@ -102,8 +108,9 @@ Procedure 读取 stable specs 与 handoff inputs，并仅通过激活包给出�
 已核实原生规则的宿主可接收项目级研究入口约定：专用文件由安装 manifest 整文件管理，共享文件
 只由固定标记区域与该区域的哈希管理。约定是 Navigate 的非入口上下文，不新增 Skill、Command、
 Procedure 或 worker；静态安装状态不等于真实宿主会主动调用。
-Navigate 主 Agent 为持续的普通工作维护任务笔记；笔记不成为 workflow authority，不能代替
-未完成 run 的 status 与精确 node instructions。
+Navigate 主 Agent 从根 `RESEARCH.md` 恢复研究上下文，按需读取根 `RESEARCH-HISTORY.md`、
+就地工作记录和实际材料。普通接续无需登记任务、启动图或使用固定笔记目录。
+若有相关未完成 run，应按 `status --json` 和精确的节点指令恢复。
 
 Domain Plugin 与 Zotero Adapter 只能返回有界辅助材料。它们不能修改 stable specs、run/node、
 handoff、Gate、Decision 或 transition。异模型复核也由宿主 Agent 执行，ResearchSpec 不保存模型

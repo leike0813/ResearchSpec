@@ -162,7 +162,7 @@ Suitable for literature research, first-draft writing, revision, peer review, si
 > - "Please help me polish `draft/paper.md` according to the target journal's requirements, check argumentation and citation completeness, and show me the plan before polishing."
 > - "Please help me prepare China software copyright registration R11 general deposit materials for the code in this repository."
 
-For sustained ordinary work, the main Agent records progress, materials, and next steps in `work/researchspec-notes/<task-id>.md`, so you can continue in a new session without starting a Graph.
+Start a new session with `RESEARCH.md` for current goals and links to working files. `RESEARCH-HISTORY.md` explains key decisions and corrections. For ongoing work, the main Agent checks the local README or report against the actual materials before continuing.
 
 #### Mode B: Governed Workflow Mode (Graph Run, Suitable for Formal Research and Multi-Round Iteration)
 

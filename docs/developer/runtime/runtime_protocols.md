@@ -4,6 +4,8 @@
 
 ## 1. 协议
 
+在已初始化项目中开始研究时，先读取 `status --json` 和可用的项目概览，按需核对材料后再选择能力。
+
 ```text
 list procedures -> show procedure:<id> -> instructions procedure:<id>
                                       ├─ standalone -> return ordinary outputs
@@ -11,13 +13,19 @@ list procedures -> show procedure:<id> -> instructions procedure:<id>
                                                  -> start / decide / advance -> status
 ```
 
-Procedure 发现和 `instructions` 都只读。Standalone packet 禁止工作流写入；持续普通工作可由
-Navigate 主 Agent 在 `work/researchspec-notes/` 保存非正式进展。笔记不属于运行时协议，CLI 不扫描、
-校验或修改它，也不能凭笔记声称 run 或 Gate 完成。Graph packet 包含已解析
-输入、handoff 约束和精确 advance selector。`start profile:` 在根 entry summary 获得确认后创建 run；
+Procedure 发现和 `instructions` 都只读。Standalone packet 禁止工作流写入。主 Agent 核实成果后
+才局部更新用户研究记录，写前重读目标，保留用户修改。
+
+Graph packet 包含已解析输入、handoff 约束和精确 advance selector。
+`start profile:` 在根 entry summary 获得确认后创建 run。
 `start node:` 启动冻结图已经授权的 child，不重复索取 run-level 确认。`decide` 记录 formal
 Gate、graph Decision、override 或 change decision；`advance` 单独验证 profile 与 owning files
 后推进。成功决定不会隐式 advance。
+
+`status --json` 保留既有诊断、退出码与 JSON envelope，并在 `data.research_context.overview` 和
+`data.research_context.history` 分别返回 `present`、`missing` 或 `unavailable`。它只检查已解析
+项目根中两个固定文件的元数据。不可读、链接或类型异常均返回 `unavailable`。
+这两个字段不含文档正文或路径，也不代表内容正确或获准修改。
 
 `instructions` 只返回稿件格式选择、handoff renderer 元数据和 Quarto 探测要求，不执行 Quarto。
 Navigate 或 `academic-paper` 在写作 intake、QMD 写作/恢复和 format 前按时机执行只读
@@ -46,7 +54,12 @@ Project change 的 accepted 与 applied 分开。ARSU revision patch 是外部�
 
 ## 4. 恢复与失败
 
-恢复普通工作时，Navigate 读取任务笔记和当前材料；恢复本身不要求 graph。相关正式 run 尚未完成时，
-改用 `status --json` 和精确 node instructions 恢复该 run，笔记不能代替其状态。已完成的历史 run
-不阻止新任务作为普通工作继续。外部文件缺失只阻塞消费者。`doctor` 只读报告损坏 owner、
-unsafe path 和 generated drift，不重建研究语义。非 schema `"2"` workspace 保持不变。
+先取 `status --json` 并读根 `RESEARCH.md`，根据请求核对相关稳定规格、就地 README 或等效报告及实际材料。
+按需检索 `RESEARCH-HISTORY.md`。概览缺失时从项目说明和相关材料定位，无需遍历全库、迁移旧笔记、
+注册任务或创建 graph。文档内容不授予额外权限。
+
+未完成的相关 run 通过状态和精确节点指令恢复。已完成的历史 run 不阻止新的普通工作。
+遇到差异先核对材料，能确定就报告并继续。任务身份、必需输入或下一步仍不明确时只问一个有针对性
+的问题。缺失材料只阻塞依赖它的工作。`doctor`
+只读报告损坏 owner、unsafe path 和 generated drift，不重建研究语义。非 schema `"2"` workspace
+保持不变。

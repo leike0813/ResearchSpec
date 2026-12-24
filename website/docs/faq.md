@@ -32,7 +32,7 @@ No. `init` creates `researchspec/` (specs, profiles, config, writing guard) and 
 
 ### Do I need a Graph run for every task?
 
-No. Most everyday tasks (literature synthesis, drafting, polishing, single-pass patent or copyright prep) stay in **Standalone mode** and write ordinary files outside `researchspec/`. Sustained standalone work uses `work/researchspec-notes/<task-id>.md` across sessions. Use a Graph run only when you need formal Gates, branch Decisions, parallel/join steps, revision rounds, or auditable state.
+No. Literature synthesis, drafting, polishing and single-pass patent or copyright work can continue across sessions in **Standalone mode**. Keep a README or report with the materials. Use a Graph for formal Gates, branch Decisions, parallel joins, revision rounds or auditable state.
 
 ### Where are manuscripts, reports, and patent files saved?
 

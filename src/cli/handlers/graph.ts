@@ -14,6 +14,7 @@ import {
   startGraphChildRun,
   submitGraphNode,
 } from "../../core/runtime/graph-run.js";
+import { BoundaryPathError, resolveBoundaryPath } from "../../core/runtime/boundary-path.js";
 import { loadGraphWorkspaceIndex, type GraphWorkspaceIndex } from "../../core/runtime/graph-workspace-index.js";
 import { INTELLECTUAL_PROPERTY_DOMAIN_ID, OPTIONAL_PATENT_PROFILE_IDS } from "../../graph-profiles/intellectual-property.js";
 import { buildGraphRunSummary, type GraphRunSummary } from "../../core/runtime/graph-recovery.js";
@@ -92,6 +93,15 @@ function requireProfileDomain(index: GraphWorkspaceIndex, profileId: string | un
   }
 }
 
+async function contextFileStatus(projectRoot: string, name: string) {
+  try {
+    await resolveBoundaryPath(projectRoot, name, "consume-input");
+    return "present";
+  } catch (error) {
+    return error instanceof BoundaryPathError && error.code === "boundary_input_missing" ? "missing" : "unavailable";
+  }
+}
+
 export async function handleGraphStatus(context: CommandContext): Promise<CommandResult> {
   const workspace = await graphWorkspace(context);
   const index = await loadGraphWorkspaceIndex(workspace);
@@ -141,6 +151,10 @@ export async function handleGraphStatus(context: CommandContext): Promise<Comman
   const data = {
     schema_version: "2",
     workspace,
+    research_context: {
+      overview: await contextFileStatus(index.projectRoot, "RESEARCH.md"),
+      history: await contextFileStatus(index.projectRoot, "RESEARCH-HISTORY.md"),
+    },
     stable_specs: {
       project_id: index.project.frontmatter.project_id,
       sources: index.sources.sources.length,

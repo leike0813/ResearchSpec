@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { appendFile, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -9,13 +9,40 @@ import { loadPluginExtensionRegistry } from "../src/plugins/extensions.js";
 import { planWorkspacePluginTransaction } from "../src/plugins/graph-delivery.js";
 import { loadPluginRegistry } from "../src/plugins/registry.js";
 import { loadGraphWorkspaceIndex } from "../src/core/runtime/graph-workspace-index.js";
-import { executeWritePlan } from "../src/core/workspace/write-plan.js";
+import { executeWritePlan, hashPath } from "../src/core/workspace/write-plan.js";
 import { cleanup, parseEnvelope, runCli, tempProject } from "./helpers/cli.js";
 
 function init(root: string): void {
   const result = runCli(["init", root, "--tools", "none", "--json"]);
   assert.equal(result.status, 0, result.stderr);
 }
+
+void test("status discovers optional root context from a subdirectory without exposing prose or changing state", async () => {
+  const root = await tempProject();
+  try {
+    init(root);
+    const nested = path.join(root, "analysis");
+    await mkdir(nested);
+    await writeFile(path.join(nested, "RESEARCH.md"), "unrelated nested note");
+    const status = () => {
+      const result = runCli(["status", "--json"], nested);
+      assert.equal(result.status, 0, result.stderr);
+      assert.ok(!result.stdout.includes("private research"));
+      return parseEnvelope<{ research_context: unknown }>(result);
+    };
+    const empty = status();
+    assert.deepEqual(empty.data?.research_context, { overview: "missing", history: "missing" });
+    await writeFile(path.join(root, "RESEARCH.md"), "private research");
+    await mkdir(path.join(root, "RESEARCH-HISTORY.md"));
+    const before = await hashPath(root);
+    const current = status();
+    assert.deepEqual(current.data?.research_context, { overview: "present", history: "unavailable" });
+    assert.deepEqual(current.diagnostics, empty.diagnostics);
+    assert.equal(await hashPath(root), before);
+  } finally {
+    await cleanup(root);
+  }
+});
 
 void test("graph list and show inspect profiles and changes", async () => {
   const root = await tempProject();

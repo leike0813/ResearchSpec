@@ -14,7 +14,7 @@ ResearchSpec 允许按任务复杂度选择最轻量的模式：**Standalone 模
 | --- | --- | --- |
 | **适用场景** | 文献综合、起草、润色、单次专利/软著材料制作 | 完整同行评议、多轮审稿回复、系统综述筛选、跨阶段流水线 |
 | **状态文件** | 无（仅写入 `researchspec/` 之外） | 冻结的 `graph.yaml`、`run.yaml`、`nodes/*.yaml`、`handoff.md` |
-| **跨会话延续** | `work/researchspec-notes/<task-id>.md` | `researchspec status --json` -> `instructions <selector>` |
+| **跨会话延续** | 根 `RESEARCH.md` 项目概览、按需记录的根 `RESEARCH-HISTORY.md` 历史，以及材料旁的 `README.md` 或等效记录 | `researchspec status --json` -> `instructions <selector>` |
 | **人工 Gate / Decision** | 不需要 | 通过 `decide` 单独人工确认 |
 
 如果当前任务已经存在未完成的 Graph run，恢复时优先续跑该 run（`status --json`）；已结束的历史 run 不会接管新的普通任务。
@@ -24,10 +24,10 @@ ResearchSpec 允许按任务复杂度选择最轻量的模式：**Standalone 模
 ## Standalone 模式
 
 1. 在 Agent 对话中描述研究目标。
-2. `researchspec-navigate` 通过 `list procedures --query` 找到候选能力，用 `show` 确认后再用 `instructions procedure:<id>` 加载执行契约。
+2. `researchspec-navigate` 核对 `status --json`、项目概览和相关材料，再通过 `list procedures --query` 找到候选能力，用 `show` 确认后用 `instructions procedure:<id>` 加载执行契约。
 3. 实质性撰写稿件正文前，Agent 会审查现有文件，与你对齐研究范围/目标期刊/格式/引用要求，并核查证据限制。
 4. 成果保存至 `researchspec/` 外的普通路径（如 `work/`、`manuscript/`）。
-5. 持续性任务由主 Agent 维护 `work/researchspec-notes/<task-id>.md`，记录目标、输入输出、完成进展、证据限制与下一步。
+5. 若工作还会继续，在材料旁的 README 或报告中记下已核实的输入、输出、证据限制、未决问题与下一步。项目现状变化时更新概览，有长期影响的决定写入历史。
 
 在材料不明或交接时，也可用 `instructions procedure:<id> --input materials.yaml` 与 `check procedure:<id> --input delivered.yaml` 做只读核对。
 

@@ -144,7 +144,7 @@ researchspec update --literature-adapters none
 
 Show workspace state, active runs, and next valid selectors
 
-- When to use: Run first when resuming work or inspecting active runs, frontier nodes, pending Gates/Decisions, and installed tools or plugins.
+- When to use: Start research with status --json. data.research_context reports availability of RESEARCH.md (overview) and RESEARCH-HISTORY.md (history) without reading their contents. Check active runs, frontier nodes, pending Gates/Decisions and installed tools or plugins here.
 - Workspace: `required`
 - Static effect: `read`
 - Related commands: `instructions`, `show`, `list`

@@ -28,7 +28,7 @@ Instead of locking prompts inside one tool or stuffing dozens of skills into you
 ## How It Works
 
 1. **One fixed entry, 436 on-demand Procedures**: `researchspec init` projects only `researchspec-navigate` into your agent host (supporting **36 AI tools** including Codex, Claude Code, Cursor, Antigravity, Gemini CLI, and OpenCode). Matching capabilities are discovered at runtime via `list procedures --query` and loaded only when selected.
-2. **Ordinary work stays lightweight**: Simple literature synthesis, drafting, or review tasks run in **Standalone mode**—your agent writes ordinary files outside `researchspec/` and maintains a plain Markdown task note (`work/researchspec-notes/<task-id>.md`) across sessions.
+2. **Ordinary work stays lightweight.** Literature synthesis, drafting and review can use **Standalone mode**. Outputs live in your project outside `researchspec/`. The main Agent can reuse an existing report to pick up where you left off.
 3. **Formal controls when you need them**: When a task needs **human-confirmed Gates**, **branch Decisions**, **parallel/join steps**, or **multi-round revisions**, ResearchSpec uses a **frozen Graph run** where the CLI is the sole authority for workflow state transitions.
 4. **Files remain the interface**: ResearchSpec never calls LLM APIs, sends telemetry, or takes over your manuscripts. Confirmed commitments live in `researchspec/specs/`, while drafts and deliverables live in your normal project folders.
 

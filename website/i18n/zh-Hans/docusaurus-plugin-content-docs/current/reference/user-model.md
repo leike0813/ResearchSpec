@@ -12,7 +12,7 @@ description: ResearchSpec 的进入、确认、执行、恢复与结束权威规
 
 ```text
 研究目标
-  -> researchspec-navigate 发现并按需加载适用 Procedure
+  -> researchspec-navigate 核对项目概览、正式状态和材料，再选择 Procedure
   -> 普通工作（Standalone）：交付 researchspec/ 外的项目文件，通过任务笔记延续
   -> 受控工作（Graph）：确认入口并冻结图 -> CLI 记录 run、node、Gate 与 Decision
 ```
@@ -32,4 +32,4 @@ description: ResearchSpec 的进入、确认、执行、恢复与结束权威规
 
 - 成果文件保存在 `researchspec/` 之外；`handoff.md` 只记录语义角色与安全相对路径，不复制或哈希绑定这些文件。
 - 只有 CLI 可以修改 `run.yaml`、`graph.yaml` 和 `nodes/*.yaml`。
-- 持续性的普通工作记录在 `work/researchspec-notes/<task-id>.md`（非正式笔记，不会被 `status` 或 `check` 扫描）。恢复时，存在未完成的相关 Graph run 优先于普通任务笔记。
+- 主 Agent 在根目录的 `RESEARCH.md` 维护当前目标和材料入口，在 `RESEARCH-HISTORY.md` 记录重要事件，具体进展留在材料旁。这些文档归用户所有。`status --json` 仅报告两个根文件的可用性。恢复时优先处理相关的未完成 Run。
