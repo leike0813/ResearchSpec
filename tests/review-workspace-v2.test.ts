@@ -387,3 +387,104 @@ void test("unchanged unique quote is ready and a new round gets separate identit
   const next = await captureReviewSources({ projectRoot: root, workRoot, entryPath: "paper.md", sourcePaths: [] });
   assert.notEqual(next.workspace_id, frozen.workspace_id);
 });
+
+void test("same-flow text anchors span inline formulas while rejecting cross-paragraph or split-formula anchors", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "researchspec-inline-math-"));
+  const workRoot = path.join(root, "work", "review-workspaces");
+  const source = "模型写作 $Y = \\beta_0 + \\beta_1 G$，其中 $G$ 是绿地覆盖率。\n\n另一独立段落。\n";
+  await writeFile(path.join(root, "paper.md"), source);
+  const frozen = await captureReviewSources({ projectRoot: root, workRoot, entryPath: "paper.md", sourcePaths: [] });
+  const workspace = assembleReviewWorkspace({
+    frozen,
+    format: "markdown",
+    adapter: "annotation-intake",
+    title: "Inline math",
+    blocks: reviewBlocksFromMarkdown(source, "paper.md"),
+  });
+  const [b0, b1, b2, , , other] = workspace.document.blocks;
+  assert.ok(b0 && b1 && b2 && other);
+  assert.equal(b1.kind, "formula");
+  assert.equal(b0.flow, b1.flow);
+  assert.equal(b1.flow, b2.flow);
+  assert.notEqual(b0.flow, other.flow);
+
+  const quote = b0.text.slice(2) + b1.text + b2.text.slice(0, 3);
+  const valid = createReviewWorkspaceResultV2({
+    workspace,
+    revision: 1,
+    exportedAt: "2026-09-29T10:00:00Z",
+    comments: [
+      {
+        comment_id: "U-001",
+        origin: "user",
+        body: "请明确变量单位。",
+        anchor: {
+          kind: "text",
+          snapshot_id: workspace.snapshot_id,
+          block_id: b0.id,
+          end_block_id: b2.id,
+          start: 2,
+          end: 3,
+          exact_quote: quote,
+          prefix: b0.text.slice(0, 2),
+          suffix: b2.text.slice(3),
+        },
+      },
+    ],
+  });
+  assert.equal(validateReviewResultAgainstWorkspace(valid, workspace).comments.length, 1);
+
+  // Reject crossing into another paragraph
+  assert.throws(() =>
+    createReviewWorkspaceResultV2({
+      workspace,
+      revision: 1,
+      exportedAt: "2026-09-29T10:00:00Z",
+      comments: [
+        {
+          comment_id: "U-002",
+          origin: "user",
+          body: "跨段非法",
+          anchor: {
+            kind: "text",
+            snapshot_id: workspace.snapshot_id,
+            block_id: b0.id,
+            end_block_id: other.id,
+            start: 0,
+            end: 2,
+            exact_quote: "invalid",
+            prefix: "",
+            suffix: "",
+          },
+        },
+      ],
+    }),
+  );
+
+  // Reject partial slice inside an inline formula endpoint
+  assert.throws(() =>
+    createReviewWorkspaceResultV2({
+      workspace,
+      revision: 1,
+      exportedAt: "2026-09-29T10:00:00Z",
+      comments: [
+        {
+          comment_id: "U-003",
+          origin: "user",
+          body: "公式截断非法",
+          anchor: {
+            kind: "text",
+            snapshot_id: workspace.snapshot_id,
+            block_id: b0.id,
+            end_block_id: b1.id,
+            start: 0,
+            end: 1,
+            exact_quote: b0.text + b1.text.slice(0, 1),
+            prefix: "",
+            suffix: "",
+          },
+        },
+      ],
+    }),
+  );
+});

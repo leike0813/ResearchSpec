@@ -66,7 +66,7 @@ knowledge_refs:
     license: MIT
   - knowledge_id: review-workspace-index.html
     path: review-workspace/index.html
-    content_hash: 3faa8e5802fda9b5f66b45fadcbaaaabef6c437ca6842a40ea173f37924004df
+    content_hash: c2e7341f6d79db3cf8baf652d1ec281f4df8c6e3df069e67fb9d3341fc2292b0
     license: MIT
   - knowledge_id: workbench-review_workbench.py
     path: workbench/review_workbench.py
@@ -82,7 +82,7 @@ knowledge_refs:
     license: MIT
   - knowledge_id: review-workspace-revision-master.html
     path: review-workspace/revision-master.html
-    content_hash: 5885703ad71cad47f0e8d305c0a20bf26ad10d311c7d3501be048d52f8261f6d
+    content_hash: c7c0fd657c85a16b0cc58a83194543ff205a1bfba5f169237a9d8f53832fe695
     license: MIT
 gate_policy: required
 provenance:

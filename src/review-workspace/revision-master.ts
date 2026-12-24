@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
-import { ReviewAssetSchema, ReviewBlockSchema, ReviewTextOrWholeAnchorSchema } from "./v2.js";
+import { ReviewAssetSchema, ReviewBlockSchema, ReviewTextOrWholeAnchorSchema, validateFlowTextAnchorSpan } from "./v2.js";
 
 const Id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
 const Text = z.string().min(1);
@@ -196,6 +196,7 @@ export const RevisionMasterResultSchema = z.strictObject({
   const entries = Object.values(result.feedback).flat();
   if (new Set(entries.map((row) => row.feedback_id)).size !== entries.length) fail("Duplicate feedback identity.");
   const blocks = new Map(w.documents.flatMap((doc) => doc.blocks.map((block) => [block.id, block] as const)));
+  const blockDoc = new Map(w.documents.flatMap((doc) => doc.blocks.map((block) => [block.id, doc] as const)));
   for (const entry of entries) {
     const scope = scopes.get(entry.scope_id);
     if (!scope || !(scope.target_ids.includes(entry.target_id) || entry.target_id === `scope:${entry.scope_id}`)) fail("Feedback outside declared scope.");
@@ -205,9 +206,11 @@ export const RevisionMasterResultSchema = z.strictObject({
     const a = annotation.anchor;
     if (!a) continue;
     const block = blocks.get(a.block_id);
-    if (!block || a.snapshot_id !== w.snapshot_id) { fail("Stale annotation anchor."); continue; }
+    const doc = blockDoc.get(a.block_id);
+    if (!block || !doc || a.snapshot_id !== w.snapshot_id) { fail("Stale annotation anchor."); continue; }
     if (a.kind === "text") {
-      if (a.end <= a.start || a.end > block.text.length || block.text.slice(a.start, a.end) !== a.exact_quote || !block.text.slice(0, a.start).endsWith(a.prefix) || !block.text.slice(a.end).startsWith(a.suffix)) fail("Annotation quote mismatch.");
+      const flowError = validateFlowTextAnchorSpan(doc.blocks, a);
+      if (flowError) fail(flowError);
     } else if (a.exact_quote !== block.text || a.resource_id !== block.resource_id) fail("Whole block mismatch.");
   }
   for (const confirmation of result.feedback.confirmations) {

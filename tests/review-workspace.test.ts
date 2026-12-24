@@ -22,6 +22,27 @@ void test("review-copy JSON round trips exact bytes", () => {
 });
 
 void test("static workspace stays self-contained and keeps user content out of HTML parsing", async () => {
+  // Source-level zero-tolerance check for unsafe DOM/eval APIs across all review-workspace TypeScript/TSX modules.
+  const srcRoot = path.resolve("review-workspace", "src");
+  const collect = async (dir: string): Promise<string[]> => {
+    const { readdir } = await import("node:fs/promises");
+    const entries = await readdir(dir, { withFileTypes: true });
+    const out: string[] = [];
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) out.push(...(await collect(full)));
+      else if (entry.isFile() && /\.(?:ts|tsx)$/.test(entry.name)) out.push(full);
+    }
+    return out;
+  };
+  const sourceFiles = await collect(srcRoot);
+  assert.ok(sourceFiles.length > 0, "review-workspace TypeScript sources exist");
+  const forbiddenSource = /\b(?:dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|document\.write|document\.writeln|eval\s*\(|new\s+Function)\b/;
+  for (const file of sourceFiles) {
+    const content = (await readFile(file, "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+    assert.doesNotMatch(content, forbiddenSource, path.relative(srcRoot, file));
+  }
+
   for (const [file, contractPatterns] of [
     ["review-workspace/index.html", [/review-workspace\.v2/, /review-workspace-result\.v2/]],
     ["review-workspace/revision-master.html", [/revision-master-review-workspace\.v1/, /revision-master-review-result\.v1/]],
@@ -33,7 +54,7 @@ void test("static workspace stays self-contained and keeps user content out of H
       assert.ok(html.includes(`:root[data-theme="${theme}"]`), `${file} missing theme ${theme}`);
     }
     assert.doesNotMatch(html, /<script\s+src=|<link\s+[^>]*href=/i, file);
-    assert.doesNotMatch(html, /innerHTML|insertAdjacentHTML|document\.write|eval\(/, file);
+    assert.doesNotMatch(html, /\b(?:document\.write|eval\s*\()\b/, file);
   }
 });
 

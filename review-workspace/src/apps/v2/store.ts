@@ -1,0 +1,965 @@
+import { create } from "zustand";
+import { computeWorkspaceComparisonDiffs, type DiffRange } from "../../core/diff";
+import { expandAnchorToBlockSlices, makeFlowTextAnchor } from "../../core/flow-anchor";
+import { createEmptyHistory, pushHistory, stepRedo, stepUndo, type HistoryStacks } from "../../core/history";
+import { describeImageAnchor } from "../../core/image-mark-math";
+import {
+  createDualChannelSaver,
+  downloadJsonFile,
+  loadUiPrefs,
+  saveUiPrefs,
+  storageGet,
+  storageRemove,
+  storageSet,
+  type DualChannelSaver,
+} from "../../core/storage";
+import type {
+  CommentAnchor,
+  EditorDraftSnapshot,
+  ImageMark,
+  ItemDecisionDraft,
+  ItemLocation,
+  ReviewAsset,
+  ReviewBlock,
+  ReviewDisposition,
+  ReviewItem,
+  ReviewResultV2,
+  ReviewWorkspaceV2,
+  UserComment,
+} from "../../core/types";
+import {
+  buildResult,
+  DISPOSITIONS,
+  isDraftAnchorUsable,
+  isObject,
+  isUsableComment,
+  makeWholeAnchor,
+  validateResultAgainstWorkspace,
+  validateWorkspace,
+} from "../../core/v2-contract";
+import { notifyToast } from "../../kit/toast";
+
+export interface DerivedIndexes {
+  blockMap: Map<string, ReviewBlock>;
+  assetMap: Map<string, ReviewAsset>;
+  positions: Map<string, number>;
+  sections: Map<string, string | null>;
+  locations: Map<string, ItemLocation>;
+  diffRanges: Record<string, DiffRange[]>;
+  changedRowCount: number;
+  changedBlockIds: Set<string>;
+}
+
+export interface UnifiedReviewEntry {
+  id: string;
+  origin: "agent" | "user";
+  item?: ReviewItem;
+  comment?: UserComment;
+  location: { blockId: string; start: number; end: number } | null;
+  section: string | null;
+  title: string;
+  body: string;
+  quote: string;
+}
+
+export interface ActiveComposerState {
+  anchor: CommentAnchor;
+  originalAnchor: CommentAnchor;
+  commentId: string | null;
+  body: string;
+  reselecting: boolean;
+}
+
+export interface PendingSelection {
+  startBlockId: string;
+  start: number;
+  endBlockId: string;
+  end: number;
+}
+
+interface HistorySnapshot {
+  comments: UserComment[];
+  decisions: Record<string, ItemDecisionDraft>;
+  activeId: string | null;
+}
+
+export interface V2StoreState {
+  workspace: ReviewWorkspaceV2 | null;
+  indexes: DerivedIndexes | null;
+  comments: UserComment[];
+  decisions: Record<string, ItemDecisionDraft>;
+  overallNote: string;
+  exportRevision: number;
+  activeId: string | null;
+  forcedId: string | null;
+  expandedIds: Record<string, boolean>;
+  collapsedGroups: Record<string, boolean>;
+
+  // Filter & Search
+  originFilter: "all" | "agent" | "user";
+  dispositionFilter: "all" | ReviewDisposition;
+  cardSearch: string;
+  docSearch: string;
+  docHitIndex: number;
+
+  // Reading view state
+  showComparison: boolean;
+  onlyChangedDiffs: boolean;
+  paperZoom: number;
+  tocFolded: boolean;
+  scrollStops: number[];
+
+  // Interactive overlays
+  pendingSelection: PendingSelection | null;
+  composer: ActiveComposerState | null;
+  imageModal: { blockId: string; selectedCommentId: string | null } | null;
+  formulaSourceBlockId: string | null;
+
+  // Draft & Session status
+  storageAvailable: boolean;
+  draftDirty: boolean;
+  lastSavedAt: string | null;
+  submitting: boolean;
+  submittedBanner: { revision: number; path: string } | null;
+
+  // Undo / Redo
+  history: HistoryStacks<HistorySnapshot>;
+
+  // Actions
+  importRawWorkspace(raw: unknown): boolean;
+  setActiveId(id: string | null, opts?: { forceVisible?: boolean }): void;
+  toggleExpanded(id: string, forceOpen?: boolean): void;
+  toggleGroupCollapsed(key: string, collapsed: boolean): void;
+  setFilters(patch: { originFilter?: "all" | "agent" | "user"; dispositionFilter?: "all" | ReviewDisposition; cardSearch?: string }): void;
+  resetCardFilters(): void;
+  setDocSearch(query: string): void;
+  setDocHitIndex(index: number): void;
+  setShowComparison(show: boolean): void;
+  setOnlyChangedDiffs(only: boolean): void;
+  setPaperZoom(zoom: number): void;
+  setTocFolded(folded: boolean): void;
+  pushScrollStop(scrollTop: number): void;
+  popScrollStop(): number | null;
+  setPendingSelection(sel: PendingSelection | null): void;
+
+  // Composer & comments
+  openComposerForText(startBlockId: string, start: number, endBlockId: string, end: number): void;
+  openComposerForWhole(blockId: string): void;
+  openComposerForEdit(comment: UserComment): void;
+  setComposerBody(body: string): void;
+  setComposerAnchor(anchor: CommentAnchor, stopReselect?: boolean): void;
+  setComposerReselecting(flag: boolean): void;
+  closeComposer(persist?: boolean): void;
+  saveComposer(): UserComment | null;
+
+  // Image modal & formula modal
+  openImageModal(blockId: string, selectedCommentId?: string | null): void;
+  closeImageModal(): void;
+  createImageMarkComment(blockId: string, mark: ImageMark, body: string): string;
+  updateImageMarkComment(commentId: string, patch: { mark?: ImageMark; body?: string }): void;
+  setFormulaSourceBlockId(blockId: string | null): void;
+
+  // Mutations
+  setItemDisposition(itemId: string, disposition: ReviewDisposition): void;
+  setItemNote(itemId: string, note: string): void;
+  setItemProposedText(itemId: string, proposedText: string | null): void;
+  removeComment(commentId: string): void;
+  setOverallNote(value: string): void;
+  undo(): void;
+  redo(): void;
+  clearDraft(): void;
+  dismissSubmittedBanner(): void;
+  prepareValidatedResult(): ReviewResultV2 | null;
+  downloadResult(): void;
+  submitResult(): Promise<void>;
+  flushDraftNow(): boolean;
+}
+
+function v2StorageKey(workspace: ReviewWorkspaceV2): string {
+  return `researchspec-review-v2:${workspace.workspace_id}:${workspace.snapshot_id}`;
+}
+
+function buildIndexes(workspace: ReviewWorkspaceV2): DerivedIndexes {
+  const blockMap = new Map<string, ReviewBlock>();
+  const assetMap = new Map<string, ReviewAsset>();
+  const positions = new Map<string, number>();
+  const sections = new Map<string, string | null>();
+  const locations = new Map<string, ItemLocation>();
+  let heading: string | null = null;
+
+  workspace.document.blocks.forEach((block, idx) => {
+    blockMap.set(block.id, block);
+    positions.set(block.id, idx);
+    if (block.kind === "heading" && block.level !== null && block.level <= 4) heading = block.id;
+    sections.set(block.id, heading);
+  });
+  for (const asset of workspace.assets) assetMap.set(asset.id, asset);
+  for (const loc of workspace.document.item_locations ?? []) locations.set(loc.item_id, loc);
+
+  if (workspace.document.comparison) {
+    workspace.document.comparison.rows.forEach((row, i) => {
+      positions.set(row.before_block_id, i * 2);
+      positions.set(row.after_block_id, i * 2 + 1);
+      sections.set(row.before_block_id, sections.get(row.after_block_id) ?? null);
+    });
+  }
+  if (workspace.document.bilingual) {
+    let pos = 0;
+    for (const row of workspace.document.bilingual.rows) {
+      const sec = sections.get(row.source[0] ?? "") ?? null;
+      for (const id of [...row.source, ...row.translation]) {
+        positions.set(id, pos++);
+        sections.set(id, sec);
+      }
+    }
+  }
+  const { rangesByBlock, changedRowCount, changedBlockIds } = computeWorkspaceComparisonDiffs(workspace);
+  return { blockMap, assetMap, positions, sections, locations, diffRanges: rangesByBlock, changedRowCount, changedBlockIds };
+}
+
+export function resolveAgentLocation(
+  item: ReviewItem,
+  workspace: ReviewWorkspaceV2,
+  indexes: DerivedIndexes,
+): { blockId: string; start: number; end: number } | null {
+  const explicit = indexes.locations.get(item.item_id);
+  if (explicit) return { blockId: explicit.block_id, start: explicit.start, end: explicit.end };
+  const target = item.target;
+  if (target.kind === "quote") {
+    const quoted = indexes.blockMap.get(target.block_id);
+    if (!quoted) return null;
+    const start = quoted.text.indexOf(target.exact_quote);
+    if (start === -1) return null;
+    return { blockId: quoted.id, start, end: start + target.exact_quote.length };
+  }
+  if (target.kind === "block") {
+    const block = indexes.blockMap.get(target.block_id);
+    return block ? { blockId: block.id, start: 0, end: block.text.length } : null;
+  }
+  if (target.kind === "section") {
+    const heading = workspace.document.blocks.find((candidate) => candidate.kind === "heading" && candidate.text === target.heading);
+    return heading ? { blockId: heading.id, start: 0, end: heading.text.length } : null;
+  }
+  return null;
+}
+
+export function resolveUserLocation(
+  comment: UserComment,
+  workspace: ReviewWorkspaceV2,
+): { blockId: string; start: number; end: number } | null {
+  const slices = expandAnchorToBlockSlices(workspace.document.blocks, comment.anchor);
+  const first = slices[0];
+  if (!first) return null;
+  return { blockId: first.blockId, start: first.start, end: first.end };
+}
+
+export function computeUnifiedEntries(
+  workspace: ReviewWorkspaceV2 | null,
+  indexes: DerivedIndexes | null,
+  comments: UserComment[],
+): UnifiedReviewEntry[] {
+  if (!workspace || !indexes) return [];
+  const list: UnifiedReviewEntry[] = [];
+  for (const item of workspace.items) {
+    const loc = resolveAgentLocation(item, workspace, indexes);
+    list.push({
+      id: item.item_id,
+      origin: "agent",
+      item,
+      location: loc,
+      section: loc ? (indexes.sections.get(loc.blockId) ?? null) : null,
+      title: item.title,
+      body: item.recommendation.action,
+      quote: item.source_text,
+    });
+  }
+  for (const comment of comments) {
+    const loc = resolveUserLocation(comment, workspace);
+    list.push({
+      id: comment.comment_id,
+      origin: "user",
+      comment,
+      location: loc,
+      section: loc ? (indexes.sections.get(loc.blockId) ?? null) : null,
+      title: comment.comment_id,
+      body: comment.body,
+      quote:
+        comment.anchor.kind === "image"
+          ? `${describeImageAnchor(comment.anchor)} · ${comment.anchor.exact_quote}`
+          : comment.anchor.exact_quote,
+    });
+  }
+  list.sort((a, b) => {
+    const ai = a.location ? (indexes.positions.get(a.location.blockId) ?? Infinity) : Infinity;
+    const bi = b.location ? (indexes.positions.get(b.location.blockId) ?? Infinity) : Infinity;
+    if (ai !== bi) return ai - bi;
+    return (a.location?.start ?? 0) - (b.location?.start ?? 0);
+  });
+  return list;
+}
+
+export function getHeadingBlocks(workspace: ReviewWorkspaceV2): ReviewBlock[] {
+  const { comparison, bilingual } = workspace.document;
+  if (bilingual) {
+    return workspace.document.blocks.filter(
+      (b) => b.kind === "heading" && b.level !== null && b.level <= 4 && b.source_path === workspace.source.entry_path,
+    );
+  }
+  const after = comparison ? new Set(comparison.rows.map((r) => r.after_block_id)) : null;
+  return workspace.document.blocks.filter(
+    (b) => b.kind === "heading" && b.level !== null && b.level <= 4 && (!after || after.has(b.id)),
+  );
+}
+
+let retryResultCache: ReviewResultV2 | null = null;
+let saver: DualChannelSaver | null = null;
+
+function nextCommentId(workspace: ReviewWorkspaceV2, comments: UserComment[]): string {
+  const used = new Set<string>([
+    ...workspace.items.map((item) => item.item_id),
+    ...comments.map((comment) => comment.comment_id),
+  ]);
+  let idx = 1;
+  while (used.has(`U-${String(idx).padStart(3, "0")}`)) idx += 1;
+  return `U-${String(idx).padStart(3, "0")}`;
+}
+
+export const useV2Store = create<V2StoreState>((set, get) => {
+  const persistNow = (): boolean => {
+    const state = get();
+    if (!state.workspace) return false;
+    const savedAt = new Date().toISOString();
+    const editor: EditorDraftSnapshot | null = state.composer
+      ? {
+          anchor: structuredClone(state.composer.anchor),
+          comment_id: state.composer.commentId,
+          body: state.composer.body,
+        }
+      : null;
+    let payload: string;
+    try {
+      payload = JSON.stringify({
+        workspace_id: state.workspace.workspace_id,
+        snapshot_id: state.workspace.snapshot_id,
+        export_revision: state.exportRevision,
+        overall_note: state.overallNote,
+        decisions: state.decisions,
+        comments: state.comments,
+        editor,
+        saved_at: savedAt,
+      });
+    } catch {
+      set({ storageAvailable: false, draftDirty: true });
+      return false;
+    }
+    const ok = storageSet(v2StorageKey(state.workspace), payload);
+    set({
+      storageAvailable: ok,
+      draftDirty: !ok,
+      lastSavedAt: ok ? savedAt : state.lastSavedAt,
+    });
+    return ok;
+  };
+
+  saver = createDualChannelSaver(persistNow, 180, 5000);
+
+  const scheduleSave = (): void => {
+    retryResultCache = null;
+    if (!get().draftDirty) set({ draftDirty: true });
+    saver?.schedule();
+  };
+
+  const snapForHistory = (): HistorySnapshot => {
+    const s = get();
+    return { comments: s.comments, decisions: s.decisions, activeId: s.activeId };
+  };
+
+  const initialPrefs = loadUiPrefs("v2");
+
+  return {
+    workspace: null,
+    indexes: null,
+    comments: [],
+    decisions: {},
+    overallNote: "",
+    exportRevision: 0,
+    activeId: null,
+    forcedId: null,
+    expandedIds: {},
+    collapsedGroups: {},
+
+    originFilter: "all",
+    dispositionFilter: "all",
+    cardSearch: "",
+    docSearch: "",
+    docHitIndex: 0,
+
+    showComparison: true,
+    onlyChangedDiffs: false,
+    paperZoom: initialPrefs.paperZoom ?? 100,
+    tocFolded: false,
+    scrollStops: [],
+
+    pendingSelection: null,
+    composer: null,
+    imageModal: null,
+    formulaSourceBlockId: null,
+
+    storageAvailable: true,
+    draftDirty: false,
+    lastSavedAt: null,
+    submitting: false,
+    submittedBanner: null,
+
+    history: createEmptyHistory<HistorySnapshot>(),
+
+    importRawWorkspace(raw) {
+      if (isObject(raw) && raw.schema_version === "2" && isObject(raw.workspace)) {
+        notifyToast("这是导出的审阅结果，请导入 review-workspace.v2 工作区文件。");
+        return false;
+      }
+      let workspace: ReviewWorkspaceV2;
+      try {
+        workspace = validateWorkspace(raw);
+      } catch (error) {
+        notifyToast(`工作区校验未通过：${error instanceof Error ? error.message : String(error)}`);
+        return false;
+      }
+      if (get().workspace) saver?.flush();
+      saver?.cancel();
+      retryResultCache = null;
+
+      const indexes = buildIndexes(workspace);
+      const decisions: Record<string, ItemDecisionDraft> = {};
+      for (const item of workspace.items) {
+        decisions[item.item_id] = {
+          disposition: item.initial_disposition,
+          note: "",
+          proposed_text: item.recommendation.proposed_text,
+        };
+      }
+      let comments: UserComment[] = [];
+      let overallNote = "";
+      let exportRevision = 0;
+      let lastSavedAt: string | null = null;
+      let storageAvailable = true;
+      let restoredComposer: ActiveComposerState | null = null;
+
+      const stored = storageGet(v2StorageKey(workspace));
+      if (!stored.ok) {
+        storageAvailable = false;
+      } else if (stored.value) {
+        try {
+          const saved = JSON.parse(stored.value) as Record<string, unknown>;
+          if (saved && saved.workspace_id === workspace.workspace_id && saved.snapshot_id === workspace.snapshot_id) {
+            if (typeof saved.saved_at === "string") lastSavedAt = saved.saved_at;
+            if (typeof saved.overall_note === "string") overallNote = saved.overall_note;
+            if (typeof saved.export_revision === "number" && Number.isInteger(saved.export_revision) && saved.export_revision >= 0) {
+              exportRevision = saved.export_revision;
+            }
+            if (Array.isArray(saved.comments)) {
+              comments = saved.comments.filter((c) => isUsableComment(c, workspace.document.blocks, workspace.snapshot_id));
+            }
+            if (isObject(saved.decisions)) {
+              for (const [id, dec] of Object.entries(saved.decisions)) {
+                const base = decisions[id];
+                if (base && isObject(dec) && typeof dec.disposition === "string" && (DISPOSITIONS as readonly string[]).includes(dec.disposition)) {
+                  decisions[id] = {
+                    disposition: dec.disposition as ReviewDisposition,
+                    note: typeof dec.note === "string" ? dec.note : "",
+                    proposed_text:
+                      "proposed_text" in dec && (dec.proposed_text === null || typeof dec.proposed_text === "string")
+                        ? dec.proposed_text
+                        : base.proposed_text,
+                  };
+                }
+              }
+            }
+            if (isObject(saved.editor) && typeof saved.editor.body === "string" && isDraftAnchorUsable(saved.editor.anchor, workspace.document.blocks, workspace.snapshot_id)) {
+              const cid = typeof saved.editor.comment_id === "string" ? saved.editor.comment_id : null;
+              const existing = cid ? comments.find((c) => c.comment_id === cid) : null;
+              if (cid === null || existing) {
+                restoredComposer = {
+                  anchor: structuredClone(saved.editor.anchor),
+                  originalAnchor: structuredClone(existing ? existing.anchor : saved.editor.anchor),
+                  commentId: cid,
+                  body: saved.editor.body,
+                  reselecting: false,
+                };
+              }
+            }
+          }
+        } catch {
+          /* Ignore corrupted local draft */
+        }
+      }
+
+      set({
+        workspace,
+        indexes,
+        comments,
+        decisions,
+        overallNote,
+        exportRevision,
+        activeId: null,
+        forcedId: null,
+        expandedIds: {},
+        collapsedGroups: {},
+        originFilter: "all",
+        dispositionFilter: "all",
+        cardSearch: "",
+        docSearch: "",
+        docHitIndex: 0,
+        showComparison: true,
+        onlyChangedDiffs: false,
+        scrollStops: [],
+        pendingSelection: null,
+        composer: restoredComposer,
+        imageModal: null,
+        formulaSourceBlockId: null,
+        storageAvailable,
+        draftDirty: false,
+        lastSavedAt,
+        submittedBanner: null,
+        history: createEmptyHistory(),
+      });
+      return true;
+    },
+
+    setActiveId(id, opts) {
+      set((state) => {
+        const nextCollapsed = { ...state.collapsedGroups };
+        if (id && opts?.forceVisible && state.workspace && state.indexes) {
+          const entry = computeUnifiedEntries(state.workspace, state.indexes, state.comments).find((e) => e.id === id);
+          if (entry) nextCollapsed[entry.section ?? "top"] = false;
+        }
+        return {
+          activeId: id,
+          forcedId: opts?.forceVisible ? id : state.forcedId,
+          collapsedGroups: nextCollapsed,
+        };
+      });
+    },
+
+    toggleExpanded(id, forceOpen) {
+      set((state) => ({
+        expandedIds: {
+          ...state.expandedIds,
+          [id]: forceOpen !== undefined ? forceOpen : !state.expandedIds[id],
+        },
+      }));
+    },
+
+    toggleGroupCollapsed(key, collapsed) {
+      set((state) => ({ collapsedGroups: { ...state.collapsedGroups, [key]: collapsed } }));
+    },
+
+    setFilters(patch) {
+      set((state) => ({
+        originFilter: patch.originFilter ?? state.originFilter,
+        dispositionFilter: patch.dispositionFilter ?? state.dispositionFilter,
+        cardSearch: patch.cardSearch ?? state.cardSearch,
+        forcedId: null,
+      }));
+    },
+
+    resetCardFilters() {
+      set({ originFilter: "all", dispositionFilter: "all", cardSearch: "", forcedId: null });
+    },
+
+    setDocSearch(query) {
+      set({ docSearch: query, docHitIndex: 0 });
+    },
+
+    setDocHitIndex(index) {
+      set({ docHitIndex: index });
+    },
+
+    setShowComparison(show) {
+      set({ showComparison: show });
+    },
+
+    setOnlyChangedDiffs(only) {
+      set({ onlyChangedDiffs: only });
+    },
+
+    setPaperZoom(zoom) {
+      const clamped = Math.max(80, Math.min(140, Math.round(zoom)));
+      set({ paperZoom: clamped });
+      const prev = loadUiPrefs("v2");
+      saveUiPrefs("v2", { ...prev, paperZoom: clamped });
+    },
+
+    setTocFolded(folded) {
+      set({ tocFolded: folded });
+    },
+
+    pushScrollStop(scrollTop) {
+      set((state) => ({ scrollStops: [...state.scrollStops.slice(-20), scrollTop] }));
+    },
+
+    popScrollStop() {
+      const stops = get().scrollStops;
+      if (stops.length === 0) return null;
+      const last = stops[stops.length - 1]!;
+      set({ scrollStops: stops.slice(0, -1) });
+      return last;
+    },
+
+    setPendingSelection(sel) {
+      set({ pendingSelection: sel });
+    },
+
+    openComposerForText(startBlockId, start, endBlockId, end) {
+      const { workspace } = get();
+      if (!workspace) return;
+      const anchor = makeFlowTextAnchor(workspace.document.blocks, startBlockId, start, endBlockId, end, workspace.snapshot_id);
+      if (!anchor) return;
+      set({
+        pendingSelection: null,
+        composer: {
+          anchor,
+          originalAnchor: structuredClone(anchor),
+          commentId: null,
+          body: "",
+          reselecting: false,
+        },
+      });
+    },
+
+    openComposerForWhole(blockId) {
+      const { workspace, indexes } = get();
+      if (!workspace || !indexes) return;
+      const block = indexes.blockMap.get(blockId);
+      if (!block) return;
+      const anchor = makeWholeAnchor(block, workspace.snapshot_id);
+      set({
+        pendingSelection: null,
+        composer: {
+          anchor,
+          originalAnchor: structuredClone(anchor),
+          commentId: null,
+          body: "",
+          reselecting: false,
+        },
+      });
+    },
+
+    openComposerForEdit(comment) {
+      if (comment.anchor.kind === "image") {
+        set({ imageModal: { blockId: comment.anchor.block_id, selectedCommentId: comment.comment_id } });
+        return;
+      }
+      set({
+        pendingSelection: null,
+        composer: {
+          anchor: structuredClone(comment.anchor),
+          originalAnchor: structuredClone(comment.anchor),
+          commentId: comment.comment_id,
+          body: comment.body,
+          reselecting: false,
+        },
+      });
+    },
+
+    setComposerBody(body) {
+      set((state) => (state.composer ? { composer: { ...state.composer, body } } : state));
+      scheduleSave();
+    },
+
+    setComposerAnchor(anchor, stopReselect = true) {
+      set((state) =>
+        state.composer
+          ? {
+              composer: {
+                ...state.composer,
+                anchor: structuredClone(anchor),
+                reselecting: stopReselect ? false : state.composer.reselecting,
+              },
+            }
+          : state,
+      );
+      scheduleSave();
+    },
+
+    setComposerReselecting(flag) {
+      set((state) => (state.composer ? { composer: { ...state.composer, reselecting: flag } } : state));
+    },
+
+    closeComposer(persist = true) {
+      set({ composer: null });
+      if (persist) saver?.flush();
+    },
+
+    saveComposer() {
+      const { workspace, indexes, composer, comments, history } = get();
+      if (!workspace || !indexes || !composer) return null;
+      if (!composer.body.trim() || !isDraftAnchorUsable(composer.anchor, workspace.document.blocks, workspace.snapshot_id)) return null;
+      const existing = composer.commentId ? comments.find((c) => c.comment_id === composer.commentId) : null;
+      const changed = !existing || existing.body !== composer.body || JSON.stringify(existing.anchor) !== JSON.stringify(composer.anchor);
+      const nextHistory = changed ? pushHistory(history, snapForHistory()) : history;
+      let saved: UserComment;
+      let nextComments: UserComment[];
+      if (existing) {
+        saved = { ...existing, body: composer.body, anchor: structuredClone(composer.anchor) };
+        nextComments = comments.map((c) => (c.comment_id === existing.comment_id ? saved : c));
+      } else {
+        saved = {
+          comment_id: nextCommentId(workspace, comments),
+          origin: "user",
+          body: composer.body,
+          anchor: structuredClone(composer.anchor),
+        };
+        nextComments = [...comments, saved];
+      }
+      set({
+        comments: nextComments,
+        history: nextHistory,
+        composer: null,
+        activeId: saved.comment_id,
+        forcedId: saved.comment_id,
+      });
+      saver?.flush();
+      return saved;
+    },
+
+    openImageModal(blockId, selectedCommentId = null) {
+      set({ imageModal: { blockId, selectedCommentId }, composer: null, pendingSelection: null });
+    },
+
+    closeImageModal() {
+      set({ imageModal: null });
+    },
+
+    createImageMarkComment(blockId, mark, body) {
+      const { workspace, indexes, comments, history } = get();
+      if (!workspace || !indexes) return "";
+      const block = indexes.blockMap.get(blockId);
+      if (!block) return "";
+      const anchor: CommentAnchor = {
+        ...makeWholeAnchor(block, workspace.snapshot_id),
+        kind: "image",
+        mark: structuredClone(mark),
+      };
+      const created: UserComment = {
+        comment_id: nextCommentId(workspace, comments),
+        origin: "user",
+        body,
+        anchor,
+      };
+      set({
+        history: pushHistory(history, snapForHistory()),
+        comments: [...comments, created],
+        activeId: created.comment_id,
+        forcedId: created.comment_id,
+      });
+      saver?.flush();
+      return created.comment_id;
+    },
+
+    updateImageMarkComment(commentId, patch) {
+      const { comments, history } = get();
+      const target = comments.find((c) => c.comment_id === commentId);
+      if (!target || target.anchor.kind !== "image") return;
+      const nextComments = comments.map((c) => {
+        if (c.comment_id !== commentId || c.anchor.kind !== "image") return c;
+        return {
+          ...c,
+          body: patch.body !== undefined ? patch.body : c.body,
+          anchor: patch.mark ? { ...c.anchor, mark: structuredClone(patch.mark) } : c.anchor,
+        };
+      });
+      set({
+        history: pushHistory(history, snapForHistory()),
+        comments: nextComments,
+      });
+      scheduleSave();
+    },
+
+    setFormulaSourceBlockId(blockId) {
+      set({ formulaSourceBlockId: blockId });
+    },
+
+    setItemDisposition(itemId, disposition) {
+      const { decisions, history, expandedIds } = get();
+      const current = decisions[itemId];
+      if (!current) return;
+      const nextDisp: ReviewDisposition = current.disposition === disposition ? "pending" : disposition;
+      set({
+        history: pushHistory(history, snapForHistory()),
+        decisions: { ...decisions, [itemId]: { ...current, disposition: nextDisp } },
+        expandedIds: nextDisp === "revise" ? { ...expandedIds, [itemId]: true } : expandedIds,
+      });
+      scheduleSave();
+    },
+
+    setItemNote(itemId, note) {
+      const { decisions, history } = get();
+      const current = decisions[itemId];
+      if (!current) return;
+      set({
+        history: pushHistory(history, snapForHistory(), { coalesceKey: `note:${itemId}` }),
+        decisions: { ...decisions, [itemId]: { ...current, note } },
+      });
+      scheduleSave();
+    },
+
+    setItemProposedText(itemId, proposedText) {
+      const { decisions, history } = get();
+      const current = decisions[itemId];
+      if (!current) return;
+      set({
+        history: pushHistory(history, snapForHistory(), { coalesceKey: `proposed:${itemId}` }),
+        decisions: { ...decisions, [itemId]: { ...current, proposed_text: proposedText } },
+      });
+      scheduleSave();
+    },
+
+    removeComment(commentId) {
+      const { comments, history, activeId, forcedId } = get();
+      if (!comments.some((c) => c.comment_id === commentId)) return;
+      set({
+        history: pushHistory(history, snapForHistory()),
+        comments: comments.filter((c) => c.comment_id !== commentId),
+        activeId: activeId === commentId ? null : activeId,
+        forcedId: forcedId === commentId ? null : forcedId,
+      });
+      scheduleSave();
+      notifyToast("批注已移除", { undo: () => get().undo() });
+    },
+
+    setOverallNote(value) {
+      set({ overallNote: value });
+      scheduleSave();
+    },
+
+    undo() {
+      const res = stepUndo(get().history, snapForHistory());
+      if (!res) return;
+      set({
+        history: res.stacks,
+        comments: res.value.comments,
+        decisions: res.value.decisions,
+        activeId: res.value.activeId,
+        forcedId: res.value.activeId,
+      });
+      scheduleSave();
+    },
+
+    redo() {
+      const res = stepRedo(get().history, snapForHistory());
+      if (!res) return;
+      set({
+        history: res.stacks,
+        comments: res.value.comments,
+        decisions: res.value.decisions,
+        activeId: res.value.activeId,
+        forcedId: res.value.activeId,
+      });
+      scheduleSave();
+    },
+
+    clearDraft() {
+      const { workspace } = get();
+      if (!workspace) return;
+      saver?.cancel();
+      retryResultCache = null;
+      storageRemove(v2StorageKey(workspace));
+      const decisions: Record<string, ItemDecisionDraft> = {};
+      for (const item of workspace.items) {
+        decisions[item.item_id] = {
+          disposition: item.initial_disposition,
+          note: "",
+          proposed_text: item.recommendation.proposed_text,
+        };
+      }
+      set({
+        comments: [],
+        decisions,
+        overallNote: "",
+        exportRevision: 0,
+        activeId: null,
+        forcedId: null,
+        composer: null,
+        imageModal: null,
+        draftDirty: false,
+        lastSavedAt: null,
+        submittedBanner: null,
+        history: createEmptyHistory(),
+      });
+      notifyToast("本地草稿已清除");
+    },
+
+    dismissSubmittedBanner() {
+      set({ submittedBanner: null });
+    },
+
+    prepareValidatedResult() {
+      const state = get();
+      if (!state.workspace) return null;
+      const empty = state.comments.find((c) => !c.body.trim());
+      if (empty) {
+        notifyToast("请先填写每条批注的正文。");
+        set({ activeId: empty.comment_id, forcedId: empty.comment_id });
+        return null;
+      }
+      try {
+        const result = buildResult(
+          state.workspace,
+          {
+            export_revision: state.exportRevision + 1,
+            overall_note: state.overallNote,
+            decisions: state.decisions,
+            comments: state.comments,
+          },
+          new Date().toISOString(),
+        );
+        return validateResultAgainstWorkspace(result, state.workspace);
+      } catch (error) {
+        notifyToast(`结果未通过校验：${error instanceof Error ? error.message : String(error)}`);
+        return null;
+      }
+    },
+
+    downloadResult() {
+      const { workspace, prepareValidatedResult } = get();
+      if (!workspace) return;
+      const result = prepareValidatedResult();
+      if (!result) return;
+      downloadJsonFile(result, `${workspace.workspace_id}-review-result-r${result.export_revision}.json`);
+      set({ exportRevision: result.export_revision });
+      saver?.flush();
+      notifyToast(`已发起备用下载（#${result.export_revision}）`);
+    },
+
+    async submitResult() {
+      const bridge = window.researchspecReviewSession;
+      if (!bridge || get().submitting) return;
+      const result = retryResultCache ?? get().prepareValidatedResult();
+      if (!result) return;
+      retryResultCache = result;
+      set({ submitting: true });
+      try {
+        const receipt = await bridge.submit(result);
+        if (!receipt || typeof receipt.result_path !== "string" || !receipt.result_path) {
+          throw new Error("审阅服务未返回保存路径。");
+        }
+        retryResultCache = null;
+        set({
+          exportRevision: result.export_revision,
+          submittedBanner: { revision: result.export_revision, path: receipt.result_path },
+        });
+        saver?.flush();
+        notifyToast(`已提交结果 #${result.export_revision} · ${receipt.result_path}`);
+      } catch (error) {
+        notifyToast(`提交失败，草稿已保留：${error instanceof Error ? error.message : String(error)}`);
+      } finally {
+        set({ submitting: false });
+      }
+    },
+
+    flushDraftNow() {
+      return saver ? saver.flush() : false;
+    },
+  };
+});
