@@ -89,6 +89,7 @@
       <textarea id="question" aria-label="问题" rows="3" maxlength="1500" required placeholder="就这段文字提问，或继续追问…"></textarea>
       <div role="alert" id="error"></div>
       <footer><small id="hint">Ctrl / ⌘ + Enter 发送</small><button class="push primary" id="send" disabled>发送</button></footer>
+      <small id="offline" hidden>正在重连。若所有页面已断开超过 15 分钟，请先复制问题和修改意见，再让原会话的 Agent 发新链接。</small>
     </form>
   </aside>
 </main>
@@ -226,6 +227,7 @@
   async function update() {
     try {
       const state = await post('state', {after:completed});
+      $('offline').hidden = true;
       if (first && state.turns.length) {
         const paragraphs = new Set(state.turns.map(turn => turn.paragraph));
         const last = state.turns.at(-1);
@@ -245,7 +247,8 @@
       }
     } catch {
       $('status').textContent = '无法连接本机会话';
-      $('send').disabled = true;
+      $('offline').hidden = false;
+      $('end').disabled = $('send').disabled = true;
     }
     if (!closed) setTimeout(update, 800);
   }

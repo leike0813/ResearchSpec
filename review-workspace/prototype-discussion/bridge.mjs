@@ -19,19 +19,19 @@ async function read(stream) {
 async function agent() {
   const [port, key] = (address ?? '').split(':');
   if (!['wait', 'reply', 'stop'].includes(action) || !/^\d{1,5}$/.test(port) || !key) {
-    throw new Error('用法见 README.md。启动时请选择 start foreground 或 start background');
+    throw new Error('使用 node bridge.mjs start 启动，等待和回复见 README.md');
   }
   const body = action === 'reply' ? JSON.stringify({ id: Number(id), answer: await read(process.stdin) }) : '';
   const result = await fetch('http://127.0.0.1:' + port + '/' + action, {
     method: 'POST', headers: { 'X-Session': key }, redirect: 'error',
-    body, signal: AbortSignal.timeout(action === 'wait' ? 610_000 : 10_000),
+    body, signal: action === 'wait' ? undefined : AbortSignal.timeout(10_000),
   });
   const text = await result.text();
   if (!result.ok) throw new Error(text);
-  console.log(text);
+  console.log(text.trim());
 }
 
-async function start(mode) {
+async function start(mode = 'background') {
   if (!['foreground', 'background'].includes(mode)) throw new Error('请选择 foreground 或 background');
   const child = fork(script, ['serve', mode], { detached: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
   try {
@@ -53,12 +53,12 @@ function serve(mode) {
   const agentKey = randomUUID();
   const turns = [];
   let origin, waiting, ended = false;
-  const idle = setTimeout(end, 15 * 60_000);
+  const disconnected = setTimeout(end, 15 * 60_000);
 
   function end() {
     if (ended) return;
     ended = true;
-    clearTimeout(idle);
+    clearTimeout(disconnected);
     deliver();
     // Allow an in-flight answer or the next browser refresh to observe the end.
     setTimeout(() => server.close(), 5000);
@@ -94,6 +94,7 @@ function serve(mode) {
     try { data = JSON.parse(await read(req) || '{}'); }
     catch { return send('无效请求或内容过长', 400); }
     if (req.url === '/state') {
+      if (!ended) disconnected.refresh();
       const after = Number.isSafeInteger(data?.after) && data.after >= 0 ? data.after : 0;
       return send({ ended, waiting: Boolean(waiting), turns: turns.slice(after) });
     }
@@ -107,18 +108,20 @@ function serve(mode) {
         if (!valid(question, 1500) || !valid(paragraph, 6000) || !valid(quote, 6000) || !paragraph.includes(quote)) {
           return send('请选择同一段内的文字，每段限 6000 字', 400);
         }
-        idle.refresh();
+        disconnected.refresh();
         turns.push({ id: turns.length + 1, quote, paragraph, question, sentAt: Date.now() });
         deliver();
         return send({ event: 'queued' });
       }
       case '/wait': {
         if (waiting) return send('已有等待中的命令', 409);
-        const timer = setTimeout(() => finish({ event: 'idle' }), mode === 'background' ? 600_000 : 20_000);
+        // JSON whitespace keeps the local HTTP stream alive without waking the Agent.
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        const keepAlive = setInterval(() => res.write(' '), 60_000);
         const finish = (event) => {
-          clearTimeout(timer);
+          clearInterval(keepAlive);
           if (waiting === finish) waiting = undefined;
-          if (event) send(event);
+          if (event) res.end(JSON.stringify(event));
         };
         res.once('close', () => finish());
         waiting = finish;
@@ -127,7 +130,6 @@ function serve(mode) {
       case '/reply':
         if (!last?.readAt || last.id !== data?.id || last.answer) return send('问题编号不匹配或已回答', 409);
         if (!valid(data.answer, 12000)) return send('回复不能为空，最多 12000 字', 400);
-        idle.refresh();
         last.answer = data.answer.trim();
         last.answeredAt = Date.now();
         return send({ event: 'saved', id: last.id });
