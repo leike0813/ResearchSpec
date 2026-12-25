@@ -62,10 +62,13 @@ void test("own-vendor maintenance check passes for every current anchor", async 
   const catalog = JSON.parse(await readFile(path.join(root, "audits/own-vendors/catalog.json"), "utf8")) as {
     vendors: Array<{ vendor_id: string; anchor_id: string }>;
   };
-  const stdout = execFileSync(process.execPath, ["scripts/own-vendor-maintenance.mjs", "check"], { encoding: "utf8" });
-  const actual = new Set(stdout.trim().split("\n"));
   const expected = new Set(catalog.vendors.map(({ vendor_id, anchor_id }) => `OK ${vendor_id}@${anchor_id}`));
-  assert.deepEqual(actual, expected);
+  for (const locale of ["C.UTF-8", "zh_CN.UTF-8"]) {
+    const stdout = execFileSync(process.execPath, [maintenanceScript, "check"], {
+      encoding: "utf8", env: { ...process.env, LC_ALL: locale },
+    });
+    assert.deepEqual(new Set(stdout.trim().split("\n")), expected, locale);
+  }
 });
 
 void test("package scripts expose the own-vendor maintenance loop", async () => {

@@ -1,7 +1,7 @@
 # Own Vendor Anchor Conversion — revision-master @ snapshot-13e69610
 
-- registry subset SHA-256: `1940d0f66f80e26770dfbb6a7c9c90bebd95f50d482e5e9da934d0e6488579a4`
-- packages tree SHA-256: `8376c5ddaa01991dbdd56903dbda52111d013162527779a786a2343caa62f17c`
+- registry subset SHA-256: `e3767031ba4e8959ee83932da923584ddf989bd1d13b520e6cb93c670cbb0614`
+- packages tree SHA-256: `061f7043b3d880537f267d1d630f961de434daf62264bdd47387a98b8ba99dfb`
 - capability count: 5 · operational: 5
 
 ## Capability Packages
@@ -10,9 +10,9 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `analysis-review-response-manuscript-analysis` | Review Response Manuscript Analysis | analysis | producer | mixed | none | operational | 1/1 | 6 | 1 | 38 | `eccbfd2ec9cc` |
 | `design-review-response-intake` | Review Response Intake | design | producer | mixed | none | operational | 4/2 | 6 | 1 | 40 | `678e26990197` |
-| `design-review-response-workboard-planning` | Review Response Workboard Planning | design | producer | mixed | required | operational | 1/1 | 11 | 1 | 43 | `766fb1ec10ff` |
-| `generation-review-response-round` | Review Response Round | generation | producer | mixed | required | operational | 1/4 | 12 | 1 | 47 | `e9dd79e7e58a` |
-| `transform-review-response-comment-atomization` | Review Response Comment Atomization | transformation | producer | mixed | required | operational | 1/2 | 10 | 1 | 42 | `1c64bfeaa146` |
+| `design-review-response-workboard-planning` | Review Response Workboard Planning | design | producer | mixed | required | operational | 1/1 | 11 | 1 | 43 | `d40d77b3729a` |
+| `generation-review-response-round` | Review Response Round | generation | producer | mixed | required | operational | 1/4 | 12 | 1 | 47 | `3c54ee220c92` |
+| `transform-review-response-comment-atomization` | Review Response Comment Atomization | transformation | producer | mixed | required | operational | 1/2 | 10 | 1 | 42 | `afa0115ba2a3` |
 
 ## Verification
 

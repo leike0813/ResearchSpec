@@ -5,7 +5,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileS
 import path from "node:path";
 import process from "node:process";
 import { parse as parseYaml } from "yaml";
-import { isIgnored } from "./lib/vendor-maintenance.mjs";
+import { compareText, isIgnored } from "./lib/vendor-maintenance.mjs";
 
 const ROOT = process.cwd();
 const AUDIT_ROOT = path.join(ROOT, "audits", "own-vendors");
@@ -49,7 +49,7 @@ function deliveryState(vendor) {
     if (!stats.isFile()) throw new Error(`Delivery asset is not a regular file: ${assetPath}`);
     return { path: assetPath, sha256: fileSha(file) };
   });
-  return { assets: assets.sort((a, b) => a.path.localeCompare(b.path)) };
+  return { assets: assets.sort((a, b) => compareText(a.path, b.path)) };
 }
 
 function catalog() {
@@ -80,7 +80,7 @@ function artifactDir(vendor, anchorId) {
 function treeSha(root) {
   const files = [];
   const walk = (dir) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareText(a.name, b.name))) {
       const target = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(target);
       else if (entry.isFile()) files.push(target);
@@ -93,7 +93,7 @@ function treeSha(root) {
 function upstreamInventory(vendor) {
   const files = [];
   const walk = (dir) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareText(a.name, b.name))) {
       const target = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(target);
       else if (entry.isFile()) files.push(target);
@@ -129,7 +129,7 @@ function capabilityRows(vendor) {
     const manifest = parseYaml(readFileSync(path.join(PACKAGES, entry.source_path, "manifest.yaml"), "utf8"));
     const files = [];
     const walk = (dir) => {
-      for (const item of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      for (const item of readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareText(a.name, b.name))) {
         if (isIgnored(item.name)) continue;
         const target = path.join(dir, item.name);
         if (item.isDirectory()) walk(target);
@@ -178,7 +178,7 @@ function paritySlice(vendor) {
 function registrySubsetSha(vendor) {
   const registry = json(REGISTRY_PATH);
   const ids = new Set(vendor.capability_ids);
-  const entries = registry.capabilities.filter((entry) => ids.has(entry.capability_id)).sort((a, b) => a.capability_id.localeCompare(b.capability_id));
+  const entries = registry.capabilities.filter((entry) => ids.has(entry.capability_id)).sort((a, b) => compareText(a.capability_id, b.capability_id));
   return sha256(JSON.stringify(entries, null, 2));
 }
 
@@ -188,7 +188,7 @@ function packageTreeSha(vendor) {
   for (const root of roots) {
     if (!existsSync(root)) throw new Error(`Missing capability package: ${root}`);
     const walk = (dir) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareText(a.name, b.name))) {
         if (isIgnored(entry.name)) continue;
         const target = path.join(dir, entry.name);
         if (entry.isDirectory()) walk(target);

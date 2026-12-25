@@ -27,7 +27,7 @@
 
 | artifact | path | sha256 |
 |---|---|---|
-| parity report | `artifacts/generated/capability-parity-report.json` | `03219aa1e26d311ec37889d4740697eba145da79fee4f99594f2db90a231f9f8` |
+| parity report | `artifacts/generated/capability-parity-report.json` | `244d6610736619de99bcb42675e7f0ce653604fe360aba8dd842fdda9ee1e36e` |
 | parity package slice | `audits/own-vendors/paper-humanizer/snapshot-94bf438/artifacts/parity-packages.json` | `8414a44fc875b38ef17963aabca9166ed209be490b287fb545f12a1ad6374e5d` |
 
 ## Delivery Assets

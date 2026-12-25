@@ -30,11 +30,12 @@ void test("first ARSU anchor HTML artifacts live in the unified audit directory"
 });
 
 void test("current ARSU anchor audit check passes", () => {
-  const stdout = execFileSync(process.execPath, [
-    "scripts/arsu-maintenance.mjs",
-    "check",
-  ], { encoding: "utf8" });
-  assert.match(stdout, /^OK /);
+  for (const locale of ["C.UTF-8", "zh_CN.UTF-8"]) {
+    const stdout = execFileSync(process.execPath, ["scripts/arsu-maintenance.mjs", "check"], {
+      encoding: "utf8", env: { ...process.env, LC_ALL: locale },
+    });
+    assert.match(stdout, /^OK /, locale);
+  }
 });
 
 void test("semantic review rendering uses the selected anchor and reports missing review", async () => {
