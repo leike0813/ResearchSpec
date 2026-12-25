@@ -6,7 +6,7 @@ description: 通过 npm 或让 AI Agent 自动安装 ResearchSpec，并初始化
 
 # 安装指南
 
-ResearchSpec（**`0.1.4`**）已正式发布至 npm，直接通过 `npm` 即可全局安装（或让你的 AI Agent 自动安装并配置）；仅在参与开发或试用未发布分支时才需要从源码构建。
+ResearchSpec（**`0.2.0`**）已正式发布至 npm，直接通过 `npm` 即可全局安装（或让你的 AI Agent 自动安装并配置）；仅在参与开发或试用未发布分支时才需要从源码构建。
 
 ## 环境要求
 

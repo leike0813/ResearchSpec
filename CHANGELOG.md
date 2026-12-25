@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+
+- **BREAKING** Replaced the fixed task-note location with a root `RESEARCH.md` overview and an append-only `RESEARCH-HISTORY.md`; `status --json` reports bounded availability of both files. Sustained ordinary work now keeps a README or equivalent record beside its materials.
+- **BREAKING** Project change acceptance now records only the human decision. The coordinator edits the approved scope, verifies it and records completion with `decide change:<id> --mark-applied`; applied, rejected and superseded changes archive automatically.
+- **BREAKING** Research routing now recommends a matching graph for complete research requests after confirmation, supports mid-entry from existing materials, and keeps partial or ordinary work lightweight across `skills`, `commands` and `both` delivery modes.
+- Introduced the built-in `academic-research` research schema as the single source for spec purposes, paths, templates and graph bindings. `show schema:academic-research` and `instructions spec:<id>` expose progressive guidance without custom loaders.
+- Established the semantic workspace layout (`data/`, `literature/`, `code/`, `experiments/`, `manuscript/`, `work/<topic>/`, `outputs/`, `work/scratch/`) with shared file guidance for main agents and delegated workers, while preserving user-chosen and existing directories.
+- Added local discussion to the generic review workspace: a discussion tab with selection, paragraph and annotation entry points, background coordinator wait and reply, and editable conversion of answers into user feedback, alongside the existing receipt and annotation flow.
+
 ## 0.1.4
 
 - Absorbed ARS v3.24.6. The academic pipeline now exports the first citation report as `initial_citation_report` and unlocks `citation-recheck`, so formatting consumes only its checked manuscript.
