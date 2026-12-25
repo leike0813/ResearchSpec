@@ -6,7 +6,7 @@ description: Install ResearchSpec via npm or with an AI Agent, and initialize a 
 
 # Installation
 
-ResearchSpec (**`0.2.0`**) is published on npm. Install it globally with `npm` (or have your AI Agent install and configure it for you); source builds are only needed when testing unreleased repository branches.
+ResearchSpec (**`0.2.1`**) is published on npm. Install it globally with `npm` (or have your AI Agent install and configure it for you); source builds are only needed when testing unreleased repository branches.
 
 ## Requirements
 

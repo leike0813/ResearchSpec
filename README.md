@@ -4,7 +4,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [English Docs](https://leike0813.github.io/ResearchSpec/) · [中文文档站](https://leike0813.github.io/ResearchSpec/zh-Hans/) · [User Usage Model](docs/user/usage-model.md) · [CLI Handbook](docs/user/cli-handbook.md) · [Changelog](CHANGELOG.md)
 
-> **Current release (v0.2.0):** Published on npm ([`researchspec`](https://www.npmjs.com/package/researchspec)). Install directly with `npm install --global researchspec`; no source build is required.
+> **Current release (v0.2.1):** Published on npm ([`researchspec`](https://www.npmjs.com/package/researchspec)). Install directly with `npm install --global researchspec`; no source build is required.
 
 ---
 
