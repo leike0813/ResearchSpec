@@ -42,6 +42,7 @@ import {
   type PluginShowOptions,
 } from "./handlers/graph-plugins.js";
 import { applyGlobalCliOptions, cliHelpTarget, registerCliCommand } from "./command-catalog.js";
+import { resolveInitTarget } from "../core/workspace/layout.js";
 import type { CurrentCheckTarget } from "../core/validation/types.js";
 import { presentResult } from "./presenter.js";
 import { CliError, failure, type CommandContext, type CommandResult } from "./types.js";
@@ -95,7 +96,11 @@ function registerCommands(program: Command, run: Runner): void {
   registerCliCommand(program, "init", { delivery: parseDeliveryMode })
     .action(async (target: string | undefined, options: GraphInitOptions, command: Command) => run("init", command, () => handleGraphInit(target, options, commandContext("init", command))));
   registerCliCommand(program, "update", { delivery: parseDeliveryMode })
-    .action(async (target: string | undefined, options: GraphUpdateOptions, command: Command) => run("update", command, () => handleGraphUpdate(options, commandContext("update", command))));
+    .action(async (target: string | undefined, options: GraphUpdateOptions, command: Command) => run("update", command, () => {
+      const context = commandContext("update", command);
+      if (options.migrateWorkspace) resolveUpdateMigrationTarget(target, options, context);
+      return handleGraphUpdate(options, context);
+    }));
   registerCliCommand(program, "status")
     .action(async (_options: Record<string, never>, command: Command) => run("status", command, () => handleGraphStatus(commandContext("status", command))));
   registerCliCommand(program, "instructions")
@@ -204,6 +209,18 @@ function commandContext(command: string, commandObject: Command): CommandContext
     yes: options.yes === true, quiet: options.quiet === true,
     interactive: process.stdin.isTTY && process.stdout.isTTY && !options.json,
   };
+}
+
+function resolveUpdateMigrationTarget(target: string | undefined, options: GraphUpdateOptions, context: CommandContext): void {
+  if ([options.tools, options.delivery, options.literatureAdapters, options.procedureSearch, options.paperHumanizerGuard].some((value) => value !== undefined)) {
+    throw new CliError("migration_options_invalid", "--migrate-workspace cannot be combined with workspace selection options.", 2);
+  }
+  if (target !== undefined) {
+    if (context.workspace !== undefined) {
+      throw new CliError("migration_options_invalid", "--migrate-workspace accepts either [path] or --workspace, not both.", 2);
+    }
+    context.workspace = resolveInitTarget(target, context.cwd);
+  }
 }
 
 const CHECK_TARGETS = new Set<CurrentCheckTarget>([

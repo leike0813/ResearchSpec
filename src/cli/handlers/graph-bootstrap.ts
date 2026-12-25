@@ -5,10 +5,11 @@ import { stringify } from "yaml";
 
 import { detectTools, orderTools, parseToolExpression, type DeliveryMode } from "../../adapters/tools.js";
 import { planWorkspaceDelivery } from "../../adapters/workspace-delivery.js";
-import { renderToolInstallationManifest } from "../../adapters/installations.js";
+import { renderToolInstallationManifest, type ManagedInstallation } from "../../adapters/installations.js";
 import { GraphWorkspaceConfigSchema } from "../../core/contracts/graph-workspace.js";
 import { STABLE_SPECS } from "../../core/contracts/research-schema.js";
-import { loadPluginRegistry } from "../../plugins/registry.js";
+import { domainIsAvailable, loadPluginRegistry } from "../../plugins/registry.js";
+import { handleWorkspaceMigration, guardPendingMigration } from "./workspace-migration.js";
 import { inspectGraphWorkspaceFormat, loadGraphWorkspaceIndex } from "../../core/runtime/graph-workspace-index.js";
 import { resolveInitTarget } from "../../core/workspace/layout.js";
 import { executeWritePlan, planDirectFileEdit, planFile, type PlannedWrite } from "../../core/workspace/write-plan.js";
@@ -26,7 +27,7 @@ import { createSemanticSearchProgress, semanticPreparationFailure, semanticSearc
 import { CliError, success, type CommandContext, type CommandResult } from "../types.js";
 
 export interface GraphInitOptions { tools?: string; literatureAdapters?: string; delivery?: DeliveryMode; procedureSearch?: string; paperHumanizerGuard?: string }
-export interface GraphUpdateOptions { tools?: string; literatureAdapters?: string; delivery?: DeliveryMode; procedureSearch?: string; paperHumanizerGuard?: string }
+export interface GraphUpdateOptions extends GraphInitOptions { migrateWorkspace?: boolean }
 export interface GraphBootstrapPromptPort {
   multiSelect(config: { id: "agent-tools" | "literature-adapters"; message: string; choices: SearchableChoice[] }): Promise<string[]>;
   confirm(config: { id: "procedure-search"; message: string; default: boolean }): Promise<boolean>;
@@ -83,10 +84,11 @@ async function applyGraphWorkspaceProjection(input: {
   index?: Awaited<ReturnType<typeof loadGraphWorkspaceIndex>>;
   context: CommandContext;
   onlineZotero?: boolean;
+  migration?: { stage: string; specs: Map<string, string>; installations: ManagedInstallation[] };
 }) {
   if (input.index?.manifestStatus === "invalid") throw new CliError("invalid_current_contract", "The installation manifest is invalid; existing files were left unchanged.", 3, undefined, input.index.diagnostics);
   const projectRoot = path.dirname(input.workspace);
-  const existingInstallations = input.index?.manifest.installations ?? [];
+  const existingInstallations = input.index?.manifest.installations ?? input.migration?.installations ?? [];
   const priorTools = input.index?.config.agent_tools.selected ?? [];
   const existingPluginResolutions = input.index?.manifest.plugin_resolutions ?? [];
   const hasPluginOwners = input.selectedPlugins.length > 0
@@ -95,6 +97,11 @@ async function applyGraphWorkspaceProjection(input: {
       || installation.source.kind === "plugin-capability"
       || installation.source.kind === "plugin-profile");
   const pluginRegistry = hasPluginOwners ? await loadPluginRegistry() : undefined;
+  if (input.migration) {
+    for (const id of input.selectedPlugins) {
+      if (!domainIsAvailable(pluginRegistry?.domains.get(id))) throw new CliError("workspace_unsupported", `Cannot preserve plugin selection: ${id}`, 1);
+    }
+  }
   const zotero = input.adapters.includes(ZOTERO_LITERATURE_ADAPTER_ID)
     ? await resolveZotero(projectRoot, input.context, Boolean(input.onlineZotero), input.index)
     : undefined;
@@ -123,6 +130,18 @@ async function applyGraphWorkspaceProjection(input: {
       details: zotero.report,
     });
   }
+  const destination = input.migration?.stage ?? input.workspace;
+  if (input.migration) {
+    // Keep manifest and hook paths relative to the final project while staging new profiles privately.
+    for (const [i, op] of deliveryPlan.operations.entries()) {
+      if (op.path.startsWith(input.workspace + path.sep) && op.content !== undefined) {
+        deliveryPlan.operations[i] = await planFile({
+          boundaryRoot: projectRoot, path: path.join(destination, path.relative(input.workspace, op.path)),
+          scope: "project", ownership: "generated", content: op.content, mode: op.nextMode,
+        });
+      }
+    }
+  }
   const blocking = deliveryPlan.diagnostics.filter((diagnostic) => diagnostic.blocking);
   if (blocking.length > 0 || deliveryPlan.operations.some((operation) => operation.action === "conflict")) {
     throw new CliError("workspace_projection_conflict", blocking.map((item) => item.message).join("; ") || "Workspace projection contains ownership conflicts.", 3, "Resolve unowned targets or manifest drift before retrying.", deliveryPlan.diagnostics);
@@ -134,19 +153,21 @@ async function applyGraphWorkspaceProjection(input: {
     plugins: { selected: input.selectedPlugins },
     procedure_search: { mode: input.procedureSearch },
   }));
-  const configPath = path.join(input.workspace, "config.yaml");
+  const configPath = path.join(destination, "config.yaml");
   const projectOperations: PlannedWrite[] = [input.index
     ? planDirectFileEdit({ boundaryRoot: projectRoot, path: configPath, relativePath: "researchspec/config.yaml", content: configContent, previousContent: input.index.files.get("config.yaml")?.text, scope: "project", reason: "update graph workspace configuration" })
     : await planFile({ boundaryRoot: projectRoot, path: configPath, relativePath: "researchspec/config.yaml", content: configContent, scope: "project", ownership: "user" })];
   if (!input.index) {
     for (const spec of STABLE_SPECS) {
+      const content = input.migration ? input.migration.specs.get(spec.workspacePath) : spec.template;
+      if (content === undefined) throw new CliError("migration_invalid", `Missing converted ${spec.workspacePath}`, 1);
       projectOperations.push(await planFile({
-        boundaryRoot: projectRoot, path: path.join(input.workspace, spec.workspacePath),
-        relativePath: spec.projectPath, content: spec.template, scope: "project", ownership: "user",
+        boundaryRoot: projectRoot, path: path.join(destination, spec.workspacePath),
+        relativePath: spec.projectPath, content, scope: "project", ownership: "user",
       }));
     }
   }
-  const manifestPath = path.join(input.workspace, "tool-installation-manifest.json");
+  const manifestPath = path.join(destination, "tool-installation-manifest.json");
   const manifestContent = renderToolInstallationManifest({
     package_version: readPackageVersion(),
     plugin_resolutions: deliveryPlan.pluginResolutions,
@@ -172,9 +193,10 @@ export async function handleGraphInit(
   prepareSearch: typeof prepareSemanticSearch = prepareSemanticSearch,
 ): Promise<CommandResult> {
   const workspace = context.workspace ? path.resolve(context.cwd, context.workspace) : resolveInitTarget(inputPath, context.cwd);
+  await guardPendingMigration(workspace);
   if (await fileExists(workspace)) {
     const format = await inspectGraphWorkspaceFormat(workspace);
-    if (!format.current) throw new CliError("unsupported_workspace", `Initialization target is not a current schema 2 workspace: ${workspace}`, 1, "Existing files were left unchanged.");
+    if (!format.current) throw new CliError("unsupported_workspace", `Initialization target is not a current schema 2 workspace: ${workspace}`, 1, "Existing files were left unchanged. From the project root preview with researchspec update --migrate-workspace --dry-run.");
     const index = await loadGraphWorkspaceIndex(workspace);
     return handleGraphReinit(workspace, index, options, context, prompts, prepareSearch);
   }
@@ -211,8 +233,18 @@ async function handleGraphReinit(
 }
 
 export async function handleGraphUpdate(options: GraphUpdateOptions, context: CommandContext, prepareSearch: typeof prepareSemanticSearch = prepareSemanticSearch, prompts: GraphBootstrapPromptPort = DEFAULT_BOOTSTRAP_PROMPTS): Promise<CommandResult> {
-  const explicit = context.workspace ? path.resolve(context.cwd, context.workspace) : undefined;
-  const workspace = explicit ?? (await requireGraphWorkspaceForUpdate(context));
+  if (options.migrateWorkspace) {
+    return handleWorkspaceMigration(context, async (workspace, legacy, stage, installations) => {
+      assertLiteratureAdapterSelection(legacy.adapters);
+      return applyGraphWorkspaceProjection({
+        workspace, tools: legacy.tools, adapters: legacy.adapters, delivery: legacy.delivery, selectedPlugins: legacy.plugins,
+        procedureSearch: "offline", paperHumanizerGuard: "on", context: { ...context, dryRun: true, force: false },
+        migration: { stage, specs: legacy.specs, installations },
+      });
+    });
+  }
+  const workspace = await requireGraphWorkspaceForUpdate(context);
+  await guardPendingMigration(workspace);
   const index = await loadGraphWorkspaceIndex(workspace);
   const configured = index.config.agent_tools.selected;
   const paperHumanizerGuard = resolvePaperHumanizerGuard(options.paperHumanizerGuard, index.config.agent_tools.paper_humanizer_guard);

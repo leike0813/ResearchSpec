@@ -39,13 +39,17 @@ export const CLI_PAYLOADS = {
     field("--procedure-search", "offline | hybrid", false, "Choose retrieval mode; explicit hybrid authorizes optional user-cache runtime/model preparation."),
     field("--paper-humanizer-guard", "on | off", false, "Enable or disable the project-level writing guard (defaults to on for fresh workspaces)."),
   ]),
-  update: payload("options", "Optional replacement or extension selections for an existing current workspace.", [
-    field("path", "directory path", false, "Project root containing the workspace."),
+  update: payload("options", "Optional replacement or extension selections for an existing current workspace, or explicit conversion of a recognized historical workspace.", [
+    field("path", "directory path", false, "Project root containing the workspace, or the workspace directory itself when migrating."),
     field("--tools", "all | none | comma-separated tool IDs", false, "Refresh or add this tool subset."),
     field("--delivery", "skills | commands | both", false, "Replace the generated delivery mode; omission preserves current intent."),
     field("--literature-adapters", "all | none | comma-separated Adapter IDs", false, "Replace the selected Adapter set."),
     field("--procedure-search", "offline | hybrid", false, "Preserve selection when omitted; explicit hybrid prepares or refreshes local search resources."),
     field("--paper-humanizer-guard", "on | off", false, "Enable or disable the project-level writing guard; omission preserves current intent."),
+    field("--migrate-workspace", "boolean", false, "Preview or explicitly convert a recognized historical workspace; preview is the default, --yes executes and --dry-run takes precedence."),
+  ], [
+    "--migrate-workspace cannot be combined with --tools, --delivery, --literature-adapters, --procedure-search or --paper-humanizer-guard.",
+    "When migrating, [path] and --workspace are mutually exclusive.",
   ]),
   status: none("No command payload. Reads the nearest current workspace and returns a bounded snapshot."),
   instructions: payload("selector-options", "One stable spec, procedure or graph selector.", [

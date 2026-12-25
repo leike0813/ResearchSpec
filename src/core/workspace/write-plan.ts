@@ -225,6 +225,9 @@ export async function executeWritePlan(plan: WritePlan, options: WritePlanExecut
         continue;
       }
       if (entry.committed && entry.operation.action !== "remove-owned" && await canMutateTransaction(entry, [entry.operation.path])) {
+        // A postcondition may fail because another writer has already replaced our output.
+        if (entry.operation.nextHash && await exists(entry.operation.path)
+          && await hashPath(entry.operation.path).catch(() => null) !== entry.operation.nextHash) continue;
         await rm(entry.operation.path, { force: true }).catch(() => undefined);
       }
       if (entry.hadOriginal && await canMutateTransaction(entry, [entry.backup, entry.operation.path]) && await exists(entry.backup)) {
@@ -306,7 +309,7 @@ async function readFileState(filePath: string): Promise<FileState | undefined> {
   }
 }
 
-async function exists(filePath: string): Promise<boolean> {
+export async function exists(filePath: string): Promise<boolean> {
   try { await lstat(filePath); return true; }
   catch (error) {
     const nodeError = error as NodeJS.ErrnoException;

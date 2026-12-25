@@ -131,8 +131,10 @@ handoff、Gate、Decision 或 transition。异模型复核也由宿主 Agent 执
 
 ## 失败与演进
 
-当前实现只读取 schema `"2"` workspace。旧或未知格式 fail closed 并保持字节不变；系统不提供
-兼容 reader、migration、rollback 或 semantic repair。新增能力应先确定 DTO、owner 和图接口，再
+运行时只读取 schema `"2"` workspace。普通命令遇到旧或未知格式时保持字节不变。
+只有 `update --migrate-workspace` 可以识别已知历史布局，确认后备份并转换。历史状态不参与新图执行。
+标有 `coordinator_only: true` 的核心能力只能由主 Agent 独立执行，图校验拒绝将其绑定到节点。
+新增能力应先确定 DTO、owner 和图接口，再
 扩展实现，避免重新产生双重事实源。
 
 更具体的运行协议和工作流见[运行时文档](runtime/README.md)，产品层面的行为以

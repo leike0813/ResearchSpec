@@ -24,10 +24,12 @@ description: "刷新选定的生成 Agent 文件"
 | `--literature-adapters <ids>` | 否 | 替换选定的文献 Adapter |
 | `--procedure-search <mode>` | 否 | offline 或 hybrid；显式 hybrid 会准备或刷新可选的本地检索资源 |
 | `--paper-humanizer-guard <mode>` | 否 | on 或 off；省略则保留已配置的偏好 |
+| `--migrate-workspace` | 否 | 预览已知历史格式的转换。确认后加 `--yes` 执行，`--dry-run` 优先。 |
 
 #### 输入结构
 
-针对现有当前工作区的可选替换或扩展选择。
+普通更新可以调整安装选择。迁移时不能同时调整安装选择或强制覆盖，项目路径和 `--workspace` 只能指定一个。
+转换前完整保留原工作区，历史授权不会带入新流程。当前格式可直接请 Navigate 整理研究材料。
 
 | 字段或选项 | 类型 | 必填 | 含义 |
 | --- | --- | --- | --- |
@@ -37,6 +39,7 @@ description: "刷新选定的生成 Agent 文件"
 | `--literature-adapters` | `all \| none \| comma-separated Adapter IDs` | 否 | 替换选定的 Adapter 集合。 |
 | `--procedure-search` | `offline \| hybrid` | 否 | 省略时保留选择；显式 hybrid 会准备或刷新本地检索资源。 |
 | `--paper-humanizer-guard` | `on \| off` | 否 | 启用或禁用项目级写作 Guard；省略则保留当前意图。 |
+| `--migrate-workspace` | `boolean` | 否 | 使用独立的旧工作区转换流程。 |
 
 
 ### 示例
@@ -45,4 +48,5 @@ description: "刷新选定的生成 Agent 文件"
 researchspec update
 researchspec update --procedure-search hybrid
 researchspec update --literature-adapters none
+researchspec update --migrate-workspace --dry-run
 ```

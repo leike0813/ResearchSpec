@@ -54,4 +54,4 @@ description: 关于安装、AI Agent 支持、工作流模式、插件与许可�
 
 ### `doctor` 会自动修复问题吗？旧版工作区怎么办？
 
-`researchspec doctor` 是只读诊断命令，不会修改任何文件。旧版或未知格式工作区会被报告为 unsupported 并保持原样，请将有用文件移至外部目录后再导入新建的 schema `"2"` 工作区。
+`researchspec doctor` 只读诊断。用 `researchspec update --migrate-workspace --dry-run` 预览[旧格式迁移](./cli/update)，确认范围后把 `--dry-run` 换成 `--yes` 执行。原件保存在 `.researchspec-backup/legacy/`。未知格式保持原样。schema "2" 项目可以直接请 Navigate 整理材料、恢复研究记录。

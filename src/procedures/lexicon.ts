@@ -7,6 +7,10 @@
  */
 export const CONCEPT_GROUPS: readonly (readonly string[])[] = [
   ["research", "study", "studies", "研究", "科研"],
+  ["workspace organization", "organize workspace", "organize project", "organize materials", "工作区整理", "项目整理", "整理工作区", "整理项目", "整理这个项目", "接入既有材料"],
+  ["workspace inventory", "project inventory", "consolidate notes", "盘点", "盘点目录", "历史笔记合并", "合并笔记"],
+  ["workspace migration", "migrate workspace", "migrating workspace", "upgrade workspace", "legacy workspace", "工作区迁移", "升级旧工作区", "旧项目升级", "升级研究记录"],
+  ["workspace cleanup", "clean up project", "目录清理", "清理旧材料"],
   ["deep research", "深度研究", "深入研究"],
   ["literature review", "literature", "文献综述", "文献回顾", "综述", "文献", "书目"],
   ["literature search", "文献检索", "文献搜索", "文献筛查"],

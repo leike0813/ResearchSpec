@@ -376,9 +376,16 @@ never execute or interpret them.
 The public CLI has sixteen top-level commands: `init`, `update`, `status`,
 `instructions`, `start`, `advance`, `check`, `list`, `show`, `handoff`, `pack`,
 `propose`, `decide`, `archive`, `doctor`, and `plugin`. New workspaces use only
-the current schema `"2"` contract. Old or unknown workspaces are reported and
-left unchanged; ResearchSpec provides no compatibility reader, migration,
-rollback, or semantic repair. The runtime protocol is
+the current schema `"2"` contract. Ordinary commands leave old and unknown
+workspaces untouched. Only explicit `update --migrate-workspace` may inspect
+recognized historical layouts for conversion. Preview first, then use
+`--yes` for the approved conversion. Preserve the complete original under
+`.researchspec-backup/legacy`, exclude backups from organization and never
+inherit historical control or consent. Unknown formats stay read-only.
+Navigate coordinates the standalone `workspace-organization` Procedure.
+Confirm the batch scope before moving materials, and separately authorize
+deletion or replacement. Installation and migration do not grant this scope.
+The runtime protocol is
 `status -> instructions <selector> -> start/decide/advance -> status`.
 Command wrappers are adapters, not separate product capabilities. Do not add a
 new public command or Companion merely to expose a low-level transaction.

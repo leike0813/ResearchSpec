@@ -48,6 +48,19 @@ Skills、converter 与验收必须与本文一致。
 明确指定个人 Skill、要求跳过 ResearchSpec 或处理无关任务时，按用户的选择和宿主原有方式处理。
 升级 CLI 后，在已有工作区执行 `researchspec update` 可刷新受管入口，个人 Skill 保持原样。
 
+### 整理或接入已有项目
+
+先确认项目根目录。普通研究目录经同意后用 `researchspec init` 接入。已有 schema "2"
+项目（包括 v0.1.x）可直接请 Navigate “整理这个项目” 或 “只盘点实验目录”。
+主 Agent 按需调用 `workspace-organization`，先说明依据、检查范围、拟移动的材料与相关引用。
+可以只恢复概览、研究历史和材料旁的工作记录，也可分批重组目录或治理过期文件。
+批准一批后按范围执行，删除和覆盖另行确认。恢复时核对实际文件与记录，保留现有有效 Run。
+
+旧入口不可用时，在项目根用新版 CLI 运行 `researchspec update --migrate-workspace --dry-run`。
+核对转换范围后再用 `researchspec update --migrate-workspace --yes`。转换只涉及受管工作区
+和项目级入口。历史流程只作证据，新流程需核对入口、输入和授权。普通更新不会触发转换。
+详见[整理与旧项目恢复](workspace-organization.md)。
+
 已核实原生项目规则的宿主还会收到简短的研究任务入口约定。约定独立于 `skills`、`commands`
 或 `both` 交付模式，并只引用实际安装的入口文件；
 未核实规则路径的宿主保持现有显式发现方式。安装只证明静态投影，不能证明宿主会在真实会话中主动
@@ -604,8 +617,8 @@ specs、profiles、runs、changes 或单个 owner 生成有界上下文包，不
 `doctor` 只读诊断 schema 2 workspace、owner 文件和受管投影，不进行 migration 或语义修复。
 
 没有 `finalize` 命令。所有选中图节点、Gates 和 Decisions 满足后，status 派生
-`completion_ready`；完成状态由最后一次合法推进写入。旧或未知 workspace 会被报告为 unsupported
-并保持不变。
+`completion_ready`；完成状态由最后一次合法推进写入。普通命令遇到旧或未知工作区会报告
+unsupported 并保持原样。可识别的历史格式按[升级指南](workspace-organization.md)显式转换。
 
 ### 项目变更交互示例
 

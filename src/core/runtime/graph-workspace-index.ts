@@ -150,10 +150,7 @@ export async function loadGraphWorkspaceIndex(workspace: string): Promise<GraphW
   const manuscript = parseRequired(files, RESEARCH_SPECS.manuscript.workspacePath, (text) => ManuscriptSpecV2Schema.parse(parseYaml(text)), diagnostics)
     ?? { ...ManuscriptSpecV2Schema.parse(parseYaml(RESEARCH_SPECS.manuscript.template)), manuscript_id: "invalid" };
 
-  addDuplicateStrings(sources.sources.map((item) => item.source_id), "duplicate_source_id", path.join(workspace, RESEARCH_SPECS.sources.workspacePath), diagnostics);
-  addDuplicateStrings(claims.claims.map((item) => item.claim_id), "duplicate_claim_id", path.join(workspace, RESEARCH_SPECS.claims.workspacePath), diagnostics);
-  addDuplicateStrings(manuscript.outline.map((item) => item.section_id), "duplicate_section_id", path.join(workspace, RESEARCH_SPECS.manuscript.workspacePath), diagnostics);
-  diagnostics.push(...referenceProblems(sources.sources, claims.claims, manuscript.outline, workspace));
+  diagnostics.push(...stableSpecProblems(sources, claims, manuscript, workspace));
 
   const profileFiles = new Map<string, GraphWorkspaceFile>();
   const excludedProfiles = config.plugins.selected.includes(INTELLECTUAL_PROPERTY_DOMAIN_ID) ? undefined : OPTIONAL_PATENT_PROFILE_IDS;
@@ -420,6 +417,14 @@ async function scanNodes(
     records.push({ fileName: entry.name, filePath, ...(file === undefined ? {} : { text: file.text }), ...(node === undefined ? {} : { node }) });
   }
   return records;
+}
+
+export function stableSpecProblems(sources: SourcesSpecV2, claims: ClaimsSpecV2, manuscript: ManuscriptSpecV2, workspace: string): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  addDuplicateStrings(sources.sources.map((item) => item.source_id), "duplicate_source_id", path.join(workspace, RESEARCH_SPECS.sources.workspacePath), diagnostics);
+  addDuplicateStrings(claims.claims.map((item) => item.claim_id), "duplicate_claim_id", path.join(workspace, RESEARCH_SPECS.claims.workspacePath), diagnostics);
+  addDuplicateStrings(manuscript.outline.map((item) => item.section_id), "duplicate_section_id", path.join(workspace, RESEARCH_SPECS.manuscript.workspacePath), diagnostics);
+  return [...diagnostics, ...referenceProblems(sources.sources, claims.claims, manuscript.outline, workspace)];
 }
 
 function referenceProblems(sources: SourcesSpecV2["sources"], claims: ClaimsSpecV2["claims"], outline: ManuscriptSpecV2["outline"], workspace: string): Diagnostic[] {

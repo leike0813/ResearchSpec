@@ -78,7 +78,7 @@ export async function buildProcedurePacket(procedure: ProcedureDefinition, optio
 
 export function procedureDelegation(procedure: ProcedureDefinition): ProcedureDelegation {
   const manifest = procedure.manifest;
-  if (!manifest) return { recommended_agent: null, reason: "coordinator" };
+  if (!manifest || manifest.coordinator_only) return { recommended_agent: null, reason: "coordinator" };
   if (manifest.execution_type !== "llm") return { recommended_agent: null, reason: "non-llm" };
   if (manifest.outputs.length === 0) return { recommended_agent: null, reason: "reference-only" };
   return manifest.node_kind === "producer"

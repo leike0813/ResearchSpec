@@ -64,7 +64,8 @@ delivery snapshot，用于 format 前的 Quarto 可用性判断。
 反斜杠歧义和解析到 `researchspec/` 内的路径。验证失败时不写控制文件。
 
 `--json` 使用独立版本的 envelope，包含 command、ok、data、diagnostics 和可选 error；envelope
-version 与 workspace schema 无关。旧或未知 workspace 对 mutation fail closed。`status`、
+version 与 workspace schema 无关。未知工作区保持只读。已知旧格式仅允许显式
+`update --migrate-workspace` 转换，默认只预览，执行需 `--yes`，`--dry-run` 优先。`status`、
 `check`、`doctor` 和其它读命令不会执行外部工具、修复语义或改变文件。
 
 工具目录是项目入口机制的唯一来源。`list tools --json` 列出每个已注册目标的机制、路径、文档

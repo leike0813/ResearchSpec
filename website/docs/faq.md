@@ -54,4 +54,4 @@ You can edit spec content, change descriptions, run `handoff.md` files and exter
 
 ### What happens if `doctor` finds issues, or if I have an older workspace?
 
-`researchspec doctor` is strictly read-only and never auto-repairs files. Legacy or unknown workspace schemas are reported as unsupported and left untouched; preserve any useful materials externally and import them into a fresh schema `"2"` workspace.
+`researchspec doctor` is read-only. For an older project, preview [workspace migration](./cli/update) with `researchspec update --migrate-workspace --dry-run`. Review the scope before running it with `--yes` in place of `--dry-run`. The original stays in `.researchspec-backup/legacy/`. Unknown layouts stay untouched. For a schema "2" workspace, ask Navigate to organize existing materials and recover research notes.

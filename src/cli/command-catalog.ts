@@ -99,12 +99,15 @@ const definitions: readonly CliCommandDefinition[] = [
     option("literatureAdapters", "--literature-adapters <ids>", "replace selected literature Adapters"),
     option("procedureSearch", "--procedure-search <mode>", "offline or hybrid; explicit hybrid prepares or refreshes optional local search resources"),
     option("paperHumanizerGuard", "--paper-humanizer-guard <mode>", "on or off; omitted preserves the configured preference"),
+    option("migrateWorkspace", "--migrate-workspace", "preview or explicitly convert a recognized historical workspace"),
   ], ["init", "status", "doctor"], {
-    whenToUse: "Run after upgrading the CLI, or to switch delivery mode, Zotero Adapter, hybrid search, or writing guard without touching research files.",
+    whenToUse: "Run after upgrading the CLI, or to switch delivery mode, Zotero Adapter, hybrid search, or writing guard without touching research files. Use --migrate-workspace to preview conversion of a recognized historical workspace; --yes executes and --dry-run takes precedence.",
     examples: [
       "researchspec update",
       "researchspec update --procedure-search hybrid",
       "researchspec update --literature-adapters none",
+      "researchspec update --migrate-workspace --dry-run",
+      "researchspec update --migrate-workspace --yes",
     ],
   }),
   command("status", ["status"], "status", "control-plane", "Show workspace state, active runs, and next valid selectors", "required", "read", [], ["instructions", "show", "list"], {

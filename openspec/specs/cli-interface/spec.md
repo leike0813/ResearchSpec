@@ -301,7 +301,7 @@ The CLI SHALL parse contextual help targets by skipping recognized option values
 ### Requirement: Current Bootstrap Options
 
 `init` and `update` SHALL accept `--literature-adapters <ids>` alongside tool
-selection while exposing no runtime-profile, migration, rollback or runtime
+selection while exposing no runtime-profile, runtime-migration, rollback or runtime
 plan-hash option.
 
 #### Scenario: Adapter expression is supplied
@@ -319,6 +319,11 @@ plan-hash option.
 
 - **WHEN** a user supplies `--profile`, `--migrate-runtime`, `--rollback` or a runtime expected-plan option
 - **THEN** the CLI SHALL reject the option without modifying the workspace
+
+#### Scenario: Dedicated workspace conversion
+- **WHEN** a user selects `update --migrate-workspace`
+- **THEN** the CLI SHALL separate conversion from selection changes and reject conflicting options without writes
+- **AND** `init` SHALL reject this option
 
 ### Requirement: Agent Delivery Selection
 
@@ -348,12 +353,15 @@ reported before config, manifest, or projection writes begin.
 - **AND** ordinary generated file paths SHALL not be listed outside drift or conflict diagnostics
 
 ### Requirement: Unsupported Workspace Is Zero-Write
-Every command that discovers an old or unknown workspace SHALL stop before planning or performing a
-write.
+Every ordinary command SHALL stop before planning or performing writes to old or unknown workspaces. Only explicit workspace conversion or recovery may handle a recognized historical source. Unknown formats always remain read-only.
 
 #### Scenario: Update sees an old workspace
-- **WHEN** `update` encounters old `runs/current` authority
+- **WHEN** ordinary `update` without explicit migration encounters old `runs/current` authority
 - **THEN** it returns an unsupported-format error and leaves all bytes unchanged
+
+#### Scenario: Ordinary confirmation does not opt into conversion
+- **WHEN** an old project receives `update --yes`
+- **THEN** it returns workspace_unsupported without touching the project
 
 ### Requirement: Bootstrap Delivery Option
 `init` and `update` SHALL accept `--delivery <skills|commands|both>`. Current workspaces SHALL retain their configured value when omitted, and init SHALL safely extend an existing current workspace.
@@ -705,3 +713,18 @@ Bootstrap SHALL report the resolved source, release set and component versions f
 #### Scenario: Archived or deferred
 - **WHEN** inspecting a historical change or a current deferral
 - **THEN** archived records expose no mutation, current deferrals remain reachable for a later explicit decision and neither is automatically advanced by inspection
+
+### Requirement: Explicit migration preview and execution
+`update --migrate-workspace` SHALL preview by default, require explicit `--yes` for execution and give `--dry-run` precedence. Human and JSON results SHALL identify the source, destination, backup location, action counts, preserved history, blockers and next step, with individual file details confined to structured diagnostics.
+
+#### Scenario: Preview without a functioning host
+- **WHEN** a user passes `--migrate-workspace --dry-run --yes --json` to update on a recognized old workspace
+- **THEN** one preview envelope is returned without installation, network access, staging, backup or other writes
+
+#### Scenario: Confirmed conversion
+- **WHEN** the user explicitly executes `update --migrate-workspace --yes` against a supported source
+- **THEN** the CLI performs only the validated conversion and reports verified completion or actionable failure
+
+#### Scenario: Already current
+- **WHEN** explicit migration targets a valid schema "2" workspace without pending recovery
+- **THEN** it reports that no conversion is needed and leaves all bytes unchanged

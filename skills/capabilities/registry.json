@@ -386,6 +386,11 @@
       "capability_id": "transform-socratic-mentoring",
       "source_path": "transform-socratic-mentoring",
       "manifest_sha256": "5c9effd86f994f8a00329028833bf8f94af49de8bc558d96053b5518ca2ae171"
+    },
+    {
+      "capability_id": "workspace-organization",
+      "source_path": "workspace-organization",
+      "manifest_sha256": "ac287bea9bd4574eb4724abea049eb2f6ee174358992f69140dc04469ab54a6f"
     }
   ]
 }

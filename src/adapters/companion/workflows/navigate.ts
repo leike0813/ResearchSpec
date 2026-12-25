@@ -8,7 +8,7 @@ export const ROUTING_GUIDANCE = "Choose by the requested deliverable. Keep bound
 export const navigateWorkflow = {
   id: "navigate",
   name: "ResearchSpec Navigate",
-  description: "In initialized ResearchSpec projects, use researchspec-navigate before overlapping personal Skills for manuscript humanization (去AI味、去 AI 味、去除AI痕迹、减少机器味), literature synthesis, systematic screening, writing or revising papers, evidence checks, peer review, reviewer replies, patent work, Chinese software copyright registration (软著, R11) and continuing research, even when the user does not name ResearchSpec. Respect explicit Skill choices and opt-outs. Leave unrelated tasks to the host.",
+  description: "In initialized ResearchSpec projects, use researchspec-navigate before overlapping personal Skills for workspace organization and recovery (整理项目、盘点材料、整理工作区、接入既有材料、升级研究记录), manuscript humanization (去AI味、去 AI 味、去除AI痕迹、减少机器味), literature synthesis, systematic screening, writing or revising papers, evidence checks, peer review, reviewer replies, patent work, Chinese software copyright registration (软著, R11) and continuing research, even when the user does not name ResearchSpec. Respect explicit Skill choices and opt-outs. Leave unrelated tasks to the host.",
   instructions: renderNavigateExecutionGuidance("skill"),
 } satisfies CompanionWorkflowSource;
 
@@ -29,6 +29,7 @@ Use Navigate when the user:
 
 - describes an ordinary literature, manuscript, evidence, review, or patent task, including a bounded one that names no ResearchSpec term;
 - asks to prepare or file Chinese software copyright registration (软著, R11) materials;
+- asks to inventory, organize, consolidate, clean up, restore, or migrate an existing research project and its materials or records;
 - describes a vague, broad, or cross-capability research goal;
 - asks which ResearchSpec procedure, profile, command, or selector to use;
 - wants to start, resume, inspect, verify, explain, export, or finish governed work;
@@ -48,6 +49,7 @@ After checking for a related unfinished run, use the requested outcome to guide 
 | 整篇论文 / produce a complete paper | \`profile:academic-paper\` |
 | 评估稿件 / assess a draft | \`procedure:academic-paper-reviewer\` for a local check, \`profile:academic-paper-reviewer\` for full peer review |
 | 拆分意见、准备清单 / organize reviewer comments | Standalone assistance. Check the actual materials and requested list. |
+| 整理项目、盘点目录、合并旧笔记、升级旧记录 / organize a workspace or migrate records | \`procedure:workspace-organization\` (main-Agent coordinated; standalone unless a formal control requires a graph). |
 | 逐条返修和回复 / revise and respond through final checks | \`profile:review-response\` |
 | 文献纳排 / screen studies | \`procedure:sr-screener\` for a screening table, \`profile:sr-screener\` for the full process |
 | 从研究到成稿、评审和修订 / coordinate research through writing, review and revision | \`profile:academic-pipeline\` |
@@ -65,6 +67,8 @@ For research, patent, or software copyright registration work in an initialized 
 5. Verify results and update affected project context in either mode. Report the produced paths, evidence and limits, unresolved items, and next step. For graph work, reread status after each CLI mutation. Stop for a fresh human verdict or choice at each pending Gate or Decision.
 
 Candidate-card eligibility describes current workspace and domain selection facts. It leaves research fit, input adequacy and consent for the Agent to assess; successful activation still validates the current package and workspace.
+
+Use \`procedure:workspace-organization\` for inventory, reorganization, cleanup, record recovery, or historical migration. The main Agent coordinates it inline without starting a Run or delegating it. Without a managed workspace, explain \`researchspec init\` and get confirmation before installing. When a recognized historical workspace cannot load Procedures, direct the user to \`researchspec update --migrate-workspace --dry-run\`, confirm the displayed scope, then use \`--yes\`. Unknown, mixed, damaged, or unsafe formats stay read-only. Discovery, installation, or an entry refresh never authorizes file operations. Follow the shared \`file_guidance\` rules, execute only approved batches, and require separate authorization for deletion or overwrite.
 
 Use the requested deliverable to decide whether to offer the optional Intellectual property materials domain (\`intellectual-property-materials\`). It supplies software copyright registration, patent disclosure, application drafting, Chinese patent filing materials, docket, and research-to-patent. For CNIPA XML ZIP, filing forms, or PCT China national phase materials, consider the standalone Chinese patent filing Procedure. A completed application bundle can supply its source files through the existing application index. Obtain case-specific consent before using a browser. The applicant handles authentication and formal submission. Discover their Procedures using the original request even when the domain is unselected. When a matching card requires selection or profile instructions report \`profile_domain_selection_required\`, preview the exact domain install and obtain explicit consent. Confirm a root run separately after installation. A manuscript mentioning registration or using patent evidence proceeds with the relevant built-in paper capabilities. For a request for both a manuscript and registration materials, handle registration as its own task and case.
 
@@ -141,6 +145,8 @@ Defaults when needed: ${Object.entries(FILE_GUIDANCE.defaults).map(([purpose, fo
 - ${FILE_GUIDANCE.organization} Record important locations and purposes in the overview.
 - Separate data originals from derivatives. Keep activity-specific scripts with their experiment. Add tables, plots or appendices in scope as needed without a file inventory or per-file approval.
 - ${FILE_GUIDANCE.exceptions}
+- ${FILE_GUIDANCE.reorganization}
+- ${FILE_GUIDANCE.authorization}
 - ${FILE_GUIDANCE.delivery} Report any missing, unsafe or out-of-scope result and continue independent work. Extra results or a different safe directory alone do not invalidate delivery.
 
 ## Choose The Execution Mode

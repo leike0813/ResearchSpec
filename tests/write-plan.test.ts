@@ -112,6 +112,20 @@ void test("write plan rejects a changed read dependency before staging writes", 
   await cleanup(root);
 });
 
+void test("rollback preserves a concurrent edit after publication", async () => {
+  const root = await tempProject();
+  try {
+    const target = path.join(root, "entry");
+    await writeFile(target, "original");
+    const change = await planFile({ path: target, content: "updated", scope: "project", ownership: "generated", recordedHash: hash("original"), boundaryRoot: root });
+    await assert.rejects(executeWritePlan({ operations: [change] }, { validateCommittedState: async () => {
+      await writeFile(target, "concurrent");
+      throw new Error("validation failed");
+    } }));
+    assert.equal(await readFile(target, "utf8"), "concurrent");
+  } finally { await cleanup(root); }
+});
+
 void test("write plan restores committed files when postcondition validation fails", async () => {
   const root = await tempProject();
   const existing = path.join(root, "existing.txt");

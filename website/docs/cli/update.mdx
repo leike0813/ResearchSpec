@@ -15,7 +15,7 @@ Refresh selected generated agent files
 
 ## When to use
 
-Run after upgrading the CLI, or to switch delivery mode, Zotero Adapter, hybrid search, or writing guard without touching research files.
+Run after upgrading the CLI, or to switch delivery mode, Zotero Adapter, hybrid search, or writing guard without touching research files. Use --migrate-workspace to preview conversion of a recognized historical workspace; --yes executes and --dry-run takes precedence.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -24,19 +24,26 @@ Run after upgrading the CLI, or to switch delivery mode, Zotero Adapter, hybrid 
 | `--literature-adapters <ids>` | no | replace selected literature Adapters |
 | `--procedure-search <mode>` | no | offline or hybrid; explicit hybrid prepares or refreshes optional local search resources |
 | `--paper-humanizer-guard <mode>` | no | on or off; omitted preserves the configured preference |
+| `--migrate-workspace` | no | preview or explicitly convert a recognized historical workspace |
 
 #### Input shape
 
-Optional replacement or extension selections for an existing current workspace.
+Optional replacement or extension selections for an existing current workspace, or explicit conversion of a recognized historical workspace.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `path` | `directory path` | no | Project root containing the workspace. |
+| `path` | `directory path` | no | Project root containing the workspace, or the workspace directory itself when migrating. |
 | `--tools` | `all \| none \| comma-separated tool IDs` | no | Refresh or add this tool subset. |
 | `--delivery` | `skills \| commands \| both` | no | Replace the generated delivery mode; omission preserves current intent. |
 | `--literature-adapters` | `all \| none \| comma-separated Adapter IDs` | no | Replace the selected Adapter set. |
 | `--procedure-search` | `offline \| hybrid` | no | Preserve selection when omitted; explicit hybrid prepares or refreshes local search resources. |
 | `--paper-humanizer-guard` | `on \| off` | no | Enable or disable the project-level writing guard; omission preserves current intent. |
+| `--migrate-workspace` | `boolean` | no | Preview or explicitly convert a recognized historical workspace; preview is the default, --yes executes and --dry-run takes precedence. |
+
+Constraints:
+
+- --migrate-workspace cannot be combined with --tools, --delivery, --literature-adapters, --procedure-search or --paper-humanizer-guard.
+- When migrating, [path] and --workspace are mutually exclusive.
 
 
 ### Examples
@@ -45,4 +52,6 @@ Optional replacement or extension selections for an existing current workspace.
 researchspec update
 researchspec update --procedure-search hybrid
 researchspec update --literature-adapters none
+researchspec update --migrate-workspace --dry-run
+researchspec update --migrate-workspace --yes
 ```

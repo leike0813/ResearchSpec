@@ -230,13 +230,35 @@ try {
   const unsupportedState = "semantic: preserve-me\n";
   await writeFile(path.join(unsupportedWorkspace, "config.yaml"), unsupportedConfig, "utf8");
   await writeFile(path.join(unsupportedWorkspace, "runs", "current", "state.yaml"), unsupportedState, "utf8");
-  for (const args of [["status", "--json"], ["check", "all", "--json"], ["doctor", "--json"], ["update", "--tools", "none", "--json"]]) {
+  for (const args of [["status", "--json"], ["check", "all", "--json"], ["doctor", "--json"], ["update", "--tools", "none", "--json"], ["update", "--migrate-workspace", "--yes", "--json"]]) {
     const failure = runExpectFailure(bin, args, unsupportedProjectDirectory, environment);
     const envelope = JSON.parse(failure.stdout);
     assert(envelope.error?.code === "workspace_unsupported", `Unsupported workspace returned the wrong error for ${args.join(" ")}.`);
   }
   assert(await readFile(path.join(unsupportedWorkspace, "config.yaml"), "utf8") === unsupportedConfig, "Unsupported config was modified.");
   assert(await readFile(path.join(unsupportedWorkspace, "runs", "current", "state.yaml"), "utf8") === unsupportedState, "Unsupported state was modified.");
+
+  const historical = path.join(temporaryRoot, "historical");
+  const legacy = path.join(historical, "researchspec");
+  for (const dir of ["profiles", "subflows", "changes", "specs"]) await mkdir(path.join(legacy, dir), { recursive: true });
+  const historicalConfig = JSON.stringify({ schema_version: "1", agent_tools: { selected: [], delivery: "both" }, literature_adapters: { selected: [] }, plugins: { selected: [] } });
+  await writeFile(path.join(legacy, "config.yaml"), historicalConfig);
+  for (const profile_id of ["academic-pipeline", "review-response", "paper-humanizer"]) {
+    await writeFile(path.join(legacy, "profiles", profile_id + ".yaml"), JSON.stringify({ schema_version: "1", profile_id }));
+  }
+  await writeFile(path.join(legacy, "tool-installation-manifest.json"), JSON.stringify({ schema_version: "1", package_version: "0.0.3", installations: [], plugin_resolutions: [], literature_adapter_resolutions: [] }));
+  await writeFile(path.join(legacy, "specs/project.md"), "---\nschema_version: \"1\"\nproject_id: historical\n---\n\nOriginal research question.\n");
+  for (const id of ["sources", "claims"]) await writeFile(path.join(legacy, "specs", id + ".yaml"), JSON.stringify({ schema_version: "1", [id]: [] }));
+  await writeFile(path.join(legacy, "specs/manuscript.yaml"), JSON.stringify({
+    schema_version: "1", manuscript_id: "paper", output_type: null, working_title: null, language: null,
+    audience: null, venue: null, citation_requirements: [], format_requirements: [], delivery: { working_format: null, final_output_format: null }, outline: [],
+  }));
+  const migrate = (...flags) => JSON.parse(runCli(bin, ["update", "--migrate-workspace", "--json", ...flags], historical, environment).stdout).data;
+  assert(migrate("--dry-run").migration === "preview" && await readFile(path.join(legacy, "config.yaml"), "utf8") === historicalConfig, "Migration preview modified source.");
+  const converted = migrate("--yes");
+  assert(converted.migration === "migrated" && await readFile(path.join(converted.backup, "config.yaml"), "utf8") === historicalConfig, "Incomplete historical backup.");
+  runCli(bin, ["instructions", "procedure:workspace-organization", "--json"], historical, environment);
+  assert(migrate("--yes").migration === "current", "Repeated migration rewrote schema 2.");
 
   if (outputDirectory !== undefined && source) {
     assert(run("git", ["rev-parse", "HEAD"], packageRoot).stdout.trim() === source.commit

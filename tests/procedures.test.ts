@@ -61,9 +61,23 @@ void test("candidate cards carry declared manifest roles and routing intents", a
   assert.deepEqual(companion.outputs, []);
 });
 
+void test("workspace organization stays with the coordinator outside graph execution", async () => {
+  const procedure = (await loadProcedureCatalog()).get("workspace-organization");
+  assert.ok(procedure);
+  assert.deepEqual(procedureCard(procedure).modes, ["standalone"]);
+  const packet = await buildProcedurePacket(procedure, { mode: "standalone", workspace: "/workspace" });
+  assert.deepEqual(packet.delegation, { recommended_agent: null, reason: "coordinator" });
+  assert.equal(packet.authority.workflow_state, "forbidden");
+  await assert.rejects(buildProcedurePacket(procedure, { mode: "graph", workspace: "/workspace" }));
+});
+
 void test("bilingual natural requests reach suitable candidates without Agent translation", async () => {
   const catalog = await loadProcedureCatalog();
   const cases = [
+    ["帮我整理这个项目", ["workspace-organization"]],
+    ["盘点实验目录", ["workspace-organization"]],
+    ["升级研究记录", ["workspace-organization"]],
+    ["migrate legacy workspace", ["workspace-organization"]],
     ["文献检索与综合", [
       "discovery-literature-search-screening",
       "deep-research",
@@ -121,6 +135,7 @@ void test("bilingual natural requests reach suitable candidates without Agent tr
 void test("real research sentences reach suitable candidates offline", async () => {
   const catalog = await loadProcedureCatalog();
   const cases = [
+    ["整理审稿意见", ["transform-review-response-comment-atomization", "design-review-response-intake"], ["workspace-organization"]],
     ["帮我把这一章的文献综述整理出来", ["discovery-literature-search-screening", "deep-research", "analysis-evidence-synthesis"], []],
     [
       "I need to write a patent disclosure from my research results",

@@ -100,7 +100,7 @@ export async function loadProcedureCatalog(packageRoot = PACKAGE_ROOT): Promise<
       kind: "capability",
       title: manifest.title,
       description: manifest.description,
-      modes: ["standalone", "graph"],
+      modes: manifest.coordinator_only ? ["standalone"] : ["standalone", "graph"],
       domains: [],
       profiles: coreProfiles.get(manifest.capability_id) ?? [],
       packageRoot: registered.packageRoot,

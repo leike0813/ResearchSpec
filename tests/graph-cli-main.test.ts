@@ -333,6 +333,43 @@ void test("source-compiled CLI rejects schema 1 workspaces", async () => {
   }
 });
 
+void test("update exposes --migrate-workspace with explicit preview and selection boundaries", async () => {
+  const root = await tempProject();
+  try {
+    const help = runCli(["update", "--help"], root);
+    assert.equal(help.status, 0);
+    assert.match(help.stdout, /--migrate-workspace/);
+    assert.match(help.stdout, /preview/i);
+
+    const project = path.join(root, "project");
+    const workspace = path.join(project, "researchspec");
+    await mkdir(workspace, { recursive: true });
+    const configPath = path.join(workspace, "config.yaml");
+    const originalConfig = stringify({ schema_version: "1", agent_tools: { selected: [], delivery: "skills" }, literature_adapters: { selected: [] }, plugins: { selected: [] } });
+    await writeFile(configPath, originalConfig, "utf8");
+
+    for (const flags of [
+      ["--tools", "none"],
+      ["--delivery", "both"],
+      ["--literature-adapters", "none"],
+      ["--procedure-search", "offline"],
+      ["--paper-humanizer-guard", "off"],
+    ]) {
+      const rejected = runCli(["update", "--migrate-workspace", ...flags, "--yes", "--json"], project);
+      assert.equal(rejected.status, 2);
+      assert.equal(parseEnvelope(rejected).error?.code, "migration_options_invalid");
+      assert.equal(await readFile(configPath, "utf8"), originalConfig);
+    }
+
+    const conflictingTarget = runCli(["update", "--migrate-workspace", "--workspace", workspace, project, "--json"], root);
+    assert.equal(conflictingTarget.status, 2);
+    assert.equal(parseEnvelope(conflictingTarget).error?.code, "migration_options_invalid");
+    assert.equal(await readFile(configPath, "utf8"), originalConfig);
+  } finally {
+    await cleanup(root);
+  }
+});
+
 void test("graph init projects only Navigate into selected Agent tools", async () => {
   const root = await tempProject();
   try {

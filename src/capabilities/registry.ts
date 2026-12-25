@@ -237,6 +237,10 @@ export function validateGraphAgainstCapabilityRegistry(
   }
   for (const [nodeIndex, node] of profile.nodes.entries()) {
     const manifest = node.capability_id === undefined ? undefined : loaded.capabilities.get(node.capability_id)?.manifest;
+    if (manifest?.coordinator_only) {
+      diagnostics.push({ code: "coordinator_only", node_id: node.node_id, path: `nodes.${String(nodeIndex)}.capability_id`,
+        message: `${manifest.capability_id} requires standalone coordination.` });
+    }
     const issue = (code: string, role: string, message: string, bindingIndex?: number) => diagnostics.push({
       code, node_id: node.node_id, role,
       path: `nodes.${String(nodeIndex)}.input_bindings${bindingIndex === undefined ? "" : `.${String(bindingIndex)}`}`,
