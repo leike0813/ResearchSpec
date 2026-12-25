@@ -8,6 +8,7 @@
 - Introduced the built-in `academic-research` research schema as the single source for spec purposes, paths, templates and graph bindings. `show schema:academic-research` and `instructions spec:<id>` expose progressive guidance without custom loaders.
 - Established the semantic workspace layout (`data/`, `literature/`, `code/`, `experiments/`, `manuscript/`, `work/<topic>/`, `outputs/`, `work/scratch/`) with shared file guidance for main agents and delegated workers, while preserving user-chosen and existing directories.
 - Added local discussion to the generic review workspace: a discussion tab with selection, paragraph and annotation entry points, background coordinator wait and reply, and editable conversion of answers into user feedback, alongside the existing receipt and annotation flow.
+- Added the coordinator-only `workspace-organization` Procedure for inventorying, regrouping and recovering research materials without starting a run, plus explicit `update --migrate-workspace` conversion of recognized historical workspaces with preview-by-default, original-workspace backup and recoverable failure states.
 
 ## 0.1.4
 
