@@ -1,3 +1,4 @@
+import { capabilityResourcePath } from "../capabilities/registry.js";
 import { sha256 } from "../core/workspace/write-plan.js";
 import { reviewWorkspaceInstruction } from "../review-workspace/instructions.js";
 import { readProcedureContent, type ProcedureDefinition, type ProcedureMode } from "./catalog.js";
@@ -61,7 +62,7 @@ export async function buildProcedurePacket(procedure: ProcedureDefinition, optio
       root: procedure.packageRoot,
       resources: procedure.manifest?.knowledge_refs.map((resource) => ({
         id: resource.knowledge_id,
-        path: resource.path,
+        path: capabilityResourcePath(procedure.packageRoot, resource.path),
         sha256: resource.content_hash,
         license: resource.license,
       })) ?? [],

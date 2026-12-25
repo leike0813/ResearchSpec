@@ -33,8 +33,9 @@ ResearchSpec distributes a fixed Zotero literature Adapter derived from Zotero A
 - License: GNU Affero General Public License v3.0 only
 
 The generated `literature-adapters/zotero` tree contains the seven reviewed
-Agent-neutral Skills, profile template, fourteen opaque runner/schema assets and
-seven platform runtimes consumed by the fixed integration. It excludes global
+Agent-neutral Skills, profile template and fourteen opaque runner/schema assets.
+The npm package omits native executables. Explicit setup downloads the verified
+bridge for the current platform from the selected upstream commit. It excludes global
 installers and provider configuration. Each redistributed component carries
 its license, notice and derivation record. ResearchSpec delivery and static
 checking do not execute these files or connect to Zotero or Host Bridge.

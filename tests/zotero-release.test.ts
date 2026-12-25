@@ -3,17 +3,21 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
-import { zipSync } from "fflate";
 
 import { handleGraphInit, handleGraphUpdate } from "../src/cli/handlers/graph-bootstrap.js";
 import type { CommandContext } from "../src/cli/types.js";
 import { sha256 } from "../src/core/workspace/write-plan.js";
 import { ZOTERO_CACHE_PATH } from "../src/literature-adapters/assets.js";
 import { LITERATURE_ADAPTER_CATALOG } from "../src/literature-adapters/catalog.js";
+import { resolveLiteratureAdapterPlatform } from "../src/literature-adapters/platform.js";
 import { fetchZoteroBundle } from "../src/literature-adapters/zotero-release.js";
 import { cleanup, tempProject } from "./helpers/cli.js";
 
 const [snapshot] = LITERATURE_ADAPTER_CATALOG;
+const { runtime } = resolveLiteratureAdapterPlatform(snapshot);
+assert.ok(runtime);
+const binary = `bin/${runtime.platform}/${runtime.binary}`;
+const raw = `https://raw.githubusercontent.com/${snapshot.source.bundle_repository}`;
 const upstream = "vendor/zotero-library-agent-bundle";
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value));
 
@@ -73,9 +77,12 @@ async function releaseFixture() {
         sha: createHash("sha1").update(`blob ${String(bytes.length)}\0`).update(bytes).digest("hex"),
       })),
     });
-    assert.equal(input, `https://codeload.github.com/${snapshot.source.bundle_repository}/zip/${revision}`);
-    const zip = zipSync({ [`zotero-library-agent-bundle-${revision}`]: files });
-    return new Response(Buffer.from(zip));
+    const prefix = `${raw}/${revision}/`;
+    assert.ok(input.startsWith(prefix));
+    const file = input.slice(prefix.length);
+    if (file.startsWith("bin/")) assert.equal(file, binary);
+    assert.ok(files[file]);
+    return new Response(Buffer.from(files[file]));
   };
   return { responses: (input: string) => Promise.resolve(response(input)), receipt, packaged, files, manifest };
 }
@@ -104,14 +111,14 @@ void test("explicit init resolves one release and update reuses it offline, incl
   assert.deepEqual(await readFile(path.join(skill, "assets/runner.json")), fixture.files["skills/zotero-library-agent/assets/runner.json"]);
   await assert.rejects(readFile(path.join(skill, "agents/openai.yaml")), { code: "ENOENT" });
   const cache = path.join(root, ZOTERO_CACHE_PATH);
-  const before = await readFile(path.join(root, "researchspec/tool-installation-manifest.json"));
   const file = path.join(skill, "SKILL.md");
   const original = await readFile(file);
   await writeFile(file, "local edit");
   network.mock.mockImplementation(() => Promise.resolve(new Response(null, { status: 503 })));
-  await assert.rejects(handleGraphInit(root, { tools: "codex", literatureAdapters: "all" }, context(root)), { code: "workspace_projection_conflict" });
+  const fallback = await handleGraphInit(root, { tools: "codex", literatureAdapters: "all" }, context(root));
+  assert.ok(fallback.diagnostics.some(item => item.code === "literature_adapter_file_drift"));
+  assert.equal((fallback.data as { zotero_adapter: { source: string } }).zotero_adapter.source, "retained");
   assert.equal(await readFile(file, "utf8"), "local edit");
-  assert.deepEqual(await readFile(path.join(root, "researchspec/tool-installation-manifest.json")), before);
   await writeFile(file, original);
   assert.equal(network.mock.callCount(), 1);
   network.mock.resetCalls();
@@ -128,7 +135,11 @@ void test("dry-run and omission stay offline, matching receipt reuses snapshot a
   const root = await tempProject();
   t.after(() => cleanup(root));
   const { packaged } = await releaseFixture();
-  const network = t.mock.method(globalThis, "fetch", () => Promise.resolve(Response.json(packaged)));
+  const network = t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (url.endsWith("receipt.json")) return Response.json(packaged);
+    assert.equal(url, `${raw}/${snapshot.source.bundle_commit}/${binary}`);
+    return new Response(await readFile(runtime.source_path));
+  });
   const opts = { tools: "none", literatureAdapters: "zotero-library" };
   await handleGraphInit(root, opts, { ...context(root), dryRun: true });
   await handleGraphInit(root, { tools: "none" }, context(root));
@@ -136,21 +147,51 @@ void test("dry-run and omission stay offline, matching receipt reuses snapshot a
   const current = await handleGraphInit(root, opts, context(root));
   assert.equal((current.data as { zotero_adapter: { source: string } }).zotero_adapter.source, "packaged-current");
   await handleGraphInit(root, {}, context(root));
-  assert.equal(network.mock.callCount(), 1);
+  assert.equal(network.mock.callCount(), 2);
   network.mock.mockImplementation(() => Promise.reject(new DOMException("timeout", "TimeoutError")));
   const fallback = await handleGraphInit(root, opts, context(root));
   assert.equal(fallback.ok, true);
   assert.equal((fallback.data as { zotero_adapter: { fallback_reason: string } }).zotero_adapter.fallback_reason, "timeout");
 });
 
-void test("rejects unsafe archives, corrupted binaries and incompatible releases before delivery", async t => {
+void test("explicit update adds only the pinned host runtime and fails atomically on corrupt bytes", async t => {
+  const root = await tempProject();
+  t.after(() => cleanup(root));
+  await handleGraphInit(root, { tools: "none" }, context(root));
+  const config = path.join(root, "researchspec/config.yaml");
+  const before = await readFile(config);
+  const bytes = await readFile(runtime.source_path);
+  const network = t.mock.method(globalThis, "fetch", (url: string, options: RequestInit) => {
+    assert.equal(url, `${raw}/${snapshot.source.bundle_commit}/${binary}`);
+    const range = new Headers(options.headers).get("Range")?.match(/^bytes=(\d+)-(\d+)$/);
+    assert.ok(range);
+    const start = Number(range[1]);
+    const end = Number(range[2]);
+    return Promise.resolve(new Response(bytes.subarray(start, end + 1), {
+      status: 206, headers: { "Content-Range": `bytes ${range[1]}-${range[2]}/${String(bytes.length)}` },
+    }));
+  });
+  const update = () => handleGraphUpdate({ literatureAdapters: "all" }, { ...context(root), command: "update" });
+  bytes[0] ^= 1;
+  await assert.rejects(update(), { code: "literature_adapter_runtime_unavailable" });
+  assert.deepEqual(await readFile(config), before);
+  const target = path.join(root, ".zotero-bridge/bin", runtime.binary);
+  await assert.rejects(readFile(target), { code: "ENOENT" });
+  bytes[0] ^= 1;
+  await update();
+  network.mock.resetCalls();
+  await update();
+  assert.deepEqual(await readFile(target), bytes);
+  assert.equal(network.mock.callCount(), 0);
+});
+
+void test("rejects unsafe paths, corrupted binaries and incompatible releases before delivery", async t => {
   const { files, manifest, responses } = await releaseFixture();
   const network = t.mock.method(globalThis, "fetch", responses);
   const fetchBundle = () => fetchZoteroBundle(snapshot, () => {});
   files["../escape"] = Buffer.from("unsafe");
   await assert.rejects(fetchBundle());
   delete files["../escape"];
-  const binary = "bin/linux-x64/zotero-bridge";
   const clean = files[binary];
   files[binary] = Buffer.from("tampered");
   await assert.rejects(fetchBundle());
@@ -160,8 +201,8 @@ void test("rejects unsafe archives, corrupted binaries and incompatible releases
   files[skill] = files["skills/zotero-library-agent/SKILL.md"];
   await assert.rejects(fetchBundle());
   files[skill] = original;
-  network.mock.mockImplementation((input: string) => input.includes("codeload.github.com")
-    ? Promise.resolve(new Response("truncated zip")) : responses(input));
+  network.mock.mockImplementation((input: string) => input.endsWith(skill)
+    ? Promise.resolve(new Response(Buffer.alloc(original.length))) : responses(input));
   await assert.rejects(fetchBundle());
   network.mock.mockImplementation(responses);
   manifest.releaseSet.protocol = "host-bridge.v3";

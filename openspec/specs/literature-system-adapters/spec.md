@@ -71,7 +71,7 @@ delivered programs or writing user configuration.
 #### Scenario: Supported Windows Adapter is selected
 
 - **WHEN** `zotero-library` is selected and the host platform resolves to `win32-x64`
-- **THEN** ResearchSpec SHALL copy the packaged executable and generate a deterministic project-local `.cmd` shim
+- **THEN** ResearchSpec SHALL copy the verified executable and generate a deterministic project-local `.cmd` shim
 - **AND** the shim SHALL forward to the project-local executable without changing PATH
 
 #### Scenario: Adapter is selected without an Agent tool
@@ -119,7 +119,7 @@ running or probing an Adapter.
 #### Scenario: Static commands execute
 - **WHEN** init, update, status, check, conversion, packaging, or installation processes adapter assets
 - **THEN** they SHALL NOT execute an adapter binary or helper, connect to Zotero or Host Bridge, install dependencies, or read credentials
-- **AND** only explicit init resolution outside dry-run MAY access GitHub for Adapter assets
+- **AND** only explicit init resolution or explicit update adding Zotero outside dry-run MAY access GitHub for Adapter assets
 
 ### Requirement: Owner-Aware Adapter Reconciliation
 
@@ -254,21 +254,22 @@ Default status SHALL project only compact static health for each selected litera
 
 ### Requirement: Resolve latest stable Zotero release on explicit init
 
-ResearchSpec SHALL consult the official stable Host Bridge completion receipt when the user selects Zotero interactively or by init option. It SHALL accept a verified compatible Library Agent release without requiring prior per-release manual review.
+Explicit init SHALL consult the official stable Host Bridge completion receipt on supported hosts. Explicit update adding Zotero MAY acquire the catalog release. Both SHALL fetch only the current platform executable from an immutable release when required.
 
 #### Scenario: Release differs from the packaged release
 - **WHEN** the verified stable release differs
-- **THEN** init SHALL validate its immutable commit, archive contents, source license, release identities, supported protocol and schema, seven catalog Skills and runtime checksums before projection
+- **THEN** init SHALL validate its immutable commit, Git blobs, source license, release identities, supported protocol and schema, seven catalog Skills and host runtime checksum before projection
 
 #### Scenario: Release is already packaged
 - **WHEN** the verified receipt identifies the packaged release
-- **THEN** init SHALL reuse the matching packaged bytes without downloading an archive
+- **THEN** init SHALL use the packaged Skills and verify the host binary against the catalog
 
 #### Scenario: Acquisition or admission fails
-- **WHEN** GitHub is unavailable, the bounded request fails or upstream data is corrupt or incompatible
-- **THEN** init SHALL discard the candidate and use the packaged release with a nonblocking warning
-- **AND** a local write or ownership failure SHALL NOT trigger fallback
+- **WHEN** acquisition fails or upstream data is incompatible
+- **THEN** the CLI SHALL reuse a verified local release with a warning or fail before committing changes with retry guidance
+- **AND** local conflicts SHALL retain their ownership protections
 
 #### Scenario: No explicit selection
-- **WHEN** init is a dry run, Zotero is omitted non-interactively or the selection excludes Zotero
+- **WHEN** setup is a dry run, implicit re-init, ordinary update or excludes Zotero
 - **THEN** no Adapter network request SHALL occur
+- **AND** a valid retained release SHALL remain usable offline for an existing selection

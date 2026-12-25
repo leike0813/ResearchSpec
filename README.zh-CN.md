@@ -4,7 +4,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [English Docs](https://leike0813.github.io/ResearchSpec/) · [中文文档站](https://leike0813.github.io/ResearchSpec/zh-Hans/) · [用户使用模型](docs/user/usage-model.md) · [CLI 手册](docs/user/cli-handbook.md) · [更新日志](CHANGELOG.md)
 
-> **当前版本（v0.2.0）**：已正式发布至 npm（[`researchspec`](https://www.npmjs.com/package/researchspec)），可直接通过 `npm install --global researchspec` 安装，无需从源码构建。
+> **当前版本（v0.2.1）**：已正式发布至 npm（[`researchspec`](https://www.npmjs.com/package/researchspec)），可直接通过 `npm install --global researchspec` 安装，无需从源码构建。
 
 ---
 
@@ -192,7 +192,7 @@ researchspec status --json                 # 查看当前进度与可用 selecto
   researchspec update --procedure-search hybrid
   researchspec doctor search-cache
   ```
-- **Zotero 文献库集成（可选）**：先安装 Zotero 与 [Zotero-Agents](https://github.com/leike0813/zotero-agents)，再在项目内启用七个专用 Zotero Skill（随时可用 `update --literature-adapters none` 移除）：
+- **Zotero 文献库集成（可选）**。先安装 Zotero 与 [Zotero-Agents](https://github.com/leike0813/zotero-agents)，再用下方命令启用七个专用 Skill。首次配置需要访问 GitHub，仅下载并校验当前平台的桥接程序。普通更新复用本地文件，可用 `update --literature-adapters none` 移除集成。
   ```bash
   researchspec init . --tools codex --literature-adapters zotero-library
   ```

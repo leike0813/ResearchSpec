@@ -13,7 +13,8 @@ import { handleWorkspaceMigration, guardPendingMigration } from "./workspace-mig
 import { inspectGraphWorkspaceFormat, loadGraphWorkspaceIndex } from "../../core/runtime/graph-workspace-index.js";
 import { resolveInitTarget } from "../../core/workspace/layout.js";
 import { executeWritePlan, planDirectFileEdit, planFile, type PlannedWrite } from "../../core/workspace/write-plan.js";
-import { fetchZoteroBundle, restoreZoteroBundle, type ZoteroBundle } from "../../literature-adapters/zotero-release.js";
+import { fetchZoteroBundle, resolveCatalogRuntime, restoreZoteroBundle, type ZoteroBundle } from "../../literature-adapters/zotero-release.js";
+import { resolveLiteratureAdapterPlatform } from "../../literature-adapters/platform.js";
 import { assertLiteratureAdapterSelection, getLiteratureAdapter, ZOTERO_LITERATURE_ADAPTER_ID, LITERATURE_ADAPTER_CATALOG, parseLiteratureAdapterExpression } from "../../literature-adapters/index.js";
 import { fileExists } from "../../utils/fs.js";
 import { readPackageVersion } from "../../utils/package-version.js";
@@ -37,7 +38,8 @@ export interface GraphBootstrapPromptPort {
 const DEFAULT_BOOTSTRAP_PROMPTS: GraphBootstrapPromptPort = { multiSelect: searchableMultiSelect, confirm, select };
 
 async function resolveZotero(
-  projectRoot: string, context: CommandContext, online: boolean, index?: Awaited<ReturnType<typeof loadGraphWorkspaceIndex>>,
+  projectRoot: string, context: CommandContext, online: boolean, installations: ManagedInstallation[],
+  index?: Awaited<ReturnType<typeof loadGraphWorkspaceIndex>>,
 ) {
   const snapshot = getLiteratureAdapter(ZOTERO_LITERATURE_ADAPTER_ID);
   if (!snapshot) throw new CliError("invalid_literature_adapters", "Missing Zotero adapter definition.", 3);
@@ -45,25 +47,44 @@ async function resolveZotero(
   let bundle: ZoteroBundle | undefined;
   let source = "packaged";
   let fallback: string | undefined;
-  if (online && !context.dryRun) {
+  const { runtime } = resolveLiteratureAdapterPlatform(snapshot);
+  const acquire = online && !context.dryRun && !!runtime;
+  const progress = (stage: string) => {
+    if (!context.json && !context.quiet) process.stderr.write(`${stage}…\n`);
+  };
+  if (acquire) {
     try {
-      bundle = await fetchZoteroBundle(snapshot, stage => {
-        if (!context.json && !context.quiet) process.stderr.write(`${stage}…\n`);
-      });
-      source = bundle ? "github" : "packaged-current";
+      if (context.command === "init") bundle = await fetchZoteroBundle(snapshot, progress);
+      if (bundle) source = "github";
+      else {
+        progress(`Preparing zotero-bridge for ${runtime.platform}`);
+        bundle = { adapter: snapshot, runtime: await resolveCatalogRuntime(snapshot, projectRoot, installations, true) };
+        source = context.command === "init" ? "packaged-current" : "packaged";
+      }
     } catch (error) {
       fallback = error instanceof Error && /^(http_\d{3}|oversized_response)$/.test(error.message) ? error.message
         : error instanceof Error && error.name === "TimeoutError" ? "timeout"
         : error instanceof TypeError ? "download_failed" : "invalid_release";
     }
-  } else if (index && previous?.origin === "github" && previous.bundle_commit !== snapshot.source.bundle_commit) {
+  }
+  if (!bundle && previous?.origin === "github" && previous.bundle_commit !== snapshot.source.bundle_commit) {
     try {
-      bundle = await restoreZoteroBundle(snapshot, projectRoot, previous, index.manifest.installations);
+      bundle = await restoreZoteroBundle(snapshot, projectRoot, previous, installations);
       source = "retained";
     } catch {
       throw new CliError("literature_adapter_cache_invalid", "The retained Zotero bundle is missing, damaged or incompatible with this platform.", 3,
         "Run init --literature-adapters zotero-library to resolve the release again.");
     }
+  }
+  if (!bundle && runtime) {
+    const bytes = await resolveCatalogRuntime(snapshot, projectRoot, installations, false);
+    if (!bytes && !context.dryRun) {
+      throw new CliError("literature_adapter_runtime_unavailable",
+        `No verified zotero-bridge for ${runtime.platform} (${fallback ?? "offline"}).`, 3,
+        "Check GitHub access and retry init --literature-adapters zotero-library.");
+    }
+    bundle = { adapter: snapshot, runtime: bytes };
+    source = bytes ? "retained" : "planned";
   }
   const adapter = bundle?.adapter ?? snapshot;
   const report = {
@@ -96,14 +117,14 @@ async function applyGraphWorkspaceProjection(input: {
     || existingInstallations.some((installation) => installation.source.kind === "domain-skill"
       || installation.source.kind === "plugin-capability"
       || installation.source.kind === "plugin-profile");
-  const pluginRegistry = hasPluginOwners ? await loadPluginRegistry() : undefined;
+  const pluginRegistry = hasPluginOwners ? await loadPluginRegistry(undefined, false) : undefined;
   if (input.migration) {
     for (const id of input.selectedPlugins) {
       if (!domainIsAvailable(pluginRegistry?.domains.get(id))) throw new CliError("workspace_unsupported", `Cannot preserve plugin selection: ${id}`, 1);
     }
   }
   const zotero = input.adapters.includes(ZOTERO_LITERATURE_ADAPTER_ID)
-    ? await resolveZotero(projectRoot, input.context, Boolean(input.onlineZotero), input.index)
+    ? await resolveZotero(projectRoot, input.context, Boolean(input.onlineZotero), existingInstallations, input.index)
     : undefined;
   const deliveryPlan = await planWorkspaceDelivery({
     zoteroBundle: zotero?.bundle,
@@ -126,7 +147,7 @@ async function applyGraphWorkspaceProjection(input: {
   if (zotero?.report.fallback_reason) {
     deliveryPlan.diagnostics.push({
       severity: "warning", blocking: false, code: "literature_adapter_fallback",
-      message: `Zotero Agents lookup failed (${zotero.report.fallback_reason}). Using the packaged snapshot.`,
+      message: `Zotero Agents lookup failed (${zotero.report.fallback_reason}). Reusing the verified local installation.`,
       details: zotero.report,
     });
   }
@@ -254,7 +275,8 @@ export async function handleGraphUpdate(options: GraphUpdateOptions, context: Co
     : parseLiteratureAdapterExpression(options.literatureAdapters);
   const delivery = options.delivery ?? index.config.agent_tools.delivery;
   const search = await selectProcedureSearch(options.procedureSearch, index.config.procedure_search?.mode ?? "offline", context);
-  const applied = await applyGraphWorkspaceProjection({ workspace, tools, adapters, delivery, selectedPlugins: index.config.plugins.selected, procedureSearch: search.mode, paperHumanizerGuard, index, context });
+  const onlineZotero = options.literatureAdapters !== undefined && !index.config.literature_adapters.selected.includes(ZOTERO_LITERATURE_ADAPTER_ID);
+  const applied = await applyGraphWorkspaceProjection({ workspace, tools, adapters, onlineZotero, delivery, selectedPlugins: index.config.plugins.selected, procedureSearch: search.mode, paperHumanizerGuard, index, context });
   const searchResult = await prepareSelectedSearch(search, context, prepareSearch, prompts);
   const projected = applied.projected;
   return success("update", { workspace, schema_version: "2", dry_run: context.dryRun, selected_tools: tools, delivery, selected_literature_adapters: adapters, projected_capability_files: projected, paper_humanizer_guard: paperHumanizerGuard, procedure_search: searchResult, zotero_adapter: applied.zotero }, { stdout: `${context.dryRun ? "Would update" : "Updated"} schema 2 workspace: ${workspace}\n${applied.summary}`, stderr: bootstrapWarningText(applied.diagnostics, searchResult) }, [...applied.diagnostics, ...preparationDiagnostics(searchResult)]);
@@ -400,7 +422,7 @@ async function selectLiteratureAdapters(input: {
       choices: LITERATURE_ADAPTER_CATALOG.filter((adapter) => adapter.install_policy === "optional").map((adapter) => ({
         name: `${adapter.display.name} (${adapter.adapter_id})`,
         value: adapter.adapter_id,
-        description: `${adapter.display.description} Checks GitHub for the latest stable bundle, with packaged fallback. Setup: ${adapter.display.setup_url}`,
+        description: `${adapter.display.description} Checks GitHub for the latest stable release and downloads the bridge for this platform. Setup: ${adapter.display.setup_url}`,
         configured: input.configured.includes(adapter.adapter_id),
         preSelected: input.configured.includes(adapter.adapter_id),
       })),

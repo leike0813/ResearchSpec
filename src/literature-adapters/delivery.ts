@@ -13,7 +13,7 @@ import type { Diagnostic } from "../core/validation/types.js";
 import { planFile, sha256, type PlannedWrite } from "../core/workspace/write-plan.js";
 import { desiredLiteratureAdapters } from "./catalog.js";
 import type { ZoteroBundle } from "./zotero-release.js";
-import { LITERATURE_ADAPTER_PACKAGE_ROOT, ZOTERO_CACHE_PATH, readLiteratureAdapterProfile, readLiteratureAdapterSkillAssets } from "./assets.js";
+import { ZOTERO_CACHE_PATH, readLiteratureAdapterProfile, readLiteratureAdapterSkillAssets } from "./assets.js";
 import { resolveLiteratureAdapterPlatform } from "./platform.js";
 
 export interface LiteratureAdapterDeliveryPlan {
@@ -120,7 +120,7 @@ export async function planLiteratureAdapterDelivery(input: {
     const targetIsWindows = platform.platform.startsWith("win32-");
     let incomplete = false;
     const projectedToolIds: string[] = [];
-    if (bundle) {
+    if (bundle?.archive) {
       await addManaged({
         target: path.join(input.projectRoot, ZOTERO_CACHE_PATH),
         manifestPath: ZOTERO_CACHE_PATH,
@@ -144,13 +144,13 @@ export async function planLiteratureAdapterDelivery(input: {
     if (platform.supported) {
       const runtime = platform.runtime;
       const installedPath = posix(path.join(".zotero-bridge", "bin", runtime.binary));
-      const runtimeBytes = bundle ? bundle.runtime : await readFile(path.join(LITERATURE_ADAPTER_PACKAGE_ROOT, runtime.source_path));
-      if (!runtimeBytes || sha256(runtimeBytes) !== runtime.sha256 || runtimeBytes.byteLength !== runtime.bytes) {
+      const runtimeBytes = bundle?.runtime;
+      if (!bundle || (runtimeBytes && (sha256(runtimeBytes) !== runtime.sha256 || runtimeBytes.byteLength !== runtime.bytes))) {
         diagnostics.push({
           severity: "error",
           code: "literature_adapter_package_drift",
-          message: "Packaged literature Adapter runtime does not match the catalog.",
-          path: path.join(LITERATURE_ADAPTER_PACKAGE_ROOT, runtime.source_path),
+          message: "Missing or invalid literature Adapter runtime.",
+          path: installedPath,
           blocking: true,
           details: { adapter_id: adapter.adapter_id, platform: platform.platform },
         });
@@ -159,7 +159,7 @@ export async function planLiteratureAdapterDelivery(input: {
         await addManaged({
           target: path.join(input.projectRoot, installedPath),
           manifestPath: installedPath,
-          content: runtimeBytes,
+          ...(runtimeBytes ? { content: runtimeBytes } : { previewHash: runtime.sha256 }),
           source: literatureSource(adapter.adapter_id, adapter.identity.release_set_id, "runtime", undefined, platform.platform),
           owner: "literature-adapter",
           toolId: null,
@@ -233,7 +233,7 @@ export async function planLiteratureAdapterDelivery(input: {
       });
     }
     resolutions.push({
-      origin: bundle ? "github" : "packaged",
+      origin: bundle?.archive ? "github" : "packaged",
       bundle_commit: adapter.source.bundle_commit,
       adapter_id: adapter.adapter_id,
       release_set_id: adapter.identity.release_set_id,
@@ -253,25 +253,25 @@ export async function planLiteratureAdapterDelivery(input: {
   async function addManaged(value: {
     target: string;
     manifestPath: string;
-    content: string | Uint8Array;
     source: ManagedInstallationSource;
     owner: ManagedInstallation["owner"];
     toolId: string | null;
     executable: boolean;
     mode?: number;
-  }): Promise<void> {
+  } & ({ content: string | Uint8Array } | { previewHash: string })): Promise<void> {
     const scope = "project" as const;
     const key = `${scope}:${value.manifestPath}`;
     const prior = recorded.get(key);
     const installation: ManagedInstallation = {
       owner: value.owner, tool_id: value.toolId, source: value.source,
-      target: { scope, path: value.manifestPath, executable: value.executable }, sha256: sha256(value.content),
+      target: { scope, path: value.manifestPath, executable: value.executable },
+      sha256: "content" in value ? sha256(value.content) : value.previewHash,
     };
     const operation = await planFile({
       boundaryRoot: resolveManagedTarget(input.projectRoot, installation).boundaryRoot,
       path: value.target,
       relativePath: value.manifestPath,
-      content: value.content,
+      ...("content" in value ? { content: value.content } : { previewHash: value.previewHash }),
       scope,
       ownership: "generated",
       recordedHash: prior?.sha256,
@@ -301,7 +301,7 @@ export async function planLiteratureAdapterDelivery(input: {
         details: { source: value.source },
       });
     }
-    const hash = operation.action === "skip-drift" && prior ? prior.sha256 : sha256(value.content);
+    const hash = operation.action === "skip-drift" && prior ? prior.sha256 : installation.sha256;
     installations.push({ ...installation, sha256: hash });
   }
 }

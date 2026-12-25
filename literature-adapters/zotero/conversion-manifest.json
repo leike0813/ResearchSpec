@@ -60,8 +60,8 @@
     },
     {
       "path": "NOTICE.md",
-      "sha256": "02e39ffb8c561fe7f47411fb81967ca95e7e7d32ee287f21624f10301526391c",
-      "bytes": 713,
+      "sha256": "4e8f08b4a801dd267ac41868ae9d1a3351f948c89db157179093999bc556a102",
+      "bytes": 727,
       "executable": false
     },
     {
@@ -180,14 +180,14 @@
     },
     {
       "path": "skills/zotero-bridge-cli/NOTICE.md",
-      "sha256": "02e39ffb8c561fe7f47411fb81967ca95e7e7d32ee287f21624f10301526391c",
-      "bytes": 713,
+      "sha256": "4e8f08b4a801dd267ac41868ae9d1a3351f948c89db157179093999bc556a102",
+      "bytes": 727,
       "executable": false
     },
     {
       "path": "skills/zotero-bridge-cli/SKILL.md",
-      "sha256": "b328ee8196c29b56bcbd4f3889a87e2da5d7f0504c7b3f69f65836cacb4984e4",
-      "bytes": 53529,
+      "sha256": "54429ca175bc3a915b91512472610a85ac66b869984f2ebd16229b7cf42a8a5a",
+      "bytes": 53592,
       "executable": false
     },
     {
@@ -1110,8 +1110,8 @@
     },
     {
       "path": "skills/zotero-library-agent/NOTICE.md",
-      "sha256": "02e39ffb8c561fe7f47411fb81967ca95e7e7d32ee287f21624f10301526391c",
-      "bytes": 713,
+      "sha256": "4e8f08b4a801dd267ac41868ae9d1a3351f948c89db157179093999bc556a102",
+      "bytes": 727,
       "executable": false
     },
     {
@@ -1158,8 +1158,8 @@
     },
     {
       "path": "skills/zotero-library-curation/NOTICE.md",
-      "sha256": "02e39ffb8c561fe7f47411fb81967ca95e7e7d32ee287f21624f10301526391c",
-      "bytes": 713,
+      "sha256": "4e8f08b4a801dd267ac41868ae9d1a3351f948c89db157179093999bc556a102",
+      "bytes": 727,
       "executable": false
     },
     {
@@ -1200,8 +1200,8 @@
     },
     {
       "path": "skills/zotero-library-query/NOTICE.md",
-      "sha256": "02e39ffb8c561fe7f47411fb81967ca95e7e7d32ee287f21624f10301526391c",
-      "bytes": 713,
+      "sha256": "4e8f08b4a801dd267ac41868ae9d1a3351f948c89db157179093999bc556a102",
+      "bytes": 727,
       "executable": false
     },
     {
@@ -1242,8 +1242,8 @@
     },
     {
       "path": "skills/zotero-literature-acquisition/NOTICE.md",
-      "sha256": "02e39ffb8c561fe7f47411fb81967ca95e7e7d32ee287f21624f10301526391c",
-      "bytes": 713,
+      "sha256": "4e8f08b4a801dd267ac41868ae9d1a3351f948c89db157179093999bc556a102",
+      "bytes": 727,
       "executable": false
     },
     {
@@ -1284,8 +1284,8 @@
     },
     {
       "path": "skills/zotero-literature-analysis/NOTICE.md",
-      "sha256": "02e39ffb8c561fe7f47411fb81967ca95e7e7d32ee287f21624f10301526391c",
-      "bytes": 713,
+      "sha256": "4e8f08b4a801dd267ac41868ae9d1a3351f948c89db157179093999bc556a102",
+      "bytes": 727,
       "executable": false
     },
     {
@@ -1326,8 +1326,8 @@
     },
     {
       "path": "skills/zotero-research-synthesis/NOTICE.md",
-      "sha256": "02e39ffb8c561fe7f47411fb81967ca95e7e7d32ee287f21624f10301526391c",
-      "bytes": 713,
+      "sha256": "4e8f08b4a801dd267ac41868ae9d1a3351f948c89db157179093999bc556a102",
+      "bytes": 727,
       "executable": false
     },
     {

@@ -36,7 +36,7 @@ researchspec update --literature-adapters none
 researchspec check literature-adapters
 ```
 
-在非 `--dry-run` 的 `init` 中显式启用时，ResearchSpec 会检查 GitHub 获取最新兼容稳定版 Zotero-Agents，并在查询或校验失败时自动回退内置快照；`update` 则离线复用保留的包。
+在 `init` 中明确启用 Zotero 时，ResearchSpec 会查询 GitHub 上最新的兼容稳定版。通过 `update` 新增 Zotero 时使用 ResearchSpec 指定的版本。首次配置只下载并校验当前平台的桥接程序。普通更新和预览保持离线。获取失败时复用已验证的本地文件，若无可用文件则停止并提示重试。
 
 ## 权限与许可边界
 

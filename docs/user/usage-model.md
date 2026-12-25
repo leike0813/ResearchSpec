@@ -584,7 +584,7 @@ run 使用时，在 handoff 中声明对应路径。
 Plugin consent 与根 run 确认分开。一次最多建议三个 domain，preview 展示精确 IDs；非交互安装要求
 显式 IDs 与 `--yes`。拒绝或失败不能改变 selector、frontier 或原 producer。
 
-在 `init` 中明确选择 Zotero 时，ResearchSpec 从 GitHub 查询最新稳定版适配器，通过校验后使用。获取或校验失败时自动回退内置快照。`--dry-run`、未明确选择的再次初始化和 `update` 不为此联网。
+在 `init` 中明确选择 Zotero 时，ResearchSpec 从 GitHub 查询最新稳定版适配器。通过 `update` 显式新增 Zotero 时使用 CLI 指定的版本。两种方式都只按需下载当前平台的桥接程序并校验。获取失败时复用已验证的项目资源，若无可用资源则停止并提示重试。`--dry-run`、未明确选择的再次初始化和普通 `update` 不为此联网。
 Zotero 的 status/check 只检查静态配置和投影，不执行 runner、不联系 Zotero、不读取 credentials。
 只有用户明确授权的 Adapter Skill 才能访问 library 或 Host Bridge，结果返回原 ARSU producer。
 

@@ -21,7 +21,7 @@ import { INTELLECTUAL_PROPERTY_DOMAIN_ID, OPTIONAL_PATENT_PROFILE_IDS } from "..
 import { buildGraphRunSummary, type GraphRunSummary } from "../../core/runtime/graph-recovery.js";
 import { requireGraphWorkspace } from "../../core/workspace/graph-discover.js";
 import { RESEARCH_SCHEMA, STABLE_SPECS } from "../../core/contracts/research-schema.js";
-import { validateGraphAgainstCapabilityRegistry } from "../../capabilities/registry.js";
+import { capabilityResourcePath, validateGraphAgainstCapabilityRegistry } from "../../capabilities/registry.js";
 import type { CapabilityManifest } from "../../core/contracts/capability-manifest.js";
 import { getArsuRoute } from "../../arsu-converter/routing/catalog.js";
 import { renderArsuRouteSummary } from "../../arsu-converter/routing/projection.js";
@@ -239,7 +239,7 @@ export async function handleGraphInstructions(selector: string, context: Command
     const procedure = (await loadProcedureCatalog()).get(procedureId);
     if (!procedure) throw new CliError("procedure_not_found", `Procedure not found: ${procedureId}`, 1);
     if (procedure.kind === "plugin") {
-      const registry = await loadPluginRegistry();
+      const registry = await loadPluginRegistry(undefined, false);
       const eligibility = procedureEligibility(procedure, procedureEligibilityContextFromSelection(
         workspace, index.config.plugins.selected, (domainId) => domainIsAvailable(registry.domains.get(domainId)),
       ));
@@ -398,7 +398,9 @@ export async function handleGraphInstructions(selector: string, context: Command
         inputs: registered.manifest.inputs,
         outputs: registered.manifest.outputs,
         validators: registered.manifest.validators,
-        knowledge_refs: registered.manifest.knowledge_refs,
+        knowledge_refs: registered.manifest.knowledge_refs.map(ref => ({
+          ...ref, path: capabilityResourcePath(registered.packageRoot, ref.path),
+        })),
         gate_policy: registered.manifest.gate_policy,
       };
     }

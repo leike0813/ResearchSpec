@@ -36,7 +36,7 @@ researchspec update --literature-adapters none
 researchspec check literature-adapters
 ```
 
-When explicitly selected during non-dry-run `init`, ResearchSpec checks GitHub for the latest compatible stable release of Zotero-Agents and falls back automatically to the packaged snapshot if the lookup or verification fails. `update` reuses the retained bundle offline.
+Explicit `init` checks GitHub for a compatible stable Zotero-Agents release. Adding Zotero through `update` uses the version pinned by ResearchSpec. First setup downloads and verifies the bridge for your platform. Ordinary updates and previews stay offline. If acquisition fails, ResearchSpec reuses verified local files or stops and asks you to retry.
 
 ## Authority & Licensing Boundaries
 

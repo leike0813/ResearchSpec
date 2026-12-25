@@ -6,9 +6,9 @@ Define package, runtime, licensing, vendor, and current-contract release gates.
 ### Requirement: Distribution And Acceptance Claims Match Their Evidence
 
 The npm package SHALL exclude compiled vendor converter maintenance modules while retaining
-the public runtime import closure and reviewed distributable resources. User guidance SHALL explain
-that optional domain and Adapter selection controls workspace projection, while the CLI package
-contains the complete offline bundle. Declared `operational` maturity and static parity results
+the runtime import closure and reviewed resources. Guidance SHALL explain domain and
+Adapter selection, offline plugins and optional bridge download during explicit setup.
+Declared `operational` maturity and static parity results
 SHALL NOT be presented as successful real-Agent academic acceptance.
 
 #### Scenario: Release package is verified
@@ -22,6 +22,13 @@ SHALL NOT be presented as successful real-Agent academic acceptance.
 - **WHEN** only static checks and fixture-based technical journeys have completed
 - **THEN** manual academic acceptance SHALL remain unsigned
 - **AND** its evidence template SHALL record human corrections, resume attempts and successes, evidence quality and deliverable usability
+
+#### Scenario: Duplicate resources are excluded
+
+- **WHEN** npm packs the CLI
+- **THEN** it SHALL include each review template once and omit ARSU conversion reports and conversion manifest
+- **AND** it SHALL publish the assembled plugin registry with extensions and attribution while excluding raw Skill bodies, vendor bundles, conversion manifests and reports
+- **AND** installed review instructions and integrity checks SHALL resolve the shared templates
 
 ### Requirement: Clean Production Package
 
@@ -77,7 +84,7 @@ every supported Zotero runtime mapping.
 #### Scenario: Platform assets are verified
 
 - **WHEN** release verification inspects the package
-- **THEN** it SHALL require the approved Windows x64, macOS x64 and arm64, and Linux x86, x64, arm, and arm64 assets and checksums
+- **THEN** it SHALL require the approved Windows x64, macOS x64 and arm64, and Linux x86, x64, arm, and arm64 catalog mappings and checksums against maintenance assets
 - **AND** unsupported platform resolution SHALL remain deterministic and offline
 
 ### Requirement: Mixed-License Distribution Disclosure
@@ -135,92 +142,61 @@ versions MAY use npm Trusted Publishing through the protected release environmen
 - **AND** the preparation job SHALL have no publishing permissions
 
 ### Requirement: Second-Vendor Release Assets
-The npm release SHALL contain the admitted Scientific Agent Skills generated tree, bundle, manifest, conversion report, assembled registry, applicable license and notice files, and canonical adapter documentation while excluding maintainer-only vendor checkout, audit inputs, and test fixtures.
+
+The npm release SHALL contain the reviewed Scientific Agent Skills extension payloads, vendor metadata, applicable licenses, notices, derivations and documentation. Source trees, conversion inputs and test fixtures stay in the maintainer checkout.
 
 #### Scenario: Installed package verifies second vendor
-- **WHEN** the release verifier packs and installs the npm tarball
-- **THEN** Scientific Agent Skills convert-derived assets are present and registry-valid
-- **AND** the vendor checkout and audit policy inputs are absent
-- **AND** default initialization still emits only the one-Skill Navigate base surface and the configured Navigate wrappers
+- **WHEN** the release verifier inspects the installed tarball
+- **THEN** the approved extension resources and attribution SHALL match the reviewed checkout
+- **AND** the package SHALL support offline domain discovery and activation without duplicate vendor Skill bodies or unreviewed resources
 
 ### Requirement: Third-Vendor Release Assets
-The npm release SHALL contain the seven approved complete
-Materials-Science-Skills-For-LLM trees. Every tree SHALL include `SKILL.md`, MIT
-`LICENSE`, source-bound `NOTICE.md`, and `DERIVATION.json`; APEX, DeePTB,
-DP-GEN, GPUMD, Phonopy, and Uni-Mol SHALL each include exactly one approved
-substantial reference, while Atomsk SHALL contain no reference. The release
-SHALL also contain the vendor bundle, manifest, conversion report, assembled
-registry, and canonical adapter documentation. It SHALL exclude the vendor
-checkout, immutable audit, decision catalogs, authored converter sources,
-candidate or review evidence, tests, obsolete curation and replacement assets,
-generic runners or schemas, installers, provider clients, and unused resources.
+
+The npm release SHALL contain the reviewed Materials-Science-Skills-For-LLM extension payloads, vendor metadata, applicable licenses, notices, derivations and documentation. Source trees, conversion inputs and test fixtures stay in the maintainer checkout.
 
 #### Scenario: Installed package verifies third vendor
-- **WHEN** the release verifier packs and installs the npm tarball
-- **THEN** all generated Materials trees and adapter documentation are present and registry-valid
-- **AND** representative Tier 1 and Tier 2 `SKILL.md`, reference, `DERIVATION.json`, `LICENSE`, and `NOTICE.md` files are present
-- **AND** no unreviewed, short ordinary-path, orphaned, or unused auxiliary reference is present
-- **AND** maintainer-only and obsolete runtime inputs are absent
-- **AND** the public CLI and fixed base/Companion Skill surface remain unchanged
+- **WHEN** the release verifier inspects the installed tarball
+- **THEN** the approved extension resources and attribution SHALL match the reviewed checkout
+- **AND** the package SHALL support offline domain discovery and activation without duplicate vendor Skill bodies or unreviewed resources
 
 ### Requirement: Fourth-Vendor Runtime Assets SHALL Be Published Without Maintainer Inputs
-The npm release SHALL contain the six approved FinRobot-derived complete Skill
-trees. Company fundamentals, event evidence, relative valuation, and statement
-analysis SHALL include their formal Python entrypoint and copied
-`lib/financial_support.py`; every tree SHALL include `DERIVATION.json`,
-Apache-2.0 `LICENSE`, and source-bound `NOTICE`. The current reviewed trees SHALL
-not publish references because no supporting material meets the
-progressive-disclosure threshold. The release
-SHALL also contain the vendor bundle, manifest, conversion report, assembled
-registry, and canonical adapter documentation. It SHALL exclude the vendor
-checkout, immutable audit, decision catalogs, authored converter sources,
-candidate previews and review evidence, tests, AgentSpec schemas, dependency
-manifests, prompt factories, provider contracts/adapters, and obsolete curation
-resources.
+
+The npm release SHALL contain the reviewed FinRobot extension payloads, vendor metadata, applicable licenses, notices, derivations and documentation. Source trees, conversion inputs and test fixtures stay in the maintainer checkout.
 
 #### Scenario: Installed package verifies the fourth vendor
-- **WHEN** the release verifier packs and installs the npm tarball
-- **THEN** all generated FinRobot trees and adapter documentation are present and registry-valid
-- **AND** representative formal scripts, the shared support library, SKILL, DERIVATION, LICENSE, and NOTICE files are present
-- **AND** no unreviewed or unjustified auxiliary reference is present
-- **AND** maintainer-only and obsolete runtime inputs are absent
-- **AND** the public CLI and fixed base/Companion Skill surface remain unchanged
+- **WHEN** the release verifier inspects the installed tarball
+- **THEN** the approved extension resources and attribution SHALL match the reviewed checkout
+- **AND** the package SHALL support offline domain discovery and activation without duplicate vendor Skill bodies or unreviewed resources
 
 ### Requirement: Fifth-Vendor Skills SHALL Publish Only Approved Complete Trees
-The npm release SHALL contain the three approved HistAgent Skill trees with `SKILL.md`, one formal entrypoint, copied `lib/historical_support.py`, two reviewed references, `DERIVATION.json`, `LICENSE`, and `NOTICE`, plus the vendor bundle, manifest, report, registry, and adapter documentation. It SHALL exclude the vendor checkout, audit, production decisions, authored converter sources, previews, tests, source evidence, review inputs, private runner files, generic schemas, doctors, result validators, dependency manifests, and unused requirements.
+
+The npm release SHALL contain the reviewed HistAgent extension payloads, vendor metadata, applicable licenses, notices, derivations and documentation. Source trees, conversion inputs and test fixtures stay in the maintainer checkout.
 
 #### Scenario: Installed fifth vendor is verified
-- **WHEN** the approved fifth vendor is packed and installed
-- **THEN** every published tree matches the approved closure and passes static validation
-- **AND** maintainer-only and unsupported protocol files are absent
-- **AND** the public CLI and fixed base/Companion Skill surface remain unchanged
+- **WHEN** the release verifier inspects the installed tarball
+- **THEN** the approved extension resources and attribution SHALL match the reviewed checkout
+- **AND** the package SHALL support offline domain discovery and activation without duplicate vendor Skill bodies or unreviewed resources
 
 ### Requirement: Sixth-Vendor Assets SHALL Publish Without Maintainer Inputs
-The npm release SHALL contain the 136 approved Education Agent Skills complete
-trees with `SKILL.md`, CC BY-SA 4.0 `LICENSE`, and `NOTICE.md`, plus the vendor
-bundle, manifest, conversion report, assembled registry, and canonical adapter
-documentation. It SHALL exclude the upstream checkout, immutable audit,
-evidence map and report, production policy, review decision, preview tree,
-converter source, upstream MCP, installer, tests, scripts, project docs, and
-generated caches.
+
+The npm release SHALL contain the reviewed Education Agent Skills extension payloads, vendor metadata, applicable licenses, notices, derivations and documentation. Source trees, conversion inputs and test fixtures stay in the maintainer checkout.
 
 #### Scenario: Installed sixth vendor is verified
-- **WHEN** the approved package is packed and installed
-- **THEN** representative teacher-facing and student-facing Education Skills are present and registry-valid
-- **AND** unresolved markers and attribution files are retained
-- **AND** default initialization still installs only the one-Skill Navigate base surface and configured wrappers
+- **WHEN** the release verifier inspects the installed tarball
+- **THEN** the approved extension resources and attribution SHALL match the reviewed checkout
+- **AND** the package SHALL support offline domain discovery and activation without duplicate vendor Skill bodies or unreviewed resources
 
 ### Requirement: Fixed Zotero Release Assets
 
 The npm release SHALL contain the approved generated seven-Skill Zotero Adapter
-tree and supported runtime assets while treating their workspace installation as
+tree and supported runtime identities while treating their workspace installation as
 optional and excluding maintainer-only and unconsumed upstream surfaces.
 
 #### Scenario: Installed package verifies Zotero assets
 
 - **WHEN** the release verifier packs and installs the npm tarball
-- **THEN** all seven Zotero Adapter Skills, reviewed runtime metadata, profile template, supported runtimes, checksums, release identities, licenses, notices and derivations SHALL be present and valid
-- **AND** global installers, unreviewed agents, vendor checkout, audits, converter sources and test fixtures SHALL be absent
+- **THEN** all seven Zotero Adapter Skills, reviewed runtime metadata, profile template, supported platform mappings, checksums, release identities, licenses, notices and derivations SHALL be present and valid
+- **AND** bridge binaries, global installers, unreviewed agents, vendor checkout, audits, converter sources and test fixtures SHALL be absent
 - **AND** default delivery SHALL expose the registry-derived fixed base surface while explicit selection adds seven Adapter Skills
 
 ### Requirement: Release Surface And Guidance Are Converged

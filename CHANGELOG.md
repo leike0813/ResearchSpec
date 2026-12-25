@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- **BREAKING** First explicit Zotero setup on a supported platform now requires network access when no reusable installation exists. Only the current platform's bridge binary is downloaded and verified by size and SHA-256; failed acquisition stops the command and preserves the previous configuration.
+- Slimmed the npm package: extension payloads are stored once, vendor bundles, conversion manifests and reports stay out of the tarball, and review templates resolve from shared root assets. Offline domain plugins and Zotero Skills remain bundled.
+
 ## 0.2.0
 
 - **BREAKING** Replaced the fixed task-note location with a root `RESEARCH.md` overview and an append-only `RESEARCH-HISTORY.md`; `status --json` reports bounded availability of both files. Sustained ordinary work now keeps a README or equivalent record beside its materials.

@@ -8,6 +8,7 @@ import { parse as parseYaml, stringify } from "yaml";
 
 import { handleGraphInit, type GraphBootstrapPromptPort } from "../src/cli/handlers/graph-bootstrap.js";
 import { CliError, type CommandContext } from "../src/cli/types.js";
+import { LITERATURE_ADAPTER_CATALOG, resolveLiteratureAdapterPlatform } from "../src/literature-adapters/index.js";
 import { cleanup, parseEnvelope, runCli, tempProject } from "./helpers/cli.js";
 
 void test("source-compiled CLI initializes and completes a schema 2 graph workspace", async () => {
@@ -106,7 +107,18 @@ void test("source-compiled CLI initializes and completes a schema 2 graph worksp
 });
 
 void test("graph init prompts for tools and Adapters and preserves omitted machine selections", async (t) => {
-  const network = t.mock.method(globalThis, "fetch", () => Promise.resolve(new Response(null, { status: 503 })));
+  const [adapter] = LITERATURE_ADAPTER_CATALOG;
+  const { runtime } = resolveLiteratureAdapterPlatform(adapter);
+  assert.ok(runtime);
+  const network = t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (url.endsWith("receipt.json")) return Response.json({
+      schema: "host-bridge.release-receipt.v2", channel: "stable", status: "complete",
+      releaseSetId: adapter.identity.release_set_id, sourceCommit: adapter.source.source_commit,
+      payloadDigest: "sha256:" + adapter.identity.release_set_id.slice(5).padEnd(64, "0"),
+      surfaces: { libraryAgent: { status: "verified", commit: adapter.source.bundle_commit, contentDigest: adapter.identity.content_digests.library_agent } },
+    });
+    return new Response(await readFile(runtime.source_path));
+  });
   const root = await tempProject();
   try {
     await mkdir(path.join(root, ".qwen"));
@@ -125,8 +137,7 @@ void test("graph init prompts for tools and Adapters and preserves omitted machi
 
     const initialized = await handleGraphInit(root, {}, context, prompts);
     assert.equal(initialized.ok, true);
-    assert.equal(network.mock.callCount(), 1);
-    assert.ok(initialized.diagnostics.some(item => item.code === "literature_adapter_fallback" && !item.blocking));
+    assert.equal(network.mock.callCount(), 2);
     assert.deepEqual(calls.map((call) => call.id), ["agent-tools", "literature-adapters"]);
     const qwen = calls[0]?.choices.find((choice) => choice.value === "qwen");
     assert.deepEqual({ detected: qwen?.detected, preSelected: qwen?.preSelected }, { detected: true, preSelected: true });
@@ -146,7 +157,7 @@ void test("graph init prompts for tools and Adapters and preserves omitted machi
         return Promise.resolve([]);
       },
     });
-    assert.equal(network.mock.callCount(), 1);
+    assert.equal(network.mock.callCount(), 2);
     assert.deepEqual(reconfigureCalls.map((call) => call.id), ["agent-tools", "literature-adapters"]);
     const configuredQwen = reconfigureCalls[0]?.choices.find((choice) => choice.value === "qwen");
     assert.deepEqual({ configured: configuredQwen?.configured, preSelected: configuredQwen?.preSelected }, { configured: true, preSelected: true });

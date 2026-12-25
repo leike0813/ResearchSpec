@@ -152,7 +152,6 @@ export async function validatePluginRegistry(raw: unknown, pluginRoot: string, r
   const skills = new Map<string, RegisteredSkill>();
   const skillMetadata = new Map<string, PluginSkillMetadata>();
   const skillFiles = new Map<string, readonly string[]>();
-  const packagedFiles = validateSkillContent ? new Map<string, readonly string[]>() : await loadPackagedSkillFiles(pluginRoot, registry.vendors);
 
   for (const vendor of registry.vendors) {
     const localIds = new Set<string>();
@@ -172,9 +171,9 @@ export async function validatePluginRegistry(raw: unknown, pluginRoot: string, r
       if (dependencies.has(dependency)) errors.push(fatal("plugin_dependency_duplicate", `Vendor Skill ${skillId} repeats dependency ${dependency}.`, registryPath, { skill_id: skillId, dependency }));
       dependencies.add(dependency);
     }
+    if (!validateSkillContent) continue;
     const root = pluginSkillRoot(pluginRoot, registered.vendor.vendor_id, skillId);
-    const precomputed = packagedFiles.get(skillId);
-    const validation = await validateSkillRoot(root, registered.vendor, registered.definition, errors, validateSkillContent, precomputed);
+    const validation = await validateSkillRoot(root, registered.vendor, registered.definition, errors);
     skillFiles.set(skillId, validation.files);
     if (validation.metadata) skillMetadata.set(skillId, validation.metadata);
   }
@@ -239,11 +238,9 @@ async function validateSkillRoot(
   vendor: VendorDefinition,
   skill: VendorSkillDefinition,
   diagnostics: Diagnostic[],
-  validateContent: boolean,
-  precomputed?: readonly string[],
 ): Promise<{ files: readonly string[]; metadata?: PluginSkillMetadata }> {
   let files: string[];
-  try { files = precomputed ? precomputed.map((file) => path.join(root, file)) : await walkFiles(root); }
+  try { files = await walkFiles(root); }
   catch (error) {
     diagnostics.push(fatal("plugin_skill_missing", `Cannot read derived Skill root for ${vendor.vendor_id}/${skill.skill_id}: ${error instanceof Error ? error.message : String(error)}`, root, { vendor_id: vendor.vendor_id, skill_id: skill.skill_id }));
     return { files: [] };
@@ -263,8 +260,8 @@ async function validateSkillRoot(
   const licensePath = path.join(root, "LICENSE");
   const noticeName = relativeFiles.includes("NOTICE.md") ? "NOTICE.md" : "NOTICE";
   const noticePath = path.join(root, noticeName);
-  if (!relativeFiles.includes("LICENSE") || (validateContent && !(await safeNonEmpty(licensePath)))) diagnostics.push(fatal("plugin_skill_license_missing", `Third-party-derived Skill is missing a non-empty LICENSE: ${skill.skill_id}`, licensePath));
-  if ((!relativeFiles.includes("NOTICE.md") && !relativeFiles.includes("NOTICE")) || (validateContent && !(await safeNonEmpty(noticePath)))) diagnostics.push(fatal("plugin_skill_notice_missing", `Third-party-derived Skill is missing a non-empty NOTICE or NOTICE.md: ${skill.skill_id}`, noticePath));
+  if (!relativeFiles.includes("LICENSE") || !(await safeNonEmpty(licensePath))) diagnostics.push(fatal("plugin_skill_license_missing", `Third-party-derived Skill is missing a non-empty LICENSE: ${skill.skill_id}`, licensePath));
+  if ((!relativeFiles.includes("NOTICE.md") && !relativeFiles.includes("NOTICE")) || !(await safeNonEmpty(noticePath))) diagnostics.push(fatal("plugin_skill_notice_missing", `Third-party-derived Skill is missing a non-empty NOTICE or NOTICE.md: ${skill.skill_id}`, noticePath));
   return { files: relativeFiles, metadata };
 }
 
@@ -348,35 +345,6 @@ async function walkFiles(root: string): Promise<string[]> {
     else if (entry.isFile()) result.push(target);
   }
   return result.sort(compareText);
-}
-
-async function loadPackagedSkillFiles(pluginRoot: string, vendors: PluginRegistry["vendors"]): Promise<Map<string, readonly string[]>> {
-  const result = new Map<string, readonly string[]>();
-  for (const vendor of vendors) {
-    try {
-      const raw = JSON.parse(await readFile(path.join(pluginRoot, "vendor-manifests", `${vendor.vendor_id}.json`), "utf8")) as { file_dispositions?: Array<{ disposition?: string; output_path?: string }> };
-      const bySkill = new Map<string, Set<string>>();
-      for (const item of raw.file_dispositions ?? []) {
-        const prefix = `vendors/${vendor.vendor_id}/`;
-        if (item.disposition !== "included" || typeof item.output_path !== "string" || !item.output_path.startsWith(prefix)) continue;
-        const rest = item.output_path.slice(prefix.length);
-        const separator = rest.indexOf("/");
-        if (separator < 1) continue;
-        const skillId = rest.slice(0, separator);
-        const relative = rest.slice(separator + 1);
-        const files = bySkill.get(skillId) ?? new Set<string>();
-        files.add(relative); bySkill.set(skillId, files);
-      }
-      for (const skill of vendor.skills) {
-        const files = bySkill.get(skill.skill_id);
-        if (!files?.has("SKILL.md")) continue;
-        files.add("LICENSE");
-        if (!files.has("NOTICE") && !files.has("NOTICE.md")) files.add("NOTICE.md");
-        result.set(skill.skill_id, [...files].sort(compareText));
-      }
-    } catch { /* Unbundled fixtures and maintainer validation use filesystem discovery. */ }
-  }
-  return result;
 }
 
 async function safeNonEmpty(filePath: string): Promise<boolean> { try { return Boolean((await readFile(filePath, "utf8")).trim()); } catch { return false; } }

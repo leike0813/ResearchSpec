@@ -13,9 +13,9 @@ execution environment and authority.
 
 Domain identity and taxonomy are canonicalized in [ResearchSpec Domain Taxonomy](./domain-taxonomy.md).
 
-Domain selection controls workspace projection. The npm CLI distribution carries the complete
-reviewed offline bundle, including unselected domains and literature Adapter assets; uninstalling
-a domain removes its eligible workspace projections, not assets from the installed CLI package.
+Domain selection controls workspace projection. The npm package contains the
+reviewed extensions for every available domain, including unselected domains.
+The optional Zotero bridge downloads separately during explicit setup.
 
 ## Vendor and domain layers
 
@@ -55,9 +55,17 @@ select only source-neutral domains.
 
 ## Registry and package layout
 
+The checkout includes full vendor trees, bundles, manifests and conversion
+reports for maintenance. npm ships the assembled registry, the runtime content
+under `extensions/` and the corresponding attribution files.
+
 ```text
 skills/plugins/
   registry.json
+  extensions/
+    capabilities/
+    profiles/
+    registry.json
   vendor-bundles/
     <vendor-id>.json
   vendors/

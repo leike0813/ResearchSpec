@@ -8,19 +8,19 @@ ResearchSpec 将 Zotero 集成作为独立的可选文献系统 Adapter 交付�
 
 交互式 `researchspec init` 在 Agent tool 选择之后展示可搜索的 Adapter 多选项，默认不选。非交互调用使用 `--literature-adapters zotero-library`，也可使用 `all` 或 `none`。`update` 省略该选项时保留当前选择；显式传值会替换选择。
 
-在新项目或现有项目中，交互确认选中 Zotero，或显式传入 `--literature-adapters zotero-library` 或 `all` 时，`init` 会访问 GitHub。它读取[官方稳定版发布回执](https://github.com/leike0813/zotero-agents/blob/main/releases/host-bridge/stable/latest-complete-release-receipt.json)，按已验证的 Library Agent 提交获取整套适配器。版本身份与内置快照一致时直接复用本地文件。下载超时、网络不可用、完整性或兼容性校验失败时，CLI 会说明原因并自动使用快照。这可能使显式重新初始化的项目回到较早版本。文件冲突仍按原有规则处理。
+在新项目或现有项目中，交互确认选中 Zotero，或显式传入 `--literature-adapters zotero-library` 或 `all` 时，`init` 会访问 GitHub。它读取[官方稳定版发布回执](https://github.com/leike0813/zotero-agents/blob/main/releases/host-bridge/stable/latest-complete-release-receipt.json)，按回执中固定的提交获取当前平台的桥接程序。若版本与内置快照相同，直接使用包内的 Skill 和模板。若版本不同，还会下载该版本的发布清单与所需 Skill 文件。获取或校验失败时优先复用已验证的项目资源。首次配置没有可用资源时，命令停止，保留原有配置并提示重试。
 
-在线版本可能尚未经 ResearchSpec 逐版人工审计。ResearchSpec 核对来源、许可、Git 文件树、发布清单、协议、CLI 身份和各平台二进制校验和。选择适配器意味着信任上游提供的 Skill 指令和可执行文件。GitHub Releases 中的 XPI 仍由用户另行安装。
+在线版本可能尚未经 ResearchSpec 逐版人工审计。ResearchSpec 核对来源、许可、Git 文件树、发布清单、协议、CLI 身份和当前平台二进制的大小与 SHA-256。选择适配器意味着信任上游提供的 Skill 指令和可执行文件。GitHub Releases 中的 XPI 仍由用户另行安装。
 
-`--dry-run`、非交互式省略选项的再次初始化和 `update` 都不会为此联网。首次通过 `update` 添加时使用内置快照。与快照不同的在线版本会将当前平台和 Skill 所需资源保存在受管文件 `.zotero-bridge/bundle.zip` 中，方便离线添加 Agent 工具。缓存损坏或换用不兼容的平台时，重新运行 `researchspec init . --literature-adapters zotero-library`。处理本地改动后再刷新。
+通过 `update --literature-adapters zotero-library` 首次添加时，CLI 按内置快照指定的提交下载当前平台的桥接程序。`--dry-run`、非交互式省略选项的再次初始化和普通 `update` 都不会为此联网。与快照不同的在线版本会将当前平台和 Skill 所需资源保存在受管文件 `.zotero-bridge/bundle.zip` 中，方便离线添加 Agent 工具。缓存损坏或换用不兼容的平台时，重新运行 `researchspec init . --literature-adapters zotero-library`。处理本地改动后再刷新。
 
 交付时，ResearchSpec 复制当前平台的 `zotero-bridge-cli` runtime 到项目根 `.zotero-bridge/bin/`，并创建 `.zotero-bridge/profile.template.json`。模板不包含 token、真实 profile、PATH 修改或用户目录写入。Windows 使用 `zotero-bridge.exe` 和项目内 `.cmd` shim；POSIX runtime 使用 `0755`。取消选择时，hash 未变的 manifest-owned 文件会删除；有本地修改的文件保留并产生诊断。
 
 七个 Agent-neutral Skills 会投影到每个已选择的 Agent tool：`zotero-library-agent` 是宽泛路由器；`zotero-library-query`、`zotero-literature-acquisition`、`zotero-literature-analysis`、`zotero-research-synthesis` 与 `zotero-library-curation` 是任务入口；`zotero-bridge-cli` 是精确操作机制。选择 Adapter 但没有 Agent tool 时，共享 runtime 仍会安装，Skill 投影在 manifest 中记录为 `deferred`。默认入口只有 `researchspec-navigate`，Zotero 额外提供这七个 Skill，不新增命令包装器。
 
-“可选”指 workspace 的选择与投影。安装 ResearchSpec CLI 时仍会下载包含 Adapter 和领域插件资源的完整离线 npm 包；取消选择不会缩小已安装 CLI 包的体积。
+安装 ResearchSpec CLI 时，npm 包已包含可离线使用的领域插件、七个 Zotero Skill 和平台校验信息。桥接程序只在明确配置 Zotero 时按需下载。
 
-交付过程不运行上游 installer、runtime、Python helper 或证据工具，不安装 Zotero XPI/backend，也不写用户全局 Zotero 状态。ResearchSpec release 携带全部七个平台资产，项目初始化只选择当前平台。
+交付过程不运行上游 installer、runtime、Python helper 或证据工具，不安装 Zotero XPI/backend，也不写用户全局 Zotero 状态。
 
 ## 身份与版本
 
@@ -30,7 +30,7 @@ Bundle、CLI 和七个 Skill 的版本分别属于各自组件。ResearchSpec �
 
 ## 状态与检查
 
-`init` 和 `update` 的 `--json` 结果在 `data.zotero_adapter` 中报告来源、版本、发布集合 ID 和提交。来源包括在线下载的 `github`、与上游一致的 `packaged-current`、离线复用的 `retained` 和内置的 `packaged`。发生回退时，`fallback_reason` 和 `literature_adapter_fallback` 诊断会给出原因。
+`init` 和 `update` 的 `--json` 结果在 `data.zotero_adapter` 中报告来源、版本、发布集合 ID 和提交。来源包括在线下载的 `github`、与上游一致的 `packaged-current`、离线复用的 `retained`、使用内置版本的 `packaged` 和预览时待获取的 `planned`。发生回退时，`fallback_reason` 和 `literature_adapter_fallback` 诊断会给出原因。
 
 `researchspec status --json` 的 `literature_adapters.selected` 列出已选适配器。实际安装记录见 `researchspec/tool-installation-manifest.json` 中的 `literature_adapter_resolutions`。状态和检查命令不访问 GitHub、不探测 Host Bridge，也不执行 runner 或解析其输出契约。
 
