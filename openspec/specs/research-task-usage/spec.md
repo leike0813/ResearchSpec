@@ -30,14 +30,14 @@ The product SHALL treat a natural research request as the entry condition for it
 
 ### Requirement: Ordinary Task Notes Carry Continuity
 
-Sustained ordinary research work SHALL persist in plain Markdown task notes under `work/researchspec-notes/<task-id>.md` outside `researchspec/`. A task note SHALL record the user's goal and delivery expectations, inputs and produced files with their purpose, completed substantive work with evidence limits, open questions and the next step, and any related run selector. The Agent SHALL update the note when it reaches a stage output, becomes blocked, or ends a work session. A task note SHALL NOT be workflow state: ResearchSpec SHALL NOT register it in an installation manifest, scan it in `status`, validate it, or expose a CLI selector for it.
+Sustained ordinary work SHALL use a plain local work record (task note) beside the activity, normally README.md or an equivalent existing document outside `researchspec/`. It SHALL preserve the goal, delivery expectations, relevant inputs, outputs and purpose, progress, evidence limits, open choices, next step and any related run. Update affected facts at a milestone, blockage or handover. No registry, manifest, status scan, CLI validation or task selector owns these notes.
 
 #### Scenario: Sustained task is recorded
 - **WHEN** ordinary work spans more than a single exchange or is expected to continue
-- **THEN** the Agent maintains a task note at the defined path describing goal, inputs and outputs, completed work, open questions, and next step
+- **THEN** the Agent maintains a task note with the materials for that activity describing goal, inputs and outputs, completed work, open questions, and next step
 
 #### Scenario: One-off request needs no note
-- **WHEN** a request is a single self-contained exchange
+- **WHEN** a request is a single self-contained exchange without continuing work
 - **THEN** the Agent does not create a task note
 
 #### Scenario: Task note is not workflow authority
@@ -47,7 +47,7 @@ Sustained ordinary research work SHALL persist in plain Markdown task notes unde
 
 ### Requirement: Continuing Ordinary Work Does Not Require A Graph
 
-Continuing ordinary research work SHALL NOT by itself require a graph run, and persistent continuity SHALL be provided by task notes rather than by a run. Standalone continuation SHALL apply only when no unfinished related run exists; when a related run is unfinished, the Agent SHALL read `status --json` and exact node instructions and SHALL NOT continue that work as an ordinary task. A completed historical run SHALL NOT block standalone continuation of a new task. Work that needs a formal Gate or Decision, parallel or joined execution, revision rounds, or auditable workflow state SHALL still use a graph run.
+Continuity alone SHALL NOT require a graph. Restore ordinary work from project context, its work record and actual materials. An unfinished related run SHALL take precedence over ordinary continuation. A completed historical run SHALL NOT take over new work. Formal Gates, Decisions, parallel or joined scheduling, revision rounds or auditable workflow state SHALL use a graph.
 
 #### Scenario: Ordinary task continues in a new session
 - **WHEN** a user returns in a new session to continue ordinary work
@@ -71,16 +71,24 @@ Continuing ordinary research work SHALL NOT by itself require a graph run, and p
 
 ### Requirement: Stable Specs Hold Confirmed Commitments Only
 
-The stable research specifications SHALL hold only accepted research commitments: accepted scope, claims, limitations, and delivery requirements. Exploratory material such as candidate research questions, provisional positions, and draft outlines SHALL remain in ordinary working files outside `researchspec/` and MAY be iterated freely. Promoting a candidate to a commitment, or changing an existing commitment, SHALL use the existing project change lifecycle.
+Stable specs SHALL hold confirmed scope, sources, claims, limitations and delivery requirements. Only the coordinator may directly record an evidenced first commitment or maintain facts without altering accepted meaning, followed by validation. Material changes to existing commitments SHALL use a project change even if the user has already decided. Exploratory questions, tentative positions and draft outlines SHALL remain ordinary work.
 
 #### Scenario: Exploration stays in working files
 - **WHEN** the Agent drafts candidate questions, tentative positions, or outlines
 - **THEN** the material lives in ordinary working files and is not written into stable research specifications as a commitment
 
 #### Scenario: Commitment is promoted through a project change
-- **WHEN** a candidate becomes an accepted commitment or an existing commitment changes
+- **WHEN** a candidate would replace or materially change an existing commitment
 - **THEN** the change is carried through the existing project change lifecycle
 - **AND** the stable specification is edited only after that decision
+
+#### Scenario: First confirmed entry and ordinary maintenance
+- **WHEN** a user first confirms a journal or an accepted source identifier is corrected without changing the evidence
+- **THEN** record only the grounded facts and validate the affected specs without a proposal or repeated confirmation
+
+#### Scenario: An empty field hides an existing commitment
+- **WHEN** the requested value would override an established scope, limitation or delivery decision recorded elsewhere
+- **THEN** treat the change in meaning as material even if the destination field was empty
 
 ### Requirement: Success Is Measured By Research Outcomes
 
@@ -129,7 +137,7 @@ The Agent SHALL resolve working source format, final deliverables, venue or gene
 
 ### Requirement: Coordinators Retain Preparation Across Delegation
 
-The coordinating Agent SHALL own user discussion and preparation before worker dispatch, pass required confirmed context through existing material bindings or resolved inputs, and keep work inline when the packet cannot carry necessary context. Sustained task notes SHALL retain confirmed preferences, evidence limits and unresolved choices without becoming workflow authority.
+The coordinating Agent SHALL own user discussion and preparation before worker dispatch, pass required confirmed context through existing material bindings or resolved inputs, and keep work inline when the packet cannot carry necessary context. Local work records SHALL retain confirmed preferences, evidence limits and unresolved choices without becoming workflow authority.
 
 #### Scenario: Worker lacks delivery context
 - **WHEN** a worker packet cannot express necessary confirmed manuscript requirements
@@ -137,6 +145,26 @@ The coordinating Agent SHALL own user discussion and preparation before worker d
 - **AND** a worker does not choose missing user preferences or conduct the interview
 
 #### Scenario: Ordinary work resumes
-- **WHEN** the user continues manuscript work recorded in a task note
+- **WHEN** the user continues manuscript work documented in a local work record
 - **THEN** the coordinator checks that recorded preferences and materials remain applicable and reuses them
 - **AND** changed commitments follow the existing project change lifecycle
+
+### Requirement: 按项目现状引导接入与续接
+接入指引和协调者 SHALL 先核对项目根和工作区状态，分别说明初始化、入口更新、历史转换和材料整理的影响，各自按适用授权执行。
+
+#### Scenario: 普通项目尚无 Navigate
+- **WHEN** 用户要接入一个包含论文、脚本和数据的普通目录
+- **THEN** 指引用户确认项目根与安装选择，获准后初始化，提供整理入口，不自动移动材料或启动研究
+
+#### Scenario: 旧工作区无法加载 Procedure
+- **WHEN** 普通入口报告旧格式
+- **THEN** 提供独立于 Navigate 的迁移预览路径，确认转换范围后执行，验证通过再引导进入整理
+
+#### Scenario: 当前工作区存在有效 Run
+- **WHEN** 用户整理已有未结束流程的项目
+- **THEN** 保留 Run、冻结图、节点、交接和变更，继续研究时以当前 CLI 状态和精确指令恢复
+
+#### Scenario: 历史项目已有初稿
+- **WHEN** 旧控制记录显示正在评审且实际初稿仍可读
+- **THEN** 核对当前图可用入口、所需材料与缺口，提出合适的中途进入建议
+- **AND** 重新确认启动摘要后才能开始新 Run，旧 Gate、Decision 和模型许可均不继承

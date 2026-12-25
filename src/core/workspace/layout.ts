@@ -1,6 +1,7 @@
 import path from "node:path";
 import { stringify } from "yaml";
 import { readPackageVersion } from "../../utils/package-version.js";
+import { STABLE_SPECS } from "../contracts/research-schema.js";
 
 export type WorkspaceFileKind = "markdown" | "yaml" | "json";
 export type OverwritePolicy = "user" | "generated";
@@ -41,46 +42,13 @@ const WORKSPACE_TEMPLATES: readonly WorkspaceTemplateDefinition[] = [
       return `${JSON.stringify({ schema_version: "1", package_version: readPackageVersion(), plugin_resolutions: [], literature_adapter_resolutions: [], installations: [] }, null, 2)}\n`;
     },
   },
-  {
-    relativePath: "specs/project.md",
-    kind: "markdown",
+  ...STABLE_SPECS.map((spec): WorkspaceTemplateDefinition => ({
+    relativePath: spec.workspacePath,
+    kind: spec.path.endsWith(".md") ? "markdown" : "yaml",
+    content: spec.template,
     overwritePolicy: "user",
     required: true,
-    content: `---\nschema_version: "2"\nproject_id: project\n---\n\n# Project intent\n\n## Research question\n\n## Scope and boundaries\n\n## Method stance\n\n## Expected contribution\n`,
-  },
-  {
-    relativePath: "specs/sources.yaml",
-    kind: "yaml",
-    overwritePolicy: "user",
-    required: true,
-    content: stringify({ schema_version: "2", sources: [] }),
-  },
-  {
-    relativePath: "specs/claims.yaml",
-    kind: "yaml",
-    overwritePolicy: "user",
-    required: true,
-    content: stringify({ schema_version: "2", claims: [] }),
-  },
-  {
-    relativePath: "specs/manuscript.yaml",
-    kind: "yaml",
-    overwritePolicy: "user",
-    required: true,
-    content: stringify({
-      schema_version: "2",
-      manuscript_id: "manuscript",
-      output_type: null,
-      working_title: null,
-      language: null,
-      audience: null,
-      venue: null,
-      citation_requirements: [],
-      format_requirements: [],
-      delivery: { working_format: null, final_output_format: null },
-      outline: [],
-    }),
-  },
+  })),
 ] as const;
 
 export function getWorkspaceTemplates(): readonly WorkspaceTemplateDefinition[] {

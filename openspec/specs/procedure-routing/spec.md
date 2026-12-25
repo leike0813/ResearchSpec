@@ -58,7 +58,7 @@ Standalone procedure instructions and graph-node instructions SHALL return schem
 
 ### Requirement: Standalone Activation Is Stateless And Open-World
 
-Standalone activation SHALL require a current schema `"2"` workspace, MAY read and write ordinary project files outside `researchspec/`, including plain task notes under `work/researchspec-notes/`, and SHALL NOT create or mutate runs, nodes, handoffs, Gates, Decisions, profiles, or workflow state. Procedures MAY compose by passing explicit ordinary file paths. If no procedure matches, Navigate SHALL permit host-native Agent work clearly identified as outside a governed ResearchSpec run.
+Standalone activation SHALL require schema `"2"` and permit ordinary project files outside `researchspec/` without creating or mutating workflow state, profiles, nodes, runs, handoffs, Gates or Decisions. Procedures MAY compose by explicit paths. Only the coordinating Agent maintains shared context and local work records. If discovery finds no match, Navigate SHALL permit clearly identified host-native work outside a governed run.
 
 #### Scenario: Bounded one-shot work is requested
 - **WHEN** the request does not need formal controls, parallel joins, or audit state
@@ -80,7 +80,7 @@ Standalone activation SHALL require a current schema `"2"` workspace, MAY read a
 
 ### Requirement: Graph Activation Retains Closed-World Authority
 
-Requests needing formal Gates or Decisions, parallel or joined work, revision rounds, or auditable workflow state SHALL use graph activation. Persistence and continuation alone SHALL NOT require graph activation. An unfinished related run SHALL take precedence over standalone task-note continuation; a completed historical run SHALL NOT. Graph packets SHALL retain the existing frozen-graph eligibility, role resolution, handoff, validation, and exact advance-selector rules.
+Formal controls, parallel/join scheduling, revision rounds and auditable workflow state SHALL use graph activation. An explicitly declined or unavailable graph permits only independent ordinary work without those guarantees. Continuity alone SHALL NOT require a graph. Unfinished related runs take precedence over standalone notes, completed runs do not. Preserve frozen eligibility, role resolution, handoff, validation and exact advance rules.
 
 #### Scenario: Governed work is requested
 - **WHEN** the user's intent requires any graph-owned lifecycle feature
@@ -91,6 +91,14 @@ Requests needing formal Gates or Decisions, parallel or joined work, revision ro
 - **WHEN** the only reason to persist is that the user expects to continue the work later
 - **THEN** Navigate keeps the work standalone with an ordinary task note
 - **AND** it does not create a run
+
+#### Scenario: User declines a recommended graph
+- **WHEN** a user explicitly chooses ordinary assistance and no unfinished run owns the task
+- **THEN** serve the authorized ordinary subset and identify any unavailable assurances, without recording formal outcomes or substituting an unconfirmed run
+
+#### Scenario: Related control cannot be bypassed
+- **WHEN** a user stops formal work with a related pending Gate
+- **THEN** stop progression, leave the run untouched and never claim a passed Gate through an ordinary output or project note
 
 ### Requirement: Domain Selection Gates Plugin Activation
 
@@ -149,6 +157,26 @@ Standalone activation packets SHALL carry supplied material bindings and their i
 - **WHEN** Navigate delegates a standalone packet with supplied materials
 - **THEN** the worker receives the concrete role bindings and distinguishes inspected facts from semantic adequacy
 
+### Requirement: Bounded research file guidance in both modes
+
+Standalone and graph packets SHALL expose consistent ordinary-file guidance. Navigate SHALL resolve the relevant activity, safe working location, editable targets and known delivery needs before writing or delegating. Locations SHALL remain independent of workflow authority. No exhaustive plan, new task registration, host interceptor or confirmation for each intermediate file is required.
+
+#### Scenario: Optional work expands during analysis
+
+- **WHEN** an analysis needs new intermediate tables or an appendix within its authorized scope
+- **THEN** the coordinator may adapt its internal organization without reauthorizing the task, preserving explicit output and evidence requirements
+
+#### Scenario: Worker evaluates an existing manuscript
+
+- **WHEN** the coordinator delegates review
+- **THEN** the worker receives bounded materials and review targets, returns actual output roles and paths, and may not edit the manuscript or shared context
+- **AND** if required scope cannot be conveyed, the coordinator keeps work inline and validates results against the same scope
+
+#### Scenario: Repeated graph roles
+
+- **WHEN** different nodes or rounds produce the same role
+- **THEN** the coordinator distinguishes the producing instance and intended consumer, preserves earlier required results and uses the owning handoff for actual boundary exchange
+
 ### Requirement: Optional Package Fault Isolation
 
 Runtime discovery and core graph operations SHALL remain usable when an individual optional extension package is invalid. Invalid packages and their dependent profiles SHALL be unavailable for activation. Explicit plugin and release validation SHALL continue to report package failures.
@@ -165,3 +193,14 @@ Offline Procedure discovery SHALL include manuscript humanization review among t
 #### Scenario: Mixed spacing and everyday language
 - **WHEN** the user searches for “去AI味”, “去 AI 味”, “去除AI痕迹”, “降低机器味”, “让这段文字读起来更像人写的” or “humanize this manuscript”
 - **THEN** the default result page includes `procedure:check-paper-humanization-review` without requiring an internal name
+
+### Requirement: 整理请求由主 Agent 协调
+Navigate SHALL 在有效工作区通过现有目录发现并独立激活内置 `workspace-organization`，由主 Agent 协调，保持单一基础 Skill 和既有执行权限。
+
+#### Scenario: 用户请求整理
+- **WHEN** 用户通过 Skill 或命令入口要求整理项目、接入既有材料或升级研究记录
+- **THEN** 可用原始请求发现同一整理能力，按需读取指令，无须创建 Graph 或指定内部标识
+
+#### Scenario: 仅刷新安装
+- **WHEN** 用户仅要求刷新受管入口或继续写作
+- **THEN** 不自动启动整理，不以能力可发现作为文件操作许可

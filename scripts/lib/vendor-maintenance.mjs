@@ -3,6 +3,9 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+// Preserve the audit baselines' ordering across host locales.
+export const compareText = new Intl.Collator("en-US").compare;
+
 export const RECORD_FILES = [
   "01-analysis.md",
   "02-ingestion.md",
@@ -74,7 +77,7 @@ export function gitTrackedFiles(root) {
 function walkedFiles(root) {
   const files = [];
   const walk = (dir) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareText(a.name, b.name))) {
       if (entry.name === ".git" || isIgnored(entry.name)) continue;
       const target = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(target);

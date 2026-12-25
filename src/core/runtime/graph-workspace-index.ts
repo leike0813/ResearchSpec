@@ -1,5 +1,6 @@
 import { lstat, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { parse as parseYaml } from "yaml";
 
 import { ToolInstallationManifestSchema, type ToolInstallationManifest } from "../../adapters/installations.js";
@@ -27,19 +28,13 @@ import {
   type ParsedRunHandoff,
   type SourcesSpecV2,
 } from "../contracts/graph-workspace.js";
+import { RESEARCH_SPECS } from "../contracts/research-schema.js";
+import { changeAction, ProjectChangeDeltaSchema, type ProjectChangeDelta } from "../contracts/project-change.js";
 import type { Diagnostic } from "../validation/types.js";
+import { REQUIRED_DIRECTORIES, REQUIRED_FILES } from "../workspace/layout.js";
 import { sha256 } from "../workspace/write-plan.js";
 import { assertPathWithinRoot } from "../workspace/path-boundary.js";
 
-const REQUIRED_DIRECTORIES = ["profiles", "specs", "runs", "changes"] as const;
-const REQUIRED_FILES = [
-  "config.yaml",
-  "tool-installation-manifest.json",
-  "specs/project.md",
-  "specs/sources.yaml",
-  "specs/claims.yaml",
-  "specs/manuscript.yaml",
-] as const;
 const CHANGE_DOCUMENTS = new Set(["change.md", "design.md", "tasks.md", "delta.yaml"]);
 
 export interface GraphWorkspaceFile {
@@ -82,6 +77,7 @@ export interface GraphChangeRecord {
   change: ParsedProjectChangeV2["frontmatter"];
   body: string;
   documents: Map<string, GraphWorkspaceFile>;
+  delta?: ProjectChangeDelta;
 }
 
 export interface GraphWorkspaceIndex {
@@ -145,26 +141,16 @@ export async function loadGraphWorkspaceIndex(workspace: string): Promise<GraphW
   }
   const manifest = manifestStatus === "valid" && parsedManifest ? parsedManifest
     : ToolInstallationManifestSchema.parse({ schema_version: "1", package_version: readPackageVersion(), plugin_resolutions: [], literature_adapter_resolutions: [], installations: [] });
-  const project = parseRequired(files, "specs/project.md", parseProjectSpecV2, diagnostics)
+  const project = parseRequired(files, RESEARCH_SPECS.project.workspacePath, parseProjectSpecV2, diagnostics)
     ?? parseProjectSpecV2("---\nschema_version: \"2\"\nproject_id: invalid\n---\n");
-  const sources = parseRequired(files, "specs/sources.yaml", (text) => SourcesSpecV2Schema.parse(parseYaml(text)), diagnostics)
-    ?? SourcesSpecV2Schema.parse({ schema_version: "2", sources: [] });
-  const claims = parseRequired(files, "specs/claims.yaml", (text) => ClaimsSpecV2Schema.parse(parseYaml(text)), diagnostics)
-    ?? ClaimsSpecV2Schema.parse({ schema_version: "2", claims: [] });
-  const manuscript = parseRequired(files, "specs/manuscript.yaml", (text) => ManuscriptSpecV2Schema.parse(parseYaml(text)), diagnostics)
-    ?? ManuscriptSpecV2Schema.parse({ schema_version: "2", manuscript_id: "invalid", output_type: null, working_title: null, language: null, audience: null, venue: null, citation_requirements: [], format_requirements: [], delivery: { working_format: null, final_output_format: null }, outline: [] });
+  const sources = parseRequired(files, RESEARCH_SPECS.sources.workspacePath, (text) => SourcesSpecV2Schema.parse(parseYaml(text)), diagnostics)
+    ?? SourcesSpecV2Schema.parse(parseYaml(RESEARCH_SPECS.sources.template));
+  const claims = parseRequired(files, RESEARCH_SPECS.claims.workspacePath, (text) => ClaimsSpecV2Schema.parse(parseYaml(text)), diagnostics)
+    ?? ClaimsSpecV2Schema.parse(parseYaml(RESEARCH_SPECS.claims.template));
+  const manuscript = parseRequired(files, RESEARCH_SPECS.manuscript.workspacePath, (text) => ManuscriptSpecV2Schema.parse(parseYaml(text)), diagnostics)
+    ?? { ...ManuscriptSpecV2Schema.parse(parseYaml(RESEARCH_SPECS.manuscript.template)), manuscript_id: "invalid" };
 
-  addDuplicateStrings(sources.sources.map((item) => item.source_id), "duplicate_source_id", path.join(workspace, "specs/sources.yaml"), diagnostics);
-  addDuplicateStrings(claims.claims.map((item) => item.claim_id), "duplicate_claim_id", path.join(workspace, "specs/claims.yaml"), diagnostics);
-  addDuplicateStrings(manuscript.outline.map((item) => item.section_id), "duplicate_section_id", path.join(workspace, "specs/manuscript.yaml"), diagnostics);
-  const sourceIds = new Set(sources.sources.map((item) => item.source_id));
-  for (const claim of claims.claims) for (const sourceId of claim.supporting_source_ids) {
-    if (!sourceIds.has(sourceId)) diagnostics.push(problem("claim_source_missing", `Claim references missing source: ${sourceId}`, path.join(workspace, "specs/claims.yaml")));
-  }
-  const claimIds = new Set(claims.claims.map((item) => item.claim_id));
-  for (const section of manuscript.outline) for (const claimId of section.claim_ids ?? []) {
-    if (!claimIds.has(claimId)) diagnostics.push(problem("section_claim_missing", `Section references missing claim: ${claimId}`, path.join(workspace, "specs/manuscript.yaml")));
-  }
+  diagnostics.push(...stableSpecProblems(sources, claims, manuscript, workspace));
 
   const profileFiles = new Map<string, GraphWorkspaceFile>();
   const excludedProfiles = config.plugins.selected.includes(INTELLECTUAL_PROPERTY_DOMAIN_ID) ? undefined : OPTIONAL_PATENT_PROFILE_IDS;
@@ -176,7 +162,12 @@ export async function loadGraphWorkspaceIndex(workspace: string): Promise<GraphW
   validateParentBindings(runs, diagnostics);
   const changes = await scanChanges(workspace, false, files, diagnostics);
   const archivedChanges = await scanChanges(workspace, true, files, diagnostics);
-  addDuplicateStrings([...changes, ...archivedChanges].map((item) => item.id), "duplicate_change_id", "changes", diagnostics);
+  addDuplicateStrings([...changes, ...archivedChanges].map((item) => item.id), "duplicate_change_id", path.join(workspace, "changes"), diagnostics);
+  for (const record of changes) {
+    if (changeAction(record.change.status, false) === "decide" || record.change.status === "applied") {
+      diagnostics.push(...deltaProblems(record, { sources, claims, manuscript, workspace }));
+    }
+  }
 
   return {
     workspace,
@@ -428,9 +419,66 @@ async function scanNodes(
   return records;
 }
 
+export function stableSpecProblems(sources: SourcesSpecV2, claims: ClaimsSpecV2, manuscript: ManuscriptSpecV2, workspace: string): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  addDuplicateStrings(sources.sources.map((item) => item.source_id), "duplicate_source_id", path.join(workspace, RESEARCH_SPECS.sources.workspacePath), diagnostics);
+  addDuplicateStrings(claims.claims.map((item) => item.claim_id), "duplicate_claim_id", path.join(workspace, RESEARCH_SPECS.claims.workspacePath), diagnostics);
+  addDuplicateStrings(manuscript.outline.map((item) => item.section_id), "duplicate_section_id", path.join(workspace, RESEARCH_SPECS.manuscript.workspacePath), diagnostics);
+  return [...diagnostics, ...referenceProblems(sources.sources, claims.claims, manuscript.outline, workspace)];
+}
+
+function referenceProblems(sources: SourcesSpecV2["sources"], claims: ClaimsSpecV2["claims"], outline: ManuscriptSpecV2["outline"], workspace: string): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  const sourceIds = new Set(sources.map(item => item.source_id));
+  for (const claim of claims) for (const id of claim.supporting_source_ids) {
+    if (!sourceIds.has(id)) diagnostics.push(problem("claim_source_missing", `Claim references missing source: ${id}`, path.join(workspace, RESEARCH_SPECS.claims.workspacePath)));
+  }
+  const claimIds = new Set(claims.map(item => item.claim_id));
+  for (const section of outline) for (const id of section.claim_ids ?? []) {
+    if (!claimIds.has(id)) diagnostics.push(problem("section_claim_missing", `Section references missing claim: ${id}`, path.join(workspace, RESEARCH_SPECS.manuscript.workspacePath)));
+  }
+  return diagnostics;
+}
+
+export function deltaProblems(record: GraphChangeRecord, specs: Pick<GraphWorkspaceIndex, "sources" | "claims" | "manuscript" | "workspace">): Diagnostic[] {
+  if (!record.delta?.operations.length) return [];
+  const file = path.join(record.directoryPath, "delta.yaml");
+  const sources = new Map(specs.sources.sources.map(item => [item.source_id, item]));
+  const claims = new Map(specs.claims.claims.map(item => [item.claim_id, item]));
+  const preview = changeAction(record.change.status, record.archived) === "decide";
+  const problems: Diagnostic[] = [];
+  for (const op of record.delta.operations) {
+    const items = op.target === "sources" ? sources : claims;
+    const current = items.get(op.id);
+    if (!preview) {
+      if (!isDeepStrictEqual(current, op.operation === "remove" ? undefined : op.value)) {
+        problems.push(problem("change_delta_unapplied", `Expected result missing for ${op.target}:${op.id}.`, file));
+      }
+      continue;
+    }
+    if ((op.operation === "add") === items.has(op.id)) {
+      problems.push(problem("change_delta_conflict", `Cannot ${op.operation} ${op.target}:${op.id}.`, file));
+    } else if (op.operation === "remove") items.delete(op.id);
+    else if (op.target === "sources") sources.set(op.id, op.value);
+    else claims.set(op.id, op.value);
+  }
+  if (preview) {
+    const refs = referenceProblems([...sources.values()], [...claims.values()], specs.manuscript.outline, specs.workspace);
+    for (const ref of refs) problems.push(problem("change_delta_reference", ref.message, file));
+  }
+  return problems;
+}
+
 async function scanChanges(workspace: string, archived: boolean, files: Map<string, GraphWorkspaceFile>, diagnostics: Diagnostic[]): Promise<GraphChangeRecord[]> {
   const root = path.join(workspace, "changes", ...(archived ? ["archive"] : []));
   const changes: GraphChangeRecord[] = [];
+  try {
+    await assertPathWithinRoot(path.dirname(workspace), root);
+    if (!(await lstat(root)).isDirectory()) throw new Error("Change root must be a directory.");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") diagnostics.push(problem("change_root_invalid", String(error), root));
+    return changes;
+  }
   for (const entry of await safeReadDirectory(root)) {
     if (!archived && entry.name === "archive") continue;
     const directory = path.join(root, entry.name);
@@ -458,7 +506,20 @@ async function scanChanges(workspace: string, archived: boolean, files: Map<stri
     try {
       const parsed = parseProjectChangeV2(changeFile.text);
       if (parsed.frontmatter.id !== entry.name) diagnostics.push(problem("change_directory_id_mismatch", "Change ID must match its directory name.", changePath));
-      changes.push({ id: parsed.frontmatter.id, archived, directoryName: entry.name, directoryPath: directory, changePath, changeText: changeFile.text, change: parsed.frontmatter, body: parsed.body, documents });
+      const record: GraphChangeRecord = { id: parsed.frontmatter.id, archived, directoryName: entry.name, directoryPath: directory, changePath, changeText: changeFile.text, change: parsed.frontmatter, body: parsed.body, documents };
+      changes.push(record);
+      const delta = documents.get("delta.yaml");
+      if (delta) {
+        try {
+          record.delta = ProjectChangeDeltaSchema.parse(parseYaml(delta.text));
+          for (const op of record.delta.operations) {
+            const target = RESEARCH_SPECS[op.target].path;
+            if (!record.change.targets.includes(target)) diagnostics.push(problem("change_delta_target", `Delta target not declared: ${target}`, delta.absolutePath));
+          }
+        } catch (error) {
+          diagnostics.push(problem("change_delta_invalid", String(error), delta.absolutePath));
+        }
+      }
     } catch (error) {
       diagnostics.push({ ...problem("change_invalid", error instanceof Error ? error.message : String(error), changePath), details: error });
     }

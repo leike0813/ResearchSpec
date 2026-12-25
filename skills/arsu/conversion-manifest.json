@@ -11,7 +11,7 @@
     "remote_url": "https://github.com/Imbad0202/academic-research-skills",
     "dirty": false
   },
-  "generated_at": "2026-12-23T02:36:53Z",
+  "generated_at": "2026-12-24T17:11:31Z",
   "generated_groups": [
     "academic-paper",
     "academic-paper-reviewer",
@@ -1358,7 +1358,7 @@
           "source_path": "academic-paper/SKILL.md",
           "output_path": "academic-paper/SKILL.md",
           "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-          "sha256": "f22f9032aaa8c021f930fedfa9de74f3368cba3ebffd81cddb6fbb91f2cabd2e"
+          "sha256": "5912094907444c5eaff7fcb57fb34406194d49d21456384e092ed76a966e67fd"
         },
         {
           "group": "academic-paper",
@@ -25786,7 +25786,7 @@
           "source_path": "academic-pipeline/SKILL.md",
           "output_path": "academic-pipeline/SKILL.md",
           "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-          "sha256": "0c3f8a32d2b95fb912b30a0f8345bfdee8c53527513db4d36c433b4249289fa8"
+          "sha256": "16c5206a204a5fecf26beca5f849ea1b0ecaea798a66ecf24dc9314506712ef1"
         },
         {
           "group": "academic-pipeline",
@@ -60051,7 +60051,7 @@
       "source_path": "academic-paper/SKILL.md",
       "output_path": "academic-paper/SKILL.md",
       "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-      "sha256": "f22f9032aaa8c021f930fedfa9de74f3368cba3ebffd81cddb6fbb91f2cabd2e"
+      "sha256": "5912094907444c5eaff7fcb57fb34406194d49d21456384e092ed76a966e67fd"
     },
     {
       "group": "academic-paper",
@@ -61311,7 +61311,7 @@
       "source_path": "academic-pipeline/SKILL.md",
       "output_path": "academic-pipeline/SKILL.md",
       "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-      "sha256": "0c3f8a32d2b95fb912b30a0f8345bfdee8c53527513db4d36c433b4249289fa8"
+      "sha256": "16c5206a204a5fecf26beca5f849ea1b0ecaea798a66ecf24dc9314506712ef1"
     },
     {
       "group": "academic-pipeline",
@@ -62809,7 +62809,7 @@
       "source_path": "generated:researchspec-contracts",
       "output_path": "researchspec-contracts.json",
       "transform_rule": "contract_integration_manifest",
-      "sha256": "90216285fa3be0c1ce4d274223e09f461ac1a7c0f8f54595a626b061e8aad7e2"
+      "sha256": "41f78552553b607824a093f96e832de426e3be7b80bab56c8262090409953893"
     },
     {
       "group": "root",

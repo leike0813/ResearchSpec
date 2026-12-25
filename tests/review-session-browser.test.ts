@@ -41,79 +41,132 @@ for (const revisionMaster of [false, true]) {
     const source = await readFile(path.resolve("review-workspace", revisionMaster ? "revision-master.html" : "index.html"), "utf8");
     const probe = `<script>
     (async () => {
-      const delay = () => new Promise(resolve => setTimeout(resolve, 50));
-      const assert = (condition, message) => {if(!condition) throw new Error(message)};
+      const delay = (ms = 60) => new Promise(resolve => setTimeout(resolve, ms));
+      const assert = (condition, message) => { if (!condition) throw new Error(message); };
+      const setTextarea = (el, value) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        setter.call(el, value);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      };
       try {
+        await delay(120);
         assert(document.getElementById(${JSON.stringify(revisionMaster ? "storage-banner" : "banner")}).hidden === false, 'storage warning banner visible');
         Object.defineProperty(crypto, 'randomUUID', { value: undefined });
-        const readingPanel = document.getElementById('reading-panel'); if (readingPanel) readingPanel.open = true;
+        ${revisionMaster ? `
+          const toggleReading = document.querySelector('#reading-panel button[aria-expanded]');
+          if (toggleReading && toggleReading.getAttribute('aria-expanded') === 'false') { toggleReading.click(); await delay(); }
+        ` : ""}
         const selection = getSelection();
         const paragraph = document.querySelector(${JSON.stringify(revisionMaster ? '#reading [data-block-id="paper:b2"]' : '#paper [lang="en"] p[data-text-target]')});
         assert(paragraph, 'paragraph exists');
-        const tools = document.getElementById(${JSON.stringify(revisionMaster ? "selection-tools" : "selection-action")});
-        function select(target = paragraph) { const range = document.createRange(); range.selectNodeContents(target); if (target.closest('[lang="en"]')) range.setEnd(target.firstChild, 3); selection.removeAllRanges(); selection.addRange(range); target.dispatchEvent(new MouseEvent('mouseup',{bubbles:true})); document.dispatchEvent(new Event('selectionchange')); }
-        select(); assert(!tools.hidden, 'selection tool visible');
-        selection.removeAllRanges(); document.body.dispatchEvent(new MouseEvent('click',{bubbles:true})); document.dispatchEvent(new Event('selectionchange')); await delay();
-        assert(tools.hidden, 'cancelled selection tool hidden');
-        select(); document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await delay();
-        assert(tools.hidden, 'Escape clears selection tools');
-        select();
-        const activation = document.getElementById(${JSON.stringify(revisionMaster ? "add-selection" : "selection-action")});
-        activation.focus(); selection.removeAllRanges(); document.dispatchEvent(new Event('selectionchange'));
-        assert(!tools.hidden, 'keyboard activation keeps pending anchor');
-        ${revisionMaster ? "document.getElementById('annotation-note').value='Browser annotation'; document.getElementById('add-selection').click();" : `tools.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true})); tools.click();
-          assert(document.getElementById('composer').open,'annotation editor opens');
-          document.getElementById('cancel').click(); await delay();
-          assert(!document.querySelector('.card.user'),'cancel leaves no empty annotation');
-          select(); tools.click();
-          const field=document.getElementById('body');field.value='Browser annotation';field.dispatchEvent(new Event('input'));
-          document.getElementById('confirm').click();
-          document.getElementById('undo').click();assert(!document.querySelector('.card.user'),'undo removes note');
-          document.getElementById('redo').click();assert(document.querySelector('.card.user'),'redo restores note');
+        const tools = document.getElementById(${JSON.stringify(revisionMaster ? "add-selection" : "selection-action")});
+        function firstText(node) {
+          const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+          return w.nextNode();
+        }
+        async function select(target = paragraph) {
+          const range = document.createRange();
+          const tNode = firstText(target);
+          assert(tNode, 'text node exists');
+          range.selectNodeContents(target);
+          if (target.closest('[lang="en"]')) range.setEnd(tNode, 3);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          target.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+          document.dispatchEvent(new Event('selectionchange'));
           await delay();
-          select(document.querySelector('#paper [lang="zh-Hans"] p[data-text-target]')); tools.click();
-          field.value='译文批注';field.dispatchEvent(new Event('input'));
-          document.getElementById('confirm').click();
-          assert(document.querySelectorAll('#paper math').length===2,'both formulas render');`}
+        }
+        await select(); assert(!tools.hidden, 'selection tool visible');
+        selection.removeAllRanges(); document.body.dispatchEvent(new MouseEvent('click', { bubbles: true })); document.dispatchEvent(new Event('selectionchange')); await delay();
+        assert(tools.hidden, 'cancelled selection tool hidden');
+        await select(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await delay();
+        assert(tools.hidden, 'Escape clears selection tools');
+        await select();
+        tools.focus(); selection.removeAllRanges(); document.dispatchEvent(new Event('selectionchange')); await delay();
+        assert(!tools.hidden, 'keyboard activation keeps pending anchor');
+        tools.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+        tools.click();
+        await delay();
+        assert(document.getElementById('composer'), 'inline floating composer opens');
+        document.getElementById('cancel').click();
+        await delay();
+        assert(!document.getElementById('composer'), 'cancel closes composer without empty annotation');
+        await select();
+        tools.click();
+        await delay();
+        setTextarea(document.getElementById('body'), 'Browser annotation');
+        await delay();
+        document.getElementById('confirm').click();
+        await delay();
+        ${revisionMaster ? `
+          document.getElementById('undo').click(); await delay();
+          document.getElementById('redo').click(); await delay();
+        ` : `
+          assert(document.querySelector('.card.user'), 'user note created');
+          document.getElementById('undo').click(); await delay();
+          assert(!document.querySelector('.card.user'), 'undo removes note');
+          document.getElementById('redo').click(); await delay();
+          assert(document.querySelector('.card.user'), 'redo restores note');
+          await select(document.querySelector('#paper [lang="zh-Hans"] p[data-text-target]'));
+          tools.click(); await delay();
+          setTextarea(document.getElementById('body'), '译文批注');
+          await delay();
+          document.getElementById('confirm').click(); await delay();
+          assert(document.querySelectorAll('#paper math').length === 2, 'both formulas render');
+          await select(document.querySelector('#paper [lang="zh-Hans"] p[data-text-target]'));
+          document.getElementById('selection-discuss').click(); await delay();
+          const draft = document.getElementById('discussion-question');
+          assert(document.querySelector('.discussion-source').textContent.includes('译文'), 'discussion identifies the translation');
+          setTextarea(draft, 'Unsubmitted question');
+          draft.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          await delay();
+          document.querySelector('.review-switch button:last-child').click(); await delay();
+          assert(document.getElementById('discussion-question').value === 'Unsubmitted question', 'draft retained');
+        `}
         const themeBtn = document.getElementById('themeMenuBtn');
         assert(themeBtn, 'theme switcher button exists');
-        themeBtn.click();
-        assert(!document.getElementById('themeMenu').hidden, 'theme menu opens');
-        document.querySelector('[data-theme-opt="abyss"]').click();
+        const pickTheme = async (id) => {
+          themeBtn.click();
+          await delay();
+          const opt = document.querySelector('[data-theme-opt="' + id + '"]');
+          assert(opt, 'theme option ' + id + ' rendered');
+          opt.click();
+          await delay();
+        };
+        await pickTheme('abyss');
         assert(document.documentElement.getAttribute('data-theme') === 'abyss', 'theme switches to abyss');
-        themeBtn.click();
-        document.querySelector('[data-theme-opt="warm"]').click();
+        await pickTheme('warm');
         assert(document.documentElement.getAttribute('data-theme') === null, 'warm theme clears data-theme');
-        URL.createObjectURL = () => {throw new Error('browser downloads unavailable')};
-        Storage.prototype.setItem = () => {throw new Error('browser storage unavailable')};
-        themeBtn.click();
-        document.querySelector('[data-theme-opt="graphite"]').click();
+        URL.createObjectURL = () => { throw new Error('browser downloads unavailable'); };
+        Storage.prototype.setItem = () => { throw new Error('browser storage unavailable'); };
+        await pickTheme('graphite');
         assert(document.documentElement.getAttribute('data-theme') === 'graphite', 'theme still switches when storage is blocked');
-        const button=document.getElementById('export'); assert(!button.disabled,'submission available');
+        const button = document.getElementById('export');
+        assert(!button.disabled, 'submission available');
         const submit = window.researchspecReviewSession.submit;
         window.researchspecReviewSession.submit = () => Promise.reject(new Error('temporary unavailable'));
-        button.click(); await delay();
-        assert(!button.disabled,'failed submission can retry');
+        button.click(); await delay(100);
+        assert(!button.disabled, 'failed submission can retry');
         window.researchspecReviewSession.submit = submit;
         button.click();
-        for(let n=0;n<100 && button.disabled;n++) await delay();
-        assert(!button.disabled,'submission completed');
-        const status=document.getElementById(${JSON.stringify(revisionMaster ? "message" : "toast")}).textContent;
-        assert(status.includes(window.researchspecReviewSession.resultPath),'acknowledged exact result path');
-        document.title='REVIEW-BROWSER-PASS';
-      } catch(error) {document.title='REVIEW-BROWSER-FAIL:'+error.message}
+        for (let n = 0; n < 100 && !document.getElementById('submit-banner-path').textContent; n++) await delay();
+        assert(!button.disabled, 'submission completed');
+        assert(document.getElementById('submit-banner-path').textContent.includes(window.researchspecReviewSession.resultPath), 'acknowledged exact result path');
+        document.title = 'REVIEW-BROWSER-PASS';
+      } catch (error) { document.title = 'REVIEW-BROWSER-FAIL:' + error.message; }
     })();</script>`;
     const assetPath = path.join(root, "page.html");
     const storageBlocked = `<script>Storage.prototype.getItem=()=>{throw new Error('browser storage unavailable')};Storage.prototype.setItem=()=>{throw new Error('browser storage unavailable')};Storage.prototype.removeItem=()=>{throw new Error('browser storage unavailable')};</script>`;
     await writeFile(assetPath, source.replace("<body>", () => `<body>${storageBlocked}`).replace("</body>", () => probe + "</body>"));
     const session = await startReviewSession({ projectRoot: root, workspacePath, assetPath, scope: "local" });
     t.after(() => session.close());
-    const { stdout } = await exec(chrome, ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "chrome-profile"), "--virtual-time-budget=10000", "--dump-dom", session.url], { maxBuffer: 16 * 1024 * 1024, timeout: 30_000 });
+    const { stdout } = await exec(chrome, ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "chrome-profile"), "--virtual-time-budget=12000", "--dump-dom", session.url], { maxBuffer: 16 * 1024 * 1024, timeout: 35_000 });
     assert.ok(stdout.includes("<title>REVIEW-BROWSER-PASS</title>"), stdout.match(/<title>[^<]*<\/title>/)?.[0]);
     const result: unknown = JSON.parse(await readFile(session.resultPath, "utf8"));
     if (revisionMaster) assert.equal(validateRevisionMasterResult(result, workspace).feedback.annotations.length, 1);
     else {
       const validated = validateReviewResultAgainstWorkspace(result, workspace);
+      assert.ok(!JSON.stringify(result).includes("Unsubmitted question"));
       const pair = validated.workspace.document.bilingual?.rows[1];
       assert.ok(pair);
       assert.equal(validated.comments.length, 2);
@@ -134,50 +187,251 @@ void test("text handles, range edits and unfinished drafts survive browser resta
   const root = await mkdtemp(path.join(tmpdir(), "rs-edit-"));
   const file = path.join(root, "review.html");
   const source = await readFile("review-workspace/index.html", "utf8");
+  const sample = reviewWorkspacePreviewSamples().empty;
+  const encoded = Buffer.from(JSON.stringify(sample), "utf8").toString("base64");
   const probe = `<script>
     (async () => {
+      const delay = (ms = 60) => new Promise(resolve => setTimeout(resolve, ms));
       const check = (condition, label) => { if (!condition) throw Error(label); };
-      importWorkspace(${JSON.stringify(reviewWorkspacePreviewSamples().empty)});
-      const block = STATE.workspace.document.blocks.find(b => b.kind === 'paragraph');
-      const current = () => STATE.comments[0];
-      if (current()) {
-        check(composer.open && $('body').value === 'unfinished', 'editor restored');
-        check(current().body === 'initial' && $('excerpt').textContent === block.text.slice(1,5), 'uncommitted range restored separately');
-        $('confirm').click();
-        check(current().anchor.start === 1 && current().anchor.end === 5 && STATE.comments.length === 1, 'range edit');
-        $('undo').click();
-        check(current().anchor.start === 0 && current().body === 'initial', 'undo edit');
+      const setTextarea = (el, value) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        setter.call(el, value);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      const bytes = Uint8Array.from(atob('${encoded}'), c => c.charCodeAt(0));
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([bytes], 'empty.json', { type: 'application/json' }));
+      const picker = document.getElementById('file');
+      picker.files = transfer.files;
+      picker.dispatchEvent(new Event('change', { bubbles: true }));
+      await delay(150);
+
+      const paragraph = document.querySelector('#paper p[data-text-target]');
+      check(paragraph, 'paragraph loaded');
+      const fullText = paragraph.textContent;
+      const existingCard = document.querySelector('.card.user');
+      if (existingCard) {
+        check(Boolean(document.getElementById('composer')) && document.getElementById('body').value === 'unfinished', 'editor restored');
+        check(existingCard.querySelector('.card-body').textContent === 'initial', 'original saved note intact');
+        check(document.getElementById('excerpt').textContent === fullText.slice(1, 5), 'uncommitted range restored separately: ' + document.getElementById('excerpt').textContent);
+        document.getElementById('confirm').click();
+        await delay();
+        check(document.querySelector('.card.user blockquote').textContent === fullText.slice(1, 5), 'range edit committed');
+        document.getElementById('undo').click();
+        await delay();
+        check(document.querySelector('.card.user blockquote').textContent === fullText.slice(0, 6), 'undo edit restores range');
         document.title = 'restored';
         return;
       }
-      addText(block.id, 0, 6);
-      $('body').value = 'initial';
-      $('body').dispatchEvent(new Event('input'));
-      $('confirm').click();
-      commitComment(current().anchor, current());
-      const target = wraps.get(block.id).querySelector('[data-text-target]');
-      const range = document.createRange();
-      range.setStart(target.querySelector('mark').firstChild, 1);
-      range.collapse(true);
-      const rect = range.getBoundingClientRect();
-      const event = {bubbles:true, pointerId:7, clientX:rect.left+1, clientY:rect.top+rect.height/2};
-      $('range-start').dispatchEvent(new PointerEvent('pointerdown', event));
-      window.dispatchEvent(new PointerEvent('pointermove', event));
-      window.dispatchEvent(new PointerEvent('pointerup', event));
-      $('range-end').dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowLeft', bubbles:true}));
-      check($('excerpt').textContent === block.text.slice(1,5), 'drag and keyboard ' + $('excerpt').textContent);
-      $('body').value = 'unfinished';
-      const typing = setInterval(() => $('body').dispatchEvent(new Event('input')), 80);
+
+      const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+      const tNode = walker.nextNode();
+      const selRange = document.createRange();
+      selRange.setStart(tNode, 0);
+      selRange.setEnd(tNode, 6);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(selRange);
+      paragraph.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      await delay();
+      document.getElementById('selection-action').click();
+      await delay();
+      setTextarea(document.getElementById('body'), 'initial');
+      await delay();
+      document.getElementById('confirm').click();
+      await delay();
+
+      document.querySelector('.card.user [aria-label="编辑批注"]').click();
+      await delay();
+      document.getElementById('range-start').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await delay();
+      document.getElementById('range-end').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      await delay();
+      check(document.getElementById('excerpt').textContent === fullText.slice(1, 5), 'keyboard range adjust: ' + document.getElementById('excerpt').textContent);
+
+      setTextarea(document.getElementById('body'), 'unfinished');
+      const typing = setInterval(() => setTextarea(document.getElementById('body'), 'unfinished'), 80);
       await new Promise(resolve => setTimeout(resolve, 5300));
       clearInterval(typing);
-      check(JSON.parse(localStorage.getItem(storageKey())).editor.body === 'unfinished', 'periodic save');
+      const saved = JSON.parse(localStorage.getItem('researchspec-review-v2:${sample.workspace_id}:${sample.snapshot_id}'));
+      check(saved && saved.editor && saved.editor.body === 'unfinished', 'periodic save during continuous input');
       document.title = 'saved';
-    })().catch(error => document.title = error.message);
+    })().catch(error => { document.title = 'ERR:' + error.message; });
   </script>`;
   await writeFile(file, source.replace("</body>", () => probe + "</body>"));
   for (const expected of ["saved", "restored"]) {
-    const { stdout }: { stdout: string } = await exec(chrome, ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"),
-      "--window-size=1280,900", "--virtual-time-budget=7000", "--dump-dom", pathToFileURL(file).href], { maxBuffer: 8 * 1024 * 1024, timeout: 20000 });
+    const { stdout }: { stdout: string } = await exec(
+      chrome,
+      ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"), "--window-size=1280,900", "--virtual-time-budget=8000", "--dump-dom", pathToFileURL(file).href],
+      { maxBuffer: 8 * 1024 * 1024, timeout: 25_000 },
+    );
     assert.equal(stdout.match(/<title>([^<]*)<\/title>/)?.[1], expected);
   }
+});
+
+void test("malicious HTML/XSS manuscript payloads render inert as plain text", async (t) => {
+  const chrome = await chromeBinary();
+  if (!chrome) {
+    assert.notEqual(process.env.REQUIRE_REVIEW_BROWSER, "1");
+    return t.skip("No installed Chrome");
+  }
+  const root = await mkdtemp(path.join(tmpdir(), "rs-xss-"));
+  const file = path.join(root, "xss.html");
+  const source = await readFile("review-workspace/index.html", "utf8");
+  const sample = structuredClone(reviewWorkspacePreviewSamples().empty);
+  const payload = `<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>`;
+  sample.title = payload;
+  const targetBlock = sample.document.blocks[1];
+  assert.ok(targetBlock);
+  targetBlock.text = payload;
+  targetBlock.runs = [];
+  const encoded = Buffer.from(JSON.stringify(sample), "utf8").toString("base64");
+  const probe = `<script>
+    (async () => {
+      const bytes = Uint8Array.from(atob('${encoded}'), c => c.charCodeAt(0));
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([bytes], 'xss.json', { type: 'application/json' }));
+      const picker = document.getElementById('file');
+      picker.files = transfer.files;
+      picker.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise(r => setTimeout(r, 200));
+      const hasText = document.getElementById('paper').textContent.includes('<img src=x');
+      const executed = Boolean(window.__xss);
+      const injectedImg = Boolean(document.querySelector('#paper img[src="x"]'));
+      document.title = (!executed && !injectedImg && hasText) ? 'XSS-SAFE' : 'XSS-FAIL';
+    })();
+  </script>`;
+  await writeFile(file, source.replace("</body>", () => probe + "</body>"));
+  const { stdout } = await exec(
+    chrome,
+    ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"), "--virtual-time-budget=4000", "--dump-dom", pathToFileURL(file).href],
+    { maxBuffer: 8 * 1024 * 1024, timeout: 20_000 },
+  );
+  assert.equal(stdout.match(/<title>([^<]*)<\/title>/)?.[1], "XSS-SAFE");
+});
+
+void test("selections spanning inline formulas annotate, highlight, adjust, and validate cleanly", { timeout: 45_000 }, async (t) => {
+  const chrome = await chromeBinary();
+  if (!chrome) {
+    assert.notEqual(process.env.REQUIRE_REVIEW_BROWSER, "1");
+    return t.skip("No installed Chrome");
+  }
+  const root = await mkdtemp(path.join(tmpdir(), "rs-inline-math-browser-"));
+  const dir = path.join(root, "review");
+  await mkdir(dir);
+  const workspace = reviewWorkspacePreviewSamples()["article-rendered"];
+  const workspacePath = path.join(dir, "workspace.json");
+  await writeFile(workspacePath, JSON.stringify(workspace));
+  const source = await readFile(path.resolve("review-workspace", "index.html"), "utf8");
+  const probe = `<script>
+    (async () => {
+      const delay = (ms = 60) => new Promise(r => setTimeout(r, ms));
+      const check = (cond, msg) => { if (!cond) throw new Error(msg); };
+      const setTextarea = (el, value) => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        setter.call(el, value);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      try {
+        await delay(150);
+        // Locate the paragraph containing inline formula: "模型写作 $Y = β_0 + β_1 G + ε$，其中 G 是绿地覆盖率。"
+        const flowP = Array.from(document.querySelectorAll('#paper .paper-flow-p')).find(p => p.querySelector('.review-block.formula.inline') && p.textContent.includes('模型写作'));
+        check(flowP, 'inline formula flow paragraph found');
+        const textBlocks = flowP.querySelectorAll('[data-text-target]:not(.tex-source)');
+        check(textBlocks.length >= 2, 'text blocks around inline formula exist');
+        const firstText = document.createTreeWalker(textBlocks[0], NodeFilter.SHOW_TEXT).nextNode();
+        const secondText = document.createTreeWalker(textBlocks[1], NodeFilter.SHOW_TEXT).nextNode();
+        check(firstText && secondText, 'text nodes around formula exist');
+
+        // 1. Select across the inline formula
+        const range = document.createRange();
+        range.setStart(firstText, Math.min(2, firstText.nodeValue.length - 1));
+        range.setEnd(secondText, Math.min(3, secondText.nodeValue.length));
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.getElementById('paper').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+        await delay();
+        const action = document.getElementById('selection-action');
+        check(!action.hidden, 'selection across inline formula shows annotate button');
+
+        // 1b. Also verify starting selection directly inside <math> snaps atomically
+        const mathNode = flowP.querySelector('.review-block.formula.inline math');
+        const mathText = mathNode && document.createTreeWalker(mathNode, NodeFilter.SHOW_TEXT).nextNode();
+        if (mathText) {
+          const rMath = document.createRange();
+          rMath.setStart(mathText, 0);
+          rMath.setEnd(secondText, Math.min(2, secondText.nodeValue.length));
+          sel.removeAllRanges();
+          sel.addRange(rMath);
+          document.getElementById('paper').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+          await delay();
+          check(!action.hidden, 'selection starting inside <math> shows annotate button');
+        }
+
+        // Restore full cross-formula selection for editing + submission
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.getElementById('paper').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+        await delay();
+        check(!action.hidden, 'cross-formula selection restored');
+
+        action.click();
+        await delay();
+        check(Boolean(document.getElementById('composer')), 'composer opens for inline-formula selection');
+        check(document.getElementById('excerpt').textContent.includes('β_0'), 'quote contains formula text');
+
+        // 2. Adjust end boundary left across text/formula via keyboard handle
+        const beforeExcerpt = document.getElementById('excerpt').textContent;
+        document.getElementById('range-end').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+        await delay();
+        check(document.getElementById('excerpt').textContent.length < beforeExcerpt.length, 'keyboard handle adjusts multi-block range');
+
+        setTextarea(document.getElementById('body'), '公式及上下文批注');
+        await delay();
+        document.getElementById('confirm').click();
+        await delay();
+
+        // 3. Inline formula receives continuous highlight class
+        check(Boolean(flowP.querySelector('.review-block.formula.inline.inline-marked.mine')), 'inline formula highlighted continuously');
+
+        // 4. Submit to session backend and verify schema validation
+        document.getElementById('export').click();
+        for (let n = 0; n < 100 && !document.getElementById('submit-banner-path').textContent; n++) await delay();
+        check(document.getElementById('submit-banner-path').textContent.includes(window.researchspecReviewSession.resultPath), 'submitted inline-math result');
+
+        // 5. Selecting across two separate paragraphs is still rejected
+        const separatePs = Array.from(document.querySelectorAll('#paper > .review-block.paragraph [data-text-target]'));
+        check(separatePs.length >= 2, 'two separate paragraphs exist');
+        const rCross = document.createRange();
+        rCross.setStart(separatePs[0], 0);
+        rCross.setEnd(separatePs[1], separatePs[1].childNodes.length);
+        sel.removeAllRanges();
+        sel.addRange(rCross);
+        document.getElementById('paper').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+        await delay();
+        check(action.hidden && document.getElementById('toast').textContent.includes('跨越'), 'cross-paragraph selection still rejected');
+
+        document.title = 'INLINE-MATH-PASS';
+      } catch (error) {
+        document.title = 'INLINE-MATH-FAIL:' + error.message;
+      }
+    })();
+  </script>`;
+  const assetPath = path.join(root, "page.html");
+  await writeFile(assetPath, source.replace("</body>", () => probe + "</body>"));
+  const session = await startReviewSession({ projectRoot: root, workspacePath, assetPath, scope: "local" });
+  t.after(() => session.close());
+  const { stdout } = await exec(
+    chrome,
+    ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"), "--virtual-time-budget=12000", "--dump-dom", session.url],
+    { maxBuffer: 16 * 1024 * 1024, timeout: 35_000 },
+  );
+  assert.ok(stdout.includes("<title>INLINE-MATH-PASS</title>"), stdout.match(/<title>[^<]*<\/title>/)?.[0]);
+  const saved: unknown = JSON.parse(await readFile(session.resultPath, "utf8"));
+  const validated = validateReviewResultAgainstWorkspace(saved, workspace);
+  assert.equal(validated.comments.length, 1);
+  const anchor = validated.comments[0]?.anchor;
+  assert.ok(anchor && anchor.kind === "text" && anchor.end_block_id && anchor.end_block_id !== anchor.block_id);
+  assert.ok(anchor.exact_quote.includes("β_0"));
 });

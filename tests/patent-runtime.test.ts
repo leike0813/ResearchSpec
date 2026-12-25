@@ -118,8 +118,12 @@ void test("runtime-assets manifest is a direct reviewed business projection", ()
 });
 
 void test("preparation is deterministic and byte-aware", () => {
-  const result = spawnSync(process.execPath, ["scripts/prepare-patent-authoring.mjs", "--check"], { cwd: ROOT, encoding: "utf8" });
-  assert.equal(result.status, 0, result.stdout + result.stderr);
+  for (const locale of ["C.UTF-8", "zh_CN.UTF-8"]) {
+    const result = spawnSync(process.execPath, ["scripts/prepare-patent-authoring.mjs", "--check"], {
+      cwd: ROOT, encoding: "utf8", env: { ...process.env, LC_ALL: locale },
+    });
+    assert.equal(result.status, 0, locale + "\n" + result.stdout + result.stderr);
+  }
 });
 
 void test("file-index helper enforces project boundaries and preserves outputs", async () => {

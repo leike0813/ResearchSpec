@@ -6,7 +6,7 @@ description: 理解 Standalone 普通模式、受控 Graph 模式、Handoff、Ga
 
 # 工作流模型
 
-ResearchSpec 允许按任务复杂度选择最轻量的模式：**Standalone 模式**满足日常研究交付；需要正式把关、分支、并行阶段或多轮修订时，再进入 **Graph 模式**。
+按这次要交付的成果选择模式。改一段文字或准备回复清单可以跨会话保持普通模式。整篇论文、系统纳排或完整返修和回复优先推荐适用的 Graph。正式把关、分支、并行汇合与修订轮次需要 Graph。
 
 ## 两种模式如何选择？
 
@@ -14,20 +14,20 @@ ResearchSpec 允许按任务复杂度选择最轻量的模式：**Standalone 模
 | --- | --- | --- |
 | **适用场景** | 文献综合、起草、润色、单次专利/软著材料制作 | 完整同行评议、多轮审稿回复、系统综述筛选、跨阶段流水线 |
 | **状态文件** | 无（仅写入 `researchspec/` 之外） | 冻结的 `graph.yaml`、`run.yaml`、`nodes/*.yaml`、`handoff.md` |
-| **跨会话延续** | `work/researchspec-notes/<task-id>.md` | `researchspec status --json` -> `instructions <selector>` |
+| **跨会话延续** | 根 `RESEARCH.md` 项目概览、按需记录的根 `RESEARCH-HISTORY.md` 历史，以及材料旁的 `README.md` 或等效记录 | `researchspec status --json` -> `instructions <selector>` |
 | **人工 Gate / Decision** | 不需要 | 通过 `decide` 单独人工确认 |
 
-如果当前任务已经存在未完成的 Graph run，恢复时优先续跑该 run（`status --json`）；已结束的历史 run 不会接管新的普通任务。
+按 `status --json` 和精确指令优先恢复同题未完成的 Run。已完成的历史运行不抢占。要求停止时保留待决控制。
 
 ---
 
 ## Standalone 模式
 
 1. 在 Agent 对话中描述研究目标。
-2. `researchspec-navigate` 通过 `list procedures --query` 找到候选能力，用 `show` 确认后再用 `instructions procedure:<id>` 加载执行契约。
+2. `researchspec-navigate` 核对 `status --json`、项目概览和相关材料，再通过 `list procedures --query` 找到候选能力，用 `show` 确认后用 `instructions procedure:<id>` 加载执行契约。
 3. 实质性撰写稿件正文前，Agent 会审查现有文件，与你对齐研究范围/目标期刊/格式/引用要求，并核查证据限制。
 4. 成果保存至 `researchspec/` 外的普通路径（如 `work/`、`manuscript/`）。
-5. 持续性任务由主 Agent 维护 `work/researchspec-notes/<task-id>.md`，记录目标、输入输出、完成进展、证据限制与下一步。
+5. 若工作还会继续，在材料旁的 README 或报告中记下已核实的输入、输出、证据限制、未决问题与下一步。项目现状变化时更新概览，有长期影响的决定写入历史。
 
 在材料不明或交接时，也可用 `instructions procedure:<id> --input materials.yaml` 与 `check procedure:<id> --input delivered.yaml` 做只读核对。
 
@@ -43,7 +43,7 @@ status --json -> instructions <selector> --json -> start / decide / advance -> s
 
 ### 1. 根入口确认与冻结图
 
-启动根 run 前，Agent 会展示 **profile entry 摘要**（前置条件、边界输出、formal Gate、Decision 与成本预估）。你的确认只授权该根 run 的冻结图：
+Agent 会核实能复用已有材料的入口，说明收益、起点、所需输入、交付、人工决定、来源政策、工具、风险和成本。你可以拒绝，只做独立部分，保留正式保证的缺口。只有明确确认后才会启动新的根 Run。
 
 ```text
 researchspec/runs/<run-id>/
@@ -69,4 +69,6 @@ researchspec/runs/<run-id>/
 
 ### 4. 稳定规约与 Project Change
 
-已确认的研究承诺存放在 `researchspec/specs/`（`project.md`、`sources.yaml`、`claims.yaml`、`manuscript.yaml`）。对已确认规约的高影响修改通过 `propose <change-id>` -> `decide change:<id>` -> 实际修改 specs 并执行 `check specs` -> `archive <change-id>` 完成。
+首次确认和不改变原意的修正直接写入 `researchspec/specs/` 下的相关文件（`project.md`、`sources.yaml`、`claims.yaml` 或 `manuscript.yaml`）。探索中的想法保留在工作材料旁。
+
+实质改变已有承诺时，用 `propose <id>` 和 `decide change:<id>` 记录变更和决定。同一范围已有明确决定时无需重复确认。接受后修改目标，运行 `check specs` 和 `check changes`，逐项核实实际结果符合批准范围，再用 `decide change:<id> --mark-applied` 标记落实并主动执行 `archive <id>`。暂缓事项保留在活动目录。

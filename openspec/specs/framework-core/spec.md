@@ -93,11 +93,7 @@ Workspace status SHALL distinguish selected, available, unavailable, and project
 
 ### Requirement: Current Workspace Contract
 
-ResearchSpec SHALL recognize only schema `"2"` workspaces whose managed files follow the current
-stable-spec, graph-profile, run, node, handoff and change layout. A current workspace contains
-`config.yaml`, an installation manifest, four stable specs, projected graph profiles, run instance
-files under `runs/<run-id>/`, node instance files under `runs/<run-id>/nodes/`, run handoffs, and
-project changes.
+ResearchSpec SHALL operate only on schema `"2"` workspaces with config, installation manifest, the four stable specifications of the built-in academic-research collection, projected profiles, changes, run instances with frozen graphs, nodes and handoffs in the existing managed layout. Collection identity SHALL NOT introduce another workspace version or require a selector.
 
 #### Scenario: Fresh workspace is initialized
 
@@ -109,8 +105,17 @@ project changes.
 
 #### Scenario: Old or unknown workspace is encountered
 
-- **WHEN** discovery finds an earlier schema or another unsupported marker
+- **WHEN** ordinary discovery finds an earlier schema or another unsupported marker
 - **THEN** ResearchSpec reports an unsupported workspace without compatibility parsing or writes
+
+#### Scenario: User updates the installation
+- **WHEN** existing research specs contain project data
+- **THEN** template discovery and projection updates leave that data unchanged and never treat specs as generated installation assets
+
+#### Scenario: Explicit conversion of historical records
+- **WHEN** the user explicitly requests workspace migration
+- **THEN** only the dedicated converter SHALL inspect supported historical contracts and prepare a current workspace
+- **AND** ordinary runtime operations SHALL never use historical records as active authority
 
 ### Requirement: Manuscript specs are structured and independently valid
 The system SHALL parse `specs/manuscript.yaml` as workspace schema `"2"` with stable manuscript metadata, venue/layout `format_requirements`, outline sections, and a delivery contract containing `working_format: markdown | qmd | null` and `final_output_format: safe Quarto format ID | null`. `format_requirements` SHALL remain independent from format selection. A QMD selection SHALL require a `.qmd` source in manuscript handoffs and a safe non-empty Quarto format ID before final delivery.

@@ -1,12 +1,12 @@
 ---
 sidebar_position: 15
 title: "decide"
-description: "记录人类对 Gate、graph Decision 或 project change 的裁决"
+description: "记录人类决定，或将已接受且经核实的变更标记为已应用"
 ---
 
 # `researchspec decide <selector>`
 
-记录人类对 Gate、graph Decision 或 project change 的裁决
+记录人类决定，或将已接受且经核实的变更标记为已应用。
 
 - **分组**：审批与变更（Governance）
 - **工作区**：`required`
@@ -15,11 +15,12 @@ description: "记录人类对 Gate、graph Decision 或 project change 的裁决
 
 ## 使用场景
 
-当人类明确确认正式 Gate 裁决、覆盖失败的 Gate、选择 graph 分支或决定一个提案的 spec change 时运行。
+在用户明确决定 Gate 裁决、失败覆盖、流程分支或项目变更后记录决定。接受项目变更不会修改规格。协调者逐项落实并核对批准范围后，单独使用 `--mark-applied` 标记应用。
 
 | 选项 | 必填 | 说明 |
 | --- | --- | --- |
 | `--decision <choice>` | 否 | accept、reject、defer 或 supersede |
+| `--mark-applied` | 否 | 标记已落实的变更，保留原决定及其依据 |
 | `--actor-name <name>` | 否 | 人类操作者姓名 |
 | `--reason <text>` | 否 | 决策理由 |
 | `--verdict <verdict>` | 否 | Gate 裁决：pass、pass_with_conditions 或 fail |
@@ -29,11 +30,12 @@ description: "记录人类对 Gate、graph Decision 或 project change 的裁决
 
 #### 输入结构
 
-一个 selector 特定的甲方决策；选项组不可混用。
+根据选择器指定一项决定或应用操作。
 
 | 字段或选项 | 类型 | 必填 | 含义 |
 | --- | --- | --- | --- |
-| `change:<id>` | `--decision + --actor-name + optional --reason` | 否 | 项目变更结果：accept、reject、defer 或 supersede。 |
+| `change:<id>` | `--decision + --actor-name + --reason` | 否 | 记录 accept、reject、defer 或 supersede。 |
+| `change:<id>` | `--mark-applied` | 否 | 确认所有目标与已批准内容一致，已核对引用和可选 delta 的实际结果。 |
 | `gate:<run>/<gate>` | `--verdict + --actor-name + optional --reason` | 否 | 追加 pass、pass_with_conditions 或 fail。 |
 | `gate:<run>/<gate>` | `--override + --actor-name + --reason` | 否 | 批准覆盖当前失败的 Gate。 |
 | `decision:<run>/<decision>` | `--choice + --actor-name + optional --reason` | 否 | 记录已确认的分支选择。 |
@@ -50,4 +52,5 @@ description: "记录人类对 Gate、graph Decision 或 project change 的裁决
 researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"
 researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"
 researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"
+researchspec decide change:refine-scope --mark-applied
 ```

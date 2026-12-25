@@ -28,7 +28,7 @@ description: "提议对已确认稳定规约进行高影响更新"
 
 | 字段或选项 | 类型 | 必填 | 含义 |
 | --- | --- | --- | --- |
-| `change-id` | `safe kebab-case ID` | 是 | 新的 project change 目录与 selector 标识。 |
+| `change-id` | `safe unique ID` | 是 | 活动和归档变更都未使用的标识。`archive` 为保留名。 |
 | `--targets` | `comma-separated project.md \| sources.yaml \| claims.yaml \| manuscript.yaml` | 是 | 含义可能发生变化的稳定规约。 |
 | `--with` | `comma-separated design \| tasks \| delta` | 否 | 可选的支持文档；重复项将被忽略。 |
 

@@ -1,12 +1,12 @@
 ---
 sidebar_position: 15
 title: "decide"
-description: "Record a human verdict on a Gate, graph Decision, or project change"
+description: "Record a human decision or mark an accepted project change as applied"
 ---
 
 # `researchspec decide <selector>`
 
-Record a human verdict on a Gate, graph Decision, or project change
+Record a human decision or mark an accepted project change as applied
 
 - **Group**: Governance
 - **Workspace**: `required`
@@ -15,11 +15,12 @@ Record a human verdict on a Gate, graph Decision, or project change
 
 ## When to use
 
-Run when a human explicitly confirms a formal Gate verdict, overrides a failed Gate, chooses a graph branch, or resolves a proposed spec change.
+Record an explicit human choice for a Gate, override, graph branch or project change. Acceptance leaves specs untouched. After editing and verifying every approved target, use `--mark-applied` alone.
 
 | Option | Required | Description |
 | --- | --- | --- |
 | `--decision <choice>` | no | accept, reject, defer, or supersede |
+| `--mark-applied` | no | record verified application of an accepted change, preserving its decision |
 | `--actor-name <name>` | no | human actor name |
 | `--reason <text>` | no | decision rationale |
 | `--verdict <verdict>` | no | Gate verdict: pass, pass_with_conditions, or fail |
@@ -29,11 +30,12 @@ Run when a human explicitly confirms a formal Gate verdict, overrides a failed G
 
 #### Input shape
 
-One selector-specific human decision; option groups cannot be mixed.
+Choose one decision or application action for the selector.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `change:<id>` | `--decision + --actor-name + optional --reason` | no | Project change outcome: accept, reject, defer, or supersede. |
+| `change:<id>` | `--decision + --actor-name + --reason` | no | Project change outcome: accept, reject, defer, or supersede. |
+| `change:<id>` | `--mark-applied` | no | Attest that the accepted scope matches the current specs after verifying references and delta results. |
 | `gate:<run>/<gate>` | `--verdict + --actor-name + optional --reason` | no | Append pass, pass_with_conditions, or fail. |
 | `gate:<run>/<gate>` | `--override + --actor-name + --reason` | no | Approve the current failed Gate override. |
 | `decision:<run>/<decision>` | `--choice + --actor-name + optional --reason` | no | Record the confirmed branch choice. |
@@ -50,4 +52,5 @@ Constraints:
 researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"
 researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"
 researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"
+researchspec decide change:refine-scope --mark-applied
 ```

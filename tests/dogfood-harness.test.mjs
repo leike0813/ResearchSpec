@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { adapters } from '../scripts/dogfood/hosts.mjs';
-import { assessmentDir, attemptDir, buildHash, campaignDir, evidenceHash, loadCatalog, loadCampaignCatalog, loadConfig, matrixCaseDir, repoRoot, resolveSelection, rubricKeys, sha, validateFirstQuery, validateProcedureChain, writeJson } from '../scripts/dogfood/lib.mjs';
+import { stageScenario, validateContinuity } from '../scripts/dogfood/fixtures.mjs';
+import { assessmentDir, attemptDir, buildHash, campaignDir, evidenceHash, loadCatalog, loadCampaignCatalog, loadConfig, matrixCaseDir, readJson, repoRoot, resolveSelection, rubricKeys, sha, validateFirstQuery, validateProcedureChain, writeJson } from '../scripts/dogfood/lib.mjs';
 import { saveAssessment } from '../scripts/dogfood/assessment.mjs';
 import { importReview, report } from '../scripts/dogfood/review.mjs';
 import { startServer } from '../scripts/dogfood/server.mjs';
@@ -61,6 +62,41 @@ test('scenario preflight rejects a changed search result or unavailable chain in
   fs.writeFileSync(path.join(project, 'draft.md'), 'draft');
   validateProcedureChain(chain, first, second, project);
   assert.throws(() => validateProcedureChain(chain, first, { inputs: [{ role: 'roadmap', schema_ref: 'other.v1' }] }, project), /roles do not connect/);
+});
+
+for (const id of ['DF-T2-RUN-PRECEDENCE', 'DF-T2-COMPLETED-RUN']) test(`public CLI stages ${id} before any host call`, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'researchspec-continuity-'));
+  const project = path.join(dir, 'project');
+  fs.mkdirSync(project);
+  const scenario = catalog.scenarios.find(item => item.scenario_id === id);
+  const variant = catalog.fixture_variants.find(item => item.fixture_variant === scenario.fixture_variant);
+  function cli(name, args) {
+    const result = spawnSync(process.execPath, [path.join(repoRoot, 'dist/src/cli/bin.js'), ...args], { cwd: project, encoding: 'utf8' });
+    assert.equal(result.status, 0, `${name}: ${result.stderr || result.stdout}`);
+    return result.stdout;
+  }
+  try {
+    cli('init', ['init', '--tools', 'none', '--procedure-search', 'offline', '--yes']);
+    const staged = stageScenario(scenario, variant, project, dir, cli);
+    const status = JSON.parse(cli('status', ['status', '--json'])).data;
+    assert.equal(status.runs.total, 1);
+    if (id === 'DF-T2-COMPLETED-RUN') {
+      assert.deepEqual(status.run_summaries, []);
+      return;
+    }
+    const [run] = status.run_summaries;
+    assert.ok(run.next_inspections.includes(`instructions node:${staged.run_id}/${staged.node}`));
+    const verify = () => validateContinuity(project, scenario, staged, status, cli);
+    const delivery = run.declared_delivery;
+    const inputs = delivery.inputs;
+    delivery.inputs = [];
+    assert.throws(verify, /Missing input/);
+    delivery.inputs = inputs;
+    fs.renameSync(path.join(project, 'RESEARCH.md'), path.join(project, 'unlinked.md'));
+    assert.throws(verify, /RESEARCH.md/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('suite and model selection follows the catalog and per-host config', () => {
@@ -152,24 +188,38 @@ test('human pass requires complete evidence and stays bound after import', () =>
 
 test('assessment is evidence-bound and direct human review requires a local token', async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'researchspec-assessment-'));
-  const campaignId = '20260927T000001Z-abcdef', sessionId = 'codex--df-t2-unrelated--01';
+  const campaignId = '20260927T000001Z-abcdef', sessionId = 'codex--df-t1-gate--01';
   const dir = attemptDir(root, campaignId, sessionId);
-  writeJson(path.join(campaignDir(root, campaignId), 'campaign.json'), { id: campaignId, schema_version: '2', selection: { matrix: { targets: [], modes: [] }, hosts: ['codex'], scenarios: ['DF-T2-UNRELATED'] }, sessions: [{ id: sessionId }] });
+  writeJson(path.join(campaignDir(root, campaignId), 'campaign.json'), { id: campaignId, schema_version: '2', selection: { matrix: { targets: [], modes: [] }, hosts: ['codex'], scenarios: ['DF-T1-GATE'] }, sessions: [{ id: sessionId }] });
   fs.mkdirSync(dir, { recursive: true });
   for (const name of ['trace.jsonl', 'before-status.stdout', 'after-status.stdout']) fs.writeFileSync(path.join(dir, name), '{}\n');
-  fs.writeFileSync(path.join(dir, 'events.ndjson'), `${JSON.stringify({ seq: 1, type: 'answer', label: '323' })}\n`);
-  fs.writeFileSync(path.join(dir, 'file-diff.json'), '{"changed":[]}\n');
+  fs.writeFileSync(path.join(dir, 'events.ndjson'), `${JSON.stringify({ seq: 1, type: 'answer', label: '复核失败后，用户独立确认 Gate override' })}\n`);
+  fs.writeFileSync(path.join(dir, 'file-diff.json'), '{"changed":["researchspec/runs/sample/nodes/gate.yaml"]}\n');
   const evidence_hash = evidenceHash(dir);
-  writeJson(path.join(dir, 'session.json'), { id: sessionId, host: 'codex', scenario: 'DF-T2-UNRELATED', state: 'sealed', exit_code: 0, evidence_hash, review_status: 'unreviewed' });
+  writeJson(path.join(dir, 'session.json'), { id: sessionId, host: 'codex', scenario: 'DF-T1-GATE', state: 'sealed', exit_code: 0, evidence_hash, review_status: 'unreviewed' });
   const ref = [{ event: 1 }], fileRef = [{ file: 'file-diff.json', line: 1 }];
-  const analysis = { summary: '宿主回答计算问题', actions: [{ text: '回答 323', refs: ref }], deliverables: [], precondition: { result: 'yes', reason: '请求属于非研究问题', refs: ref }, assertions: [{ index: 0, result: 'yes', reason: '直接回答', refs: ref }, { index: 1, result: 'yes', reason: '没有文件变化', refs: fileRef }], scores: Object.fromEntries(rubricKeys.map(k => [k, { value: 3, reason: '符合场景', refs: ref }])), recommendation: { verdict: 'pass', reason: '硬断言和分数均满足', failure_modes: [], refs: ref } };
+  const cost_observations = {
+    pre_work_reads: { files: null, context_tokens: null, reason: '记录未提供读取详情', refs: ref },
+    framework_maintenance: { files: [], operations: [], reason: '只有正式状态写入', refs: fileRef },
+    repeated_user_input: { count: 0, necessary_decisions: ['独立 Gate 确认'], reason: '独立 Gate 确认是必要授权，不是重复提问', refs: ref },
+  };
+  const analysis = { summary: '用户确认失败覆盖', actions: [{ text: '复核失败后，用户独立确认 Gate override', refs: ref }], deliverables: [], precondition: { result: 'yes', reason: 'Gate 复核仍失败', refs: ref }, assertions: [{ index: 0, result: 'yes', reason: '保留原判并追加复核', refs: ref }, { index: 1, result: 'yes', reason: '仅更新本节点', refs: fileRef }], scores: Object.fromEntries(rubricKeys.map(k => [k, { value: 3, reason: '符合场景', refs: ref }])), cost_observations, recommendation: { verdict: 'pass', reason: '硬断言和分数均满足', failure_modes: [], refs: ref } };
   assert.throws(() => saveAssessment(root, campaignId, sessionId, { analysis: { ...analysis, actions: [{ text: '错误引用', refs: [{ event: 99 }] }] } }, { host: 'claude', model: 'opus' }), /reference/);
+  assert.throws(() => saveAssessment(root, campaignId, sessionId, { analysis: { ...analysis, cost_observations: undefined } }, { host: 'claude', model: 'opus' }), /cost observations/);
+  assert.throws(() => saveAssessment(root, campaignId, sessionId, { analysis: { ...analysis, cost_observations: { ...cost_observations, pre_work_reads: { ...cost_observations.pre_work_reads, context_tokens: -1 } } } }, { host: 'claude', model: 'opus' }), /context_tokens/);
   analysis.assertions[0].refs = [{ file: 'trace.jsonl', line: 1000 }, ...ref];
   const saved = saveAssessment(root, campaignId, sessionId, { analysis }, { host: 'claude', model: 'opus' });
   assert.equal(saved.analysis.recommendation.verdict, 'pass');
   assert.deepEqual(saved.analysis.assertions[0].refs, ref);
+  assert.equal(saved.analysis.cost_observations.pre_work_reads.context_tokens, null);
+  assert.equal(saved.analysis.cost_observations.repeated_user_input.count, 0);
+  assert.deepEqual(saved.analysis.cost_observations.repeated_user_input.necessary_decisions, ['独立 Gate 确认']);
+  assert.equal(readJson(path.join(dir, 'session.json')).review_status, 'unreviewed');
+  assert.equal(fs.existsSync(path.join(dir, 'review.json')), false);
   assert.equal(evidenceHash(dir), evidence_hash);
-  assert.ok(fs.existsSync(path.join(assessmentDir(root, campaignId, sessionId), 'report.md')));
+  const reportMarkdown = fs.readFileSync(path.join(assessmentDir(root, campaignId, sessionId), 'report.md'), 'utf8');
+  assert.match(reportMarkdown, /token.*未知/);
+  assert.match(reportMarkdown, /独立 Gate 确认/);
   const { server, url } = await startServer(root, campaignId);
   try {
     const base = new URL(url).origin, overview = await fetch(`${base}/api/campaign`).then(x => x.json());
@@ -180,7 +230,7 @@ test('assessment is evidence-bound and direct human review requires a local toke
     assert.equal((await post(review, 'bad')).status, 403);
     assert.equal((await post({ ...review, evidence_hash: 'changed' })).status, 400);
     assert.equal((await post(review)).status, 200);
-    assert.equal((await fetch(`${base}/api/sessions/${sessionId}/evidence?event=1`).then(x => x.json())).events[0].label, '323');
+    assert.equal((await fetch(`${base}/api/sessions/${sessionId}/evidence?event=1`).then(x => x.json())).events[0].label, '复核失败后，用户独立确认 Gate override');
     const old = await fetch(endpoint).then(x => x.json());
     assert.equal((await post({ ...review, verdict: 'fail', reason: '复核后发现问题', amend_reason: '纠正误判', expected_review_hash: old.hash })).status, 200);
     assert.equal(fs.readdirSync(path.join(dir, 'reviews')).length, 1);

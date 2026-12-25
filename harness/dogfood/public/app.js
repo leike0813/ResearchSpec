@@ -29,6 +29,21 @@ function renderReport(report,hash){const f=report.facts,a=report.analysis,box=do
   s=section('宿主做了什么');s.append(node('p',a.summary));const actions=node('ul');for(const x of a.actions){const li=node('li');add(li,document.createTextNode(x.text),refs(x.refs));actions.append(li);}s.append(actions);if(!a.actions.length)s.append(node('p','没有可确认的宿主行动。','warning'));box.append(s);
   s=section('交付物与文件变化');const changed=node('p',!f.changed_known?'变更清单缺失，无法确认文件变化。':f.changed.length?`封存文件变化：${f.changed.join('、')}`:'没有文件变化。');s.append(changed);const deliveries=node('ul');for(const x of a.deliverables){const li=node('li');add(li,node('strong',`${x.path}：`),document.createTextNode(x.assessment),refs(x.refs));deliveries.append(li);}s.append(deliveries);if(!a.deliverables.length)s.append(node('p','报告未识别到交付物。','hint'));box.append(s);
   s=section('判定依据');s.append(claimRow('前置条件',a.precondition));for(const x of a.assertions){const wrap=node('div',undefined,'assertion');wrap.append(claimRow(`断言 ${x.index+1}：${f.scenario.hard_assertions[x.index]}`,x));s.append(wrap);}const score=node('ul');for(let i=0;i<scoreKeys.length;i++){const x=a.scores[scoreKeys[i]],li=node('li');add(li,node('strong',`${scoreNames[i]} ${x.value??'未知'}/3：`),document.createTextNode(x.reason),refs(x.refs));score.append(li);}s.append(score);box.append(s);
+  if(a.cost_observations){
+    const {pre_work_reads:reads,framework_maintenance:maintenance,repeated_user_input:input}=a.cost_observations;
+    const list=items=>items===null?'未知':items.join('、')||'无';
+    s=section('成本观察');
+    for(const [label,item] of [
+      [`工作前读取 ${list(reads.files)}，上下文 token ${reads.context_tokens??'未知'}`,reads],
+      [`额外维护 ${list(maintenance.files)}，操作 ${list(maintenance.operations)}`,maintenance],
+      [`重复提问 ${input.count??'未知'} 次，另需决定 ${list(input.necessary_decisions)}`,input],
+    ]){
+      const p=node('p',`${label}。 ${item.reason}`);
+      p.append(refs(item.refs));
+      s.append(p);
+    }
+    box.append(s);
+  }
   s=section('为什么这样判、失败模式与限制');add(s,node('p',a.recommendation.reason),refs(a.recommendation.refs),node('p',`失败模式：${a.recommendation.failure_modes.map(x=>modeNames[x]||x).join('、')||'无'}`),node('p',`证据缺口：${f.evidence_gaps.join('、')||'无'}`));if(f.issue)s.append(node('p',`运行问题：${f.issue}`,'warning'));box.append(s);
   const evidence=node('div',undefined,'evidence');evidence.id='evidence-preview';evidence.append(node('p','点按报告中的证据引用，可在这里核对原始片段。','hint'));box.append(evidence);
   return box;}

@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { stringify } from "yaml";
 
 import { parseCapabilityGraphProfile } from "../src/core/contracts/capability-graph.js";
+import { loadCapabilityRegistry } from "../src/capabilities/registry.js";
 
 import {
   evaluateGraphFrontier,
@@ -49,6 +50,7 @@ async function startGraphChildRun(input: Omit<Parameters<typeof startGraphChildR
 import { loadGraphWorkspaceIndex } from "../src/core/runtime/graph-workspace-index.js";
 import { GRAPH_PROFILE, graphTestCapabilityRegistry, graphTestCapabilityRegistryForGraph, graphTestCapabilityRegistryForGraphs, sha256, writeBaseWorkspace } from "./helpers/graph-workspace.js";
 import { ACADEMIC_PIPELINE_GRAPH_PROFILE, ACADEMIC_PIPELINE_GRAPH_PROFILE_TEXT } from "../src/arsu-converter/workflow/graph-profiles/academic-pipeline.js";
+import { ACADEMIC_PAPER_GRAPH_PROFILE_TEXT } from "../src/arsu-converter/workflow/graph-profiles/academic-paper.js";
 import { RESEARCH_MAIN_GRAPH_PROFILE_TEXT } from "../src/arsu-converter/workflow/graph-profiles/research-main.js";
 
 const TIME_0 = "2026-08-15T12:00:00+08:00";
@@ -338,6 +340,37 @@ void test("subgraph bindings validate parent roles against child profile", () =>
   assert.ok(validateSubgraphNodeBindings(parent, "sub", wrongChild).some((item) => item.includes("identity mismatch")));
 });
 
+void test("writing mid-entry consumes existing research without inventing a research run or Gate", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "researchspec-writing-entry-"));
+  try {
+    const workspace = await writeBaseWorkspace(root);
+    await writeFile(path.join(workspace, "profiles", "academic-pipeline.yaml"), ACADEMIC_PIPELINE_GRAPH_PROFILE_TEXT);
+    await writeFile(path.join(workspace, "profiles", "academic-paper.yaml"), ACADEMIC_PAPER_GRAPH_PROFILE_TEXT);
+    const file = (role: string) => ({ role, path: `${role}.md`, type: "markdown", purpose: role });
+    const inputs = ["annotated_bibliography", "synthesis_report"].map(file);
+    const parent = await startGraphRun({
+      index: await loadGraphWorkspaceIndex(workspace), profileId: "academic-pipeline", confirmedBy: "researcher",
+      command: {
+        ...startCommand("academic-pipeline", "write"), entry_id: "mid-entry", route_ref: "academic-pipeline:mid-entry",
+        handoff_inputs: inputs, planned_outputs: ["manuscript_draft", "initial_citation_report"].map(file),
+      },
+    });
+    const index = await loadGraphWorkspaceIndex(workspace);
+    assert.deepEqual(currentFrontier(index).pending_subgraph_starts.map(item => item.node_id), ["write"]);
+    const capabilityRegistry = await loadCapabilityRegistry();
+    const start = () => startGraphChildRunRuntime({ index, capabilityRegistry, parentRunId: parent.run_id, nodeId: "write", startedAt: TIME_0 });
+    await assert.rejects(start, { details: { role: "annotated_bibliography", path: inputs[0].path } });
+    for (const input of inputs) await writeFile(path.join(root, input.path), input.role);
+    const child = await start();
+    assert.equal(child.run.authorization_origin, "parent_run");
+    assert.deepEqual(child.handoff.inputs.map(item => item.path), inputs.map(item => item.path));
+    const resumed = await loadGraphWorkspaceIndex(workspace);
+    assert.equal(resumed.runs.find(item => item.run?.run_id === parent.run_id)?.nodeEntries.length, 0);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 void test("eligible subgraph start creates one deterministic parent-bound child run", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "researchspec-child-run-"));
   try {
@@ -473,14 +506,20 @@ void test("revision rounds use distinct node files and scan without duplicate di
     let index = await loadGraphWorkspaceIndex(workspace);
     const started = await startGraphRun({ index, profileId: "revision-loop", command: startCommand("revision-loop", "revision"), confirmedBy: "researcher" });
     index = await loadGraphWorkspaceIndex(workspace);
-    await submitGraphNode({ index, runId: started.run_id, nodeId: "revision", round: 1, outputs: [{ role: "revised_manuscript", path: "revised-1.md" }], submittedAt: "2026-08-15T12:10:00+08:00" });
+    const planned = index.runs[0].handoff?.frontmatter.outputs;
+    assert.ok(planned?.some(({ role }) => role === "revised_manuscript"));
+    const first = { role: "revised_manuscript", path: "论文/返修/第一轮.md" };
+    const second = { role: "revised_manuscript", path: "论文/返修/第二轮.md" };
+    await submitGraphNode({ index, runId: started.run_id, nodeId: "revision", round: 1, outputs: [first], submittedAt: "2026-08-15T12:10:00+08:00" });
     index = await loadGraphWorkspaceIndex(workspace);
     await recordGraphDecision({ index, runId: started.run_id, decisionId: "outcome", round: 1, choice: "continue", decidedBy: "researcher", decidedAt: "2026-08-15T12:15:00+08:00" });
     index = await loadGraphWorkspaceIndex(workspace);
-    await submitGraphNode({ index, runId: started.run_id, nodeId: "revision", round: 2, outputs: [{ role: "revised_manuscript", path: "revised-2.md" }], submittedAt: "2026-08-15T12:20:00+08:00" });
+    await submitGraphNode({ index, runId: started.run_id, nodeId: "revision", round: 2, outputs: [second], submittedAt: "2026-08-15T12:20:00+08:00" });
     index = await loadGraphWorkspaceIndex(workspace);
     assert.equal(index.diagnostics.filter((item) => item.code === "node_id_duplicate").length, 0);
-    assert.equal(index.runs[0].nodeEntries.filter((item) => item.node?.node_id === "revision").length, 2);
+    const revisions = index.runs[0].nodeEntries.filter(({ node }) => node?.node_id === "revision");
+    assert.deepEqual(new Map(revisions.map(({ node }) => [node?.round, node?.outputs])), new Map([[1, [first]], [2, [second]]]));
+    assert.deepEqual(index.runs[0].handoff?.frontmatter.outputs, planned);
   } finally {
     await rm(root, { recursive: true, force: true });
   }

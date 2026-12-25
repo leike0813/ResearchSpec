@@ -10,7 +10,7 @@ ResearchSpec 只安装 **1 个固定入口（`researchspec-navigate`）**，其�
 
 ## 唯一固定入口：`researchspec-navigate`
 
-`researchspec-navigate` 是唯一投影到宿主工具目录中的基础 Skill（或命令包装，取决于 `--delivery`）。它负责处理自然语言请求、路由模糊或跨能力目标、维护任务笔记，并执行人工确认边界。
+`researchspec-navigate` 是宿主目录中唯一的基础 Skill 或命令入口。它核对上下文和当前状态，就地维护记录，为完整流程推荐匹配的 Graph。遇到宽泛请求，Skill 查路由参考，纯命令入口可直接检索 Procedure 和 `list profiles`，两者都先核实实际的 profile 指令。
 
 对于经过审查的宿主，`researchspec init` 还会安装：
 - **项目入口规则**（例如 Codex/OpenCode 的 `AGENTS.md` 托管区域、Claude Code 的 `.claude/rules/researchspec.md`、Cursor 的 `.cursor/rules/researchspec.mdc`），让宿主在新会话中注意到 ResearchSpec。

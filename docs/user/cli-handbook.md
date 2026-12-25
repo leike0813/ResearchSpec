@@ -7,9 +7,9 @@ ResearchSpec separates **human/Agent collaboration** from **deterministic workfl
 ## Typical flows
 
 1. **Initialize a project**: `researchspec init . --tools <id>` prepares `researchspec/` and projects `researchspec-navigate` into your AI agent(s) without starting research.
-2. **Discover capabilities on demand**: `researchspec list procedures --query "<goal>"` -> `researchspec show procedure:<id>` -> `researchspec instructions procedure:<id>`.
-3. **Run ordinary work (Standalone)**: Execute the loaded Procedure and save deliverables outside `researchspec/`. No graph run is created.
-4. **Run governed workflows (Graph)**: `researchspec status --json` -> `researchspec instructions <selector> --json` -> `start` / `decide` / `advance` -> `status --json`.
+2. **Recover context** with `researchspec status --json`, the available `RESEARCH.md` and relevant materials. Resume a related unfinished run through its exact instructions.
+3. **Ordinary work** uses `list procedures --query "<original request>"` -> `show procedure:<id>` -> `instructions procedure:<id>`. Keep outputs outside `researchspec/` even across sessions.
+4. **Complete workflows or formal controls** use `instructions profile:<id> --json`. Offer a matching entry and wait for confirmation before starting a root run. Follow `status --json` -> `instructions <selector> --json` -> `start` / `decide` / `advance` -> `status --json`.
 5. **Add optional domains or Zotero**: `researchspec plugin list --summary` / `researchspec plugin install <domain-id> --yes`, or `researchspec update --literature-adapters zotero-library`.
 
 ## Discovery boundary
@@ -54,6 +54,7 @@ A valid selector shape does not imply that the action is available in the curren
 | `gate` | `gate:<run-id>/<gate-id>[@round]` |
 | `decision` | `decision:<run-id>/<decision-id>[@round]` |
 | `change` | `change:<change-id>` |
+| `schema` | `schema:academic-research` |
 | `spec` | `spec:project`<br>`spec:sources`<br>`spec:claims`<br>`spec:manuscript` |
 | `profile` | `profile:<profile-id>` |
 | `tool` | `tool:<tool-id>` |
@@ -104,7 +105,7 @@ researchspec init . --tools codex --literature-adapters zotero-library
 
 Refresh selected generated agent files
 
-- When to use: Run after upgrading the CLI, or to switch delivery mode, Zotero Adapter, hybrid search, or writing guard without touching research files.
+- When to use: Run after upgrading the CLI, or to switch delivery mode, Zotero Adapter, hybrid search, or writing guard without touching research files. Use --migrate-workspace to preview conversion of a recognized historical workspace; --yes executes and --dry-run takes precedence.
 - Workspace: `required`
 - Static effect: `write`
 - Related commands: `init`, `status`, `doctor`
@@ -116,19 +117,26 @@ Refresh selected generated agent files
 | `--literature-adapters <ids>` | no | replace selected literature Adapters |
 | `--procedure-search <mode>` | no | offline or hybrid; explicit hybrid prepares or refreshes optional local search resources |
 | `--paper-humanizer-guard <mode>` | no | on or off; omitted preserves the configured preference |
+| `--migrate-workspace` | no | preview or explicitly convert a recognized historical workspace |
 
 #### Input shape
 
-Optional replacement or extension selections for an existing current workspace.
+Optional replacement or extension selections for an existing current workspace, or explicit conversion of a recognized historical workspace.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `path` | `directory path` | no | Project root containing the workspace. |
+| `path` | `directory path` | no | Project root containing the workspace, or the workspace directory itself when migrating. |
 | `--tools` | `all \| none \| comma-separated tool IDs` | no | Refresh or add this tool subset. |
 | `--delivery` | `skills \| commands \| both` | no | Replace the generated delivery mode; omission preserves current intent. |
 | `--literature-adapters` | `all \| none \| comma-separated Adapter IDs` | no | Replace the selected Adapter set. |
 | `--procedure-search` | `offline \| hybrid` | no | Preserve selection when omitted; explicit hybrid prepares or refreshes local search resources. |
 | `--paper-humanizer-guard` | `on \| off` | no | Enable or disable the project-level writing guard; omission preserves current intent. |
+| `--migrate-workspace` | `boolean` | no | Preview or explicitly convert a recognized historical workspace; preview is the default, --yes executes and --dry-run takes precedence. |
+
+Constraints:
+
+- --migrate-workspace cannot be combined with --tools, --delivery, --literature-adapters, --procedure-search or --paper-humanizer-guard.
+- When migrating, [path] and --workspace are mutually exclusive.
 
 Examples:
 
@@ -136,6 +144,8 @@ Examples:
 researchspec update
 researchspec update --procedure-search hybrid
 researchspec update --literature-adapters none
+researchspec update --migrate-workspace --dry-run
+researchspec update --migrate-workspace --yes
 ```
 
 ## Control plane
@@ -144,7 +154,7 @@ researchspec update --literature-adapters none
 
 Show workspace state, active runs, and next valid selectors
 
-- When to use: Run first when resuming work or inspecting active runs, frontier nodes, pending Gates/Decisions, and installed tools or plugins.
+- When to use: Start research with status --json. data.research_context reports availability of RESEARCH.md (overview) and RESEARCH-HISTORY.md (history) without reading their contents. Check active runs, frontier nodes, pending Gates/Decisions and installed tools or plugins here.
 - Workspace: `required`
 - Static effect: `read`
 - Related commands: `instructions`, `show`, `list`
@@ -162,9 +172,9 @@ researchspec status --json
 
 ### `researchspec instructions <selector>`
 
-Load the executable contract for a procedure, profile, run, node, Gate, Decision, or change
+Read stable spec guidance or a procedure, profile, run, node, Gate, Decision or change contract
 
-- When to use: Run before executing a Procedure or taking any graph action; returns prerequisites, input/output roles, blockers, and required confirmations.
+- When to use: Use `spec:<id>` in a current workspace for guidance and an empty template. Read the project file for actual commitments. For Procedure and graph actions, inspect prerequisites, roles, blockers and confirmations before execution.
 - Workspace: `required`
 - Static effect: `read`
 - Related commands: `status`, `start`, `advance`, `decide`
@@ -175,16 +185,17 @@ Load the executable contract for a procedure, profile, run, node, Gate, Decision
 
 #### Input shape
 
-One exact procedure or graph control/inspection selector.
+One stable spec, procedure or graph selector.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `selector` | `procedure:... \| profile:... \| run:... \| node:<run>/<node>[@round] \| gate:... \| decision:... \| change:...` | yes | Procedure or current graph item whose action contract is needed. |
+| `selector` | `spec:<id> \| procedure:... \| profile:... \| run:... \| node:<run>/<node>[@round] \| gate:... \| decision:... \| change:...` | yes | Spec guidance is read-only and grants no action. Use the exact selector for an execution contract. |
 | `--input` | `YAML/JSON material bindings` | no | Standalone Procedure context only: inputs[{role,path}\|{role,value}], planned outputs[{role,path}]. Omitted arrays are uninspected; empty arrays inspect declared omissions. |
 
 Examples:
 
 ```bash
+researchspec instructions spec:claims --json
 researchspec instructions procedure:deep-research --json
 researchspec instructions profile:academic-paper --json
 researchspec instructions node:run-01/draft --json
@@ -194,7 +205,7 @@ researchspec instructions node:run-01/draft --json
 
 Start a confirmed root graph run or an authorized child subgraph
 
-- When to use: Run only when the task needs formal Gates, Decisions, parallel/join steps, or revision rounds, after confirming the profile entry summary.
+- When to use: Start a matching complete workflow or required formal controls after explicit confirmation of the root profile entry. Start bound children under the frozen graph authorization.
 - Workspace: `required`
 - Static effect: `write`
 - Related commands: `status`, `instructions`
@@ -350,24 +361,25 @@ researchspec list profiles
 
 ### `researchspec show <selector>`
 
-Inspect full metadata for one procedure, profile, run, node, or change
+Inspect the built-in research schema or one procedure, profile, run, node or change
 
-- When to use: Run after `list` to inspect one candidate's input/output roles, eligibility, or current state before loading full instructions.
+- When to use: Discover which stable specs apply, even outside a project, or inspect a candidate's roles, eligibility or current state before loading instructions.
 - Workspace: `optional`
 - Static effect: `read`
 - Related commands: `list`, `check`
 
 #### Input shape
 
-One exact procedure, profile, run, node, or project change selector.
+One research schema, procedure, profile, run, node or project change selector.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `selector` | `procedure:... \| profile:... \| run:... \| node:... \| change:...` | yes | Exact item to inspect. |
+| `selector` | `schema:academic-research \| procedure:... \| profile:... \| run:... \| node:... \| change:...` | yes | The schema lists spec purposes and usage cues without project values or templates. |
 
 Examples:
 
 ```bash
+researchspec show schema:academic-research --json
 researchspec show procedure:academic-paper --json
 researchspec show profile:deep-research
 researchspec show run:run-01
@@ -532,7 +544,7 @@ A safe change ID, target stable specs, and optional supporting documents.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `change-id` | `safe kebab-case ID` | yes | New project change directory and selector identity. |
+| `change-id` | `safe unique ID` | yes | Unused across active and archived changes. The name archive is reserved. |
 | `--targets` | `comma-separated project.md \| sources.yaml \| claims.yaml \| manuscript.yaml` | yes | Stable specs whose meaning may change. |
 | `--with` | `comma-separated design \| tasks \| delta` | no | Optional supporting documents; duplicates are ignored. |
 
@@ -544,9 +556,9 @@ researchspec propose refine-scope --targets project.md,claims.yaml --with delta
 
 ### `researchspec decide <selector>`
 
-Record a human verdict on a Gate, graph Decision, or project change
+Record a human decision or mark an accepted project change as applied
 
-- When to use: Run when a human explicitly confirms a formal Gate verdict, overrides a failed Gate, chooses a graph branch, or resolves a proposed spec change.
+- When to use: Record an explicit human choice for a Gate, override, graph branch or project change. Acceptance leaves specs untouched. After editing and verifying every approved target, use `--mark-applied` alone.
 - Workspace: `required`
 - Static effect: `write`
 - Related commands: `instructions`, `show`, `archive`
@@ -554,6 +566,7 @@ Record a human verdict on a Gate, graph Decision, or project change
 | Command option | Required | Purpose |
 | --- | --- | --- |
 | `--decision <choice>` | no | accept, reject, defer, or supersede |
+| `--mark-applied` | no | record verified application of an accepted change, preserving its decision |
 | `--actor-name <name>` | no | human actor name |
 | `--reason <text>` | no | decision rationale |
 | `--verdict <verdict>` | no | Gate verdict: pass, pass_with_conditions, or fail |
@@ -563,11 +576,12 @@ Record a human verdict on a Gate, graph Decision, or project change
 
 #### Input shape
 
-One selector-specific human decision; option groups cannot be mixed.
+Choose one decision or application action for the selector.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `change:<id>` | `--decision + --actor-name + optional --reason` | no | Project change outcome: accept, reject, defer, or supersede. |
+| `change:<id>` | `--decision + --actor-name + --reason` | no | Project change outcome: accept, reject, defer, or supersede. |
+| `change:<id>` | `--mark-applied` | no | Attest that the accepted scope matches the current specs after verifying references and delta results. |
 | `gate:<run>/<gate>` | `--verdict + --actor-name + optional --reason` | no | Append pass, pass_with_conditions, or fail. |
 | `gate:<run>/<gate>` | `--override + --actor-name + --reason` | no | Approve the current failed Gate override. |
 | `decision:<run>/<decision>` | `--choice + --actor-name + optional --reason` | no | Record the confirmed branch choice. |
@@ -583,13 +597,14 @@ Examples:
 researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"
 researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"
 researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"
+researchspec decide change:refine-scope --mark-applied
 ```
 
 ### `researchspec archive <change-id>`
 
 Archive a finalized project change after resolution
 
-- When to use: Run after a proposed change has been applied to stable specs (or rejected/deferred/superseded) to close it out cleanly.
+- When to use: Archive the current verified applied, rejected or superseded change. Deferred changes remain active. Use the original change selector to inspect history.
 - Workspace: `required`
 - Static effect: `write`
 - Related commands: `list`, `show`
@@ -600,7 +615,7 @@ One project change ID.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `change-id` | `safe change ID` | yes | Applied, rejected, deferred, or superseded change to archive. |
+| `change-id` | `safe change ID` | yes | Applied, rejected or superseded change to archive. |
 
 Examples:
 

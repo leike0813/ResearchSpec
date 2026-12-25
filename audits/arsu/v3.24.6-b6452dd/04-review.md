@@ -40,8 +40,8 @@
 | `academic-paper-reviewer:methodology-focus` | Methodology-focused review | 7 / 2,120 | 0 / 0 | 1 / 1,305 | 100% (4/4) | none | none |
 | `academic-paper-reviewer:guided` | Guided review | 12 / 3,841 | 0 / 0 | 3 / 2,753 | 100% (4/4) | none | none |
 | `academic-paper-reviewer:calibration` | Reviewer calibration | 13 / 4,569 | 0 / 0 | 2 / 2,364 | 25% (1/4) | gap:FNR, gap:FPR, gap:gold set | none |
-| `academic-pipeline:end-to-end` | End-to-end pipeline | 26 / 10,254 | 1 / 136 | 24 / 58,048 | 80% (4/5) | none | Stage 1 RESEARCH |
-| `academic-pipeline:resume_from_passport` | Resume from passport reset boundary | 9 / 5,864 | 1 / 136 | 26 / 59,001 | 40% (2/5) | gap:reset boundary, gap:awaiting_resume, gap:consumes_hash | none |
+| `academic-pipeline:end-to-end` | End-to-end pipeline | 26 / 10,254 | 1 / 136 | 24 / 47,100 | 80% (4/5) | none | Stage 1 RESEARCH |
+| `academic-pipeline:resume_from_passport` | Resume from passport reset boundary | 9 / 5,864 | 1 / 136 | 26 / 48,053 | 40% (2/5) | gap:reset boundary, gap:awaiting_resume, gap:consumes_hash | none |
 | `sr-screener:protocol` | Screening protocol | 4 / 828 | 0 / 0 | 1 / 353 | 33% (1/3) | gap:eligibility criteria, missing:inclusion and exclusion | none |
 | `sr-screener:quick` | Single reviewer triage | 4 / 763 | 0 / 0 | 1 / 306 | 100% (3/3) | none | none |
 | `sr-screener:pilot` | Pilot calibration | 6 / 942 | 0 / 0 | 3 / 3,039 | 100% (3/3) | none | none |
@@ -117,9 +117,9 @@
 
 | artifact | path | sha256 |
 |---|---|---|
-| parity report | `artifacts/generated/capability-parity-report.json` | `03219aa1e26d311ec37889d4740697eba145da79fee4f99594f2db90a231f9f8` |
-| mode-capability review HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-capability-review.html` | `06907ed825ea407fcfc3b885d7a98412ab5f6f0266cf24aae5c782571f33ee70` |
-| graph-match assessment HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-graph-match-assessment.html` | `c8342e07373ac4fae9d9510b9b58b6fd1281dbd6594b53a571e5912b28978f78` |
+| parity report | `artifacts/generated/capability-parity-report.json` | `244d6610736619de99bcb42675e7f0ce653604fe360aba8dd842fdda9ee1e36e` |
+| mode-capability review HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-capability-review.html` | `0bc07594855b9cd2720720a44acb61841658ec07500cd57b5ecc393ed15060de` |
+| graph-match assessment HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-graph-match-assessment.html` | `efe55b7c75ab4411e27a8e31f71e8ac8feceb11c7f7c515ab4441465ecf1cd95` |
 | gap semantic review HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-gap-semantic-review.html` | `ab68574a2707e8845a27042098264c1a1dc0ecf07c4f3103db67d72935792837` |
 
 ## Semantic Review

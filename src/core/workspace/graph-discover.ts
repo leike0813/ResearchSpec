@@ -37,7 +37,7 @@ export async function resolveGraphWorkspace(cwd: string, explicitWorkspace?: str
 export async function requireGraphWorkspace(cwd: string, explicitWorkspace?: string): Promise<string> {
   const resolution = await resolveGraphWorkspace(cwd, explicitWorkspace);
   if (resolution.status === "found") return resolution.workspace;
-  if (resolution.status === "unsupported") throw new Error(`Unsupported graph workspace format: ${resolution.path} (${resolution.reason})`);
+  if (resolution.status === "unsupported") throw new Error(`Unsupported graph workspace format: ${resolution.path} (${resolution.reason}). From the project root preview with researchspec update --migrate-workspace --dry-run.`);
   if (resolution.status === "invalid") throw new Error(`Invalid graph workspace path: ${resolution.path}`);
   throw new Error("No schema 2 researchspec workspace found.");
 }

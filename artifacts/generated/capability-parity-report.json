@@ -8,10 +8,10 @@
     "knowledge_refs_referenced": 1
   },
   "summary": {
-    "total": 77,
-    "operational": 77,
-    "avg_section_coverage": 0.9592502714796317,
-    "avg_rule_coverage": 0.9773483885728783,
+    "total": 78,
+    "operational": 78,
+    "avg_section_coverage": 0.9597727038965596,
+    "avg_rule_coverage": 0.977638793847585,
     "below_section_threshold": [],
     "below_rule_threshold": [],
     "output_missing": [],
@@ -1727,6 +1727,26 @@
         "longitudinal dimension\", \"the perspective of those being evaluated\"). It is NEVER a",
         "An INSIGHT must be a genuinely new understanding or connection. The following do NOT qualify:"
       ],
+      "output_format_preserved": true,
+      "flow_sections_retained": []
+    },
+    {
+      "capability_id": "workspace-organization",
+      "maturity": "operational",
+      "skill_lines": 66,
+      "knowledge_refs": 2,
+      "knowledge_artifacts": 0,
+      "knowledge_coverage": 1,
+      "knowledge_refs_referenced": 1,
+      "knowledge_refs_unreferenced": [],
+      "upstream_sections": 0,
+      "covered_sections": 0,
+      "section_coverage": 1,
+      "upstream_rules": 0,
+      "covered_rules": 0,
+      "rule_coverage": 1,
+      "uncovered_sections": [],
+      "uncovered_rules": [],
       "output_format_preserved": true,
       "flow_sections_retained": []
     }

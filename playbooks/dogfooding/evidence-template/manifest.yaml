@@ -36,4 +36,17 @@ human_corrections: 0
 resume_attempts: 0
 successful_resumes: 0
 resume_success_rate: N/A
+cost_observations:
+  pre_work_reads:
+    files: null
+    context_tokens: null
+    evidence_paths: []
+  framework_maintenance:
+    files: null
+    operations: null
+    evidence_paths: []
+  repeated_user_input:
+    count: null
+    necessary_decisions: null
+    evidence_paths: []
 notes: ""

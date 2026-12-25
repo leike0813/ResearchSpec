@@ -5,7 +5,7 @@ Define the current graph-based protocol by which ARSU Skills enter, run, and com
 
 ### Requirement: Current File-Based ARSU Runtime Protocol
 
-ResearchSpec SHALL support a stateless standalone procedure protocol and retain the existing graph runtime protocol. Standalone procedures MAY exchange explicit ordinary project-relative file paths but SHALL NOT create run handoffs or mutate `researchspec/`. Ordinary task notes under `work/researchspec-notes/` SHALL NOT be part of this runtime protocol and SHALL NOT be scanned, validated, or mutated by the CLI. Graph execution SHALL remain `status -> instructions <selector> -> start/decide/advance -> status` and the CLI SHALL remain its only state mutation authority.
+Standalone procedures SHALL exchange explicit ordinary project-relative paths without hidden state or mutations to `researchspec/`. Local work records SHALL remain outside the runtime protocol and SHALL NOT be scanned, validated or mutated by the CLI. Graph execution SHALL retain `status -> instructions <selector> -> start/decide/advance -> status` with CLI-only state mutations.
 
 #### Scenario: Standalone procedures compose
 - **WHEN** one direct procedure's output is needed by another
@@ -28,7 +28,7 @@ ResearchSpec SHALL support a stateless standalone procedure protocol and retain 
 - **THEN** the activation packet and engine frontier remain authoritative
 
 #### Scenario: Task notes stay outside the runtime protocol
-- **WHEN** a workspace contains task notes under `work/researchspec-notes/`
+- **WHEN** a workspace contains local work records beside the research materials
 - **THEN** the CLI does not scan, validate, or mutate them
 - **AND** they do not affect any run, node, or frontier
 

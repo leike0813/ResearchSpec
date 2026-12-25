@@ -4,22 +4,27 @@
 
 ## 1. 文件 owner
 
-四份 stable specs 拥有已确认的研究承诺；graph profiles 拥有能力执行图；每个 run 拥有 frozen graph 与 lifecycle；每个 node instance 拥有状态、Gate attempts 和 Decisions；handoff 拥有边界 input/output role/path；project change 拥有尚未应用的高影响更新。
+四份 stable specs 保存已确认的研究承诺。graph profiles 定义能力执行图，每个 run 保存 frozen graph 与 lifecycle。
+node instance 记录状态、Gate attempts 和 Decisions。handoff 声明边界 input/output role/path。
+project change 记录对已有承诺的实质修改、用户决定与应用结果，归档后保留原有身份。
 
-边界论文、报告、review、图表和数据位于 `researchspec/` 外。Private working material 位于 owning
-项目外的普通 `work/`，需要跨 run 使用时通过 handoff 明确声明。
+论文、报告、评审、图表和数据保存在项目内、`researchspec/` 外，跨 run 使用时通过 handoff 声明。
 
-普通任务笔记位于 `work/researchspec-notes/`，由 Navigate 主 Agent 维护持续工作的非正式进展。
-它不属于 runtime owner 或协议，CLI 不扫描、校验或修改，也不影响 run、node 或 frontier。
+用户可编辑根 `RESEARCH.md` 中的现状和材料入口，按需在 `RESEARCH-HISTORY.md` 保留重要事件及依据。
+材料旁的 README 或等效报告用于交接工作细节。CLI 不从这些文档推导流程状态，也不修改正文。
 
 ## 2. 派生视图
 
 Status、list、show、history、parent/child summaries 和 frontier 均通过扫描当前 files 得到。Child
 control 的 parent reference 是唯一关系事实；不会持久化 children list 或全局 index。
+`status --json` 的 `data.research_context.overview` 与 `data.research_context.history` 分别给出
+`present`、`missing` 或 `unavailable`，只检查安全文件元数据，不读取正文或凭此授权流程。
 
 ## 3. Agent 边界
 
-Capability producer 维护语义文件、stable specs、changes 和自身 handoff。ResearchSpec CLI 独占 run/node mutation。Companion 将 profile、verification 和 decision 对话连接到这些 owner。Plugin 和 Adapter 只能把 working result 返回原 producer。
+Capability producer 交付语义文件。主 Agent 验证路径、证据与限制后，按需更新普通工作和正式流程共享的
+研究上下文。worker 只返回结果。ResearchSpec CLI 独占 run/node 写入权，Companion 将用户决定交给
+对应的治理操作。Plugin 和 Adapter 只能把工作结果返回原 producer。
 
 ## 4. 两层 spec-driven 治理
 

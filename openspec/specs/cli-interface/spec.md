@@ -275,6 +275,18 @@ literature-Adapter health, and diagnostic counts. Growing collections SHALL expo
   status result
 - **AND** the JSON envelope SHALL not include the unbounded diagnostic list
 
+### Requirement: Bounded discovery of project context
+
+`status --json` SHALL report availability of the two conventional root context documents using only bounded safe file metadata. It SHALL NOT follow links, load or summarize the prose, scan work directories, index history, authorize writes or expose context as workflow state. Missing or unsafe optional context alone SHALL NOT invalidate the workspace.
+
+#### Scenario: A project has long history and nested work
+- **WHEN** status runs before research
+- **THEN** the coordinator can distinguish present, absent and unavailable context for each role without receiving the files, external paths or their history in the status payload
+
+#### Scenario: The overview is a symlink
+- **WHEN** a context file is unsafe or inaccessible
+- **THEN** status reports unavailability without reading its target, changing any files or masking independent workspace errors
+
 ### Requirement: Catalog-aware contextual help
 The CLI SHALL parse contextual help targets by skipping recognized option values and matching the longest catalog command path.
 
@@ -289,7 +301,7 @@ The CLI SHALL parse contextual help targets by skipping recognized option values
 ### Requirement: Current Bootstrap Options
 
 `init` and `update` SHALL accept `--literature-adapters <ids>` alongside tool
-selection while exposing no runtime-profile, migration, rollback or runtime
+selection while exposing no runtime-profile, runtime-migration, rollback or runtime
 plan-hash option.
 
 #### Scenario: Adapter expression is supplied
@@ -307,6 +319,11 @@ plan-hash option.
 
 - **WHEN** a user supplies `--profile`, `--migrate-runtime`, `--rollback` or a runtime expected-plan option
 - **THEN** the CLI SHALL reject the option without modifying the workspace
+
+#### Scenario: Dedicated workspace conversion
+- **WHEN** a user selects `update --migrate-workspace`
+- **THEN** the CLI SHALL separate conversion from selection changes and reject conflicting options without writes
+- **AND** `init` SHALL reject this option
 
 ### Requirement: Agent Delivery Selection
 
@@ -336,12 +353,15 @@ reported before config, manifest, or projection writes begin.
 - **AND** ordinary generated file paths SHALL not be listed outside drift or conflict diagnostics
 
 ### Requirement: Unsupported Workspace Is Zero-Write
-Every command that discovers an old or unknown workspace SHALL stop before planning or performing a
-write.
+Every ordinary command SHALL stop before planning or performing writes to old or unknown workspaces. Only explicit workspace conversion or recovery may handle a recognized historical source. Unknown formats always remain read-only.
 
 #### Scenario: Update sees an old workspace
-- **WHEN** `update` encounters old `runs/current` authority
+- **WHEN** ordinary `update` without explicit migration encounters old `runs/current` authority
 - **THEN** it returns an unsupported-format error and leaves all bytes unchanged
+
+#### Scenario: Ordinary confirmation does not opt into conversion
+- **WHEN** an old project receives `update --yes`
+- **THEN** it returns workspace_unsupported without touching the project
 
 ### Requirement: Bootstrap Delivery Option
 `init` and `update` SHALL accept `--delivery <skills|commands|both>`. Current workspaces SHALL retain their configured value when omitted, and init SHALL safely extend an existing current workspace.
@@ -383,7 +403,7 @@ Instructions for a graph profile SHALL expose each legal entry as structured dat
 
 ### Requirement: Runtime Inspection And Packing Match The Typed Catalog
 
-`instructions` SHALL accept graph selectors, change selectors, and `procedure:<id>`. `show` SHALL accept profile, run, node, change, and procedure selectors. `pack` scopes SHALL remain unchanged and exclude ordinary external deliverables.
+`instructions` SHALL accept graph, change, procedure and `spec:<id>` selectors. `show` SHALL accept profile, run, node, change, procedure and `schema:academic-research` selectors. Research Schema and spec selectors are bounded read interfaces with no workflow mutation or activation authority. Pack scopes SHALL remain unchanged and exclude ordinary external deliverables.
 
 #### Scenario: Procedure instructions are requested
 - **WHEN** a caller requests `instructions procedure:<id>` in a current workspace
@@ -404,6 +424,14 @@ Instructions for a graph profile SHALL expose each legal entry as structured dat
 #### Scenario: One owner is packed
 - **WHEN** a caller packs `run:<id>` or `change:<id>`
 - **THEN** the archive contains only ResearchSpec-owned files for that owner
+
+#### Scenario: Discover then inspect a spec
+- **WHEN** the caller requests `show schema:academic-research` then `instructions spec:claims`
+- **THEN** the first response lists identities, purposes and usage cues for four specs, and the second returns only claims guidance, its path and template without bulk loading project content into the response
+
+#### Scenario: Unknown research definition
+- **WHEN** a schema or spec ID is unknown or contains a path
+- **THEN** the CLI returns a structured selector error without reading a caller-specified definition, writing files or changing the active schema
 
 ### Requirement: Public Runtime Selectors Are Graph-Only
 
@@ -668,3 +696,35 @@ Bootstrap SHALL report the resolved source, release set and component versions f
 #### Scenario: Interactive lookup
 - **WHEN** init fetches an online bundle
 - **THEN** progress SHALL be visible without corrupting machine-readable output
+
+### Requirement: Current project change actions
+
+`instructions change:<id>` SHALL describe the current scoped legal actions, edit and validation duties, blockers and recovery. The CLI SHALL enforce equivalent preconditions on actual commands, including a distinct way to mark verified application without replacing the original decision. Inspection and dry-run SHALL have no write effects.
+
+#### Scenario: Accepted is not archivable
+- **WHEN** the change is accepted
+- **THEN** guidance directs explicit spec maintenance, verification and recording application, and direct archive is refused
+- **AND** successful application preserves the accepting actor, decision, reason and time
+
+#### Scenario: Archive is safe and bounded
+- **WHEN** an eligible change has conflicting destination content, unsafe paths or stale preconditions
+- **THEN** report the conflict and preserve user content without reporting a false archive
+
+#### Scenario: Archived or deferred
+- **WHEN** inspecting a historical change or a current deferral
+- **THEN** archived records expose no mutation, current deferrals remain reachable for a later explicit decision and neither is automatically advanced by inspection
+
+### Requirement: Explicit migration preview and execution
+`update --migrate-workspace` SHALL preview by default, require explicit `--yes` for execution and give `--dry-run` precedence. Human and JSON results SHALL identify the source, destination, backup location, action counts, preserved history, blockers and next step, with individual file details confined to structured diagnostics.
+
+#### Scenario: Preview without a functioning host
+- **WHEN** a user passes `--migrate-workspace --dry-run --yes --json` to update on a recognized old workspace
+- **THEN** one preview envelope is returned without installation, network access, staging, backup or other writes
+
+#### Scenario: Confirmed conversion
+- **WHEN** the user explicitly executes `update --migrate-workspace --yes` against a supported source
+- **THEN** the CLI performs only the validated conversion and reports verified completion or actionable failure
+
+#### Scenario: Already current
+- **WHEN** explicit migration targets a valid schema "2" workspace without pending recovery
+- **THEN** it reports that no conversion is needed and leaves all bytes unchanged

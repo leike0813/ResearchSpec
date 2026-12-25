@@ -160,6 +160,10 @@ paper-humanizer 声明独立 delivery assets 后，共用 catalog / own-vendor S
 
 自有来源 catalog 和维护说明更新。五个包的当前树与本轮开始前一致。重算审计记录使用现有工作板和答复包的实际资源数，未引入新的上游文件或改变审批边界。
 
+## 审阅工作区复核（2026-12-25）
+
+`transform-review-response-comment-atomization`、`design-review-response-workboard-planning` 和 `generation-review-response-round` 的 `review-workspace/revision-master.html` 均与共享模板逐字节一致。后两包的 `review-workspace/index.html` 也与通用页面一致。对照 RM-CAP-03 至 RM-CAP-06，三份 `SKILL.md` 保留覆盖确认、整板确认、当前策略和轮次审阅四种交接。页面改版判定为 adapted。`revision-master-review-result.v1` 只承载反馈，写入仍由 Agent 核对快照和依赖后执行，正式 Gate 和 Decision 仍需用户单独确认。
+
 ## 结论
 
 declared-fit-with-notes。新增独立工作台保留五个能力的业务义务与流程权威；未发现阻塞性语义 gap。生产页的人工操作验收仍按本 change 的任务 7.3 等待用户复核，自动检查不替代该项。SQLite 事务仅覆盖数据库语义和 receipt，物理稿件编辑的中断恢复仍需要核对实际文件与日志。

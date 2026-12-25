@@ -1,0 +1,42 @@
+schema_version: "1"
+capability_id: workspace-organization
+title: 工作区整理与迁移 (Workspace Organization)
+description: 盘点、整理、清理和迁移既有研究项目，合并历史笔记、修复引用并在中断后续做。Use for workspace inventory, project organization, material reorganization, research record cleanup, historical note consolidation, or migrating an existing workspace.
+maturity: operational
+class: transformation
+node_kind: observer
+execution_type: mixed
+coordinator_only: true
+params: {}
+inputs:
+  - role: organization_request
+    schema_ref: workspace-organization-request.v1
+    required: false
+    source_policy:
+      - handoff
+      - parameter
+outputs:
+  - role: organization_report
+    schema_ref: workspace-organization-report.v1
+    required: false
+validators:
+  - validator_id: capability.policy.output_roles
+    kind: policy
+    inputs:
+      - organization_request
+    outputs: []
+    error_codes:
+      - output_roles_invalid
+knowledge_refs:
+  - knowledge_id: organization-guardrails
+    path: knowledge/organization-guardrails.md
+    content_hash: b4bc95b94c053faa82323a45737d77a05e28104a2d8a812f100cdc8faaeda62b
+    license: MIT
+  - knowledge_id: project-license
+    path: LICENSE
+    content_hash: 9f7327802473c8d61fef40b99b44ec49657aa1dfc30e00c3b89a6aa8a61a2fd8
+    license: MIT
+gate_policy: none
+provenance:
+  origin: original
+license: MIT

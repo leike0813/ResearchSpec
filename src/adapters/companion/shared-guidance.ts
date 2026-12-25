@@ -4,15 +4,15 @@ export const SHARED_CLI_GUIDANCE = `## Shared CLI Discipline
 
 - Stable specs under \`researchspec/specs/\` own current research intent, sources, claims, and manuscript structure.
 - Graph profiles own executable workflow structure. Each run's \`run.yaml\` plus its frozen \`graph.yaml\` is that run's sole runtime authority; every node instance owns its own state file.
-- Changes to confirmed stable-spec commitments use the project change lifecycle: propose, decide, edit the specs, check, then archive. Project change files and run handoffs are directly editable under their contracts. Only the ResearchSpec CLI may modify run/node state.
+- The coordinator can directly record evidenced first commitments or maintain facts without changing their meaning, then validate. Material changes to existing commitments always need a project change. Reuse an explicit human choice for the same scope and version. Only the CLI writes decisions and workflow state.
 - Boundary deliverables remain outside \`researchspec/\`. Exchange them through explicit handoff roles and safe project-relative paths.
-- Task notes are ordinary project files outside \`researchspec/\`, not workflow state; the CLI neither indexes nor validates them.
+- Only Navigate's coordinator maintains user-owned project context outside \`researchspec/\`. Verify the overview, relevant history and local records against actual materials. Only current CLI state and exact instructions establish workflow progress.
 - Do not invent a registry, ledger, receipt, runtime index, plan hash, or second workflow state.
 
 ### Read before acting
 
 1. Discover the nearest schema \`"2"\` workspace unless the user supplies \`--workspace\` or \`--cwd\`.
-2. Begin workspace work with the smallest relevant \`status --json\`, \`list\`, or \`show\` read.
+2. Start research with \`status --json\` and the available project overview. For a read-only question, use the smallest relevant read.
 3. Before a run or node action, read \`instructions <selector> --json\`. Use its actual prerequisites, handoff roles, boundary outputs, formal Gates, cost, blockers, and allowed actions.
 4. Use machine run and node IDs in selectors. Directory names are for browsing and never resolve identity.
 
@@ -29,7 +29,8 @@ export const SHARED_CLI_GUIDANCE = `## Shared CLI Discipline
 - Use \`--json\` when structured output is useful. Read \`ok\`, \`data\`, \`diagnostics\`, and \`error\` instead of scraping prose.
 - Use \`--dry-run\` to preview file operations. A preview is informative and creates no reusable transaction identity.
 - \`--force\` applies only to manifest-owned generated projections or an explicit derived pack output. It cannot overwrite specs, run/node state, handoffs, changes, or external deliverables.
-- Edit stable specs after the project change is accepted; edit change files and run handoffs under their own contracts. Recheck the narrowest affected target afterward.
+- Keep stable specs unchanged when accepting a decision. After acceptance, the main Agent edits only approved targets, validates them, and explicitly uses \`decide change:<id> --mark-applied\` only when every approved change is implemented. Use \`archive <id>\` for verified applied, rejected or superseded changes and keep deferred or incomplete work visible. Recheck the narrowest affected targets afterward; never treat checks, review feedback, workers or existing files as authorization or proof of application.
+- Browser annotations and review results are advisory. Link any proposed change in stable meaning to its owning project change before implementation.
 
 ### Failure handling
 

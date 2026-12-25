@@ -142,6 +142,7 @@ export const CapabilityManifestSchema = z.strictObject({
   class: CapabilityClassSchema,
   node_kind: CapabilityNodeKindSchema,
   execution_type: CapabilityExecutionTypeSchema,
+  coordinator_only: z.literal(true).optional(),
   maturity: CapabilityMaturitySchema.optional(),
   params: z.record(z.string(), z.unknown()).optional(),
   presets: z.array(CapabilityPresetSchema).optional(),

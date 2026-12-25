@@ -4,7 +4,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [English Docs](https://leike0813.github.io/ResearchSpec/) · [中文文档站](https://leike0813.github.io/ResearchSpec/zh-Hans/) · [用户使用模型](docs/user/usage-model.md) · [CLI 手册](docs/user/cli-handbook.md) · [更新日志](CHANGELOG.md)
 
-> **当前版本（v0.1.4）**：已正式发布至 npm（[`researchspec`](https://www.npmjs.com/package/researchspec)），可直接通过 `npm install --global researchspec` 安装，无需从源码构建。
+> **当前版本（v0.2.0）**：已正式发布至 npm（[`researchspec`](https://www.npmjs.com/package/researchspec)），可直接通过 `npm install --global researchspec` 安装，无需从源码构建。
 
 ---
 
@@ -18,7 +18,7 @@
 **ResearchSpec 的做法是**：
 - 只向你的 AI Agent 安装 **1 个固定入口**（`researchspec-navigate`），不污染宿主 Skill 列表；
 - 你的研究需求一进来，由 Navigate 通过内置检索从 **436 个按需 Procedure** 与 **63 个学科/工具插件域** 中匹配最合适的一步，按需加载完整执行规范；
-- 论文、报告、审稿意见、交底书等全部写在你自己的普通项目目录里，**不要求每次都跑复杂流程**——日常任务直接交付文件并用任务笔记跨会话延续；只有需要**人工审批（Gate）、分支选择（Decision）、并行汇合或多轮修订**时，才启动可审计的 Graph 工作流。
+- 论文、报告和审稿意见保留在你的项目目录里。新会话可根据项目概览和材料旁的记录继续。需要完整流程时，Agent 会推荐匹配的 Graph，等你确认后才启动。
 
 ### 它包含哪些开箱即用的能力？
 
@@ -155,18 +155,18 @@ researchspec check all --strict
 
 #### 方式 A：日常独立模式（Standalone，推荐用于大多数任务）
 
-适合文献调研、写初稿、改稿、同行评议、专利/软著单次制作等**不需要正式审批流程**的任务。Agent 会通过 `researchspec-navigate` 自动匹配并加载能力，把结果直接写入普通项目目录（如 `work/`、`manuscript/`）：
+适合做文献报告、写方法章节、准备返修清单或单次制作专利和软著材料。Navigate 可以组合多个 Procedure，在项目已有目录里交付。
 
 > **试试这样对 Agent 说：**
 > - “请帮我梳理生成式 AI 对高校写作教学的影响，先找近年的研究，说明主要发现、证据限制和争议点，再给我一份可继续修改的综述提纲。”
 > - “请帮我把 `draft/paper.md` 按目标期刊要求润色并检查论证和引用完整性，润色前先给我看方案。”
 > - “请帮我为当前仓库的代码准备中国软件著作权登记 R11 一般交存材料。”
 
-持续性的普通工作，主 Agent 会在 `work/researchspec-notes/<task-id>.md` 记录进展、材料和下一步，下次新开会话可以接着做，无需启动 Graph。
+新会话从项目根目录的 `RESEARCH.md` 了解目标、进展和材料位置。需要追溯重要决定或更正时，查阅 `RESEARCH-HISTORY.md`。继续具体工作前，主 Agent 会用实际材料核对就地的 README 或报告。
 
 #### 方式 B：受控流程模式（Graph Run，适合正式科研与多轮迭代）
 
-当任务需要**人工确认里程碑（Gate）**、**分支选择（Decision）**、**并行与汇合**、**多轮审稿修订**或**可审计状态**时，Agent 会先向你展示工作流入口摘要（前置条件、预期产出、需要确认的 Gate、成本估计）。你确认后才启动正式运行：
+写整篇论文、做系统纳排或逐条返修并回复时，Navigate 会核对适用流程，说明覆盖范围、输入、产物、人工决定和成本，等你确认。拒绝后仍可指定独立完成的部分。正式审批、分支决定、并行汇合、修订轮次和可审计状态需要 Graph。已有同题未完成运行时，从当前待办处恢复。
 
 ```text
 researchspec status --json                 # 查看当前进度与可用 selector

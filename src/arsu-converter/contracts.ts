@@ -16,11 +16,11 @@ export const RESEARCHSPEC_LITERATURE_ADAPTER_MARKER = "<!-- researchspec-literat
 export const PAPER_HUMANIZER_REFERENCE_MARKER = "<!-- researchspec-paper-humanizer-reference-mode:v2 -->";
 
 export const RESEARCHSPEC_MUTATION_OWNERSHIP = {
-  stable_specs: "human_or_agent_direct_edit_with_project_change_for_high_impact_updates",
+  stable_specs: "coordinator_direct_maintenance_or_accepted_project_change",
   project_profile: "researchspec_static_projection_only",
   run_and_node_state: "researchspec_cli_only",
   run_handoff: "researchspec_handoff_command_or_advance_submission",
-  project_change: "human_or_agent_direct_edit",
+  project_change: "editable_body_cli_governance",
   boundary_deliverables: "producing_skill_outside_researchspec",
 } as const;
 
@@ -28,7 +28,7 @@ export function mutationBoundaryBullets(targets: string[]): string[] {
   const bullets: string[] = [];
   const stableSpecs = targets.filter((target) => target.startsWith("researchspec/specs/"));
   if (stableSpecs.length > 0) {
-    bullets.push(`Edit ${stableSpecs.map((target) => `\`${target}\``).join(", ")} directly when the current research facts change; use a project change for high-impact scope, claim, structure, or contribution changes.`);
+    bullets.push(`Return findings about ${stableSpecs.map((target) => `\`${target}\``).join(", ")} to the coordinator. Only the coordinator maintains confirmed facts and applies accepted changes.`);
   }
   if (targets.some((target) => target.includes("researchspec/runs/"))) {
     bullets.push("Request every run, node, Gate, Decision, override, or transition mutation through the ResearchSpec CLI; never edit run or node instance files directly.");
@@ -103,8 +103,8 @@ function buildProfile(skillGroup: string): ContractProfile {
     ],
     mutation_authorities: [
       "ResearchSpec CLI exclusively mutates run, node, handoff, Gate, Decision, override, and transition state",
-      "the owning Agent or human authors boundary files and project change documents",
-      "stable specs may be edited directly; high-impact changes should be proposed and reviewed first",
+      "the producer authors boundary files. Only the coordinator maintains change bodies and uses the CLI for decisions, application and archival",
+      "the coordinator can record first confirmed facts and meaning-preserving updates directly, then validate. Material revisions require an accepted project change",
     ],
     notes: [
       `${skillGroup} uses the shared current ResearchSpec file-contract preflight.`,

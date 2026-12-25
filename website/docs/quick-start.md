@@ -36,7 +36,7 @@ What happens behind the scenes:
 1. Your Agent invokes `researchspec-navigate`.
 2. Navigate searches `researchspec list procedures --query "<your request>" --json`, inspects candidates with `show`, and loads the matched contract with `instructions procedure:<id> --json`.
 3. For ordinary tasks that do not need formal Gates or multi-stage orchestration, the Agent works in **Standalone mode**, saving outputs outside `researchspec/` (e.g., `work/`, `manuscript/`).
-4. For multi-session ordinary tasks, the Agent keeps a plain Markdown note at `work/researchspec-notes/<task-id>.md` so you can pick up cleanly in a new chat.
+4. To resume, ask the Agent to continue the work. It checks `RESEARCH.md` and the relevant files, then resumes any unfinished Run for that task.
 
 ## 2. Governed Workflows (Graph Mode)
 

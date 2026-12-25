@@ -1,5 +1,6 @@
 import { Command, Option } from "commander";
 
+import { ProjectChangeTargetSchema } from "../core/contracts/project-change.js";
 import { getCliPayloadDefinition, type CliPayloadDefinition } from "./payload-catalog.js";
 
 export type CliCommandGroup =
@@ -98,26 +99,30 @@ const definitions: readonly CliCommandDefinition[] = [
     option("literatureAdapters", "--literature-adapters <ids>", "replace selected literature Adapters"),
     option("procedureSearch", "--procedure-search <mode>", "offline or hybrid; explicit hybrid prepares or refreshes optional local search resources"),
     option("paperHumanizerGuard", "--paper-humanizer-guard <mode>", "on or off; omitted preserves the configured preference"),
+    option("migrateWorkspace", "--migrate-workspace", "preview or explicitly convert a recognized historical workspace"),
   ], ["init", "status", "doctor"], {
-    whenToUse: "Run after upgrading the CLI, or to switch delivery mode, Zotero Adapter, hybrid search, or writing guard without touching research files.",
+    whenToUse: "Run after upgrading the CLI, or to switch delivery mode, Zotero Adapter, hybrid search, or writing guard without touching research files. Use --migrate-workspace to preview conversion of a recognized historical workspace; --yes executes and --dry-run takes precedence.",
     examples: [
       "researchspec update",
       "researchspec update --procedure-search hybrid",
       "researchspec update --literature-adapters none",
+      "researchspec update --migrate-workspace --dry-run",
+      "researchspec update --migrate-workspace --yes",
     ],
   }),
   command("status", ["status"], "status", "control-plane", "Show workspace state, active runs, and next valid selectors", "required", "read", [], ["instructions", "show", "list"], {
-    whenToUse: "Run first when resuming work or inspecting active runs, frontier nodes, pending Gates/Decisions, and installed tools or plugins.",
+    whenToUse: "Start research with status --json. data.research_context reports availability of RESEARCH.md (overview) and RESEARCH-HISTORY.md (history) without reading their contents. Check active runs, frontier nodes, pending Gates/Decisions and installed tools or plugins here.",
     examples: [
       "researchspec status",
       "researchspec status --json",
     ],
   }),
-  command("instructions", ["instructions"], "instructions <selector>", "control-plane", "Load the executable contract for a procedure, profile, run, node, Gate, Decision, or change", "required", "read", [
+  command("instructions", ["instructions"], "instructions <selector>", "control-plane", "Read stable spec guidance or a procedure, profile, run, node, Gate, Decision or change contract", "required", "read", [
     option("input", "--input <materials.yaml|json>", "optional standalone Procedure input and planned output bindings"),
   ], ["status", "start", "advance", "decide"], {
-    whenToUse: "Run before executing a Procedure or taking any graph action; returns prerequisites, input/output roles, blockers, and required confirmations.",
+    whenToUse: "Use `spec:<id>` in a current workspace for guidance and an empty template. Read the project file for actual commitments. For Procedure and graph actions, inspect prerequisites, roles, blockers and confirmations before execution.",
     examples: [
+      "researchspec instructions spec:claims --json",
       "researchspec instructions procedure:deep-research --json",
       "researchspec instructions profile:academic-paper --json",
       "researchspec instructions node:run-01/draft --json",
@@ -127,7 +132,7 @@ const definitions: readonly CliCommandDefinition[] = [
     option("input", "--input <start.yaml|json>", "schema 2 root Start input"),
     option("confirmedBy", "--confirmed-by <name>", "human who confirmed this exact root run"),
   ], ["status", "instructions"], {
-    whenToUse: "Run only when the task needs formal Gates, Decisions, parallel/join steps, or revision rounds, after confirming the profile entry summary.",
+    whenToUse: "Start a matching complete workflow or required formal controls after explicit confirmation of the root profile entry. Start bound children under the frozen graph authorization.",
     examples: [
       'researchspec start profile:academic-paper --input start.yaml --confirmed-by "Alice"',
       "researchspec start node:run-01/literature_child",
@@ -183,9 +188,10 @@ const definitions: readonly CliCommandDefinition[] = [
       "researchspec list profiles",
     ],
   }),
-  command("show", ["show"], "show <selector>", "inspection", "Inspect full metadata for one procedure, profile, run, node, or change", "optional", "read", [], ["list", "check"], {
-    whenToUse: "Run after `list` to inspect one candidate's input/output roles, eligibility, or current state before loading full instructions.",
+  command("show", ["show"], "show <selector>", "inspection", "Inspect the built-in research schema or one procedure, profile, run, node or change", "optional", "read", [], ["list", "check"], {
+    whenToUse: "Discover which stable specs apply, even outside a project, or inspect a candidate's roles, eligibility or current state before loading instructions.",
     examples: [
+      "researchspec show schema:academic-research --json",
       "researchspec show procedure:academic-paper --json",
       "researchspec show profile:deep-research",
       "researchspec show run:run-01",
@@ -211,7 +217,7 @@ const definitions: readonly CliCommandDefinition[] = [
     ],
   }),
   command("propose", ["propose"], "propose <change-id>", "governance", "Propose a high-impact update to confirmed stable specs", "required", "write", [
-    option("targets", "--targets <specs>", "comma-separated project.md, sources.yaml, claims.yaml, or manuscript.yaml", true),
+    option("targets", "--targets <specs>", `comma-separated ${new Intl.ListFormat("en", { type: "disjunction" }).format(ProjectChangeTargetSchema.options)}`, true),
     option("with", "--with <documents>", "optional comma-separated design,tasks,delta documents"),
   ], ["decide", "show", "check"], {
     whenToUse: "Run when confirmed research questions, accepted sources, core claims, or manuscript structure need a reviewable change before editing specs.",
@@ -219,8 +225,9 @@ const definitions: readonly CliCommandDefinition[] = [
       "researchspec propose refine-scope --targets project.md,claims.yaml --with delta",
     ],
   }),
-  command("decide", ["decide"], "decide <selector>", "governance", "Record a human verdict on a Gate, graph Decision, or project change", "required", "write", [
+  command("decide", ["decide"], "decide <selector>", "governance", "Record a human decision or mark an accepted project change as applied", "required", "write", [
     option("decision", "--decision <choice>", "accept, reject, defer, or supersede"),
+    option("markApplied", "--mark-applied", "record verified application of an accepted change, preserving its decision"),
     option("actorName", "--actor-name <name>", "human actor name"),
     option("reason", "--reason <text>", "decision rationale"),
     option("verdict", "--verdict <verdict>", "Gate verdict: pass, pass_with_conditions, or fail"),
@@ -228,15 +235,16 @@ const definitions: readonly CliCommandDefinition[] = [
     option("override", "--override", "approve an override of the current failed Gate"),
     option("evidenceRole", "--evidence-role <role>", "owning handoff role used as Gate evidence"),
   ], ["instructions", "show", "archive"], {
-    whenToUse: "Run when a human explicitly confirms a formal Gate verdict, overrides a failed Gate, chooses a graph branch, or resolves a proposed spec change.",
+    whenToUse: "Record an explicit human choice for a Gate, override, graph branch or project change. Acceptance leaves specs untouched. After editing and verifying every approved target, use `--mark-applied` alone.",
     examples: [
       'researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"',
       'researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"',
       'researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"',
+      "researchspec decide change:refine-scope --mark-applied",
     ],
   }),
   command("archive", ["archive"], "archive <change-id>", "governance", "Archive a finalized project change after resolution", "required", "write", [], ["list", "show"], {
-    whenToUse: "Run after a proposed change has been applied to stable specs (or rejected/deferred/superseded) to close it out cleanly.",
+    whenToUse: "Archive the current verified applied, rejected or superseded change. Deferred changes remain active. Use the original change selector to inspect history.",
     examples: [
       "researchspec archive refine-scope",
     ],

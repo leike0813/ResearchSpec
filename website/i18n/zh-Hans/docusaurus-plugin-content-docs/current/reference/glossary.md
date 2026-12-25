@@ -26,7 +26,7 @@ description: ResearchSpec 核心概念与术语简明解释
 
 **Procedure** — 声明了输入输出角色的可按需加载能力，通过 `researchspec instructions procedure:<id>` 激活。
 
-**Project change** — 位于 `researchspec/changes/` 下的高影响规约修改提案，经 `propose` -> `decide` -> 修改 specs -> `archive` 闭环。
+**Project change** — 位于 `researchspec/changes/` 下、实质改变已有承诺的提案。接受后修改并核实相关规格，再执行 `decide change:<id> --mark-applied` 和 `archive <id>`。已拒绝或被取代的提案可直接归档，暂缓事项保留在活动目录。
 
 **Run** — 位于 `researchspec/runs/<run-id>/` 的一次冻结图执行。
 
@@ -34,4 +34,4 @@ description: ResearchSpec 核心概念与术语简明解释
 
 **Standalone mode（普通模式）** — 不创建 run、node、handoff、Gate 或 Decision，直接将成果写入 `researchspec/` 之外的工作方式。
 
-**Task note（任务笔记）** — 主 Agent 在 `work/researchspec-notes/<task-id>.md` 维护的普通 Markdown 笔记，用于跨会话延续普通任务。
+**Task note（任务笔记）** — 材料旁的工作记录，可以直接复用 README 或报告。它说明做过哪些尝试、证据能支持什么以及下一步做什么。

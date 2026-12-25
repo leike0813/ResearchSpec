@@ -4,8 +4,30 @@ import { chmod, lstat, mkdir, readFile, rename, symlink, writeFile } from "node:
 import path from "node:path";
 import { test } from "node:test";
 
-import { executeWritePlan, planFile } from "../src/core/workspace/write-plan.js";
+import { executeWritePlan, hashPath, planFile, type WritePlan } from "../src/core/workspace/write-plan.js";
 import { cleanup, tempProject } from "./helpers/cli.js";
+
+void test("a move refuses a stale package snapshot both in preview and at commit", async () => {
+  const root = await tempProject();
+  try {
+    const source = path.join(root, "change");
+    const destination = path.join(root, "archive", "change");
+    await mkdir(source);
+    await writeFile(path.join(source, "change.md"), "Reviewed");
+    const plan: WritePlan = { boundaryRoot: root, operations: [{
+      action: "move", sourcePath: source, path: destination, previousHash: await hashPath(source),
+      scope: "workspace", ownership: "user", boundaryRoot: root, reason: "archive",
+    }] };
+    await executeWritePlan(plan, { dryRun: true });
+    await assert.rejects(lstat(path.dirname(destination)), { code: "ENOENT" });
+    await writeFile(path.join(source, "design.md"), "New evidence");
+    const before = await hashPath(root);
+    for (const dryRun of [true, false]) {
+      await assert.rejects(executeWritePlan(plan, { dryRun }), { code: "EWRITE_CONFLICT" });
+      assert.equal(await hashPath(root), before);
+    }
+  } finally { await cleanup(root); }
+});
 
 void test("write plan refuses a target changed after planning", async () => {
   const root = await tempProject();
@@ -88,6 +110,20 @@ void test("write plan rejects a changed read dependency before staging writes", 
   );
   await assert.rejects(() => readFile(target), (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT");
   await cleanup(root);
+});
+
+void test("rollback preserves a concurrent edit after publication", async () => {
+  const root = await tempProject();
+  try {
+    const target = path.join(root, "entry");
+    await writeFile(target, "original");
+    const change = await planFile({ path: target, content: "updated", scope: "project", ownership: "generated", recordedHash: hash("original"), boundaryRoot: root });
+    await assert.rejects(executeWritePlan({ operations: [change] }, { validateCommittedState: async () => {
+      await writeFile(target, "concurrent");
+      throw new Error("validation failed");
+    } }));
+    assert.equal(await readFile(target, "utf8"), "concurrent");
+  } finally { await cleanup(root); }
 });
 
 void test("write plan restores committed files when postcondition validation fails", async () => {

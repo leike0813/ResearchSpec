@@ -26,7 +26,7 @@ description: Key ResearchSpec terms explained plainly
 
 **Procedure** — A loadable capability with declared input and output roles, activated on demand via `researchspec instructions procedure:<id>`.
 
-**Project change** — A reviewable proposal under `researchspec/changes/` for high-impact edits to stable specs, resolved via `propose` -> `decide` -> spec edits -> `archive`.
+**Project change** — A proposal under `researchspec/changes/` to alter an existing commitment. After acceptance, edit and verify the affected specs, then run `decide change:<id> --mark-applied` and `archive <id>`. Rejected and superseded changes can be archived directly. Deferred changes remain active.
 
 **Run** — One frozen graph execution under `researchspec/runs/<run-id>/`.
 
@@ -34,4 +34,4 @@ description: Key ResearchSpec terms explained plainly
 
 **Standalone mode** — Ordinary research work that produces project files outside `researchspec/` without creating a run, node, handoff, Gate, or Decision.
 
-**Task note** — An informal Markdown note at `work/researchspec-notes/<task-id>.md` used by the main Agent to continue sustained standalone work across sessions.
+**Task note** — A local record of ongoing work, such as a README or report beside the materials. It describes what was tried, what the evidence supports and what to do next.

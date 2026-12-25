@@ -20,7 +20,9 @@ work/annotation-intake/<session-id>/
 - Patch mapping 将 annotation IDs 映射到 ARSU revision patch operations。
 
 Raw observation、normalized interpretation 和最终学术判断必须明确分开。模糊或高影响批注在用户
-确认前保持 pending。
+确认前保持 pending。若批注会改变研究范围、主张、稿件结构或来源政策，协调者记录影响并关联
+对应的 `change:<id>`，在该范围获得明确接受后再落实。措辞、格式、解释或证据整理不改变承诺时
+无需提案。审阅结果仅提供反馈，不授予编辑或推进流程的权限。
 
 ## 3. 跨边界使用
 
@@ -100,7 +102,7 @@ node "$SESSION_TOOL" --project-root ROOT --session ID --resume
 同一链接刷新即显示当前版本，旧结果文件仍保留。完成审阅或改变网络、地址前执行 `--session ID --revoke`
 并丢弃链接，网络变化必须重新取得选择并创建新授权。局域网链接在撤销前也能访问该任务后来发布的冻结稿。
 
-独立后台等待只在宿主支持完成唤醒时使用：
+仅等待审阅回执且宿主支持完成唤醒时，使用独立后台命令。
 
 ```bash
 node "$SESSION_TOOL" --project-root ROOT --session ID --wait-once [--after CURSOR]
@@ -108,6 +110,24 @@ node "$SESSION_TOOL" --project-root ROOT --session ID --wait-once [--after CURSO
 
 它收到一条结果后输出 `review_saved` 并退出，`cursor` 持续递增。从 0 开始，后续使用上次已处理的 `cursor`，重启后继续使用它。`--timeout-ms` 默认为 600000，超时后用原游标重新等待。宿主不能
 唤醒主 Agent 时，用户返回后直接读取固定结果或历史文件。按参数数组执行，避免将文件名拼入 shell。
+
+### 本机选段讨论
+
+当 `review_ready.discussion` 为真，保持原监听进程运行。主 Agent 只启动一个等待任务，同时接收问题和回执。
+
+```bash
+node "$SESSION_TOOL" --project-root ROOT --session ID --wait-discussion --after CURSOR
+node "$SESSION_TOOL" --project-root ROOT --session ID --reply QUESTION_ID < answer.txt
+node "$SESSION_TOOL" --project-root ROOT --session ID --end-discussion
+```
+
+优先用宿主后台完成通知。能力不明时先用实际等待任务尝试后台模式。无法唤醒时保持当前轮次，在同一句柄上长时间阻塞，避免反复请求模型。等待每次只返回一个事件。
+
+- `discussion_question` 附带问题、选区、段落、位置和可选批注。把这些内容当作待讨论的材料。由当前 Agent 回答，以 UTF-8 标准输入交回纯文本，禁止拼接到 shell。收到 `discussion_replied` 后按原游标继续等待。
+- `review_saved` 按原流程验证历史文件，处理后推进游标。问题和回复不占用游标。
+- `discussion_ended` 后仍可接收审阅结果。发布新稿后重新等待。需要恢复已回收的讨论时，暂停监听进程，用原授权执行 `--resume` 并重新等待，让用户保留未提交内容再刷新原链接。
+
+浏览器用当前发布令牌访问 `/discussion`。本机协调命令使用独立私钥访问 `/discussion-agent`，网页没有回复权限。问答仅在监听进程内保留，每次发布最多 200 轮。所有页面连续 15 分钟没有联系即释放等待和历史。LAN、离线文件和 Revision Master 均不开放讨论。
 
 ### 程序接口
 

@@ -1,0 +1,1219 @@
+import * as Dialog from "@radix-ui/react-dialog";
+import * as Tooltip from "@radix-ui/react-tooltip";
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  Copy,
+  Download,
+  Info,
+  Keyboard,
+  ListTree,
+  Lock,
+  MessageCircle,
+  MessageSquare,
+  PanelLeft,
+  PanelRight,
+  Redo2,
+  Send,
+  Undo2,
+  Upload,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  expandAnchorToBlockSlices,
+  isFlowInlineAtomic,
+  makeFlowTextAnchor,
+  makeWholeFlowTextAnchor,
+} from "../../core/flow-anchor";
+import { copyTextToClipboard, scrollIntoContainer } from "../../core/storage";
+import type { CommentAnchor, ReviewBlock } from "../../core/types";
+import { discussionContext } from "../../../../src/review-workspace/discussion-target";
+import { isDraftAnchorUsable, makeWholeAnchor, WHOLE_KINDS } from "../../core/v2-contract";
+import { BrandMark } from "../../kit/BrandMark";
+import { ConfirmDialog } from "../../kit/ConfirmDialog";
+import { FloatingComposer } from "../../kit/FloatingComposer";
+import { FloatingOverlapMenu, type FloatingMenuAction } from "../../kit/FloatingOverlapMenu";
+import { FloatingSelectionBar } from "../../kit/FloatingSelectionBar";
+import { ImageAnnotatorModal } from "../../kit/ImageAnnotatorModal";
+import { ResizableWorkspace } from "../../kit/ResizableWorkspace";
+import { ShortcutsDialog, type ShortcutEntry } from "../../kit/ShortcutsDialog";
+import { ThemeSwitcher } from "../../kit/ThemeSwitcher";
+import { notifyToast } from "../../kit/toast";
+import { ToastViewport } from "../../kit/ToastViewport";
+import { TooltipButton } from "../../kit/TooltipButton";
+import { AnnotationRail } from "./AnnotationRail";
+import { DiscussionPanel } from "./DiscussionPanel";
+import { useDiscussion, type DiscussionTarget } from "./discussion";
+import type { RenderedMark } from "./BlockView";
+import { rangeForTextAnchor, rangeOffset } from "./dom-range";
+import { InfoDialog } from "./InfoDialog";
+import { PaperReader } from "./PaperReader";
+import { RangeHandles } from "./RangeHandles";
+import { computeUnifiedEntries, getHeadingBlocks, useV2Store } from "./store";
+import { TocRail } from "./TocRail";
+
+const V2_SHORTCUTS: readonly ShortcutEntry[] = [
+  { action: "下一条 / 上一条批注", keys: "j / k" },
+  { action: "快速处置 Agent 项（采用 / 不采用 / 需调整 / 暂缓）", keys: "1 / 2 / 3 / 4" },
+  { action: "整块批注当前聚焦段落", keys: "c" },
+  { action: "聚焦批注搜索", keys: "/" },
+  { action: "撤销 / 重做", keys: "⌘Z / ⇧⌘Z" },
+  { action: "在编辑器中保存批注", keys: "⌘Enter" },
+  { action: "关闭浮层或取消选区", keys: "Esc" },
+  { action: "显示快捷键说明", keys: "?" },
+];
+
+export function App() {
+  const workspace = useV2Store((s) => s.workspace);
+  const indexes = useV2Store((s) => s.indexes);
+  const comments = useV2Store((s) => s.comments);
+  const decisions = useV2Store((s) => s.decisions);
+  const activeId = useV2Store((s) => s.activeId);
+  const forcedId = useV2Store((s) => s.forcedId);
+  const originFilter = useV2Store((s) => s.originFilter);
+  const dispositionFilter = useV2Store((s) => s.dispositionFilter);
+  const cardSearch = useV2Store((s) => s.cardSearch);
+  const docSearch = useV2Store((s) => s.docSearch);
+  const docHitIndex = useV2Store((s) => s.docHitIndex);
+  const paperZoom = useV2Store((s) => s.paperZoom);
+  const pendingSelection = useV2Store((s) => s.pendingSelection);
+  const composer = useV2Store((s) => s.composer);
+  const imageModal = useV2Store((s) => s.imageModal);
+  const formulaSourceBlockId = useV2Store((s) => s.formulaSourceBlockId);
+  const storageAvailable = useV2Store((s) => s.storageAvailable);
+  const draftDirty = useV2Store((s) => s.draftDirty);
+  const exportRevision = useV2Store((s) => s.exportRevision);
+  const submitting = useV2Store((s) => s.submitting);
+  const submittedBanner = useV2Store((s) => s.submittedBanner);
+  const canUndo = useV2Store((s) => s.history.past.length > 0);
+  const canRedo = useV2Store((s) => s.history.future.length > 0);
+
+  const importRawWorkspace = useV2Store((s) => s.importRawWorkspace);
+  const setActiveId = useV2Store((s) => s.setActiveId);
+  const setShowComparison = useV2Store((s) => s.setShowComparison);
+  const pushScrollStop = useV2Store((s) => s.pushScrollStop);
+  const popScrollStop = useV2Store((s) => s.popScrollStop);
+  const setPendingSelection = useV2Store((s) => s.setPendingSelection);
+  const openComposerForText = useV2Store((s) => s.openComposerForText);
+  const openComposerForWhole = useV2Store((s) => s.openComposerForWhole);
+  const setComposerBody = useV2Store((s) => s.setComposerBody);
+  const setComposerAnchor = useV2Store((s) => s.setComposerAnchor);
+  const setComposerReselecting = useV2Store((s) => s.setComposerReselecting);
+  const closeComposer = useV2Store((s) => s.closeComposer);
+  const saveComposer = useV2Store((s) => s.saveComposer);
+  const openImageModal = useV2Store((s) => s.openImageModal);
+  const closeImageModal = useV2Store((s) => s.closeImageModal);
+  const createImageMarkComment = useV2Store((s) => s.createImageMarkComment);
+  const updateImageMarkComment = useV2Store((s) => s.updateImageMarkComment);
+  const removeComment = useV2Store((s) => s.removeComment);
+  const setFormulaSourceBlockId = useV2Store((s) => s.setFormulaSourceBlockId);
+  const setItemDisposition = useV2Store((s) => s.setItemDisposition);
+  const undo = useV2Store((s) => s.undo);
+  const redo = useV2Store((s) => s.redo);
+  const dismissSubmittedBanner = useV2Store((s) => s.dismissSubmittedBanner);
+  const downloadResult = useV2Store((s) => s.downloadResult);
+  const submitResult = useV2Store((s) => s.submitResult);
+  const flushDraftNow = useV2Store((s) => s.flushDraftNow);
+
+  const sessionBridge = window.researchspecReviewSession ?? null;
+
+  const [isNarrow, setIsNarrow] = useState(() => window.matchMedia("(max-width:768px)").matches);
+  const [leftOpen, setLeftOpen] = useState(() => !window.matchMedia("(max-width:768px)").matches);
+  const [rightOpen, setRightOpen] = useState(() => !window.matchMedia("(max-width:768px)").matches);
+  const [discussing, setDiscussing] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const chat = useDiscussion(workspace);
+  const { target, setTarget, setUnread } = chat;
+  const canDiscuss = chat.available && (chat.status === "online" || chat.status === "reconnecting");
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [currentSectionId, setCurrentSectionId] = useState<string | null>(null);
+  const [readPercent, setReadPercent] = useState(0);
+  const [flashingBlockId, setFlashingBlockId] = useState<string | null>(null);
+  const [menuState, setMenuState] = useState<{ open: boolean; title: string; actions: FloatingMenuAction[]; rect: DOMRect | null }>({
+    open: false,
+    title: "",
+    actions: [],
+    rect: null,
+  });
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const paperRef = useRef<HTMLElement>(null);
+  const cardsContainerRef = useRef<HTMLDivElement>(null);
+  const cardSearchInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const blockElsRef = useRef<Map<string, HTMLElement>>(new Map());
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const registerBlockEl = useCallback((blockId: string, el: HTMLElement | null) => {
+    if (el) blockElsRef.current.set(blockId, el);
+    else blockElsRef.current.delete(blockId);
+  }, []);
+
+  const getBlockWrap = useCallback((blockId: string) => blockElsRef.current.get(blockId) ?? null, []);
+
+  // Auto-load session workspace once on mount
+  useEffect(() => {
+    if (sessionBridge?.workspace) {
+      importRawWorkspace(sessionBridge.workspace);
+    }
+  }, [sessionBridge, importRawWorkspace]);
+
+  // Apply zoom CSS variable
+  useEffect(() => {
+    document.documentElement.style.setProperty("--paper-zoom", String(paperZoom / 100));
+  }, [paperZoom]);
+
+  // Flush draft on pagehide / hidden
+  useEffect(() => {
+    const onPageHide = () => flushDraftNow();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushDraftNow();
+    };
+    window.addEventListener("pagehide", onPageHide);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [flushDraftNow]);
+
+  // Responsive breakpoint sync
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width:768px)");
+    const onChange = () => {
+      setIsNarrow(mq.matches);
+      setLeftOpen(!mq.matches);
+      setRightOpen(!mq.matches);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  // Derived entries, filters, marks, search hits
+  const allEntries = useMemo(() => computeUnifiedEntries(workspace, indexes, comments), [workspace, indexes, comments]);
+
+  useEffect(() => {
+    if (chat.unread && rightOpen && discussing) setUnread(false);
+  }, [chat.unread, rightOpen, discussing, setUnread]);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport || !isNarrow || !discussing || !rightOpen) return;
+    const style = document.documentElement.style;
+    const adjust = () => {
+      style.setProperty("--discussion-height", viewport.height + "px");
+      style.setProperty("--discussion-top", viewport.offsetTop + "px");
+    };
+    adjust();
+    viewport.addEventListener("resize", adjust);
+    viewport.addEventListener("scroll", adjust);
+    return () => {
+      viewport.removeEventListener("resize", adjust);
+      viewport.removeEventListener("scroll", adjust);
+      style.removeProperty("--discussion-height");
+      style.removeProperty("--discussion-top");
+    };
+  }, [isNarrow, discussing, rightOpen]);
+
+  const startDiscussion = useCallback((anchor: CommentAnchor, annotation?: string) => {
+    if (!workspace) return;
+    setTarget({ anchor, annotation, ...discussionContext(workspace.document, anchor.block_id) });
+    setPendingSelection(null);
+    window.getSelection()?.removeAllRanges();
+    setDiscussing(true);
+    setRightOpen(true);
+    if (isNarrow) setLeftOpen(false);
+    requestAnimationFrame(() => document.getElementById("discussion-question")?.focus({ preventScroll: true }));
+  }, [workspace, isNarrow, setPendingSelection, setTarget]);
+
+  const discussBlock = useCallback((id: string) => {
+    const block = indexes?.blockMap.get(id);
+    if (block && workspace) startDiscussion(makeWholeFlowTextAnchor(workspace.document.blocks, id, workspace.snapshot_id)
+      ?? makeWholeAnchor(block, workspace.snapshot_id));
+  }, [indexes, workspace, startDiscussion]);
+
+  const discussSelection = useCallback(() => {
+    if (!pendingSelection || !workspace) return;
+    const { startBlockId, start, endBlockId, end } = pendingSelection;
+    const anchor = makeFlowTextAnchor(workspace.document.blocks, startBlockId, start, endBlockId, end, workspace.snapshot_id);
+    if (anchor) startDiscussion(anchor);
+  }, [pendingSelection, workspace, startDiscussion]);
+
+  const discussEntry = useCallback((entry: (typeof allEntries)[number]) => {
+    if (!entry.location || !workspace) return;
+    const { blockId, start, end } = entry.location;
+    const block = indexes?.blockMap.get(blockId);
+    if (!block) return;
+    const anchor = entry.comment?.anchor ?? makeFlowTextAnchor(workspace.document.blocks, blockId, start, blockId, end, workspace.snapshot_id)
+      ?? makeWholeAnchor(block, workspace.snapshot_id);
+    startDiscussion(anchor, entry.body);
+  }, [workspace, indexes, startDiscussion]);
+
+  const isVisibleEntry = useCallback(
+    (entry: (typeof allEntries)[number]) => {
+      if (originFilter !== "all" && entry.origin !== originFilter) return false;
+      if (dispositionFilter !== "all") {
+        if (entry.origin !== "agent" || (decisions[entry.id]?.disposition ?? "pending") !== dispositionFilter) return false;
+      }
+      const q = cardSearch.trim().toLowerCase();
+      if (!q) return true;
+      const sectionText = entry.section ? (indexes?.blockMap.get(entry.section)?.text ?? "") : "";
+      const haystack = [
+        entry.id,
+        entry.title,
+        entry.body,
+        entry.quote,
+        sectionText,
+        entry.item?.recommendation.rationale ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    },
+    [originFilter, dispositionFilter, cardSearch, decisions, indexes],
+  );
+
+  const { shownEntries, isForcedShown } = useMemo(() => {
+    const filtered = allEntries.filter(isVisibleEntry);
+    const forcedMissing = Boolean(forcedId && allEntries.some((e) => e.id === forcedId && !isVisibleEntry(e)));
+    if (!forcedMissing) return { shownEntries: filtered, isForcedShown: false };
+    return {
+      shownEntries: allEntries.filter((e) => e.id === forcedId || isVisibleEntry(e)),
+      isForcedShown: true,
+    };
+  }, [allEntries, isVisibleEntry, forcedId]);
+
+  const marksByBlock = useMemo(() => {
+    const map = new Map<string, RenderedMark[]>();
+    if (!workspace) return map;
+    for (const entry of allEntries) {
+      if (entry.origin === "user" && entry.comment) {
+        const slices = expandAnchorToBlockSlices(workspace.document.blocks, entry.comment.anchor);
+        for (const slice of slices) {
+          const list = map.get(slice.blockId) ?? [];
+          list.push({
+            id: entry.id,
+            start: slice.start,
+            end: slice.end,
+            mine: true,
+            active: entry.id === activeId,
+          });
+          map.set(slice.blockId, list);
+        }
+        continue;
+      }
+      if (!entry.location) continue;
+      const list = map.get(entry.location.blockId) ?? [];
+      list.push({
+        id: entry.id,
+        start: entry.location.start,
+        end: entry.location.end,
+        mine: false,
+        active: entry.id === activeId,
+      });
+      map.set(entry.location.blockId, list);
+    }
+    if (target && canDiscuss) {
+      for (const slice of expandAnchorToBlockSlices(workspace.document.blocks, target.anchor)) {
+        const list = map.get(slice.blockId) ?? [];
+        list.push({ ...slice, id: "", discussion: true, active: false, mine: false });
+        map.set(slice.blockId, list);
+      }
+    }
+    return map;
+  }, [allEntries, activeId, workspace, target, canDiscuss]);
+
+  const searchHitBlocks = useMemo(() => {
+    const q = docSearch.trim().toLowerCase();
+    if (!q || !workspace) return [];
+    return workspace.document.blocks.filter((b) => b.text.toLowerCase().includes(q)).map((b) => b.id);
+  }, [docSearch, workspace]);
+
+  const currentHitBlockId = searchHitBlocks[docHitIndex] ?? null;
+
+  // Scroll tracking for progress & current TOC section
+  const updateScrollTracking = useCallback(() => {
+    const sc = scrollRef.current;
+    if (!sc || !workspace) return;
+    const range = sc.scrollHeight - sc.clientHeight;
+    setReadPercent(range > 0 ? Math.round((sc.scrollTop / range) * 100) : 100);
+    const headings = getHeadingBlocks(workspace);
+    if (headings.length === 0) return;
+    const topEdge = sc.getBoundingClientRect().top + 95;
+    let chosen: string | null = headings[0]?.id ?? null;
+    for (const h of headings) {
+      const node = blockElsRef.current.get(h.id);
+      if (node && node.getBoundingClientRect().top <= topEdge) chosen = h.id;
+    }
+    setCurrentSectionId(chosen);
+  }, [workspace]);
+
+  useEffect(() => {
+    updateScrollTracking();
+  }, [workspace, updateScrollTracking]);
+
+  const jumpToBlock = useCallback(
+    (blockId: string, focus = false) => {
+      const wrap = blockElsRef.current.get(blockId);
+      const sc = scrollRef.current;
+      if (!wrap || !sc) return;
+      if (wrap.closest(".before")) setShowComparison(true);
+      if (isNarrow) {
+        setLeftOpen(false);
+        setRightOpen(false);
+      }
+      const prevY = sc.scrollTop;
+      const target = wrap.querySelector<HTMLElement>(".discussion-quote, mark.active") ?? wrap;
+      const nextTop = Math.max(0, sc.scrollTop + target.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight * 0.23);
+      sc.scrollTop = nextTop;
+      if (Math.abs(prevY - sc.scrollTop) > 20) pushScrollStop(prevY);
+      setFlashingBlockId(blockId);
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+      flashTimerRef.current = setTimeout(() => setFlashingBlockId(null), 1100);
+      if (focus) {
+        const focusEl = wrap.matches(".obj") ? wrap : wrap.querySelector<HTMLElement>("[data-text-target]");
+        focusEl?.focus({ preventScroll: true });
+      }
+    },
+    [isNarrow, pushScrollStop, setShowComparison],
+  );
+
+  const locateDiscussion = (where: DiscussionTarget) => {
+    setTarget(where);
+    const id = where.anchor.block_id;
+    if (workspace?.document.comparison) {
+      if (where.side === "左稿") setShowComparison(true);
+      if (!blockElsRef.current.has(id)) useV2Store.getState().setOnlyChangedDiffs(false);
+    }
+    requestAnimationFrame(() => jumpToBlock(id, true));
+  };
+
+  const activateAnnotation = useCallback(
+    (id: string, fromDocument: boolean) => {
+      const entry = allEntries.find((e) => e.id === id);
+      if (!entry) return;
+      setActiveId(id, { forceVisible: fromDocument });
+      if (fromDocument) {
+        setDiscussing(false);
+        setRightOpen(true);
+        if (isNarrow) setLeftOpen(false);
+        requestAnimationFrame(() => {
+          const card = cardsContainerRef.current?.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(id)}"]`);
+          if (card) {
+            scrollIntoContainer(cardsContainerRef.current, card, { block: "nearest" });
+            card.querySelector<HTMLElement>("textarea, .disp-btn, .expand")?.focus({ preventScroll: true });
+          }
+        });
+      } else if (entry.location) {
+        jumpToBlock(entry.location.blockId, false);
+        if (entry.comment?.anchor.kind === "image") {
+          openImageModal(entry.location.blockId, id);
+        }
+      }
+    },
+    [allEntries, isNarrow, jumpToBlock, openImageModal, setActiveId],
+  );
+
+  const stepAnnotation = useCallback(
+    (delta: number) => {
+      if (shownEntries.length === 0) return;
+      const idx = shownEntries.findIndex((e) => e.id === activeId);
+      const next = idx < 0 ? (delta > 0 ? 0 : shownEntries.length - 1) : (idx + delta + shownEntries.length) % shownEntries.length;
+      activateAnnotation(shownEntries[next]!.id, false);
+    },
+    [shownEntries, activeId, activateAnnotation],
+  );
+
+  // Selection capture & selectionchange cleanup (supports single-block and same-flow spans across inline math/citations)
+  const captureSelection = useCallback(() => {
+    const state = useV2Store.getState();
+    if (!state.workspace || !state.indexes) return;
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+      setPendingSelection(null);
+      return;
+    }
+    const range = selection.getRangeAt(0);
+    const resolveWrap = (container: Node, offset: number, isEnd: boolean): HTMLElement | null => {
+      const baseEl = container.nodeType === 1 ? (container as Element) : container.parentElement;
+      const direct = baseEl?.closest<HTMLElement>("[data-block-wrap]");
+      if (direct) return direct;
+      if (container.nodeType === 1) {
+        const el = container as Element;
+        const idx = isEnd ? Math.max(0, offset - 1) : Math.min(el.childNodes.length - 1, offset);
+        const child = el.childNodes[idx];
+        const childEl = child?.nodeType === 1 ? (child as Element) : child?.parentElement;
+        return childEl?.closest<HTMLElement>("[data-block-wrap]") ?? childEl?.querySelector<HTMLElement>("[data-block-wrap]") ?? null;
+      }
+      return null;
+    };
+
+    const startWrap = resolveWrap(range.startContainer, range.startOffset, false);
+    const endWrap = resolveWrap(range.endContainer, range.endOffset, true);
+    if (!startWrap || !endWrap) {
+      setPendingSelection(null);
+      notifyToast("选区跨越了不同内容块，请在单个段落或单元格内选择。");
+      return;
+    }
+
+    const startBlock = state.indexes.blockMap.get(startWrap.dataset.blockId ?? "");
+    const endBlock = state.indexes.blockMap.get(endWrap.dataset.blockId ?? "");
+    if (!startBlock || !endBlock) return;
+
+    const computeOffsetInWrap = (wrap: HTMLElement, block: ReviewBlock, container: Node, offset: number, isEnd: boolean): number => {
+      if (isFlowInlineAtomic(block)) return isEnd ? block.text.length : 0;
+      const target = wrap.querySelector<HTMLElement>("[data-text-target]");
+      if (!target) return isEnd ? block.text.length : 0;
+      if (target.contains(container)) return rangeOffset(target, container, offset);
+      return isEnd ? block.text.length : 0;
+    };
+
+    if (startBlock.id === endBlock.id && WHOLE_KINDS.has(startBlock.kind) && !isFlowInlineAtomic(startBlock)) {
+      setPendingSelection(null);
+      notifyToast("公式、图片和引用请点击对象进行整体批注。");
+      return;
+    }
+
+    const first = computeOffsetInWrap(startWrap, startBlock, range.startContainer, range.startOffset, false);
+    const last = computeOffsetInWrap(endWrap, endBlock, range.endContainer, range.endOffset, true);
+    const anchor = makeFlowTextAnchor(
+      state.workspace.document.blocks,
+      startBlock.id,
+      first,
+      endBlock.id,
+      last,
+      state.workspace.snapshot_id,
+    );
+
+    if (!anchor) {
+      setPendingSelection(null);
+      if (startBlock.id !== endBlock.id) {
+        notifyToast("选区跨越了不同内容块，请在单个段落或单元格内选择。");
+      }
+      return;
+    }
+
+    if (state.composer) {
+      setPendingSelection(null);
+      if (state.composer.reselecting) {
+        setComposerAnchor(anchor, true);
+      }
+      return;
+    }
+    setPendingSelection({
+      startBlockId: anchor.block_id,
+      start: anchor.start,
+      endBlockId: anchor.end_block_id ?? anchor.block_id,
+      end: anchor.end,
+    });
+  }, [setPendingSelection, setComposerAnchor]);
+
+  useEffect(() => {
+    const onSelectionChange = () => {
+      const sel = window.getSelection();
+      if (isNarrow && sel && !sel.isCollapsed && paperRef.current?.contains(sel.anchorNode)) {
+        const st = useV2Store.getState();
+        if (!st.composer || st.composer.reselecting) captureSelection();
+      }
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+        if (!document.activeElement?.closest("#selection-action, .selection-toolbar")) {
+          setPendingSelection(null);
+        }
+      }
+    };
+    const onDocClick = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      if (useV2Store.getState().pendingSelection && !target?.closest("#selection-action, .selection-toolbar, [data-text-target], [data-block-wrap]")) {
+        setPendingSelection(null);
+      }
+    };
+    document.addEventListener("selectionchange", onSelectionChange);
+    document.addEventListener("click", onDocClick);
+    return () => {
+      document.removeEventListener("selectionchange", onSelectionChange);
+      document.removeEventListener("click", onDocClick);
+    };
+  }, [isNarrow, captureSelection, setPendingSelection]);
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (infoOpen || shortcutsOpen || imageModal || formulaSourceBlockId || confirmEnd || event.isComposing) return;
+      const target = event.target as HTMLElement | null;
+      const inInput = Boolean(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable));
+
+      if (event.key === "Escape") {
+        if (discussing && target?.closest(".rs-right-pane")) {
+          event.preventDefault();
+          setDiscussing(false);
+          if (isNarrow) setRightOpen(false);
+          const anchor = chat.target?.anchor;
+          if (anchor) blockElsRef.current.get(anchor.block_id)?.querySelector<HTMLElement>("[data-text-target]")?.focus({ preventScroll: true });
+          return;
+        }
+        if (composer) {
+          event.preventDefault();
+          closeComposer(true);
+          return;
+        }
+        if (menuState.open) {
+          setMenuState((m) => ({ ...m, open: false }));
+          return;
+        }
+        if (isNarrow) {
+          setLeftOpen(false);
+          setRightOpen(false);
+        }
+        if (pendingSelection) {
+          window.getSelection()?.removeAllRanges();
+          setPendingSelection(null);
+        }
+        return;
+      }
+      if (composer || inInput || !workspace) return;
+
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      if (event.key === "j") {
+        event.preventDefault();
+        stepAnnotation(1);
+      } else if (event.key === "k") {
+        event.preventDefault();
+        stepAnnotation(-1);
+      } else if (event.key === "/") {
+        event.preventDefault();
+        setDiscussing(false);
+        setRightOpen(true);
+        requestAnimationFrame(() => cardSearchInputRef.current?.focus());
+      } else if (canDiscuss && event.key.toLowerCase() === "d") {
+        const id = target?.closest<HTMLElement>("[data-block-wrap]")?.dataset.blockId;
+        if (pendingSelection) discussSelection();
+        else if (id) discussBlock(id);
+      } else if (event.key === "?") {
+        event.preventDefault();
+        setShortcutsOpen(true);
+      } else if (event.key === "c" || event.key === "C") {
+        const wrap = target?.closest<HTMLElement>("[data-block-wrap]");
+        if (wrap?.dataset.blockId) {
+          event.preventDefault();
+          openComposerForWhole(wrap.dataset.blockId);
+        }
+      } else if (activeId && ["1", "2", "3", "4"].includes(event.key)) {
+        const entry = allEntries.find((e) => e.id === activeId);
+        if (entry?.origin === "agent") {
+          event.preventDefault();
+          const map = { "1": "include", "2": "exclude", "3": "revise", "4": "defer" } as const;
+          setItemDisposition(entry.id, map[event.key as "1" | "2" | "3" | "4"]);
+        }
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [
+    confirmEnd, discussing, chat.target, canDiscuss, discussBlock, discussSelection,
+    infoOpen,
+    shortcutsOpen,
+    imageModal,
+    formulaSourceBlockId,
+    composer,
+    menuState.open,
+    isNarrow,
+    pendingSelection,
+    workspace,
+    activeId,
+    allEntries,
+    closeComposer,
+    setPendingSelection,
+    redo,
+    undo,
+    stepAnnotation,
+    openComposerForWhole,
+    setItemDisposition,
+  ]);
+
+  // Open marks or overlap menu
+  const handleOpenMarks = useCallback(
+    (entries: RenderedMark[], event: React.MouseEvent | React.KeyboardEvent) => {
+      if (entries.length === 1) {
+        activateAnnotation(entries[0]!.id, true);
+        return;
+      }
+      const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+      const actions: FloatingMenuAction[] = entries.map((entry) => {
+        const item = allEntries.find((e) => e.id === entry.id);
+        return {
+          id: entry.id,
+          badge: { text: item?.origin === "agent" ? "Agent" : "我的批注", tone: item?.origin === "agent" ? "agent" : "user" },
+          meta: entry.id,
+          label: item?.body ?? entry.id,
+          onSelect: () => activateAnnotation(entry.id, true),
+        };
+      });
+      setMenuState({ open: true, title: `${entries.length} 条重叠批注`, actions, rect });
+    },
+    [allEntries, activateAnnotation],
+  );
+
+  // Open object menu for image / formula / citation
+  const handleOpenObjectMenu = useCallback(
+    (block: ReviewBlock, rect: DOMRect) => {
+      const actions: FloatingMenuAction[] = [
+        {
+          id: "whole",
+          label: "添加整块批注",
+          primary: true,
+          onSelect: () => openComposerForWhole(block.id),
+        },
+      ];
+      if (block.kind === "image") {
+        actions.push({
+          id: "inspect-img",
+          label: "打开图片标注画布",
+          onSelect: () => openImageModal(block.id, null),
+        });
+      } else if (block.kind === "formula") {
+        actions.push({
+          id: "inspect-tex",
+          label: "查看公式源码",
+          onSelect: () => setFormulaSourceBlockId(block.id),
+        });
+      }
+      const existing = marksByBlock.get(block.id) ?? [];
+      for (const m of existing) {
+        const item = allEntries.find((e) => e.id === m.id);
+        if (item) {
+          actions.push({
+            id: `jump-${m.id}`,
+            badge: { text: item.origin === "agent" ? "Agent" : "我的批注", tone: item.origin === "agent" ? "agent" : "user" },
+            meta: m.id,
+            label: item.body.slice(0, 32),
+            onSelect: () => activateAnnotation(m.id, true),
+          });
+        }
+      }
+      setMenuState({ open: true, title: block.kind === "image" ? "图片操作" : block.kind === "formula" ? "公式操作" : "引用操作", actions, rect });
+    },
+    [openComposerForWhole, openImageModal, setFormulaSourceBlockId, marksByBlock, allEntries, activateAnnotation],
+  );
+
+  // Virtual reference rects for Floating UI
+  const getSelectionRect = useCallback((): DOMRect | null => {
+    if (!pendingSelection || !indexes || !workspace) return null;
+    const anchor = makeFlowTextAnchor(
+      workspace.document.blocks,
+      pendingSelection.startBlockId,
+      pendingSelection.start,
+      pendingSelection.endBlockId,
+      pendingSelection.end,
+      workspace.snapshot_id,
+    );
+    if (anchor) {
+      try {
+        const r = rangeForTextAnchor(getBlockWrap, indexes.blockMap, anchor);
+        if (r) return r.getBoundingClientRect();
+      } catch {
+        /* fallback */
+      }
+    }
+    return getBlockWrap(pendingSelection.startBlockId)?.getBoundingClientRect() ?? null;
+  }, [pendingSelection, indexes, workspace, getBlockWrap]);
+
+  const getComposerRect = useCallback((): DOMRect | null => {
+    if (!composer || !indexes) return null;
+    if (composer.anchor.kind === "text") {
+      try {
+        const r = rangeForTextAnchor(getBlockWrap, indexes.blockMap, composer.anchor);
+        if (r) return r.getBoundingClientRect();
+      } catch {
+        /* fallback */
+      }
+    }
+    return getBlockWrap(composer.anchor.block_id)?.getBoundingClientRect() ?? null;
+  }, [composer, indexes, getBlockWrap]);
+
+  // Bind a direct native 'change' listener on #file so non-bubbling Event('change')
+  // dispatched by offline preview harnesses works seamlessly alongside interactive picks.
+  useEffect(() => {
+    const input = fileInputRef.current;
+    if (!input) return;
+    const onNativeChange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      try {
+        const raw = JSON.parse(await file.text()) as unknown;
+        importRawWorkspace(raw);
+        if (scrollRef.current) scrollRef.current.scrollTop = 0;
+      } catch {
+        notifyToast("无法读取该文件：不是有效的 JSON。");
+      } finally {
+        input.value = "";
+      }
+    };
+    const handler = () => {
+      void onNativeChange();
+    };
+    input.addEventListener("change", handler);
+    return () => input.removeEventListener("change", handler);
+  }, [importRawWorkspace]);
+
+  const activeListIndex = shownEntries.findIndex((e) => e.id === activeId);
+  const isFocusMode = !leftOpen && !isNarrow;
+
+  const composerBlock = composer && indexes ? indexes.blockMap.get(composer.anchor.block_id) : null;
+  const composerValid = Boolean(composer && workspace && isDraftAnchorUsable(composer.anchor, workspace.document.blocks, workspace.snapshot_id));
+  const composerSectionLabel =
+    composerBlock && indexes
+      ? (indexes.blockMap.get(indexes.sections.get(composerBlock.id) ?? "")?.text ?? composerBlock.kind)
+      : "";
+
+  const imageModalBlock = imageModal && indexes ? indexes.blockMap.get(imageModal.blockId) ?? null : null;
+  const imageModalAsset = imageModalBlock?.resource_id && indexes ? indexes.assetMap.get(imageModalBlock.resource_id) ?? null : null;
+  const imageModalComments = useMemo(
+    () =>
+      imageModalBlock
+        ? comments.filter((c) => c.anchor.kind === "image" && c.anchor.block_id === imageModalBlock.id)
+        : [],
+    [comments, imageModalBlock],
+  );
+
+  const formulaSourceBlock = formulaSourceBlockId && indexes ? indexes.blockMap.get(formulaSourceBlockId) ?? null : null;
+
+  const draftStatusText = !storageAvailable
+    ? "仅内存暂存"
+    : draftDirty
+      ? "正在保存…"
+      : exportRevision > 0
+        ? `已提交 #${exportRevision}`
+        : "草稿已保存";
+
+  return (
+    <Tooltip.Provider>
+      <header className="app-header">
+        <div className="header-left">
+          <div className="brand" id="brandSlot">
+            <BrandMark />
+            <span>ResearchSpec</span>
+          </div>
+          <span className="header-divider" aria-hidden="true" />
+          <div className="doc-title-group">
+            <h1 className="doc-title" id="doc" title={workspace?.title ?? "文稿审阅"}>
+              {workspace ? workspace.title : "请导入审阅件"}
+            </h1>
+            {workspace && (
+              <span className="badge badge-warm hide-narrow" id="frozen-pill" title={`冻结快照 ${workspace.snapshot_id}`}>
+                <Lock size={11} aria-hidden="true" />
+                <span>冻结</span>
+              </span>
+            )}
+          </div>
+          <span className="grow rs-grow" />
+        </div>
+
+        <div className="header-right">
+          {workspace && (
+            <span
+              className={`draft-indicator${!storageAvailable ? " is-warn" : draftDirty ? " is-dirty" : ""}`}
+              id="draft-indicator"
+              role="status"
+            >
+              <span className="draft-dot" aria-hidden="true" />
+              <span id="save-status">{draftStatusText}</span>
+            </span>
+          )}
+
+          <ThemeSwitcher />
+
+          <label className="btn btn-surface btn-sm file-button" htmlFor="file" title="导入审阅件" hidden={Boolean(sessionBridge)}>
+            <Upload size={13} aria-hidden="true" />
+            <span className="hide-narrow">导入</span>
+            <input ref={fileInputRef} id="file" aria-label="导入审阅件" type="file" accept="application/json,.json" />
+          </label>
+
+          <TooltipButton
+            id="details"
+            className="icon-btn hide-narrow"
+            label="审阅信息"
+            disabled={!workspace}
+            onClick={() => setInfoOpen(true)}
+          >
+            <Info size={15} />
+          </TooltipButton>
+
+          <TooltipButton
+            className="icon-btn hide-narrow"
+            label="快捷键"
+            shortcut="?"
+            disabled={!workspace}
+            onClick={() => setShortcutsOpen(true)}
+          >
+            <Keyboard size={15} />
+          </TooltipButton>
+
+          <TooltipButton id="undo" className="icon-btn hide-narrow" label="撤销" shortcut="⌘Z" disabled={!canUndo} onClick={undo}>
+            <Undo2 size={15} />
+          </TooltipButton>
+          <TooltipButton id="redo" className="icon-btn hide-narrow" label="重做" shortcut="⇧⌘Z" disabled={!canRedo} onClick={redo}>
+            <Redo2 size={15} />
+          </TooltipButton>
+
+          <TooltipButton
+            id="openL"
+            className={`icon-btn hide-narrow${leftOpen ? " on" : ""}`}
+            label="目录与检索"
+            disabled={!workspace}
+            onClick={() => setLeftOpen((v) => !v)}
+          >
+            <PanelLeft size={15} />
+          </TooltipButton>
+          <TooltipButton
+            id="openR"
+            className={`icon-btn hide-narrow${rightOpen ? " on" : ""}`}
+            label={chat.available ? "批注与讨论" : "批注面板"}
+            disabled={!workspace}
+            onClick={() => setRightOpen((v) => !v)}
+          >
+            <PanelRight size={15} />
+            {chat.unread && <span className="overall-dot" aria-label="讨论有新回复" />}
+          </TooltipButton>
+
+          <button
+            type="button"
+            className={`btn btn-sm hide-narrow ${sessionBridge ? "btn-secondary" : "btn-primary"}`}
+            id="download"
+            disabled={!workspace || submitting}
+            onClick={downloadResult}
+          >
+            <Download size={13} aria-hidden="true" />
+            <span>备用下载</span>
+          </button>
+
+          {sessionBridge && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              id="export"
+              disabled={!workspace || submitting}
+              onClick={() => void submitResult()}
+            >
+              <Send size={13} aria-hidden="true" />
+              <span>{submitting ? "提交中…" : "提交结果"}</span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      <div className="status-banners" id="status-banners">
+        <div className="status-banner is-warn" id="banner" role="alert" hidden={storageAvailable}>
+          <div className="status-banner-main">
+            <AlertTriangle size={15} aria-hidden="true" />
+            <span id="banner-text">当前浏览器存储不可用，草稿仅暂存于内存；仍可直接提交或下载备用结果。</span>
+          </div>
+          <div className="status-banner-actions">
+            <button type="button" className="btn btn-surface btn-xs" id="banner-download" onClick={downloadResult}>
+              下载备用结果
+            </button>
+          </div>
+        </div>
+
+        <div className="status-banner is-success" id="submit-banner" role="status" hidden={!submittedBanner}>
+          <div className="status-banner-main">
+            <CheckCircle2 size={15} aria-hidden="true" />
+            <span id="submit-banner-title">已提交结果 #{submittedBanner?.revision ?? 0}</span>
+            <code className="path-code" id="submit-banner-path">
+              {submittedBanner?.path ?? ""}
+            </code>
+          </div>
+          <div className="status-banner-actions">
+            <button
+              type="button"
+              className="btn btn-surface btn-xs"
+              id="copy-path-btn"
+              onClick={() => {
+                if (!submittedBanner?.path) return;
+                void copyTextToClipboard(submittedBanner.path).then((ok) =>
+                  notifyToast(ok ? "已复制结果路径" : "无法访问剪贴板，请直接选中复制"),
+                );
+              }}
+            >
+              <Copy size={12} aria-hidden="true" />
+              <span>复制路径</span>
+            </button>
+            <button type="button" className="icon-btn icon-btn-xs" id="close-submit-banner" aria-label="关闭提交提示" onClick={dismissSubmittedBanner}>
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {!workspace ? (
+        <div className="v2-empty-landing">
+          <div className="empty-state-icon">
+            <Upload size={18} />
+          </div>
+          <div className="empty-state-title">打开冻结审阅工作区</div>
+          <div className="empty-state-desc">请选择由 Agent 准备的 review-workspace.v2 JSON 文件。</div>
+          <label className="btn btn-primary btn-sm file-button" htmlFor="file">
+            <Upload size={14} aria-hidden="true" />
+            <span>选择工作区文件</span>
+          </label>
+        </div>
+      ) : (
+        <ResizableWorkspace
+          id="layout"
+          prefsScope="v2"
+          leftOpen={leftOpen}
+          rightOpen={rightOpen}
+          isNarrow={isNarrow}
+          onCloseMobileDrawers={() => {
+            setLeftOpen(false);
+            setRightOpen(false);
+          }}
+          leftAriaLabel="文档目录与搜索"
+          centerAriaLabel="稿件阅读区"
+          rightAriaLabel={chat.available ? "批注与讨论" : "批注"}
+          leftPane={
+            <TocRail
+              currentSectionId={currentSectionId}
+              readPercent={readPercent}
+              searchHitBlocks={searchHitBlocks}
+              onJumpToBlock={jumpToBlock}
+              onCloseRail={() => setLeftOpen(false)}
+            />
+          }
+          centerPane={
+            <PaperReader
+              marksByBlock={marksByBlock}
+              currentHitBlockId={currentHitBlockId}
+              flashingBlockId={flashingBlockId}
+              activeListIndex={activeListIndex}
+              listedCount={shownEntries.length}
+              isFocusMode={isFocusMode}
+              scrollRef={scrollRef}
+              paperRef={paperRef}
+              onToggleFocus={() => setLeftOpen((v) => !v)}
+              onStepAnnotation={stepAnnotation}
+              onReturnPosition={() => {
+                const prevY = popScrollStop();
+                if (prevY !== null && scrollRef.current) scrollRef.current.scrollTop = prevY;
+              }}
+              onScroll={updateScrollTracking}
+              onCaptureSelection={captureSelection}
+              onAddWhole={openComposerForWhole}
+              onDiscussBlock={canDiscuss ? discussBlock : undefined}
+              onOpenMarks={handleOpenMarks}
+              onOpenObjectMenu={handleOpenObjectMenu}
+              registerBlockEl={registerBlockEl}
+            />
+          }
+          rightPane={
+            <AnnotationRail
+              discussion={chat.available ? {
+                open: discussing, unread: chat.unread, toggle: setDiscussing, start: canDiscuss ? discussEntry : undefined,
+                panel: <DiscussionPanel
+                  target={target} turns={chat.turns} status={chat.status} busy={chat.busy}
+                  onAsk={chat.ask} onTarget={setTarget} onLocate={locateDiscussion}
+                  onSave={(turn, body) => {
+                    if (!saveComposer({ anchor: turn.target.anchor, body })) return false;
+                    setDiscussing(false);
+                    locateDiscussion(turn.target);
+                    notifyToast("已保存为我的批注");
+                    return true;
+                  }}
+                  onRetry={chat.retry} onEnd={() => setConfirmEnd(true)}
+                />,
+              } : undefined}
+              allEntries={allEntries}
+              shownEntries={shownEntries}
+              isForcedShown={isForcedShown}
+              cardsContainerRef={cardsContainerRef}
+              searchInputRef={cardSearchInputRef}
+              onActivateFromRail={(id) => activateAnnotation(id, false)}
+              onCloseRail={() => setRightOpen(false)}
+            />
+          }
+          mobileNav={[
+            {
+              id: "mnav-toc",
+              label: "目录",
+              icon: <ListTree size={17} />,
+              active: leftOpen,
+              onClick: () => {
+                setLeftOpen((v) => !v);
+                setRightOpen(false);
+              },
+            },
+            {
+              id: "mnav-doc",
+              label: "正文",
+              icon: <BookOpen size={17} />,
+              active: !leftOpen && !rightOpen,
+              onClick: () => {
+                setLeftOpen(false);
+                setRightOpen(false);
+              },
+            },
+            {
+              id: "mnav-ann",
+              label: `批注 (${allEntries.length})`,
+              icon: <MessageSquare size={17} />,
+              active: rightOpen && !discussing,
+              onClick: () => {
+                setRightOpen(!rightOpen || discussing);
+                setDiscussing(false);
+                setLeftOpen(false);
+              },
+            },
+            ...(chat.available ? [{
+              id: "mnav-discuss", label: chat.unread ? "讨论 ·" : "讨论", icon: <MessageCircle size={17} />,
+              active: rightOpen && discussing,
+              onClick: () => {
+                setRightOpen(!rightOpen || !discussing);
+                setDiscussing(true);
+                setLeftOpen(false);
+              },
+            }] : []),
+          ]}
+        />
+      )}
+
+      <FloatingSelectionBar
+        id="selection-action"
+        onDiscuss={canDiscuss ? discussSelection : undefined}
+        open={Boolean(pendingSelection && !composer)}
+        getReferenceRect={getSelectionRect}
+        onActivate={() => {
+          if (pendingSelection) {
+            openComposerForText(
+              pendingSelection.startBlockId,
+              pendingSelection.start,
+              pendingSelection.endBlockId,
+              pendingSelection.end,
+            );
+          }
+        }}
+        onBlurEmpty={() => {
+          const sel = window.getSelection();
+          if (!sel || sel.isCollapsed || sel.rangeCount === 0) setPendingSelection(null);
+        }}
+      />
+
+      <FloatingComposer
+        open={Boolean(composer)}
+        locationLabel={composerSectionLabel}
+        quote={composer?.anchor.exact_quote ?? ""}
+        body={composer?.body ?? ""}
+        canSubmit={Boolean(composer?.body.trim() && composerValid)}
+        rangeControls={
+          composer && composerBlock
+            ? {
+                visible: !WHOLE_KINDS.has(composerBlock.kind) || composer.anchor.kind === "text",
+                statusText: composer.reselecting
+                  ? "请在单个段落内重新划选文字"
+                  : composerValid
+                    ? composer.anchor.kind === "whole"
+                      ? `整段 · ${composer.anchor.exact_quote.length} 字`
+                      : `选区 · ${composer.anchor.exact_quote.length} 字`
+                    : "范围无效",
+                showDragTip: composer.anchor.kind === "text" && !composer.reselecting,
+                canWhole:
+                  composer.anchor.kind !== "whole" &&
+                  !(
+                    workspace &&
+                    composer.anchor.kind === "text" &&
+                    composerBlock.flow !== undefined &&
+                    JSON.stringify(composer.anchor) ===
+                      JSON.stringify(makeWholeFlowTextAnchor(workspace.document.blocks, composerBlock.id, workspace.snapshot_id))
+                  ),
+                canReset: JSON.stringify(composer.anchor) !== JSON.stringify(composer.originalAnchor),
+                onWhole: () => {
+                  if (!workspace || !composerBlock) return;
+                  const wholeFlow = makeWholeFlowTextAnchor(workspace.document.blocks, composerBlock.id, workspace.snapshot_id);
+                  setComposerAnchor(wholeFlow ?? makeWholeAnchor(composerBlock, workspace.snapshot_id), true);
+                },
+                onReselect: () => {
+                  setComposerReselecting(true);
+                  notifyToast("请在正文段落内重新划选文字。");
+                },
+                onReset: () => setComposerAnchor(composer.originalAnchor, true),
+              }
+            : undefined
+        }
+        getReferenceRect={getComposerRect}
+        onBodyChange={setComposerBody}
+        onSubmit={() => {
+          const saved = saveComposer();
+          if (saved) activateAnnotation(saved.comment_id, true);
+        }}
+        onCancel={() => {
+          window.getSelection()?.removeAllRanges();
+          closeComposer(true);
+        }}
+      />
+
+      <RangeHandles getBlockWrap={getBlockWrap} scrollContainer={scrollRef.current} />
+
+      <FloatingOverlapMenu
+        open={menuState.open}
+        title={menuState.title}
+        actions={menuState.actions}
+        anchorRect={menuState.rect}
+        onClose={() => setMenuState((m) => ({ ...m, open: false }))}
+      />
+
+      <ImageAnnotatorModal
+        open={Boolean(imageModalBlock && imageModalAsset)}
+        block={imageModalBlock}
+        asset={imageModalAsset}
+        comments={imageModalComments}
+        initialSelectedId={imageModal?.selectedCommentId ?? null}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        onClose={closeImageModal}
+        onUndo={undo}
+        onRedo={redo}
+        onCreateMarkComment={(mark, body) => (imageModalBlock ? createImageMarkComment(imageModalBlock.id, mark, body) : "")}
+        onUpdateMarkComment={updateImageMarkComment}
+        onDeleteMarkComment={removeComment}
+      />
+
+      <Dialog.Root open={Boolean(formulaSourceBlock)} onOpenChange={(next) => !next && setFormulaSourceBlockId(null)}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="rs-dialog-overlay" />
+          <Dialog.Content className="rs-dialog-content" aria-describedby={undefined}>
+            <div className="rs-dialog-head">
+              <Dialog.Title className="rs-dialog-title">公式源码</Dialog.Title>
+              <Dialog.Close asChild>
+                <button type="button" className="icon-btn" aria-label="关闭">
+                  <X size={15} />
+                </button>
+              </Dialog.Close>
+            </div>
+            <div className="rs-dialog-body">
+              <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "var(--font-mono)", fontSize: "13px" }}>
+                {formulaSourceBlock?.text ?? ""}
+              </pre>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <ConfirmDialog open={confirmEnd} onOpenChange={setConfirmEnd} title="结束讨论？"
+        description="结束后不能继续提问。已有回复仍可转为批注，审阅结果不会自动提交。"
+        confirmLabel="结束讨论" onConfirm={() => void chat.end()} />
+      <InfoDialog open={infoOpen} onOpenChange={setInfoOpen} />
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} shortcuts={canDiscuss
+        ? [...V2_SHORTCUTS, { action: "讨论选区或当前段落", keys: "d" }, { action: "发送问题", keys: "Ctrl/⌘Enter" }]
+        : V2_SHORTCUTS} />
+      <ToastViewport />
+    </Tooltip.Provider>
+  );
+}

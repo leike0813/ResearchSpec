@@ -246,6 +246,11 @@ Every registered target SHALL describe its documented project-entry mechanism or
 - **WHEN** a registered target has no reviewed project-rule mapping
 - **THEN** it retains its existing discovery entry and reports native-rule support as unverified without writing a guessed rule path
 
+#### Scenario: Installed entry reaches current research guidance
+- **WHEN** a supported host enters research through an installed Skill, command or supported fallback
+- **THEN** it reaches the same context-first, scope-aware choice of ordinary work or confirmed graph, update duties and explicit opt-out
+- **AND** installation does not create research content, confer consent or certify host invocation
+
 ### Requirement: Shared Instruction Regions Preserve User Content
 
 Shared instruction content SHALL be owned by an installation-manifest record identifying a fixed region and its exact bytes. Markers alone SHALL NOT authorize replacement or removal. Updates SHALL preserve bytes outside the owned region and validate the whole-file planning snapshot before writing. Dedicated entry files SHALL retain whole-file ownership.

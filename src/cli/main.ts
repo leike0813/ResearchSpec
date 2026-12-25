@@ -21,8 +21,7 @@ import {
 } from "./handlers/graph.js";
 import { handleGraphInit, handleGraphUpdate, type GraphInitOptions, type GraphUpdateOptions } from "./handlers/graph-bootstrap.js";
 import {
-  handleGraphArchive,
-  handleGraphChangeDecision,
+  handleGraphChange,
   handleGraphHandoff,
   handleGraphList,
   handleGraphPack,
@@ -43,6 +42,7 @@ import {
   type PluginShowOptions,
 } from "./handlers/graph-plugins.js";
 import { applyGlobalCliOptions, cliHelpTarget, registerCliCommand } from "./command-catalog.js";
+import { resolveInitTarget } from "../core/workspace/layout.js";
 import type { CurrentCheckTarget } from "../core/validation/types.js";
 import { presentResult } from "./presenter.js";
 import { CliError, failure, type CommandContext, type CommandResult } from "./types.js";
@@ -96,7 +96,11 @@ function registerCommands(program: Command, run: Runner): void {
   registerCliCommand(program, "init", { delivery: parseDeliveryMode })
     .action(async (target: string | undefined, options: GraphInitOptions, command: Command) => run("init", command, () => handleGraphInit(target, options, commandContext("init", command))));
   registerCliCommand(program, "update", { delivery: parseDeliveryMode })
-    .action(async (target: string | undefined, options: GraphUpdateOptions, command: Command) => run("update", command, () => handleGraphUpdate(options, commandContext("update", command))));
+    .action(async (target: string | undefined, options: GraphUpdateOptions, command: Command) => run("update", command, () => {
+      const context = commandContext("update", command);
+      if (options.migrateWorkspace) resolveUpdateMigrationTarget(target, options, context);
+      return handleGraphUpdate(options, context);
+    }));
   registerCliCommand(program, "status")
     .action(async (_options: Record<string, never>, command: Command) => run("status", command, () => handleGraphStatus(commandContext("status", command))));
   registerCliCommand(program, "instructions")
@@ -129,19 +133,29 @@ function registerCommands(program: Command, run: Runner): void {
   registerCliCommand(program, "decide", { decision: parseDecision, verdict: parseVerdict, kind: parseLocalDecisionKind })
     .action(async (item: string | undefined, options: GraphDecideOptions, command: Command) => run("decide", command, async () => {
       const context = commandContext("decide", command);
+      if (options.markApplied) {
+        if (!item?.startsWith("change:") || Object.keys(options).some(key => key !== "markApplied")) {
+          throw new CliError("change_options_invalid", "Use --mark-applied alone with change:<id>.", 2);
+        }
+        return handleGraphChange(item.slice("change:".length), { action: "mark-applied" }, context);
+      }
       if (item?.startsWith("change:")) {
+        if (options.verdict !== undefined || options.override || options.choice !== undefined || options.evidenceRole !== undefined) {
+          throw new CliError("change_options_invalid", "Graph controls do not apply to a project change.", 2);
+        }
         const changeId = item.slice("change:".length);
         if (!options.decision) throw new CliError("change_decision_required", "Project change Decide requires --decision.", 2);
         const actor = options.actorName?.trim();
         if (!actor) throw new CliError("human_actor_required", "Decide requires --actor-name.", 2);
         const reason = options.reason?.trim();
         if (!reason) throw new CliError("change_reason_required", "Project change Decide requires --reason.", 2);
-        return handleGraphChangeDecision(changeId, options.decision, actor, reason, context);
+        return handleGraphChange(changeId, { action: "decide", decision: options.decision, actor, reason }, context);
       }
+      if (options.decision) throw new CliError("change_options_invalid", "--decision requires change:<id>.", 2);
       return handleGraphDecide(item ?? "", options, context);
     }));
   registerCliCommand(program, "archive")
-    .action(async (changeId: string, _options: Record<string, never>, command: Command) => run("archive", command, () => handleGraphArchive(changeId, commandContext("archive", command))));
+    .action(async (changeId: string, _options: Record<string, never>, command: Command) => run("archive", command, () => handleGraphChange(changeId, { action: "archive" }, commandContext("archive", command))));
   const plugin = registerCliCommand(program, "plugin");
   registerCliCommand(plugin, "plugin-list")
     .action(async (options: PluginListOptions, command: Command) => run("plugin", command, () => handleGraphPluginList(options, commandContext("plugin", command))));
@@ -168,6 +182,7 @@ function createProgram(): Command {
       "  3. researchspec check all --strict          # Verify workspace health at any time",
       "",
       "Common workflows:",
+      "  Research specifications researchspec show schema:academic-research -> instructions spec:<id>",
       '  Discover capabilities   researchspec list procedures --query "<your goal>"',
       "  Supported AI tools      researchspec list tools",
       "  Domain plugins          researchspec plugin list --summary",
@@ -194,6 +209,18 @@ function commandContext(command: string, commandObject: Command): CommandContext
     yes: options.yes === true, quiet: options.quiet === true,
     interactive: process.stdin.isTTY && process.stdout.isTTY && !options.json,
   };
+}
+
+function resolveUpdateMigrationTarget(target: string | undefined, options: GraphUpdateOptions, context: CommandContext): void {
+  if ([options.tools, options.delivery, options.literatureAdapters, options.procedureSearch, options.paperHumanizerGuard].some((value) => value !== undefined)) {
+    throw new CliError("migration_options_invalid", "--migrate-workspace cannot be combined with workspace selection options.", 2);
+  }
+  if (target !== undefined) {
+    if (context.workspace !== undefined) {
+      throw new CliError("migration_options_invalid", "--migrate-workspace accepts either [path] or --workspace, not both.", 2);
+    }
+    context.workspace = resolveInitTarget(target, context.cwd);
+  }
 }
 
 const CHECK_TARGETS = new Set<CurrentCheckTarget>([

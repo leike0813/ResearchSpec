@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { compareText } from "./lib/vendor-maintenance.mjs";
 
 const ROOT = process.cwd();
 const CATALOG = JSON.parse(readFileSync(path.join(ROOT, "audits/patent-disclosure-skill/catalog.json"), "utf8"));
@@ -338,7 +339,7 @@ function verifyPin() {
 function walkVendor() {
   const files = execFileSync("git", ["-C", VENDOR, "ls-files", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
   if (files.length !== CATALOG.upstream.tracked_file_count) throw new Error("Incomplete patent source inventory");
-  return files.sort((left, right) => left.localeCompare(right));
+  return files.sort(compareText);
 }
 
 function classify(rel) {
@@ -408,9 +409,9 @@ function buildProjection() {
     }
     const shared = new Map();
     const usedNames = new Set();
-    for (const [sha, group] of [...bySha.entries()].sort(([left], [right]) => left.localeCompare(right))) {
+    for (const [sha, group] of [...bySha.entries()].sort(([left], [right]) => compareText(left, right))) {
       if (group.length < 2) continue;
-      const canonical = [...group].sort((left, right) => left.rel.localeCompare(right.rel))[0];
+      const canonical = [...group].sort((left, right) => compareText(left.rel, right.rel))[0];
       let name = canonical.rest.startsWith("tools/google_patents/") ? canonical.rest : path.posix.basename(canonical.rest);
       if (usedNames.has(name)) name = `${sha.slice(0, 8)}-${name}`;
       usedNames.add(name);
@@ -498,7 +499,7 @@ function buildProjection() {
     if (!groups[business].some((entry) => entry.output_path === outputPath)) groups[business].push({ ...dependency });
   }
   for (const business of BUSINESS) {
-    groups[business].sort((left, right) => String(left.output_path).localeCompare(String(right.output_path)));
+    groups[business].sort((left, right) => compareText(left.output_path, right.output_path));
     const seen = new Set();
     for (const row of groups[business]) {
       if (seen.has(row.output_path)) throw new Error(`duplicate output ${business}/${row.output_path}`);
@@ -509,7 +510,7 @@ function buildProjection() {
   const exclusions = files
     .filter((file) => file.kind === "excluded")
     .map((file) => ({ path: file.rel, reason: file.reason }))
-    .sort((left, right) => left.path.localeCompare(right.path));
+    .sort((left, right) => compareText(left.path, right.path));
 
   for (const adaptation of ADAPTATIONS) {
     if (!files.some((file) => file.rel === adaptation.source)) throw new Error(`adaptation source missing: ${adaptation.source}`);

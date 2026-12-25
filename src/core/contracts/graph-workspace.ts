@@ -11,8 +11,14 @@ import {
 } from "./stable-specs.js";
 import { CapabilityGraphProfileSchema } from "./capability-graph.js";
 import { SafeProjectRelativePathSchema } from "./project-path.js";
+import { GRAPH_WORKSPACE_SCHEMA_VERSION } from "./workspace-format.js";
 
-export const GRAPH_WORKSPACE_SCHEMA_VERSION = "2" as const;
+export { GRAPH_WORKSPACE_SCHEMA_VERSION };
+export {
+  ProjectChangeFrontmatterSchema as ProjectChangeFrontmatterV2Schema,
+  parseProjectChange as parseProjectChangeV2,
+  type ProjectChange as ParsedProjectChangeV2,
+} from "./project-change.js";
 
 const NonEmptySchema = z.string().trim().min(1);
 const Rfc3339Schema = z.iso.datetime({ offset: true });
@@ -90,52 +96,6 @@ export function parseProjectSpecV2(text: string): ParsedProjectSpecV2 {
   return {
     frontmatter: ProjectFrontmatterV2Schema.parse(parseYaml(text.slice(4, end))),
     body: text.slice(end + 5),
-  };
-}
-
-export const ProjectChangeFrontmatterV2Schema = z.strictObject({
-  schema_version: z.literal(GRAPH_WORKSPACE_SCHEMA_VERSION),
-  id: StableIdSchema,
-  status: z.enum(["draft", "proposed", "accepted", "rejected", "deferred", "superseded", "applied"]),
-  targets: z.array(z.enum(["project.md", "sources.yaml", "claims.yaml", "manuscript.yaml"])).min(1),
-  decision: z.strictObject({
-    outcome: z.enum(["accepted", "rejected", "deferred", "superseded"]),
-    decided_by: NonEmptySchema,
-    decided_at: Rfc3339Schema,
-    reason: NonEmptySchema,
-  }).nullable().optional(),
-}).superRefine((value, context) => {
-  const resolved = !["draft", "proposed"].includes(value.status);
-  if (resolved && !value.decision) context.addIssue({ code: "custom", path: ["decision"], message: "Resolved changes require a decision." });
-  if (!resolved && value.decision) context.addIssue({ code: "custom", path: ["decision"], message: "Draft and proposed changes cannot contain a decision." });
-  const expectedOutcome = value.status === "applied" ? "accepted" : value.status;
-  if (resolved && value.decision?.outcome !== expectedOutcome) {
-    context.addIssue({ code: "custom", path: ["decision", "outcome"], message: `Status ${value.status} requires outcome ${expectedOutcome}.` });
-  }
-  if (value.status === "applied" && value.decision?.outcome !== "accepted") {
-    context.addIssue({ code: "custom", path: ["status"], message: "Only accepted changes can become applied." });
-  }
-  const seen = new Set<string>();
-  for (const [index, target] of value.targets.entries()) {
-    if (seen.has(target)) context.addIssue({ code: "custom", path: ["targets", index], message: `Duplicate target: ${target}` });
-    seen.add(target);
-  }
-});
-
-export interface ParsedProjectChangeV2 {
-  frontmatter: z.infer<typeof ProjectChangeFrontmatterV2Schema>;
-  body: string;
-}
-
-export function parseProjectChangeV2(text: string): ParsedProjectChangeV2 {
-  if (!text.startsWith("---\n")) throw new Error("Project change requires YAML frontmatter.");
-  const end = text.indexOf("\n---\n", 4);
-  if (end < 0) throw new Error("Project change frontmatter is not closed.");
-  const body = text.slice(end + 5);
-  if (!body.trim()) throw new Error("Project change requires a semantic Markdown body.");
-  return {
-    frontmatter: ProjectChangeFrontmatterV2Schema.parse(parseYaml(text.slice(4, end))),
-    body,
   };
 }
 

@@ -28,7 +28,7 @@
 
 | artifact | path | sha256 |
 |---|---|---|
-| parity report | `artifacts/generated/capability-parity-report.json` | `973e108ae482bb411f87d8086fb5ed570b7d470a65efff6571c9c7571706e353` |
+| parity report | `artifacts/generated/capability-parity-report.json` | `244d6610736619de99bcb42675e7f0ce653604fe360aba8dd842fdda9ee1e36e` |
 | parity package slice | `audits/own-vendors/revision-master/snapshot-13e69610/artifacts/parity-packages.json` | `4386c228383c8fa85b94b565789e1e973301cd37f3dd7931320499509e162206` |
 
 ## Human Confirmation

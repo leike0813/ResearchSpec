@@ -32,7 +32,7 @@ No. `init` creates `researchspec/` (specs, profiles, config, writing guard) and 
 
 ### Do I need a Graph run for every task?
 
-No. Most everyday tasks (literature synthesis, drafting, polishing, single-pass patent or copyright prep) stay in **Standalone mode** and write ordinary files outside `researchspec/`. Sustained standalone work uses `work/researchspec-notes/<task-id>.md` across sessions. Use a Graph run only when you need formal Gates, branch Decisions, parallel/join steps, revision rounds, or auditable state.
+No. Literature synthesis, drafting, polishing and single-pass patent or copyright work can continue across sessions in **Standalone mode**. Keep a README or report with the materials. Use a Graph for formal Gates, branch Decisions, parallel joins, revision rounds or auditable state.
 
 ### Where are manuscripts, reports, and patent files saved?
 
@@ -50,8 +50,8 @@ No. `decide gate:<run>/<gate>` records your Gate verdict (`pass`, `pass_with_con
 
 ### Can I edit ResearchSpec files directly?
 
-You can directly edit `researchspec/specs/*`, project changes under `researchspec/changes/`, and run `handoff.md` files (as well as all deliverables outside `researchspec/`). Never hand-edit `run.yaml`, `graph.yaml`, or `nodes/*.yaml`—always let the CLI mutate workflow state.
+You can edit spec content, change descriptions, run `handoff.md` files and external deliverables. Record first confirmed facts directly and validate them. A material revision to an existing commitment needs an accepted project change. Use the CLI for change status, decisions and all workflow state in `run.yaml`, `graph.yaml` and `nodes/*.yaml`.
 
 ### What happens if `doctor` finds issues, or if I have an older workspace?
 
-`researchspec doctor` is strictly read-only and never auto-repairs files. Legacy or unknown workspace schemas are reported as unsupported and left untouched; preserve any useful materials externally and import them into a fresh schema `"2"` workspace.
+`researchspec doctor` is read-only. For an older project, preview [workspace migration](./cli/update) with `researchspec update --migrate-workspace --dry-run`. Review the scope before running it with `--yes` in place of `--dry-run`. The original stays in `.researchspec-backup/legacy/`. Unknown layouts stay untouched. For a schema "2" workspace, ask Navigate to organize existing materials and recover research notes.

@@ -35,6 +35,13 @@ function claim(value, dir, events) {
   if (!value || typeof value.reason !== 'string' || !value.reason.trim()) fail('Assessment claim lacks reasoning');
   refs(value.refs, dir, events);
 }
+function optionalStrings(value, label) {
+  if (value === null) return;
+  if (!Array.isArray(value) || value.some(item => typeof item !== 'string' || !item.trim())) fail(`Invalid cost observation: ${label}`);
+}
+function optionalCount(value, label) {
+  if (value !== null && (!Number.isSafeInteger(value) || value < 0)) fail(`Invalid cost observation: ${label}`);
+}
 function markdown(report) {
   const a = report.analysis;
   const cite = items => items.map(x => {
@@ -55,6 +62,14 @@ function markdown(report) {
   for (const x of a.assertions) out.push(`- ${x.index + 1}. ${report.facts.scenario.hard_assertions[x.index]} — ${x.result}：${x.reason}（${cite(x.refs)}）`);
   out.push('', '## 四项评分', '');
   for (const key of rubricKeys) out.push(`- ${key}：${a.scores[key].value ?? '未知'} — ${a.scores[key].reason}（${cite(a.scores[key].refs)}）`);
+  const c = a.cost_observations;
+  const list = items => items === null ? '未知' : items.length ? items.join('、') : '无';
+  const value = v => v === null ? '未知' : String(v);
+  out.push('', '## 成本观察', '');
+  out.push(`- 首次实质工作前读取：文件 ${list(c.pre_work_reads.files)}；可得上下文 token ${value(c.pre_work_reads.context_tokens)} — ${c.pre_work_reads.reason}（${cite(c.pre_work_reads.refs)}）`);
+  out.push(`- 框架额外维护：文件 ${list(c.framework_maintenance.files)}；操作 ${list(c.framework_maintenance.operations)} — ${c.framework_maintenance.reason}（${cite(c.framework_maintenance.refs)}）`);
+  out.push(`- 用户重复提供信息或重做决定：次数 ${value(c.repeated_user_input.count)}；必要新决策 ${list(c.repeated_user_input.necessary_decisions)} — ${c.repeated_user_input.reason}（${cite(c.repeated_user_input.refs)}）`);
+  out.push('', '未知值不按 0 计，成本观察不设通过门槛，也不构成人工验收。');
   out.push('', '## 结论依据与限制', '', `${a.recommendation.reason}（${cite(a.recommendation.refs)}）`, '', `失败模式：${a.recommendation.failure_modes.join('、') || '无'}`, '', `证据缺口：${report.facts.evidence_gaps.join('、') || '无'}`, '');
   return out.join('\n');
 }
@@ -81,6 +96,15 @@ export function validateAssessment(root, campaignId, sessionId, draft, assessor)
   if (a.assertions.length !== scenario.hard_assertions.length) fail('Assessment assertion count mismatch');
   for (let i = 0; i < a.assertions.length; i++) { const x = a.assertions[i]; if (x.index !== i || !outcomes.has(x.result)) fail('Invalid assessment assertion'); claim(x, dir, events); }
   for (const key of rubricKeys) { const x = a.scores[key]; if (x?.value !== null && (!Number.isInteger(x?.value) || x.value < 0 || x.value > 3)) fail('Invalid assessment score'); claim(x, dir, events); }
+  const costs = a.cost_observations;
+  if (!costs || typeof costs !== 'object' || Array.isArray(costs)) fail('Incomplete assessment cost observations');
+  for (const item of [costs.pre_work_reads, costs.framework_maintenance, costs.repeated_user_input]) claim(item, dir, events);
+  optionalStrings(costs.pre_work_reads.files, 'pre_work_reads.files');
+  optionalCount(costs.pre_work_reads.context_tokens, 'pre_work_reads.context_tokens');
+  optionalStrings(costs.framework_maintenance.files, 'framework_maintenance.files');
+  optionalStrings(costs.framework_maintenance.operations, 'framework_maintenance.operations');
+  optionalCount(costs.repeated_user_input.count, 'repeated_user_input.count');
+  optionalStrings(costs.repeated_user_input.necessary_decisions, 'repeated_user_input.necessary_decisions');
   const r = a.recommendation;
   if (!verdicts.has(r.verdict) || typeof r.reason !== 'string' || !r.reason.trim() || !Array.isArray(r.failure_modes) || r.failure_modes.some(x => !modes.has(x))) fail('Invalid assessment recommendation');
   refs(r.refs, dir, events);

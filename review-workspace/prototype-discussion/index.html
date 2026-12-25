@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>选段讨论 · ResearchSpec 原型</title>
+<style>
+  * { box-sizing:border-box }
+  :root { --ink:#202e2a; --green:#13644f; --line:#dedfd6; --muted:#606d67; --mint:#e6f2eb }
+  body { margin:0; background:#f3f3ed; color:var(--ink); font:15px/1.65 system-ui,sans-serif }
+  header,.bar,footer { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+  header { background:#fffef9; border-bottom:1px solid var(--line); padding:14px 4% }
+  header strong { font: bold 22px Georgia,serif; letter-spacing:-.8px }
+  .push { margin-left:auto }
+  button,textarea { font:inherit; color:inherit; background:white; border:1px solid #c9d1c9; border-radius:8px; padding:8px 14px }
+  button { cursor:pointer; font-weight:550; font-size:14px }
+  button:hover { border-color:var(--green); color:var(--green) }
+  button.primary { background:var(--green); color:white; border-color:transparent }
+  button:disabled { opacity:.45; cursor:default }
+  textarea { width:100%; resize:vertical; display:block; padding:10px 12px }
+  :focus-visible { outline:2px solid #31957e; outline-offset:2px }
+  main { display:grid; grid-template-columns:1.16fr 1fr; gap:20px; max-width:1360px; margin:24px auto; padding:0 3% }
+  section,aside,dialog { background:white; border:1px solid var(--line); border-radius:14px; min-width:0 }
+  section { background:#fffef9; padding:clamp(20px,3vw,48px) }
+  aside { position:sticky; top:14px; height:min(820px,calc(100dvh - 122px)); min-height:460px; display:flex; flex-direction:column }
+  .bar,form { padding:16px 20px; border-bottom:1px solid var(--line) }
+  form { border:0; border-top:1px solid var(--line) }
+  h1 { font:700 clamp(24px,2.1vw,34px)/1.45 Georgia,serif; margin:26px 0 }
+  h2 { font-size:17px; margin:0 }
+  small,.muted { color:var(--muted); font-size:13px }
+  #status { color:var(--green); background:var(--mint); padding:4px 10px; border-radius:20px; font-size:13px }
+  article { font:18px/2 Georgia,"Songti SC","Noto Serif CJK SC",serif; overflow-wrap:anywhere }
+  article p { cursor:text; margin:1em 0; white-space:pre-wrap }
+  article p.active { background:linear-gradient(90deg,#eaf4ec,transparent); box-shadow:-8px 0 #eaf4ec,-11px 0 var(--green) }
+  ::selection { background:#f9dfa4 }
+  #log { overflow:auto; flex:1; padding:0 20px; overflow-wrap:anywhere }
+  .turn { margin:20px 0 26px }
+  .question { background:var(--mint); border-radius:12px 12px 0 12px; padding:12px 16px; margin-left:8% }
+  .answer,.question { white-space:pre-wrap }
+  .answer { margin:8px 0 }
+  .turn button { font-size:13px; padding:4px 10px }
+  blockquote { margin:0 0 10px; padding-left:10px; border-left:3px solid #8aac97; color:#486659;
+    font-size:14px; max-height:72px; overflow:auto; overflow-wrap:anywhere }
+  footer { margin-top:12px }
+  #error { color:#a33721 }
+  details { margin-top:32px; border-top:1px solid var(--line); padding-top:18px }
+  summary { cursor:pointer; font-weight:600; margin-bottom:10px }
+  dialog { width:min(92vw,600px); color:inherit; padding:24px }
+  dialog::backdrop { background:#16262055 }
+  @media(max-width:800px) {
+    main { display:block; margin:12px auto }
+    header { gap:8px } header strong { font-size:18px }
+    aside { position:static; margin-top:12px; height:80dvh }
+    article { font-size:16px }
+  }
+</style>
+<header>
+  <strong>ResearchSpec</strong><small>选段讨论 · 原型</small>
+  <button id="end" class="push" disabled>结束讨论</button>
+</header>
+<main>
+  <section>
+    <div class="bar" style="padding:0 0 14px">
+      <small id="source">示例稿件 · 虚构数据</small>
+      <button class="push" id="paste">粘贴稿件</button>
+    </div>
+    <h1 id="title">阅读提醒对课程完成率的影响</h1>
+    <article id="paper">
+      <p>我们在两门选修课中招募了 120 名学生。学生自行决定是否订阅每周阅读提醒，其中 60 人选择订阅，另外 60 人未订阅。</p>
+      <p>八周后，订阅组有 48 人完成全部课程，未订阅组有 42 人完成。两组的课程完成率分别为 80% 和 70%。</p>
+      <p>研究结果表明，每周阅读提醒显著提高了学生的课程完成率。因此，所有在线课程都应向学生发送每周提醒。</p>
+    </article>
+    <div class="muted">划选句子，或点击整段。发送时会将选文和所在段落交给当前 Agent。刷新后仅恢复已发送的段落和讨论。</div>
+    <details id="notes">
+      <summary>修改意见</summary>
+      <textarea id="memo" rows="6" aria-label="修改意见" placeholder="把回复加入这里，可继续编辑。"></textarea>
+      <footer><small>仅在本页保留，刷新前请复制。</small><button id="copyNotes" class="push">复制意见</button></footer>
+    </details>
+  </section>
+  <aside aria-label="讨论">
+    <div class="bar"><h2>与 Agent 讨论</h2><span class="push" role="status" id="status">连接中</span></div>
+    <div id="log" role="log">
+      <div id="intro">
+        <p>选中想讨论的文字，直接向当前会话的 Agent 提问。</p>
+        <button id="example">这段结论有足够的证据吗？</button>
+      </div>
+    </div>
+    <form id="ask">
+      <blockquote id="quote"></blockquote>
+      <textarea id="question" aria-label="问题" rows="3" maxlength="1500" required placeholder="就这段文字提问，或继续追问…"></textarea>
+      <div role="alert" id="error"></div>
+      <footer><small id="hint">Ctrl / ⌘ + Enter 发送</small><button class="push primary" id="send" disabled>发送</button></footer>
+      <small id="offline" hidden>正在重连。若所有页面已断开超过 15 分钟，请先复制问题和修改意见，再让原会话的 Agent 发新链接。</small>
+    </form>
+  </aside>
+</main>
+<dialog id="modal">
+  <h2 id="heading"></h2>
+  <p id="explain"></p>
+  <textarea id="content" rows="10" aria-labelledby="heading" maxlength="60000"></textarea>
+  <footer><button id="cancel" class="push">关闭</button><button id="use" class="primary">使用这份稿件</button></footer>
+</dialog>
+<script>
+  const $ = id => document.getElementById(id);
+  const key = location.hash.slice(1);
+  let anchor, pending, completed = 0, busy = false, closed = false, first = true;
+  const seconds = ms => (ms / 1000).toFixed(1) + ' 秒';
+
+  async function post(action, data = {}) {
+    const response = await fetch('/' + action, {
+      method:'POST', headers:{'X-Session':key}, body:JSON.stringify(data),
+      signal:AbortSignal.timeout(5000)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(String(result));
+    return result;
+  }
+
+  function choose(p, text) {
+    const paragraph = p.textContent;
+    anchor = { paragraph, quote:text || paragraph };
+    $('quote').textContent = anchor.quote;
+    for (const block of $('paper').children) block.classList.toggle('active', block === p);
+  }
+  function prepare(quote) {
+    for (const p of $('paper').children) {
+      p.tabIndex = 0;
+      p.onkeydown = e => { if (e.key === 'Enter') { choose(p); $('question').focus(); } };
+    }
+    choose($('paper').lastElementChild, quote);
+  }
+  prepare();
+  function replacePaper(lines, label, quote) {
+    $('paper').replaceChildren(...lines.map(line => {
+      const p = document.createElement('p');
+      p.textContent = line;
+      return p;
+    }));
+    $('title').textContent = label;
+    $('source').textContent = '纯文本 · ' + lines.length + ' 段';
+    prepare(quote);
+  }
+  $('paper').onclick = e => {
+    const p = e.target.closest('p');
+    if (p && getSelection().isCollapsed) choose(p);
+  };
+  document.onselectionchange = () => {
+    const selection = getSelection();
+    if (selection.isCollapsed || !$('paper').contains(selection.anchorNode)) return;
+    const p = selection.anchorNode.parentElement.closest('p');
+    if (p && p.contains(selection.focusNode) && selection.toString().trim()) {
+      choose(p, selection.toString().trim());
+    } else {
+      anchor = null;
+      $('quote').textContent = '请在同一个段落内选择文字';
+    }
+  };
+  $('example').onclick = () => {
+    $('question').value = $('example').textContent;
+    $('question').focus();
+  };
+
+  function modal(title, text, editing) {
+    $('heading').textContent = title;
+    $('explain').textContent = editing ? '每行一段，替换当前示例。粘贴内容仅保留在当前页面。' : '请手动复制下方内容。';
+    $('content').value = text;
+    $('content').readOnly = !editing;
+    $('use').hidden = !editing;
+    $('modal').showModal();
+    $('content').select();
+  }
+  $('paste').onclick = () => modal('粘贴纯文本', '', true);
+  $('cancel').onclick = () => $('modal').close();
+  $('use').onclick = () => {
+    const lines = $('content').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if (!lines.length || lines.some(line => line.length > 6000)) {
+      $('explain').textContent = '请输入稿件，每段最多 6000 字。';
+      return;
+    }
+    replacePaper(lines, '我的稿件');
+    $('modal').close();
+  };
+  async function copy(button, text) {
+    const title = button.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      button.textContent = '已复制';
+      setTimeout(() => button.textContent = title, 1600);
+    } catch { modal(title, text, false); }
+  }
+  $('copyNotes').onclick = () => { if ($('memo').value) copy($('copyNotes'), $('memo').value); };
+
+  function showTurn(turn) {
+    if (!pending) {
+      $('intro').hidden = $('paste').hidden = true;
+      pending = document.createElement('div');
+      pending.className = 'turn';
+      pending.innerHTML = '<div class="question"><blockquote></blockquote><span></span></div><small></small>';
+      pending.querySelector('blockquote').textContent = turn.quote;
+      pending.querySelector('span').textContent = turn.question;
+      $('log').append(pending);
+      $('log').scrollTop = $('log').scrollHeight;
+    }
+    const time = pending.querySelector('small');
+    if (!turn.readAt) {
+      time.textContent = '已排队，等待 Agent 取走';
+      return;
+    }
+    time.textContent = '取走用时 ' + seconds(turn.readAt - turn.sentAt);
+    if (!turn.answer) return;
+    time.textContent += ' · 回复用时 ' + seconds(turn.answeredAt - turn.readAt);
+    const answer = document.createElement('div');
+    answer.className = 'answer';
+    answer.textContent = turn.answer;
+    const save = document.createElement('button');
+    save.textContent = '加入修改意见';
+    save.onclick = () => {
+      $('memo').value += ($('memo').value ? '\n\n' : '') + '「' + turn.quote + '」\n' + turn.answer;
+      $('notes').open = true;
+      save.textContent = '已加入';
+      save.disabled = true;
+    };
+    pending.append(answer, save);
+    pending = null;
+    completed++;
+    answer.scrollIntoView({ block:'nearest' });
+  }
+  async function update() {
+    try {
+      const state = await post('state', {after:completed});
+      $('offline').hidden = true;
+      if (first && state.turns.length) {
+        const paragraphs = new Set(state.turns.map(turn => turn.paragraph));
+        const last = state.turns.at(-1);
+        paragraphs.delete(last.paragraph);
+        replacePaper([...paragraphs, last.paragraph], '已讨论的段落', last.quote);
+      }
+      first = false;
+      closed = state.ended;
+      for (const turn of state.turns) showTurn(turn);
+      $('status').textContent = closed ? '已结束' : pending ? (state.turns.at(-1).readAt ? 'Agent 已取走' : '等待接收')
+        : state.waiting ? '正在等问题' : '等待 Agent 接入';
+      $('end').disabled = closed;
+      $('send').disabled = closed || busy || Boolean(pending);
+      if (closed) {
+        $('hint').textContent = '讨论已结束，请在离开前复制所需的修改意见。';
+        if (pending) pending.querySelector('small').textContent = '讨论已结束，未收到回复';
+      }
+    } catch {
+      $('status').textContent = '无法连接本机会话';
+      $('offline').hidden = false;
+      $('end').disabled = $('send').disabled = true;
+    }
+    if (!closed) setTimeout(update, 800);
+  }
+  $('ask').onsubmit = async e => {
+    e.preventDefault();
+    if ($('send').disabled) return;
+    const question = $('question').value.trim();
+    if (!anchor || !question) {
+      $('error').textContent = '请选择一段文字并填写问题。';
+      return;
+    }
+    $('error').textContent = '';
+    busy = $('send').disabled = true;
+    $('question').readOnly = true;
+    try {
+      const result = await post('ask', {...anchor, question});
+      if (result.event === 'queued') $('question').value = '';
+    } catch (error) { $('error').textContent = error.message; }
+    finally { busy = $('question').readOnly = false; }
+  };
+  $('question').onkeydown = e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) $('ask').requestSubmit();
+  };
+  $('end').onclick = async () => {
+    if (pending && !confirm('还有尚未收到回复的问题，仍要结束吗？')) return;
+    try { await post('end'); }
+    catch (error) { $('error').textContent = error.message; }
+  };
+  update();
+</script>
+</html>

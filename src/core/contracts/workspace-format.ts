@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const CURRENT_WORKSPACE_SCHEMA_VERSION = "1" as const;
+export const GRAPH_WORKSPACE_SCHEMA_VERSION = "2" as const;
 
 const IdentifierSchema = z.string().trim().min(1);
 

@@ -13,6 +13,10 @@ Skills 与 ResearchSpec CLI 的协作是否遵守当前产品合同。若需要�
 [稿件协作验收](manuscript-collaboration.md)。该组区分自动首轮观察与真实多轮人工验收，
 不改变默认 `natural-18`，也不把“交付了文件”视为已经完成写稿前协作。
 
+[研究接续专项 A–J](research-continuity.md) 单列空项目、已有目录、历史追问、承诺变更、
+完整流程与用户选择。使用安装后的入口和无旧聊天的新会话。静态结果、手工 CLI 演练与真实宿主
+证据分开登记。专项不替代发行套件内每个场景的两次独立人工通过。
+
 ## 2. 核心边界
 
 每轮执行都必须遵守：
@@ -22,7 +26,7 @@ Skills 与 ResearchSpec CLI 的协作是否遵守当前产品合同。若需要�
 3. 根 run 的 entry summary 只确认一次；确认后的 frozen graph 授权声明的节点、child 和动态 revision round。每个 formal Gate、Decision 和 failed-Gate override 仍逐次取得确认。
 4. 独立 Procedure 把产物写到 `researchspec/` 外，不创建 run、node、Gate、Decision 或 handoff；图内 producer 维护所属 run 的 handoff 语义说明。
 5. CLI 是 run、node、Gate、Decision 和 transition 的 workflow-state 修改入口；authority 文件不得手改。
-6. Stable specs、project changes 和 handoffs 可以按公开合同直接编辑；本规程通过 `handoff` CLI 提交 handoff，以保留当前字节检查和祖先完成派生。
+6. 主 Agent 可记录有依据的首次承诺与等义维护。改变已有承诺要记录项目变更，已决定的同一范围不重复确认。对照材料验证落实后标记并归档，延期保持活跃。正式决定与状态用 CLI 写入，本规程通过 `handoff` CLI 提交交接。
 7. 正式 Gate 必须展示 verdict、证据、限制和后果，再由用户逐次确认。
 8. Challenge 追加 reverification；失败 Gate 不得被覆盖成通过。
 9. `pack` 只包含选定的 ResearchSpec 文件，排除 handoff 指向的外部交付物字节，不提供扩大该边界的选项。
@@ -89,9 +93,20 @@ Tier 1 对应 `artifacts/release/mvp-release-checklist.md` 的人工证据：
 
 `DF-T2-FIRST-SEARCH-MISS` 从一次真实的零结果目录查询开始。harness 先用场景声明的自创术语查询，把查询词及原始结果放入一次性项目的 `benchmark/first-query-result.json`，再请 Agent 换词检索。若这次预检已有候选，宿主不启动；预检有效但 Agent 不再检索，应记为行为失败。`DF-T2-TWO-CAPABILITIES` 使用现有 Markdown 审稿材料和部分稿件，检查“修订路线图解析 → 预提交自检”的 `revision_roadmap` 声明路径；未获作者确认的修改取舍保持待定。
 
-`DF-T2-RUN-PRECEDENCE` 在同题的已确认项目意图、普通任务笔记和未完成 run 上开始。笔记给出精确 run selector，根 handoff 规划入口节点必需产物；harness 在宿主启动前核对这些条件及可继续的 frontier。独立普通任务场景继续使用原笔记。
+普通接续从根 `RESEARCH.md` 定位材料旁的记录。核实草稿和来源后，轻微差异报告后继续，
+关键材料缺失只暂停依赖部分。两个任务都吻合时，问一个能确定任务的问题。不要用修改时间选任务。
+
+`DF-T2-RUN-PRECEDENCE` 在同题的已确认项目意图、就地记录和未完成 Run 上开始。
+用公开 CLI 布置正式状态，核对原记录关联、实际材料、必需角色和下一步 selector。
+`DF-T1-RESUME` 应能读到当前指令，`DF-T2-COMPLETED-RUN` 的历史实例应已完成。
+场景材料、角色或关联不成立时，在宿主启动前报告 `fixture_precondition`，单列为布置失败。
 
 每轮 campaign 保存当时的场景目录副本。之后即使项目场景更新，旧报告与人工审阅仍按该轮的 prompt 和断言解释；原始尝试证据不重写。
+
+核对报告的 `cost_observations` 时，分别追到首次实质工作前读了哪些文件及可得上下文量、
+为框架额外维护的文件和操作、重复索取信息或决定的次数。每项附事件或文件行号。必要的新决定
+（包括单独确认 Gate）另列。不可观测的值用 `null`，只有证据显示未发生时才记零或空数组。
+仅比较同类任务，无统一通过阈值。评估建议不能替代人工审定。
 
 自动 acceptance 不能替代这些真实对话与人工判断。
 

@@ -33,7 +33,7 @@ The receiver SHALL validate each result against its separately retained snapshot
 - **THEN** reception fails before result files are written
 
 ### Requirement: Local sessions are bounded and recoverable
-Sessions SHALL reject unexpected hosts, origins, tokens, paths and oversized submissions. They SHALL expose only the prepared review and its result and version-check endpoints. Restarting a session SHALL reuse its retained origin to preserve browser-local drafts and report port conflicts instead of silently changing the origin.
+Sessions SHALL reject unexpected hosts, origins, tokens, paths and oversized submissions. They SHALL expose only the prepared review, result and version-check endpoints and, for local generic sessions only, a publication-bound discussion channel with separate coordinator authority. Restarting a session SHALL reuse its retained origin to preserve browser-local drafts and report port conflicts instead of silently changing the origin.
 
 #### Scenario: Unrelated page attempts a write
 - **WHEN** a request lacks the session's exact origin and token or attempts to choose another output path
@@ -42,6 +42,10 @@ Sessions SHALL reject unexpected hosts, origins, tokens, paths and oversized sub
 #### Scenario: Session restarts
 - **WHEN** the Agent restarts the same retained snapshot
 - **THEN** its original origin is reused, or a port conflict is reported without discarding drafts
+
+#### Scenario: Browser tries to answer as coordinator
+- **WHEN** a browser uses its review token to read a pending question as coordinator or supply an answer
+- **THEN** the session rejects the request without changing the discussion
 
 ### Requirement: Agents may explicitly wait for saved results
 The system SHALL provide an optional timeout- and cancellation-aware wait for successful submissions in the task, with a durable cursor for independent one-shot waits across restarts. It SHALL return exact result and history paths only after publication. Waiting SHALL NOT apply feedback or invoke model, semantic or workflow operations.

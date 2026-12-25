@@ -3,6 +3,17 @@
 ResearchSpec 是 ARSU 面向的 Agent-neutral、spec-driven 文件框架。它把“研究事实”“可执行能力图”
 和“一次运行的状态”分开保存，让任何宿主 Agent 都能通过同一组文件合同工作。
 
+## 研究规格与工作区
+
+工作区协议 `schema_version: "2"` 决定受管布局、发现与写入边界。内置研究集合
+`academic-research` 的定义版本为 1，独立于工作区协议和 Procedure 激活包版本。
+`src/core/contracts/research-schema.ts` 集中声明四项用途、文件名、空模板和维护指导。
+同一文件名派生工作区内的 `specs/` 路径和项目内的 `researchspec/specs/` 路径。
+图通过 manifest 的 `schema_ref` 解析 `specs.<id>`，不能从角色名猜测路径。
+
+`stable-specs.ts` 和 `graph-workspace.ts` 保留数据校验职责，工作区索引核对跨文件引用。
+发现集合和读取指导只返回内置数据，不读取外部定义，不产生正式动作或修改许可。
+
 ## 系统边界
 
 ```text
@@ -40,13 +51,20 @@ Git 可以管理外部文件版本；ResearchSpec 只保存边界角色与安全
 | node 状态、Gate attempts、overrides、Decisions | `runs/<run>/nodes/*.yaml` |
 | 跨节点和跨 run 的输入输出 | `runs/<run>/handoff.md` |
 | 高影响 proposed/current 分离 | `changes/<change-id>/` |
+| 当前研究全貌、材料入口与未决项 | 项目根 `RESEARCH.md`（用户所有） |
+| 有长期价值的研究事件与依据（按需） | 项目根 `RESEARCH-HISTORY.md`（用户所有） |
+| 可复用分析细节与局部交接 | 就地 README、已有报告或等效工作记录（用户所有） |
 
 Status、history、parent/child summary、frontier 和 completion readiness 都是扫描 owner 文件得到的
 read model，不持久化全局索引或 children list。
 
-普通任务笔记 `work/researchspec-notes/<task-id>.md` 位于 `researchspec/` 外，是非正式工作材料，
-不属于上表的受管 owner 文件，也不参与工作流状态推导。Stable specs 只保存已确认的研究承诺；
-候选问题、暂定观点和草稿提纲留在普通工作文件，承诺的建立或修改走 project change。
+研究上下文是用户在 `researchspec/` 外维护的普通材料。概览链接当前依据，历史按研究价值追加，
+局部交接可以复用已有报告。它们按需存在，不进入安装 manifest、投影、pack 或正式状态。
+主 Agent 验证产物后仅更新受影响的部分。写前重读并合并用户改动，遇到未决冲突保留原件。
+
+首次记录有依据的承诺或维护原意时，主 Agent 可直接编辑稳定规格并验证。改变已有承诺的含义须走
+project change。候选问题和草稿提纲留在工作材料中。
+恢复时核对实际输入与成果，按需追溯当时的证据和 `change:<id>`。正式动作以当前 CLI 状态和精确指令为准。
 
 ## Graph 是自由组合层
 
@@ -96,14 +114,16 @@ Converter 的 TypeScript profile source 是 authored SSOT；仓库中的 profile
 
 ## Agent 与扩展边界
 
-宿主只常驻 Navigate。Navigate 先读取紧凑卡片，选定后才加载完整 Procedure；Propose、Verify、
+宿主只常驻 Navigate。核对项目概览、正式状态与相关材料后，按交付范围路由。完整流程先看
+匹配的 profile，说明代价并等用户确认。普通工作先读紧凑卡片，选定后才加载完整 Procedure。Propose、Verify、
 Decide 与 ARSU/core/plugin 程序都走同一按需入口。Standalone Procedure 只返回普通项目文件；graph
 Procedure 读取 stable specs 与 handoff inputs，并仅通过激活包给出的 CLI selector 更新 owner。
 已核实原生规则的宿主可接收项目级研究入口约定：专用文件由安装 manifest 整文件管理，共享文件
 只由固定标记区域与该区域的哈希管理。约定是 Navigate 的非入口上下文，不新增 Skill、Command、
 Procedure 或 worker；静态安装状态不等于真实宿主会主动调用。
-Navigate 主 Agent 为持续的普通工作维护任务笔记；笔记不成为 workflow authority，不能代替
-未完成 run 的 status 与精确 node instructions。
+Navigate 主 Agent 从根 `RESEARCH.md` 恢复研究上下文，按需读取根 `RESEARCH-HISTORY.md`、
+就地工作记录和实际材料。普通接续无需登记任务、启动图或使用固定笔记目录。
+若有相关未完成 run，应按 `status --json` 和精确的节点指令恢复。
 
 Domain Plugin 与 Zotero Adapter 只能返回有界辅助材料。它们不能修改 stable specs、run/node、
 handoff、Gate、Decision 或 transition。异模型复核也由宿主 Agent 执行，ResearchSpec 不保存模型
@@ -111,8 +131,10 @@ handoff、Gate、Decision 或 transition。异模型复核也由宿主 Agent 执
 
 ## 失败与演进
 
-当前实现只读取 schema `"2"` workspace。旧或未知格式 fail closed 并保持字节不变；系统不提供
-兼容 reader、migration、rollback 或 semantic repair。新增能力应先确定 DTO、owner 和图接口，再
+运行时只读取 schema `"2"` workspace。普通命令遇到旧或未知格式时保持字节不变。
+只有 `update --migrate-workspace` 可以识别已知历史布局，确认后备份并转换。历史状态不参与新图执行。
+标有 `coordinator_only: true` 的核心能力只能由主 Agent 独立执行，图校验拒绝将其绑定到节点。
+新增能力应先确定 DTO、owner 和图接口，再
 扩展实现，避免重新产生双重事实源。
 
 更具体的运行协议和工作流见[运行时文档](runtime/README.md)，产品层面的行为以

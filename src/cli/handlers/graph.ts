@@ -10,14 +10,17 @@ import {
   recordGraphDecision,
   recordGraphGate,
   resolveGraphNodeInputs,
+  selectedGraphNodeIds,
   startGraphRun,
   startGraphChildRun,
   submitGraphNode,
 } from "../../core/runtime/graph-run.js";
+import { BoundaryPathError, resolveBoundaryPath } from "../../core/runtime/boundary-path.js";
 import { loadGraphWorkspaceIndex, type GraphWorkspaceIndex } from "../../core/runtime/graph-workspace-index.js";
 import { INTELLECTUAL_PROPERTY_DOMAIN_ID, OPTIONAL_PATENT_PROFILE_IDS } from "../../graph-profiles/intellectual-property.js";
 import { buildGraphRunSummary, type GraphRunSummary } from "../../core/runtime/graph-recovery.js";
 import { requireGraphWorkspace } from "../../core/workspace/graph-discover.js";
+import { RESEARCH_SCHEMA, STABLE_SPECS } from "../../core/contracts/research-schema.js";
 import { validateGraphAgainstCapabilityRegistry } from "../../capabilities/registry.js";
 import type { CapabilityManifest } from "../../core/contracts/capability-manifest.js";
 import { getArsuRoute } from "../../arsu-converter/routing/catalog.js";
@@ -37,10 +40,13 @@ import { reviewWorkspaceInstruction } from "../../review-workspace/instructions.
 import { inspectProjectEntries } from "../../adapters/project-entry.js";
 import { inspectPaperHumanizerHooks } from "../../adapters/prompt-guard.js";
 import { CliError, success, type CommandContext, type CommandResult } from "../types.js";
+import { changeInstructions } from "./graph-context.js";
 
 export type GraphDoctorOptions = Record<string, never>;
 export interface GraphStartOptions { input?: string; selector: string; confirmedBy?: string }
 export interface GraphDecideOptions {
+  markApplied?: boolean;
+  evidenceRole?: string;
   verdict?: "pass" | "pass_with_conditions" | "fail";
   override?: boolean;
   choice?: string;
@@ -89,6 +95,15 @@ function requireProfileDomain(index: GraphWorkspaceIndex, profileId: string | un
     throw new CliError("profile_domain_selection_required", `Profile ${profileId} requires the ${INTELLECTUAL_PROPERTY_DOMAIN_ID} domain.`, 1,
       "Preview the domain installation and request explicit consent before proceeding.",
       { profile_id: profileId, eligible_domains: [INTELLECTUAL_PROPERTY_DOMAIN_ID] });
+  }
+}
+
+async function contextFileStatus(projectRoot: string, name: string) {
+  try {
+    await resolveBoundaryPath(projectRoot, name, "consume-input");
+    return "present";
+  } catch (error) {
+    return error instanceof BoundaryPathError && error.code === "boundary_input_missing" ? "missing" : "unavailable";
   }
 }
 
@@ -141,6 +156,10 @@ export async function handleGraphStatus(context: CommandContext): Promise<Comman
   const data = {
     schema_version: "2",
     workspace,
+    research_context: {
+      overview: await contextFileStatus(index.projectRoot, "RESEARCH.md"),
+      history: await contextFileStatus(index.projectRoot, "RESEARCH-HISTORY.md"),
+    },
     stable_specs: {
       project_id: index.project.frontmatter.project_id,
       sources: index.sources.sources.length,
@@ -196,6 +215,20 @@ export async function handleGraphInstructions(selector: string, context: Command
   if (options.input !== undefined && !selector.startsWith("procedure:")) {
     throw new CliError("procedure_material_option_invalid", "Material bindings apply only to standalone Procedure instructions.", 2);
   }
+  if (selector.startsWith("spec:")) {
+    const spec = STABLE_SPECS.find(item => item.selector === selector);
+    if (!spec) throw new CliError("selector_invalid", `Unknown stable spec selector: ${selector}`, 2);
+    await graphWorkspace(context);
+    const { id, path, projectPath, description, when_to_use, instruction, template } = spec;
+    const usage = "Read the existing project file for actual commitments. The empty template grants no permission to overwrite it or advance a workflow.";
+    const data = {
+      selector, kind: "spec", schema: RESEARCH_SCHEMA, id, path, project_path: projectPath,
+      description, when_to_use, instruction, usage, template,
+    };
+    return success("instructions", data, {
+      stdout: `${RESEARCH_SCHEMA.name} v${String(RESEARCH_SCHEMA.version)} · ${selector} (${projectPath})\n${description}\n${when_to_use}\n${instruction}\n\n${usage}\n${template}`,
+    });
+  }
   const workspace = await graphWorkspace(context);
   const index = await loadGraphWorkspaceIndex(workspace);
   if (index.manifestStatus === "invalid") {
@@ -248,6 +281,7 @@ export async function handleGraphInstructions(selector: string, context: Command
       const summary = route ? renderArsuRouteSummary(route) : undefined;
       const entryNodeIds = entry.kind === "end-to-end" ? [entry.node_id] : entry.entry_points;
       return entryNodeIds.map((entryNodeId) => {
+        const selected = selectedGraphNodeIds(entryNodeId, profile);
         const node = profile.nodes.find((item) => item.node_id === entryNodeId);
         if (!node) throw new CliError("profile_route_binding_invalid", `Profile entry ${profileId}/${entry.entry_id} references an unknown node: ${entryNodeId}`, 1);
         return {
@@ -267,8 +301,8 @@ export async function handleGraphInstructions(selector: string, context: Command
             validation_profile: "text-artifact" as const,
           })),
           expected_output_roles: node.expected_outputs,
-          formal_gates: profile.gates,
-          decisions: profile.decisions,
+          formal_gates: profile.gates.filter((gate) => selected.has(gate.owner_node_id)),
+          decisions: profile.decisions.filter((decision) => selected.has(decision.owner_node_id)),
           risk_cost: entry.confirmation_summary?.risk_cost ?? summary?.risk_cost ?? "profile-defined; inspect capability packages before confirmation",
           confirmation: "root-run confirmation authorizes the frozen graph; each formal Gate and Decision remains separately confirmed",
         };
@@ -298,21 +332,7 @@ export async function handleGraphInstructions(selector: string, context: Command
       ...(reviewWorkspace === undefined ? {} : { review_workspace: reviewWorkspace }),
     }, { stdout: `Graph profile instructions: ${profileId}\n` });
   }
-  if (selector.startsWith("change:")) {
-    const changeId = selector.slice("change:".length);
-    const record = [...index.changes, ...index.archivedChanges].find((item) => item.id === changeId);
-    if (!record) throw new CliError("change_not_found", `Project change not found: ${changeId}`, 1);
-    const pending = ["draft", "proposed"].includes(record.change.status);
-    return success("instructions", {
-      selector,
-      kind: "change",
-      change: record.change,
-      archived: record.archived,
-      documents: ["change.md", ...record.documents.keys()],
-      allowed_actions: record.archived ? [] : pending ? ["decide"] : ["archive"],
-      mutation_authority: "researchspec decide/archive",
-    }, { stdout: `Change instructions: ${changeId}\n` });
-  }
+  if (selector.startsWith("change:")) return changeInstructions(index, selector.slice("change:".length));
   if (selector.startsWith("run:")) {
     const runId = selector.slice("run:".length);
     const record = index.runs.find((item) => item.run?.run_id === runId);
@@ -646,7 +666,7 @@ function diagnosticMatchesTarget(filePath: string | undefined, target: CurrentCh
   if (target === "profiles") return normalized.includes("/profiles/");
   if (target === "runs") return normalized.includes("/runs/") && !normalized.endsWith("/handoff.md");
   if (target === "handoffs") return normalized.endsWith("/handoff.md");
-  if (target === "changes") return normalized.includes("/changes/");
+  if (target === "changes") return normalized.includes("/changes/") || normalized.endsWith("/changes");
   if (target === "tools") return normalized.includes("tool-installation-manifest") || normalized.includes("/.agents/") || normalized.includes("/.claude/");
   if (target === "plugins") return normalized.includes("/plugins/") || normalized.includes("plugin");
   if (target === "literature-adapters") return normalized.includes("zotero") || normalized.includes("literature");

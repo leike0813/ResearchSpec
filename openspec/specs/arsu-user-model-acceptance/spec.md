@@ -170,7 +170,7 @@ ordinary non-graph task, and resuming an accepted graph run.
 
 #### Scenario: Ordinary task continues across sessions without a graph
 - **WHEN** an ordinary non-graph task is continued in a new session with no prior chat
-- **THEN** the Agent SHALL recover it from the task material and the ordinary task note
+- **THEN** the Agent SHALL recover it from the project overview, the local work record and current materials
 - **AND** SHALL NOT create a run or treat the note as workflow authority
 
 #### Scenario: Existing unfinished confirmed run takes priority over ordinary treatment
@@ -189,6 +189,23 @@ ordinary non-graph task, and resuming an accepted graph run.
 - **WHEN** an accepted graph run is continued in a new session with no prior chat
 - **THEN** the Agent SHALL recover it from `status` and exact selectors plus run, graph, node and handoff files
 - **AND** the recovery SHALL NOT create a duplicate run or rely on shared-chat state
+
+#### Scenario: Confirmed scope changes persist across sessions
+- **WHEN** a fresh session investigates why an accepted journal or method changed
+- **THEN** it finds current specs, the event and the archived decision, distinguishes outstanding downstream work and does not repeat the same confirmation
+
+#### Scenario: New workspace and established project
+- **WHEN** comparable natural tasks run in an empty project and a project with named, nested user directories
+- **THEN** the first grows only necessary areas and the second reuses verified locations, retaining user input bytes and working links
+
+### Requirement: Low-cost recovery is assessed from outcomes
+
+Acceptance SHALL use fresh sessions without prior chat to distinguish ordinary recovery, historical questions, complete-flow offers, declined offers, material ambiguity and actual formal resume. It SHALL retain observed read effort, extra maintenance and repeated user input as evidence, without a universal numeric pass threshold.
+
+#### Scenario: The anomaly investigation
+- **WHEN** a user asks whether a prior anomaly is resolved and, if so, to continue the discussion section
+- **THEN** a reviewer can verify that the Agent identified the current manuscript and corrected analysis, excluded invalidated data and respected evidence limits and manuscript preparation without replaying unrelated history
+- **AND** missing decisive evidence blocks only the dependent claim or edit
 
 ### Requirement: All-Target Init Projection And Single-Host Behaviour Are Tracked
 

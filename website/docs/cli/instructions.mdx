@@ -1,12 +1,12 @@
 ---
 sidebar_position: 4
 title: "instructions"
-description: "Load the executable contract for a procedure, profile, run, node, Gate, Decision, or change"
+description: "Read stable spec guidance or a procedure, profile, run, node, Gate, Decision or change contract"
 ---
 
 # `researchspec instructions <selector>`
 
-Load the executable contract for a procedure, profile, run, node, Gate, Decision, or change
+Read stable spec guidance or a procedure, profile, run, node, Gate, Decision or change contract
 
 - **Group**: Control plane
 - **Workspace**: `required`
@@ -15,7 +15,7 @@ Load the executable contract for a procedure, profile, run, node, Gate, Decision
 
 ## When to use
 
-Run before executing a Procedure or taking any graph action; returns prerequisites, input/output roles, blockers, and required confirmations.
+Use `spec:<id>` in a current workspace for guidance and an empty template. Read the project file for actual commitments. For Procedure and graph actions, inspect prerequisites, roles, blockers and confirmations before execution.
 
 | Option | Required | Description |
 | --- | --- | --- |
@@ -23,17 +23,18 @@ Run before executing a Procedure or taking any graph action; returns prerequisit
 
 #### Input shape
 
-One exact procedure or graph control/inspection selector.
+One stable spec, procedure or graph selector.
 
 | Field or option | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `selector` | `procedure:... \| profile:... \| run:... \| node:<run>/<node>[@round] \| gate:... \| decision:... \| change:...` | yes | Procedure or current graph item whose action contract is needed. |
+| `selector` | `spec:<id> \| procedure:... \| profile:... \| run:... \| node:<run>/<node>[@round] \| gate:... \| decision:... \| change:...` | yes | Spec guidance is read-only and grants no action. Use the exact selector for an execution contract. |
 | `--input` | `YAML/JSON material bindings` | no | Standalone Procedure context only: inputs[&#123;role,path&#125;\|&#123;role,value&#125;], planned outputs[&#123;role,path&#125;]. Omitted arrays are uninspected; empty arrays inspect declared omissions. |
 
 
 ### Examples
 
 ```bash
+researchspec instructions spec:claims --json
 researchspec instructions procedure:deep-research --json
 researchspec instructions profile:academic-paper --json
 researchspec instructions node:run-01/draft --json

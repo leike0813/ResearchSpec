@@ -1,13 +1,16 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse as parseYaml, stringify } from "yaml";
 import { strToU8, zipSync, type Zippable } from "fflate";
 
-import { renderRunHandoff, RunHandoffSchema } from "../../core/contracts/graph-workspace.js";
-import { loadGraphWorkspaceIndex, type GraphWorkspaceFile } from "../../core/runtime/graph-workspace-index.js";
+import { GRAPH_WORKSPACE_SCHEMA_VERSION, renderRunHandoff, RunHandoffSchema } from "../../core/contracts/graph-workspace.js";
+import { changeAction, ProjectChangeFrontmatterSchema, ProjectChangeIdSchema, renderChangeUpdate } from "../../core/contracts/project-change.js";
+import { ResearchSchemaSelector } from "../../core/contracts/control-selector.js";
+import { RESEARCH_SCHEMA, STABLE_SPECS } from "../../core/contracts/research-schema.js";
+import { deltaProblems, loadGraphWorkspaceIndex, type GraphWorkspaceFile, type GraphWorkspaceIndex } from "../../core/runtime/graph-workspace-index.js";
 import { GraphRunError, writeGraphHandoff } from "../../core/runtime/graph-run.js";
 import { requireGraphWorkspace } from "../../core/workspace/graph-discover.js";
-import { sha256 } from "../../core/workspace/write-plan.js";
+import { executeWritePlan, hashDirectoryEntries, planDirectFileEdit, sha256, type ReadPrecondition, type WritePlan } from "../../core/workspace/write-plan.js";
 import { CliError, success, type CommandContext, type CommandResult } from "../types.js";
 import { loadProcedureCatalog, procedureCard } from "../../procedures/catalog.js";
 import { procedureReview } from "../../procedures/packet.js";
@@ -92,6 +95,14 @@ export async function handleGraphList(type: string | undefined, options: GraphLi
 }
 
 export async function handleGraphShow(selector: string, context: CommandContext): Promise<CommandResult> {
+  if (selector.startsWith("schema:")) {
+    if (selector !== ResearchSchemaSelector) throw new CliError("selector_invalid", `Expected ${ResearchSchemaSelector}.`, 2);
+    const specs = STABLE_SPECS.map(({ id, path, description, when_to_use, selector }) => ({
+      id, path, description, when_to_use, selector, instructions: `instructions ${selector}`,
+    }));
+    const data = { selector, kind: "schema", ...RESEARCH_SCHEMA, specs };
+    return success("show", data, { stdout: `${JSON.stringify(data, null, 2)}\n` });
+  }
   if (selector.startsWith("procedure:")) {
     const procedure = (await loadProcedureCatalog()).get(selector.slice("procedure:".length));
     if (!procedure) throw new CliError("item_not_found", `Procedure not found: ${selector}`, 1);
@@ -127,10 +138,9 @@ export async function handleGraphShow(selector: string, context: CommandContext)
 ` });
   }
   if (selector.startsWith("change:")) {
-    const record = [...index.changes, ...index.archivedChanges].find((item) => item.id === selector.slice("change:".length));
-    if (!record) throw new CliError("item_not_found", `Change not found: ${selector}`, 1);
-    return success("show", { selector, kind: "change", frontmatter: record.change, body: record.body, archived: record.archived }, { stdout: `${JSON.stringify(record.change, null, 2)}
-` });
+    const { record } = changeContext(index, selector.slice("change:".length));
+    const data = { selector, kind: "change", frontmatter: record.change, body: record.body, archived: record.archived, documents: [...record.documents.keys()] };
+    return success("show", data, { stdout: `${JSON.stringify(data, null, 2)}\n` });
   }
   throw new CliError("selector_invalid", `Unsupported graph show selector: ${selector}`, 2);
 }
@@ -183,51 +193,159 @@ export async function handleGraphPack(options: GraphPackOptions, context: Comman
   return success("pack", { path: output, scope, bytes: bytes.length, sha256: sha256(bytes), entries: sourceEntries }, { stdout: `Wrote context pack: ${output}\n` });
 }
 
+function requireChangeId(id: string): void {
+  if (!ProjectChangeIdSchema.safeParse(id).success) throw new CliError("change_id_invalid", "Expected a safe, non-reserved project change ID.", 2);
+}
+
+async function writeChange(plan: WritePlan, context: CommandContext): Promise<void> {
+  try {
+    await executeWritePlan(plan, { dryRun: context.dryRun });
+  } catch (error) {
+    throw new CliError("change_write_conflict", error instanceof Error ? error.message : String(error), 3, "Re-read the package and its targets before retrying the outstanding action.");
+  }
+}
+
 export async function handleGraphPropose(changeId: string, options: GraphProposeOptions, context: CommandContext): Promise<CommandResult> {
+  requireChangeId(changeId);
   const workspace = await graphWorkspace(context);
-  const targets = commaSeparated(options.targets);
-  if (!targets.length) throw new CliError("change_targets_required", "Project change requires at least one target spec.", 2);
-  for (const target of targets) if (!["project.md", "sources.yaml", "claims.yaml", "manuscript.yaml"].includes(target)) throw new CliError("change_target_invalid", `Unknown change target: ${target}`, 2);
-  const withDocuments = commaSeparated(options.with ?? "");
-  for (const doc of withDocuments) if (!["design", "tasks", "delta"].includes(doc)) throw new CliError("change_documents_invalid", "--with accepts only design,tasks,delta.", 2);
-  const directory = path.join(workspace, "changes", changeId);
-  const changeText = `---\n${stringify({ schema_version: "2", id: changeId, status: "proposed", targets })}---\n\n# Proposed change\n`;
-  if (context.dryRun) return success("propose", { change_id: changeId, directory, documents: ["change.md", ...withDocuments], dry_run: true }, { stdout: `Would create project change change:${changeId}.\n` });
-  await mkdir(directory, { recursive: false });
-  await writeFile(path.join(directory, "change.md"), changeText, "utf8");
-  if (withDocuments.includes("design")) await writeFile(path.join(directory, "design.md"), "# Design\n", "utf8");
-  if (withDocuments.includes("tasks")) await writeFile(path.join(directory, "tasks.md"), "## Tasks\n\n- [ ] Implement the change.\n", "utf8");
-  if (withDocuments.includes("delta")) await writeFile(path.join(directory, "delta.yaml"), stringify({ schema_version: "2", operations: [] }), "utf8");
-  return success("propose", { change_id: changeId, directory, documents: ["change.md", ...withDocuments] }, { stdout: `Created project change change:${changeId}.\n` });
+  const targets = options.targets.split(",").map(item => item.trim());
+  const change = ProjectChangeFrontmatterSchema.safeParse({ schema_version: GRAPH_WORKSPACE_SCHEMA_VERSION, id: changeId, status: "proposed", targets });
+  if (!change.success) throw new CliError("change_target_invalid", "Supply distinct nonempty stable spec targets.", 2, undefined, change.error.issues);
+  const documents = new Map([["change.md", `---\n${stringify(change.data)}---\n\n# Proposed change\n\n## Difference and grounds\n\n## Impact and decisions needed\n\n## Application and remaining work\n`]]);
+  for (const name of commaSeparated(options.with ?? "")) {
+    if (name === "design") documents.set("design.md", "# Design\n");
+    else if (name === "tasks") documents.set("tasks.md", "## Tasks\n\n- [ ] Implement the change.\n");
+    else if (name === "delta") documents.set("delta.yaml", stringify({ schema_version: GRAPH_WORKSPACE_SCHEMA_VERSION, operations: [] }));
+    else throw new CliError("change_documents_invalid", "--with accepts only design,tasks,delta.", 2);
+  }
+  const index = await loadGraphWorkspaceIndex(workspace);
+  const changeRoot = path.join(workspace, "changes");
+  if (index.diagnostics.some(d => d.blocking && d.path === changeRoot && d.code !== "duplicate_change_id")) {
+    throw new CliError("change_root_invalid", "Project changes require a regular changes directory.", 3);
+  }
+  if ([...index.changes, ...index.archivedChanges].some(record => record.id === changeId)) {
+    throw new CliError("change_id_conflict", `Project change ID already in use: ${changeId}`, 3);
+  }
+  const directory = path.join(changeRoot, changeId);
+  const boundaryRoot = index.projectRoot;
+  await writeChange({
+    boundaryRoot,
+    createDirectories: [directory],
+    readPreconditions: [{ path: path.join(changeRoot, "archive", changeId), expectedHash: null, reason: "unique project change ID" }],
+    operations: [...documents].map(([name, content]) => planDirectFileEdit({ boundaryRoot, path: path.join(directory, name), content, reason: "create project change" })),
+  }, context);
+  return success("propose", { change_id: changeId, directory, documents: [...documents.keys()], dry_run: context.dryRun },
+    { stdout: `${context.dryRun ? "Would create" : "Created"} project change change:${changeId}.\n` });
 }
 
-export async function handleGraphArchive(changeId: string, context: CommandContext): Promise<CommandResult> {
-  const workspace = await graphWorkspace(context);
-  const index = await loadGraphWorkspaceIndex(workspace);
-  const record = [...index.changes, ...index.archivedChanges].find((item) => item.id === changeId);
-  if (!record) throw new CliError("change_not_found", `Project change not found: ${changeId}`, 1);
-  if (record.archived) throw new CliError("change_already_archived", `Project change is already archived: ${changeId}`, 1);
-  if (!["applied", "rejected", "deferred", "superseded"].includes(record.change.status)) throw new CliError("change_not_archivable", `Project change status is not archivable: ${record.change.status}`, 1);
-  const destination = path.join(workspace, "changes", "archive", changeId);
-  if (context.dryRun) return success("archive", { change_id: changeId, source: record.directoryPath, destination, dry_run: true }, { stdout: `Would archive change:${changeId}.\n` });
-  await mkdir(path.dirname(destination), { recursive: true });
-  await rename(record.directoryPath, destination);
-  return success("archive", { change_id: changeId, destination }, { stdout: `Archived change:${changeId}.\n` });
+function changeContext(index: GraphWorkspaceIndex, id: string) {
+  requireChangeId(id);
+  const matches = [...index.changes, ...index.archivedChanges].filter(item => item.id === id);
+  const record = matches[0];
+  if (!record) throw new CliError("change_not_found", `Project change not found: ${id}`, 1);
+  if (matches.length > 1) throw new CliError("duplicate_change_id", `Ambiguous change ID: ${id}`, 3);
+  const action = changeAction(record.change.status, record.archived);
+  const verify = !record.archived && (record.change.status === "applied" || action === "mark-applied");
+  const destination = path.join(index.workspace, "changes", "archive", id);
+  const specs = path.join(index.workspace, "specs");
+  const relevant = index.diagnostics.filter(d => d.blocking && d.path && (
+    d.path.startsWith(record.directoryPath + path.sep) || d.path.startsWith(destination + path.sep) ||
+    d.path === destination || d.code === "change_root_invalid" ||
+    (verify && (d.path === specs || d.path.startsWith(specs + path.sep)))
+  ));
+  const acceptBlockers = relevant.filter(d => d.code === "change_delta_conflict" || d.code === "change_delta_reference");
+  const blockers = relevant.filter(d => !acceptBlockers.includes(d));
+  if (action === "mark-applied") blockers.push(...deltaProblems(record, index));
+  return { record, action, destination, blockers, acceptBlockers, verify };
 }
 
-export async function handleGraphChangeDecision(changeId: string, decision: "accept" | "reject" | "defer" | "supersede", actor: string, reason: string, context: CommandContext): Promise<CommandResult> {
+export function changeInstructions(index: GraphWorkspaceIndex, id: string): CommandResult {
+  const { record, action, blockers, acceptBlockers } = changeContext(index, id);
+  const selector = `change:${id}`;
+  const guidance = {
+    decide: {
+      command: `decide ${selector} --decision <${acceptBlockers.length ? "" : "accept|"}reject|defer|supersede> --actor-name <name> --reason <reason>`,
+      accept_blockers: acceptBlockers,
+      task: record.change.status === "deferred" ? "Keep the deferral visible until a new explicit decision." : "Review scope, impact and any delta. Record only a clear human choice for this version.",
+    },
+    "mark-applied": {
+      command: `decide ${selector} --mark-applied`,
+      task: "Edit only authorized spec content. Compare every target with the approval, verify references and delta results, and document actual changes and pending work. Passing checks alone cannot establish application.",
+    },
+    archive: {
+      command: `archive ${id}`,
+      task: record.change.status === "applied" ? "Recheck the approved results before archiving." : "Archive the decision without editing specs.",
+    },
+  };
+  const data = {
+    selector, kind: "change", change: record.change, archived: record.archived, documents: [...record.documents.keys()],
+    allowed_actions: action && !blockers.length ? [action] : [], blockers,
+    checks: action ? ["check changes --json", "check specs --json"] : [],
+    ...(action ? guidance[action] : { task: "Read-only history. Propose a new change for any further revision." }),
+    recovery: `Read show ${selector} and current targets. Retry only unfinished work without repeating a decision or an edit.`,
+    mutation_authority: action ? "researchspec decide/archive" : null,
+  };
+  return success("instructions", data, { stdout: `${JSON.stringify(data, null, 2)}\n` });
+}
+
+const decisionOutcomes = { accept: "accepted", reject: "rejected", defer: "deferred", supersede: "superseded" } as const;
+
+type ChangeRequest = { action: "decide"; decision: keyof typeof decisionOutcomes; actor: string; reason: string }
+  | { action: "mark-applied" | "archive" };
+
+export async function handleGraphChange(changeId: string, request: ChangeRequest, context: CommandContext): Promise<CommandResult> {
   const workspace = await graphWorkspace(context);
   const index = await loadGraphWorkspaceIndex(workspace);
-  const record = [...index.changes, ...index.archivedChanges].find((item) => item.id === changeId);
-  if (!record) throw new CliError("change_not_found", `Project change not found: ${changeId}`, 1);
-  const frontmatter = record.change;
-  const status = decision === "accept" ? "accepted" : decision === "reject" ? "rejected" : decision === "defer" ? "deferred" : "superseded";
-  const outcome = decision === "accept" ? "accepted" : decision === "reject" ? "rejected" : decision === "defer" ? "deferred" : "superseded";
-  const updated = { ...frontmatter, status, decision: { outcome, decided_by: actor, decided_at: new Date().toISOString(), reason } };
-  const content = `---\n${stringify(updated)}---\n\n${record.body}`;
-  if (context.dryRun) return success("decide", { selector: `change:${changeId}`, action: "change_decision", frontmatter: updated, dry_run: true }, { stdout: `Would decide change:${changeId}.\n` });
-  await writeFile(record.changePath, content, "utf8");
-  return success("decide", { selector: `change:${changeId}`, action: "change_decision", frontmatter: updated, path: record.changePath, stable_specs_modified: false }, { stdout: `Decided change:${changeId}.\n` });
+  const { record, action, destination, blockers, acceptBlockers, verify } = changeContext(index, changeId);
+  const selector = `change:${changeId}`;
+  if (!action) throw new CliError("change_already_archived", `Project change is archived: ${changeId}`, 1);
+  if (request.action !== action) {
+    throw new CliError(request.action === "archive" ? "change_not_archivable" : "change_action_invalid",
+      `Cannot ${request.action} a ${record.change.status} change.`, 1, `See instructions ${selector}.`);
+  }
+  const accepting = request.action === "decide" && request.decision === "accept";
+  if (accepting) blockers.push(...acceptBlockers);
+  if (blockers.length) throw new CliError("change_blocked", "Resolve blocking change diagnostics first.", 3, `See instructions ${selector}.`, blockers);
+  const boundaryRoot = index.projectRoot;
+  const readPreconditions: ReadPrecondition[] = [];
+  const inputs = ["config.yaml"];
+  if (verify || accepting) inputs.push(...STABLE_SPECS.map(spec => spec.workspacePath));
+  for (const input of inputs) {
+    const file = index.files.get(input);
+    if (file) readPreconditions.push({ path: file.absolutePath, expectedHash: file.hash, reason: "change validation" });
+  }
+  const packageHash = hashDirectoryEntries(new Map([...record.documents].map(([name, file]) => [name, file.hash])));
+  if (request.action === "archive") {
+    await writeChange({ boundaryRoot, readPreconditions, operations: [{
+      action: "move", ownership: "user", scope: "workspace", boundaryRoot, sourcePath: record.directoryPath,
+      path: destination, previousHash: packageHash, reason: "archive resolved project change",
+    }] }, context);
+    return success("archive", { change_id: changeId, source: record.directoryPath, destination, dry_run: context.dryRun },
+      { stdout: `${context.dryRun ? "Would archive" : "Archived"} ${selector}.\n` });
+  }
+
+  const updated = { ...record.change };
+  let body = record.body;
+  if (request.action === "decide") {
+    const previous = updated.decision;
+    if (previous) body += `\n\nDeferred by ${previous.decided_by} (${previous.decided_at})\n\n${previous.reason}\n`;
+    updated.status = decisionOutcomes[request.decision];
+    updated.decision = { outcome: updated.status, decided_by: request.actor, decided_at: new Date().toISOString(), reason: request.reason };
+  } else {
+    updated.status = "applied";
+  }
+  const content = renderChangeUpdate(record.changeText, updated, body);
+  readPreconditions.push(
+    { path: record.directoryPath, expectedHash: packageHash, reason: "current change package" },
+    { path: destination, expectedHash: null, reason: "unarchived change" },
+  );
+  await writeChange({ boundaryRoot, readPreconditions, operations: [planDirectFileEdit({
+    path: record.changePath, content, previousContent: record.changeText, boundaryRoot, reason: request.action,
+  })] }, context);
+  return success("decide", {
+    selector, action: request.action === "decide" ? "change_decision" : "mark-applied", frontmatter: updated,
+    path: record.changePath, stable_specs_modified: false, dry_run: context.dryRun,
+  }, { stdout: `${context.dryRun ? "Would record" : "Recorded"} ${selector} as ${updated.status}.\n` });
 }
 
 function selectPackFiles(index: Awaited<ReturnType<typeof loadGraphWorkspaceIndex>>, scope: string): GraphWorkspaceFile[] {

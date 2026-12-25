@@ -107,8 +107,12 @@ void test("bundled capability registry loads all authored packages", async () =>
     "check-reference-integrity-verification",
     "judgment-review-synthesis",
     "check-citation-existence-verification",
+    "workspace-organization",
   ]) assert.ok(loaded.capabilities.has(id), id);
   assert.equal(loaded.capabilities.size, loaded.registry.capabilities.length);
+  const graph = contractGraph([]);
+  graph.nodes[1].capability_id = "workspace-organization";
+  assert.ok(validateGraphAgainstCapabilityRegistry(loaded, graph).some(issue => issue.code === "coordinator_only"));
 });
 
 void test("every bundled capability id is a kebab-case package directory name", async () => {
@@ -375,6 +379,14 @@ void test("graph input admission reports each contract violation with node and r
         upstreamRoles: [],
         code: "node_input_source_invalid",
         role: "brief",
+      },
+      {
+        name: "a stable input needs a mapped schema reference even for a familiar role",
+        inputs: [{ role: "project_intent", schema_ref: "specs.unknown", source_policy: "stable_spec" }],
+        bindings: [{ role: "project_intent", source: "stable_spec" }],
+        upstreamRoles: [],
+        code: "node_input_unresolved",
+        role: "project_intent",
       },
       {
         name: "producer output role is unknown",

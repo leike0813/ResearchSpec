@@ -286,8 +286,102 @@ export const ReviewImageAnchorSchema = z.strictObject({
   mark: ReviewImageMarkSchema,
 });
 
-const ReviewTextAnchorSchema = z.strictObject({ kind: z.literal("text"), snapshot_id: Id, block_id: Id, start: z.number().int().min(0), end: z.number().int().min(1), exact_quote: z.string().regex(/\S/), prefix: z.string(), suffix: z.string() });
+const ReviewTextAnchorSchema = z.strictObject({
+  kind: z.literal("text"),
+  snapshot_id: Id,
+  block_id: Id,
+  end_block_id: Id.optional(),
+  start: z.number().int().min(0),
+  end: z.number().int().min(1),
+  exact_quote: z.string().regex(/\S/),
+  prefix: z.string(),
+  suffix: z.string(),
+});
 const ReviewWholeAnchorSchema = z.strictObject({ kind: z.literal("whole"), snapshot_id: Id, block_id: Id, exact_quote: z.string(), prefix: z.string(), suffix: z.string(), resource_id: Id.nullable() });
+
+function isFlowInlineAtomic(block: ReviewBlock): boolean {
+  return (block.kind === "formula" && block.display !== true) || block.kind === "citation";
+}
+
+function isFlowSelectableBlock(block: ReviewBlock): boolean {
+  if (block.kind === "image") return false;
+  if (block.kind === "formula") return block.display !== true;
+  return true;
+}
+
+/** Validate either a single-block text anchor or a contiguous same-flow multi-block text anchor. */
+export function validateFlowTextAnchorSpan(
+  blocks: readonly ReviewBlock[],
+  anchor: z.infer<typeof ReviewTextAnchorSchema>,
+): string | null {
+  const startIdx = blocks.findIndex((b) => b.id === anchor.block_id);
+  const startBlock = startIdx >= 0 ? blocks[startIdx] : undefined;
+  if (!startBlock) return "Comment target missing.";
+
+  if (anchor.end_block_id === undefined) {
+    if (anchor.end <= anchor.start || anchor.end > startBlock.text.length || startBlock.text.slice(anchor.start, anchor.end) !== anchor.exact_quote) {
+      return "Selected quote does not match block text.";
+    }
+    if (!startBlock.text.slice(0, anchor.start).endsWith(anchor.prefix) || !startBlock.text.slice(anchor.end).startsWith(anchor.suffix)) {
+      return "Selected context does not match block text.";
+    }
+    return null;
+  }
+
+  if (anchor.end_block_id === anchor.block_id) return "Multi-block anchor must span distinct blocks.";
+  const endIdx = blocks.findIndex((b) => b.id === anchor.end_block_id);
+  const endBlock = endIdx >= 0 ? blocks[endIdx] : undefined;
+  if (!endBlock || endIdx <= startIdx) return "Multi-block anchor end must follow start block.";
+  if (startBlock.flow === undefined) return "Multi-block text anchor requires a shared flow group.";
+
+  for (let i = startIdx; i <= endIdx; i++) {
+    const curr = blocks[i];
+    if (
+      !curr ||
+      curr.flow !== startBlock.flow ||
+      curr.source_path !== startBlock.source_path ||
+      !isDeepStrictEqual(curr.table, startBlock.table) ||
+      !isFlowSelectableBlock(curr)
+    ) {
+      return "Multi-block text anchor cannot cross flow groups, table cells, or non-inline objects.";
+    }
+  }
+
+  if (isFlowInlineAtomic(startBlock)) {
+    if (anchor.start !== 0) return "Inline formula or citation start must begin at offset 0.";
+  } else if (anchor.start < 0 || anchor.start >= startBlock.text.length) {
+    return "Start offset out of bounds.";
+  }
+
+  if (isFlowInlineAtomic(endBlock)) {
+    if (anchor.end !== endBlock.text.length) return "Inline formula or citation end must cover the full inline object.";
+  } else if (anchor.end < 1 || anchor.end > endBlock.text.length) {
+    return "End offset out of bounds.";
+  }
+
+  const middle = blocks.slice(startIdx + 1, endIdx).map((b) => b.text).join("");
+  const expectedQuote = startBlock.text.slice(anchor.start) + middle + endBlock.text.slice(0, anchor.end);
+  if (anchor.exact_quote !== expectedQuote) return "Selected quote does not match flow text.";
+
+  let flowStart = startIdx;
+  while (flowStart > 0) {
+    const prev = blocks[flowStart - 1];
+    if (!prev || prev.flow !== startBlock.flow || prev.source_path !== startBlock.source_path || !isDeepStrictEqual(prev.table, startBlock.table)) break;
+    flowStart--;
+  }
+  let flowEnd = endIdx;
+  while (flowEnd + 1 < blocks.length) {
+    const next = blocks[flowEnd + 1];
+    if (!next || next.flow !== startBlock.flow || next.source_path !== startBlock.source_path || !isDeepStrictEqual(next.table, startBlock.table)) break;
+    flowEnd++;
+  }
+  const beforeText = blocks.slice(flowStart, startIdx).map((b) => b.text).join("") + startBlock.text.slice(0, anchor.start);
+  const afterText = endBlock.text.slice(anchor.end) + blocks.slice(endIdx + 1, flowEnd + 1).map((b) => b.text).join("");
+  if (!beforeText.endsWith(anchor.prefix) || !afterText.startsWith(anchor.suffix)) {
+    return "Selected context does not match flow text.";
+  }
+  return null;
+}
 
 /** Text and whole anchors retained by Revision Master. */
 export const ReviewTextOrWholeAnchorSchema = z.discriminatedUnion("kind", [ReviewTextAnchorSchema, ReviewWholeAnchorSchema]);
@@ -297,6 +391,14 @@ export const ReviewAnchorSchema = z.discriminatedUnion("kind", [
   ReviewWholeAnchorSchema,
   ReviewImageAnchorSchema,
 ]);
+
+export function reviewAnchorError(workspace: ReviewWorkspaceV2, anchor: ReviewAnchor, block: ReviewBlock | undefined) {
+  if (!block || anchor.snapshot_id !== workspace.snapshot_id) return "Comment target missing or stale.";
+  if (anchor.kind === "text") return validateFlowTextAnchorSpan(workspace.document.blocks, anchor);
+  if ((anchor.kind === "image" && block.kind !== "image") || anchor.exact_quote !== block.text || anchor.resource_id !== block.resource_id) {
+    return "Whole-block context does not match.";
+  }
+}
 
 export const ReviewUserCommentSchema = z.strictObject({
   comment_id: Id,
@@ -327,18 +429,8 @@ export const ReviewWorkspaceResultV2Schema = z.strictObject({
   for (const [index, comment] of result.comments.entries()) {
     const anchor = comment.anchor;
     const block = blocks.get(anchor.block_id);
-    if (!block || anchor.snapshot_id !== workspace.snapshot_id) {
-      context.addIssue({ code: "custom", message: "Comment target missing or stale.", path: ["comments", index, "anchor"] });
-      continue;
-    }
-    if (anchor.kind === "text") {
-      if (anchor.end <= anchor.start || block.text.slice(anchor.start, anchor.end) !== anchor.exact_quote) context.addIssue({ code: "custom", message: "Selected quote does not match block text.", path: ["comments", index, "anchor"] });
-      if (!block.text.slice(0, anchor.start).endsWith(anchor.prefix) || !block.text.slice(anchor.end).startsWith(anchor.suffix)) context.addIssue({ code: "custom", message: "Selected context does not match block text.", path: ["comments", index, "anchor"] });
-    } else if (anchor.kind === "whole") {
-      if (anchor.exact_quote !== block.text || anchor.resource_id !== block.resource_id) context.addIssue({ code: "custom", message: "Whole-block context does not match.", path: ["comments", index, "anchor"] });
-    } else if (block.kind !== "image" || anchor.exact_quote !== block.text || anchor.resource_id !== block.resource_id) {
-      context.addIssue({ code: "custom", message: "Whole-block context does not match.", path: ["comments", index, "anchor"] });
-    }
+    const error = reviewAnchorError(workspace, anchor, block);
+    if (error) context.addIssue({ code: "custom", message: error, path: ["comments", index, "anchor"] });
   }
 });
 

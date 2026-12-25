@@ -27,15 +27,20 @@ void test("material inspection distinguishes omissions, inline context and plann
     const omitted = await inspectProcedureMaterials(manifest, root, { inputs: [] }, "planned");
     assert.deepEqual(omitted.inputs?.map((item) => [item.role, item.status]), [["source", "missing"]]);
     assert.ok(omitted.diagnostics.every((item) => !item.blocking));
+    await mkdir(path.join(root, "研究记录"));
+    const outputs = [{ role: "report", path: "研究记录/比较.md" }];
     const supplied = await inspectProcedureMaterials(manifest, root, {
       inputs: [{ role: "source", value: "Evidence from this dialogue" }],
-      outputs: [{ role: "report", path: "work/future.md" }],
+      outputs,
     }, "planned");
     assert.equal(supplied.inputs?.[0]?.status, "inline");
     assert.equal(supplied.outputs?.[0]?.status, "planned");
     assert.equal(supplied.diagnostics.length, 0);
-    const delivered = await inspectProcedureMaterials(manifest, root, { outputs: [{ role: "report", path: "work/future.md" }] }, "delivered");
-    assert.equal(delivered.outputs?.[0]?.code, "boundary_input_missing");
+    const inspectDelivery = () => inspectProcedureMaterials(manifest, root, { outputs }, "delivered");
+    assert.equal((await inspectDelivery()).outputs?.[0]?.code, "boundary_input_missing");
+    await writeFile(path.join(root, outputs[0].path), "Comparison");
+    const delivered = await inspectDelivery();
+    assert.equal(delivered.outputs?.[0]?.status, "readable");
     assert.equal(delivered.inputs, undefined);
   } finally { await cleanup(root); }
 });
@@ -70,8 +75,10 @@ void test("unsafe explicit paths report advisory facts without following them", 
       assert.ok(result.diagnostics.every((item) => !item.blocking));
     }
     await symlink(path.join(root, "folder"), path.join(root, "linked"), "junction");
-    const linked = await inspectProcedureMaterials(manifest, root, { outputs: [{ role: "report", path: "linked/future.md" }] }, "planned");
-    assert.equal(linked.outputs?.[0]?.code, "boundary_path_symlink");
+    for (const mode of ["planned", "delivered"] as const) {
+      const linked = await inspectProcedureMaterials(manifest, root, { outputs: [{ role: "report", path: "linked/future.md" }] }, mode);
+      assert.equal(linked.outputs?.[0]?.code, "boundary_path_symlink");
+    }
   } finally { await cleanup(root); }
 });
 

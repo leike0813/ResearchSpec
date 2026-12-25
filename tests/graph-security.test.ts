@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readlink, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -13,6 +13,29 @@ import { cleanup, parseEnvelope, runCli, tempProject } from "./helpers/cli.js";
 import type { ToolInstallationManifest } from "../src/adapters/installations.js";
 
 const INVALID_PATHS = ["", ".", "../escape.md", "a/../escape.md", "/tmp/escape.md", "C:/escape.md", "a\\escape.md", "researchspec/run.yaml"];
+
+function initProject(root: string): void {
+  const result = runCli(["init", root, "--tools", "none", "--json"]);
+  assert.equal(result.status, 0, result.stderr);
+}
+
+function createChange(root: string, id: string): void {
+  const result = runCli(["propose", id, "--targets", "project.md", "--json"], root);
+  assert.equal(result.status, 0, result.stdout);
+}
+
+function rejectChange(root: string, id: string): void {
+  createChange(root, id);
+  const result = runCli(["decide", `change:${id}`, "--decision", "reject", "--actor-name", "Researcher", "--reason", "Security fixture", "--json"], root);
+  assert.equal(result.status, 0, result.stdout);
+}
+
+async function assertCliFailurePreserves(args: string[], root: string, label: string): Promise<void> {
+  const before = await hashPath(root);
+  const result = runCli([...args, "--json"], root);
+  assert.notEqual(result.status, 0, `${label}: ${result.stdout}${result.stderr}`);
+  assert.equal(await hashPath(root), before, label);
+}
 
 void test("graph boundary contracts reject unsafe project paths", () => {
   for (const value of INVALID_PATHS) {
@@ -51,6 +74,42 @@ void test("boundary resolution rejects an existing symlink component", async () 
   } finally {
     await rm(root, { recursive: true, force: true });
     await rm(outside, { recursive: true, force: true });
+  }
+});
+
+void test("research context stays user-owned and external links remain unavailable", async () => {
+  const container = await tempProject();
+  const root = path.join(container, "project");
+  try {
+    await mkdir(root);
+    const overview = path.join(root, "RESEARCH.md");
+    const history = path.join(root, "RESEARCH-HISTORY.md");
+    const outside = path.join(container, "private.md");
+    await writeFile(outside, "external research notes");
+    await symlink(outside, overview);
+    await writeFile(history, "private project history");
+
+    for (const args of [["init", "--tools", "none"], ["update", "--force"], ["check", "all"]]) {
+      const result = runCli([...args, "--json"], root);
+      assert.equal(result.status, 0, result.stdout);
+      assert.equal(await readlink(overview), outside);
+      assert.equal(await readFile(outside, "utf8"), "external research notes");
+      assert.equal(await readFile(history, "utf8"), "private project history");
+      const manifest = JSON.parse(await readFile(path.join(root, "researchspec/tool-installation-manifest.json"), "utf8")) as ToolInstallationManifest;
+      assert.ok(!manifest.installations.some(({ target }) => target.path === "RESEARCH.md" || target.path === "RESEARCH-HISTORY.md"));
+    }
+    const result = runCli(["status", "--json"], root);
+    assert.equal(result.status, 0);
+    assert.deepEqual(parseEnvelope<{ research_context: unknown }>(result).data?.research_context,
+      { overview: "unavailable", history: "present" });
+    assert.doesNotMatch(result.stdout, /external research notes|private project history|private\.md/);
+    const pack = runCli(["pack", "--output", "context.zip", "--scope", "all", "--json"], root);
+    assert.equal(pack.status, 0, pack.stdout);
+    const entries = parseEnvelope<{ entries: Array<{ path: string }> }>(pack).data?.entries;
+    assert.ok(entries?.length);
+    assert.ok(!entries.some((entry) => entry.path === "RESEARCH.md" || entry.path === "RESEARCH-HISTORY.md"));
+  } finally {
+    await cleanup(container);
   }
 });
 
@@ -131,4 +190,105 @@ void test("CLI projection rejects a symlinked profile parent without changing it
     assert.notEqual(result.status, 0);
     assert.equal(await hashPath(container), before);
   } finally { await cleanup(container); }
+});
+
+void test("project change CLI rejects unsafe or reserved IDs with force and dry-run without writes", async () => {
+  const root = await tempProject();
+  try {
+    initProject(root);
+    for (const id of ["../escape", "nested/change", ".hidden", "a..b", "archive", "ARCHIVE"]) {
+      await assertCliFailurePreserves(["propose", id, "--targets", "project.md", "--force"], root, id);
+    }
+    await assertCliFailurePreserves(["propose", "archive", "--targets", "project.md", "--dry-run"], root, "reserved dry-run");
+  } finally { await cleanup(root); }
+});
+
+void test("project change CLI preserves active, archived and empty target directories and honors dry-run", async () => {
+  const root = await tempProject();
+  try {
+    initProject(root);
+    const changes = path.join(root, "researchspec", "changes");
+    const beforeDryRun = await hashPath(root);
+    const planned = runCli(["propose", "planned", "--targets", "project.md", "--dry-run", "--json"], root);
+    assert.equal(planned.status, 0, planned.stdout);
+    assert.equal(await hashPath(root), beforeDryRun);
+    await assert.rejects(readFile(path.join(changes, "planned", "change.md"), "utf8"), { code: "ENOENT" });
+
+    createChange(root, "active");
+    rejectChange(root, "archived");
+    assert.equal(runCli(["archive", "archived", "--json"], root).status, 0);
+    for (const id of ["active", "archived"]) {
+      await assertCliFailurePreserves(["propose", id, "--targets", "project.md", "--force"], root, `${id} force`);
+    }
+    await mkdir(path.join(changes, "empty-active"));
+    await mkdir(path.join(changes, "archive", "empty-archive"));
+    for (const id of ["empty-active", "empty-archive"]) {
+      await assertCliFailurePreserves(["propose", id, "--targets", "project.md", "--force"], root, `${id} force`);
+    }
+    await assertCliFailurePreserves(["propose", "empty-active", "--targets", "project.md", "--dry-run", "--force"], root, "existing dry-run");
+  } finally { await cleanup(root); }
+});
+
+void test("project change CLI refuses symlinked change targets and archive root", async () => {
+  const root = await tempProject();
+  try {
+    initProject(root);
+    const changes = path.join(root, "researchspec", "changes");
+    const outside = path.join(root, "outside-active");
+    const victim = path.join(outside, "change.md");
+    const linked = path.join(changes, "linked");
+    await mkdir(outside);
+    await writeFile(victim, "outside sentinel");
+    await symlink(outside, linked, "dir");
+    const variants: string[][] = [["--force"], ["--dry-run"]];
+    for (const extra of variants) {
+      await assertCliFailurePreserves(["propose", "linked", "--targets", "project.md", ...extra], root, `linked ${extra.join(" ")}`);
+    }
+    assert.equal(await readlink(linked), outside);
+    assert.equal(await readFile(victim, "utf8"), "outside sentinel");
+    await rm(linked);
+
+    rejectChange(root, "archive-blocked");
+    const outsideArchive = path.join(root, "outside-archive");
+    const archiveRoot = path.join(changes, "archive");
+    await mkdir(outsideArchive);
+    await symlink(outsideArchive, archiveRoot, "dir");
+    await assertCliFailurePreserves(["propose", "fresh", "--targets", "project.md"], root, "archive root propose");
+    await assertCliFailurePreserves(["archive", "archive-blocked", "--force"], root, "archive root force");
+    assert.equal(await readlink(archiveRoot), outsideArchive);
+  } finally { await cleanup(root); }
+});
+
+void test("project change CLI refuses archive destination conflicts and recovers without overwriting", async () => {
+  const root = await tempProject();
+  try {
+    initProject(root);
+    const changes = path.join(root, "researchspec", "changes");
+    const archiveRoot = path.join(changes, "archive");
+    rejectChange(root, "recoverable");
+    const source = path.join(changes, "recoverable");
+    const emptyDestination = path.join(archiveRoot, "recoverable");
+    await mkdir(archiveRoot, { recursive: true });
+    await mkdir(emptyDestination);
+    await assertCliFailurePreserves(["archive", "recoverable", "--dry-run"], root, "empty archive destination");
+    await assertCliFailurePreserves(["archive", "recoverable", "--force"], root, "empty archive destination force");
+    const sourceHash = await hashPath(source);
+    await rm(emptyDestination, { recursive: true });
+    const before = await hashPath(root);
+    assert.equal(runCli(["archive", "recoverable", "--dry-run", "--json"], root).status, 0);
+    assert.equal(await hashPath(root), before);
+    const recovered = runCli(["archive", "recoverable", "--json"], root);
+    assert.equal(recovered.status, 0, recovered.stdout);
+    assert.equal(await hashPath(path.join(archiveRoot, "recoverable")), sourceHash);
+    await assert.rejects(readFile(path.join(source, "change.md"), "utf8"), { code: "ENOENT" });
+
+    rejectChange(root, "occupied");
+    const occupiedSource = path.join(changes, "occupied");
+    const occupiedDestination = path.join(archiveRoot, "occupied");
+    await mkdir(occupiedDestination);
+    await writeFile(path.join(occupiedDestination, "change.md"), "existing archive content\n");
+    await assertCliFailurePreserves(["archive", "occupied"], root, "occupied archive destination");
+    assert.equal(await readFile(path.join(occupiedDestination, "change.md"), "utf8"), "existing archive content\n");
+    await readFile(path.join(occupiedSource, "change.md"), "utf8");
+  } finally { await cleanup(root); }
 });

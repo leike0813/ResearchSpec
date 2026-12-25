@@ -6,8 +6,9 @@ import { test } from "node:test";
 import { COMPANION_INTENTS } from "../src/adapters/companion/index.js";
 import { loadBaseCapabilityRegistry } from "../src/capabilities/registry.js";
 import { ARSU_SKILL_IDS } from "../src/arsu-converter/routing/contracts.js";
+import { sha256 } from "../src/core/workspace/write-plan.js";
 import { loadPluginExtensionRegistry } from "../src/plugins/extensions.js";
-import { loadProcedureCatalog, procedureCard } from "../src/procedures/catalog.js";
+import { loadProcedureCatalog, procedureCard, readProcedureContent } from "../src/procedures/catalog.js";
 import { buildProcedurePacket } from "../src/procedures/packet.js";
 import { searchProcedures } from "../src/procedures/search.js";
 
@@ -60,9 +61,23 @@ void test("candidate cards carry declared manifest roles and routing intents", a
   assert.deepEqual(companion.outputs, []);
 });
 
+void test("workspace organization stays with the coordinator outside graph execution", async () => {
+  const procedure = (await loadProcedureCatalog()).get("workspace-organization");
+  assert.ok(procedure);
+  assert.deepEqual(procedureCard(procedure).modes, ["standalone"]);
+  const packet = await buildProcedurePacket(procedure, { mode: "standalone", workspace: "/workspace" });
+  assert.deepEqual(packet.delegation, { recommended_agent: null, reason: "coordinator" });
+  assert.equal(packet.authority.workflow_state, "forbidden");
+  await assert.rejects(buildProcedurePacket(procedure, { mode: "graph", workspace: "/workspace" }));
+});
+
 void test("bilingual natural requests reach suitable candidates without Agent translation", async () => {
   const catalog = await loadProcedureCatalog();
   const cases = [
+    ["帮我整理这个项目", ["workspace-organization"]],
+    ["盘点实验目录", ["workspace-organization"]],
+    ["升级研究记录", ["workspace-organization"]],
+    ["migrate legacy workspace", ["workspace-organization"]],
     ["文献检索与综合", [
       "discovery-literature-search-screening",
       "deep-research",
@@ -120,6 +135,7 @@ void test("bilingual natural requests reach suitable candidates without Agent tr
 void test("real research sentences reach suitable candidates offline", async () => {
   const catalog = await loadProcedureCatalog();
   const cases = [
+    ["整理审稿意见", ["transform-review-response-comment-atomization", "design-review-response-intake"], ["workspace-organization"]],
     ["帮我把这一章的文献综述整理出来", ["discovery-literature-search-screening", "deep-research", "analysis-evidence-synthesis"], []],
     [
       "I need to write a patent disclosure from my research results",
@@ -175,11 +191,19 @@ void test("standalone and graph packets share package content but not authority"
     authority: { workflow_state: "cli-only" },
     completion: { action: "advance_node", selector: "node:run-a/node" },
   });
+  assert.equal(standalone.procedure.content_sha256, sha256(await readProcedureContent(procedure)));
   assert.equal(standalone.procedure.content_sha256, graph.procedure.content_sha256);
+  assert.equal(standalone.material_bindings, undefined);
+  assert.deepEqual(standalone.file_guidance.defaults, {
+    data: "data/", literature: "literature/", reusable_code: "code/", experiments: "experiments/",
+    manuscript: "manuscript/", work: "work/", releases: "outputs/", scratch: "work/scratch/",
+  });
+  assert.deepEqual(graph.file_guidance, standalone.file_guidance);
   assert.equal(standalone.package.root, graph.package.root);
   assert.deepEqual(standalone.delegation, { recommended_agent: "researchspec-executor", reason: "llm-producer" });
   assert.deepEqual(graph.delegation, standalone.delegation);
-  assert.notDeepEqual(standalone.authority, graph.authority);
+  assert.equal(standalone.authority.workflow_state, "forbidden");
+  assert.equal(graph.authority.workflow_state, "cli-only");
   assert.notDeepEqual(standalone.completion, graph.completion);
 });
 

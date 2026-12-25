@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -12,6 +12,7 @@ import { validateCapabilityRegistry } from "../src/capabilities/registry.js";
 import type { CapabilityManifest } from "../src/core/contracts/capability-manifest.js";
 import { startGraphRun, submitGraphNode } from "../src/core/runtime/graph-run.js";
 import { loadGraphWorkspaceIndex } from "../src/core/runtime/graph-workspace-index.js";
+import { hashPath } from "../src/core/workspace/write-plan.js";
 import { graphTestCapabilityRegistryForGraph, writeBaseWorkspace } from "./helpers/graph-workspace.js";
 
 function sha256(text: string): string {
@@ -141,11 +142,23 @@ void test("submitGraphNode runs declared capability validators from a registry",
       cost: { effort: "low", interaction: "low" },
     }, confirmedBy: "researcher", capabilityRegistry: runtimeRegistry });
     index = await loadGraphWorkspaceIndex(workspace);
-    await assert.rejects(
-      submitGraphNode({ index, runId: started.run_id, nodeId: "rq", outputs: [{ role: "rq_brief", path: "bad.txt" }], submittedAt: "2026-08-15T12:10:00+08:00", capabilityRegistry: runtimeRegistry }),
-      /Node validators did not pass/,
-    );
-    await submitGraphNode({ index, runId: started.run_id, nodeId: "rq", outputs: [{ role: "rq_brief", path: "rq.md" }], submittedAt: "2026-08-15T12:10:00+08:00", capabilityRegistry: runtimeRegistry });
+    await symlink(packageBase, path.join(workspaceRoot, "linked"), "junction");
+    const submit = (target?: string) => submitGraphNode({
+      index, runId: started.run_id, nodeId: "rq", submittedAt: "2026-08-15T12:10:00+08:00",
+      outputs: target ? [{ role: "rq_brief", path: target }] : [], capabilityRegistry: runtimeRegistry,
+    });
+    const before = await hashPath(workspace);
+    for (const [target, code] of [
+      [undefined, "node_output_missing"],
+      ["../escaped.md", "boundary_path_escape"],
+      ["researchspec/rq.md", "boundary_path_managed"],
+      ["linked/rq.md", "boundary_path_symlink"],
+      ["bad.txt", "node_validators_failed"],
+    ] as const) {
+      await assert.rejects(submit(target), { code });
+      assert.equal(await hashPath(workspace), before);
+    }
+    await submit("rq.md");
     index = await loadGraphWorkspaceIndex(workspace);
     assert.equal(index.runs[0].nodeEntries[0]?.node?.state, "complete");
   } finally {

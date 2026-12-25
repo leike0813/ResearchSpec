@@ -106,7 +106,7 @@ Navigate SHALL be the complete entry controller for standalone procedure selecti
 
 ### Requirement: Companions Use Current File Contracts
 
-Navigate, Propose, Decide and Verify SHALL use stable specs, graph profiles, run/node files, run handoffs and project changes. Navigate SHALL additionally maintain ordinary task notes under `work/researchspec-notes/<task-id>.md` for sustained standalone research work, which SHALL be non-authoritative and SHALL NOT be treated as workflow state. When resuming ordinary work, Navigate SHALL check the note against the recorded project materials and SHALL NOT report or act on any run, node, Gate, Decision, or handoff state that the CLI does not confirm. Companions SHALL NOT reconstruct or guess the workflow frontier from Skill prose.
+Companions SHALL use stable specs, profiles, run/node records, handoffs and project changes. Navigate SHALL read project context, maintain local task notes for sustained ordinary work, and check them against real materials before resuming. Context never authorizes state. Companions SHALL use current CLI status and selectors for workflow claims and actions, never infer the frontier from prose.
 
 #### Scenario: Navigate explains current work
 - **WHEN** a user asks to understand a project
@@ -133,8 +133,8 @@ Navigate, Propose, Decide and Verify SHALL use stable specs, graph profiles, run
 - **AND** it asks one focused question only when a difference changes the task identity, its inputs, or the next step and the materials do not settle it
 
 ### Requirement: Companion Decisions Respect File Ownership
-Verify SHALL propose Gate findings, Decide SHALL record only the relevant owning run/node decision,
-and Propose SHALL create adaptable project change documents.
+
+Verify SHALL propose findings. Propose SHALL prepare adaptable change packages. Decide SHALL record scoped human choices through the owning CLI, keeping project changes separate from run and node decisions. Navigate SHALL coordinate authorized direct spec maintenance, verify application and initiate eligible project archives. Semantic workers SHALL NOT perform these mutations.
 
 #### Scenario: Formal Gate is reviewed
 - **WHEN** Verify has prepared a recommendation and the user confirms a verdict
@@ -144,6 +144,10 @@ and Propose SHALL create adaptable project change documents.
 - **WHEN** a producer has submitted outputs
 - **THEN** the Companion SHALL direct `advance node:<run>/<node>` through the CLI and SHALL NOT edit
   node state directly
+
+#### Scenario: Application follows an already explicit choice
+- **WHEN** a user has approved the current proposal within its exact scope
+- **THEN** the coordinator uses that decision once and checks dependent effects without treating it as a Gate, branch choice or worker authorization
 
 ### Requirement: Navigate Separates Alternate-Model Consent
 

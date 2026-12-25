@@ -1,3 +1,5 @@
+import { ProjectChangeTargetSchema } from "../core/contracts/project-change.js";
+
 export type CliPayloadKind = "none" | "options" | "selector-options" | "yaml-json" | "positional-list";
 
 export interface CliPayloadFieldDefinition {
@@ -37,17 +39,21 @@ export const CLI_PAYLOADS = {
     field("--procedure-search", "offline | hybrid", false, "Choose retrieval mode; explicit hybrid authorizes optional user-cache runtime/model preparation."),
     field("--paper-humanizer-guard", "on | off", false, "Enable or disable the project-level writing guard (defaults to on for fresh workspaces)."),
   ]),
-  update: payload("options", "Optional replacement or extension selections for an existing current workspace.", [
-    field("path", "directory path", false, "Project root containing the workspace."),
+  update: payload("options", "Optional replacement or extension selections for an existing current workspace, or explicit conversion of a recognized historical workspace.", [
+    field("path", "directory path", false, "Project root containing the workspace, or the workspace directory itself when migrating."),
     field("--tools", "all | none | comma-separated tool IDs", false, "Refresh or add this tool subset."),
     field("--delivery", "skills | commands | both", false, "Replace the generated delivery mode; omission preserves current intent."),
     field("--literature-adapters", "all | none | comma-separated Adapter IDs", false, "Replace the selected Adapter set."),
     field("--procedure-search", "offline | hybrid", false, "Preserve selection when omitted; explicit hybrid prepares or refreshes local search resources."),
     field("--paper-humanizer-guard", "on | off", false, "Enable or disable the project-level writing guard; omission preserves current intent."),
+    field("--migrate-workspace", "boolean", false, "Preview or explicitly convert a recognized historical workspace; preview is the default, --yes executes and --dry-run takes precedence."),
+  ], [
+    "--migrate-workspace cannot be combined with --tools, --delivery, --literature-adapters, --procedure-search or --paper-humanizer-guard.",
+    "When migrating, [path] and --workspace are mutually exclusive.",
   ]),
   status: none("No command payload. Reads the nearest current workspace and returns a bounded snapshot."),
-  instructions: payload("selector-options", "One exact procedure or graph control/inspection selector.", [
-    field("selector", "procedure:... | profile:... | run:... | node:<run>/<node>[@round] | gate:... | decision:... | change:...", true, "Procedure or current graph item whose action contract is needed."),
+  instructions: payload("selector-options", "One stable spec, procedure or graph selector.", [
+    field("selector", "spec:<id> | procedure:... | profile:... | run:... | node:<run>/<node>[@round] | gate:... | decision:... | change:...", true, "Spec guidance is read-only and grants no action. Use the exact selector for an execution contract."),
     field("--input", "YAML/JSON material bindings", false, "Standalone Procedure context only: inputs[{role,path}|{role,value}], planned outputs[{role,path}]. Omitted arrays are uninspected; empty arrays inspect declared omissions."),
   ]),
   start: payload("yaml-json", "A confirmed root profile selector with --input, or an eligible node selector for an inherited child run.", [
@@ -95,8 +101,8 @@ export const CLI_PAYLOADS = {
     field("--cursor", "opaque base64url cursor", false, "Cursor returned by the immediately preceding page for the same unchanged collection."),
     field("--query", "string", false, "Original Chinese, English or mixed natural-language request, used only with procedures."),
   ]),
-  show: payload("selector-options", "One exact procedure, profile, run, node, or project change selector.", [
-    field("selector", "procedure:... | profile:... | run:... | node:... | change:...", true, "Exact item to inspect."),
+  show: payload("selector-options", "One research schema, procedure, profile, run, node or project change selector.", [
+    field("selector", "schema:academic-research | procedure:... | profile:... | run:... | node:... | change:...", true, "The schema lists spec purposes and usage cues without project values or templates."),
   ]),
   handoff: payload("yaml-json", "Optional YAML or JSON replacement payload supplied through --input; without it the command renders the current handoff.", [
     field("inputs", "HandoffInput[]", true, "Input role descriptors; each may add source_instance_id."),
@@ -112,12 +118,13 @@ export const CLI_PAYLOADS = {
     field("--scope", "all | specs | profiles | runs | changes | run:<id> | change:<id>", false, "Bundle scope; defaults to all."),
   ]),
   propose: payload("options", "A safe change ID, target stable specs, and optional supporting documents.", [
-    field("change-id", "safe kebab-case ID", true, "New project change directory and selector identity."),
-    field("--targets", "comma-separated project.md | sources.yaml | claims.yaml | manuscript.yaml", true, "Stable specs whose meaning may change."),
+    field("change-id", "safe unique ID", true, "Unused across active and archived changes. The name archive is reserved."),
+    field("--targets", `comma-separated ${ProjectChangeTargetSchema.options.join(" | ")}`, true, "Stable specs whose meaning may change."),
     field("--with", "comma-separated design | tasks | delta", false, "Optional supporting documents; duplicates are ignored."),
   ]),
-  decide: payload("selector-options", "One selector-specific human decision; option groups cannot be mixed.", [
-    field("change:<id>", "--decision + --actor-name + optional --reason", false, "Project change outcome: accept, reject, defer, or supersede."),
+  decide: payload("selector-options", "Choose one decision or application action for the selector.", [
+    field("change:<id>", "--decision + --actor-name + --reason", false, "Project change outcome: accept, reject, defer, or supersede."),
+    field("change:<id>", "--mark-applied", false, "Attest that the accepted scope matches the current specs after verifying references and delta results."),
     field("gate:<run>/<gate>", "--verdict + --actor-name + optional --reason", false, "Append pass, pass_with_conditions, or fail."),
     field("gate:<run>/<gate>", "--override + --actor-name + --reason", false, "Approve the current failed Gate override."),
     field("decision:<run>/<decision>", "--choice + --actor-name + optional --reason", false, "Record the confirmed branch choice."),
@@ -125,7 +132,7 @@ export const CLI_PAYLOADS = {
     "Exactly one selector-specific option group is valid.",
     "--override cannot be combined with --verdict.",
   ]),
-  archive: payload("options", "One project change ID.", [field("change-id", "safe change ID", true, "Applied, rejected, deferred, or superseded change to archive.")]),
+  archive: payload("options", "One project change ID.", [field("change-id", "safe change ID", true, "Applied, rejected or superseded change to archive.")]),
   plugin: none("No direct payload. Select one of the plugin subcommands."),
   "plugin-list": payload("options", "Optional discovery filters.", [
     field("--installed", "boolean", false, "Show only workspace-selected domains."),

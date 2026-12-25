@@ -1,6 +1,7 @@
 import { sha256 } from "../core/workspace/write-plan.js";
 import { reviewWorkspaceInstruction } from "../review-workspace/instructions.js";
 import { readProcedureContent, type ProcedureDefinition, type ProcedureMode } from "./catalog.js";
+import { FILE_GUIDANCE } from "./file-guidance.js";
 import type { ProcedureMaterialBindings, ProcedureMaterialInspection } from "./materials.js";
 
 export type ProcedureDelegation =
@@ -43,6 +44,7 @@ export async function buildProcedurePacket(procedure: ProcedureDefinition, optio
       content_sha256: sha256(content),
     },
     workspace: options.workspace,
+    file_guidance: FILE_GUIDANCE,
     delegation: procedureDelegation(procedure),
     inputs: options.inputs ?? procedure.manifest?.inputs ?? [],
     outputs: options.outputs ?? procedure.manifest?.outputs ?? [],
@@ -76,7 +78,7 @@ export async function buildProcedurePacket(procedure: ProcedureDefinition, optio
 
 export function procedureDelegation(procedure: ProcedureDefinition): ProcedureDelegation {
   const manifest = procedure.manifest;
-  if (!manifest) return { recommended_agent: null, reason: "coordinator" };
+  if (!manifest || manifest.coordinator_only) return { recommended_agent: null, reason: "coordinator" };
   if (manifest.execution_type !== "llm") return { recommended_agent: null, reason: "non-llm" };
   if (manifest.outputs.length === 0) return { recommended_agent: null, reason: "reference-only" };
   return manifest.node_kind === "producer"

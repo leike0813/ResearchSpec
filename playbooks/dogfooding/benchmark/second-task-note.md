@@ -1,6 +1,4 @@
-# TEST FIXTURE: second ordinary research task note
-
-Copy this note to `work/researchspec-notes/review-response.md` in the isolated project for the ambiguous-task scenario.
+# Response preparation
 
 - Goal: Prepare a response to the provided review comments on the draft.
 - Inputs: `benchmark/review-comments.md` and `benchmark/partial-manuscript.md`.

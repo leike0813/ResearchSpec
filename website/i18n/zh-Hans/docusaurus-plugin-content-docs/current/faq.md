@@ -32,7 +32,7 @@ description: 关于安装、AI Agent 支持、工作流模式、插件与许可�
 
 ### 普通任务必须走 Graph 流程吗？
 
-不需要。大多数文献综述、起草、润色、单次专利/软著制作都可以留在 **Standalone 模式**，产出保存在 `researchspec/` 之外，并用 `work/researchspec-notes/<task-id>.md` 延续多轮会话。只有需要 formal Gate、Decision、并行汇合、多轮修订或可审计记录时才用 Graph。
+不需要。文献综述、起草、润色和单次专利或软著材料准备都可以在 **Standalone 模式**下跨会话继续，工作记录放在材料旁的 README 或报告中。需要正式 Gate、分支 Decision、并行汇合、多轮修订或可审计状态时才使用 Graph。
 
 ### 稿件、报告和专利文件保存在哪里？
 
@@ -50,8 +50,8 @@ description: 关于安装、AI Agent 支持、工作流模式、插件与许可�
 
 ### 可以直接手改 ResearchSpec 目录里的文件吗？
 
-你可以直接编辑 `researchspec/specs/*`、`researchspec/changes/` 下的 project change，以及 run 的 `handoff.md` 文件（还有 `researchspec/` 外的全部交付物）；但不要手改 `run.yaml`、`graph.yaml` 或 `nodes/*.yaml`——工作流状态必须始终通过 CLI 修改。
+你可以编辑规格内容、变更正文、run 的 `handoff.md` 和外部交付物。首次确认的事实可直接记录并检查。实质改变已有承诺时，要先接受对应的项目变更。变更状态、决定以及 `run.yaml`、`graph.yaml`、`nodes/*.yaml` 中的流程状态均由 CLI 维护。
 
 ### `doctor` 会自动修复问题吗？旧版工作区怎么办？
 
-`researchspec doctor` 是只读诊断命令，不会修改任何文件。旧版或未知格式工作区会被报告为 unsupported 并保持原样，请将有用文件移至外部目录后再导入新建的 schema `"2"` 工作区。
+`researchspec doctor` 只读诊断。用 `researchspec update --migrate-workspace --dry-run` 预览[旧格式迁移](./cli/update)，确认范围后把 `--dry-run` 换成 `--yes` 执行。原件保存在 `.researchspec-backup/legacy/`。未知格式保持原样。schema "2" 项目可以直接请 Navigate 整理材料、恢复研究记录。

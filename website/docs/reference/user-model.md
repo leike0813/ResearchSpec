@@ -12,9 +12,9 @@ This page summarizes the canonical product specification in [`docs/user/usage-mo
 
 ```text
 Research Goal
-  -> researchspec-navigate discovers and loads a suitable Procedure
-  -> Ordinary work (Standalone): delivers files outside researchspec/, continues via task notes
-  -> Governed work (Graph): confirms entry & freezes graph -> CLI records run, nodes, Gates, and Decisions
+  -> Navigate checks the overview, status and materials, resuming a related unfinished run first
+  -> Bounded work (Standalone) uses ordinary files and nearby records across sessions
+  -> Complete workflows or formal controls (Graph) require entry confirmation before a new run
 ```
 
 ## Entry & Discovery
@@ -32,4 +32,4 @@ Research Goal
 
 - Deliverables live outside `researchspec/`. Run `handoff.md` maps their semantic roles and safe project-relative paths without copying or hash-binding them.
 - Only the CLI mutates `run.yaml`, `graph.yaml`, and `nodes/*.yaml`.
-- Sustained standalone work is tracked in `work/researchspec-notes/<task-id>.md` (informal notes, never scanned by `status` or `check`). Unfinished related Graph runs take precedence over standalone task notes when resuming.
+- The main Agent keeps current goals and material links in `RESEARCH.md`, significant events in `RESEARCH-HISTORY.md` and detailed progress beside the materials. These are user files. `status --json` reports only the availability of the two root files. A related unfinished Run takes precedence over ordinary continuation.
