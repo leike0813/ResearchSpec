@@ -18,7 +18,7 @@ Typical AI workflows for paper writing, literature reviews, or patent materials 
 **ResearchSpec's approach**:
 - Installs only **1 fixed entry** (`researchspec-navigate`) into your AI Agent, without polluting the host Skill list;
 - When a research request comes in, Navigate matches the most suitable step from **436 on-demand Procedures** and **63 discipline/tool plugin domains** using built-in retrieval, and loads the complete execution specification on demand;
-- Papers, reports, review comments, disclosures, and other outputs are all written into your own ordinary project directories. **You do not have to run a complex workflow every time**—everyday tasks directly deliver files and continue across sessions via task notes; an auditable Graph workflow is started only when you need **human approval (Gate), branch selection (Decision), parallel joins, or multi-round revisions**.
+- Keep papers, reports and review comments in your own directories. A new session can pick up a task from the project overview and nearby records. For a complete workflow the Agent offers a matching Graph and waits for your confirmation.
 
 ### What Out-of-the-Box Capabilities Does It Include?
 
@@ -155,7 +155,7 @@ Open your AI Agent (such as Codex, Claude Code, Cursor, etc.) in the initialized
 
 #### Mode A: Everyday Standalone Mode (Recommended for Most Tasks)
 
-Suitable for literature research, first-draft writing, revision, peer review, single-pass patent/software copyright production, and other tasks that **do not need formal approval workflows**. The Agent automatically matches and loads capabilities through `researchspec-navigate` and writes results directly into ordinary project directories (such as `work/`, `manuscript/`):
+Use this for a literature report, a methods section, a reply checklist or single-pass patent or copyright materials. Navigate can combine several Procedures and deliver files in your existing folders.
 
 > **Try saying this to the Agent:**
 > - "Please help me survey the impact of generative AI on university writing instruction. First find recent studies, explain the main findings, evidence limitations, and controversies, and then give me a review outline I can continue to revise."
@@ -166,7 +166,7 @@ Start a new session with `RESEARCH.md` for current goals and links to working fi
 
 #### Mode B: Governed Workflow Mode (Graph Run, Suitable for Formal Research and Multi-Round Iteration)
 
-When a task needs **human confirmation milestones (Gate)**, **branch selection (Decision)**, **parallelism and joins**, **multi-round review and revision**, or **auditable state**, the Agent first shows you a workflow entry summary (prerequisites, expected outputs, Gates that need confirmation, and cost estimates). It starts a formal run only after you confirm:
+For a complete paper, systematic screening or a point-by-point revision and response, Navigate checks which workflow fits. It explains coverage, inputs, outputs, human decisions and costs before asking you to start. Decline and you can still request an independent part. Formal approvals, branch decisions, parallel joins, revision rounds and audit state require a Graph. A related unfinished run resumes from its current controls.
 
 ```text
 researchspec status --json                 # Check current progress and available selectors

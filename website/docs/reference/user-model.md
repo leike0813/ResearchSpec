@@ -12,9 +12,9 @@ This page summarizes the canonical product specification in [`docs/user/usage-mo
 
 ```text
 Research Goal
-  -> researchspec-navigate checks the overview, workflow state and materials before selecting a Procedure
-  -> Ordinary work (Standalone): delivers files outside researchspec/, continues via task notes
-  -> Governed work (Graph): confirms entry & freezes graph -> CLI records run, nodes, Gates, and Decisions
+  -> Navigate checks the overview, status and materials, resuming a related unfinished run first
+  -> Bounded work (Standalone) uses ordinary files and nearby records across sessions
+  -> Complete workflows or formal controls (Graph) require entry confirmation before a new run
 ```
 
 ## Entry & Discovery

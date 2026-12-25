@@ -174,11 +174,13 @@ The locked direction is:
 - `researchspec init` prepares a schema `"2"` graph workspace and preset
   profiles; it does not start academic work.
 - User-Agent dialogue starts from a natural research task and discovers suitable
-  capabilities without requiring internal names. Ordinary work may remain
-  standalone across sessions. Formal Gates or Decisions, parallel/join work,
-  revision rounds, or auditable workflow state require a graph; persistence or
-  continuation alone does not. An unfinished related run takes precedence over
-  standalone continuation; a completed historical run does not.
+  capabilities without requiring internal names. Resume a related unfinished
+  run first. Leave completed and unrelated runs alone. Keep bounded work
+  standalone across sessions and Procedures. For a complete paper, systematic
+  screening process or full review and revision, offer a matching graph.
+  Formal Gates or Decisions, parallel joins, child runs, revision rounds and
+  audit state require a graph. Respect a stop. If declined or unavailable,
+  explain missing guarantees and do only authorized independent work.
 - Before research discovery, Navigate checks `status --json` and the project's
   `RESEARCH.md` overview. Consult `RESEARCH-HISTORY.md` by date or topic as
   needed. Only the main Agent maintains these user-owned Markdown files across
@@ -226,10 +228,15 @@ The locked direction is:
   explicit role/file facts, never execution permission or semantic adequacy.
   Missing material pauses only dependent work. Navigate may bridge ordinary
   materials with native capabilities while identifying unmet Procedure contracts.
-- Starting a run requires a user-confirmed profile entry summary with
-  prerequisites, boundary outputs, formal Gates, and cost. Nodes authorized by
-  the frozen graph do not require per-node starts; each formal Gate and Decision
-  still requires its own confirmation.
+- Check actual profile entries, including any mid-entry, and revalidate inputs.
+  A declared mid-entry child may take roles supplied by producers outside the
+  slice from explicit handoff inputs. Retain controls in scope and never
+  fabricate upstream results or approvals.
+  Explain benefits, route, entry, first node, stable prerequisites, roles,
+  paths, outputs, controls, source policy, tools, risks, interaction and cost.
+  Wait for explicit confirmation of this summary before one root start.
+  Frozen children inherit that grant. Each Gate, Decision, override, plugin,
+  Adapter, code execution and access permission retains its own boundary.
 - ResearchSpec CLI is the only workflow-state mutation authority. Each run's
   `run.yaml`, frozen `graph.yaml`, and per-node instance files are runtime
   authority; capability Skills produce semantic files outside `researchspec/`

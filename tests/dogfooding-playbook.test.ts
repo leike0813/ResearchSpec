@@ -112,6 +112,13 @@ void test("dogfooding playbook catalog covers routes, fixtures, and release mapp
   assert.ok(byId.get("DF-T1-RESUME")?.required_evidence.includes("graph"));
   assert.ok(byId.get("DF-T1-RESUME")?.required_evidence.includes("handoff"));
   assert.ok(byId.get("DF-T2-RUN-PRECEDENCE")?.route_refs.length);
+  for (const id of groups.continuity) {
+    const variant = catalog.fixture_variants.find(item => item.fixture_variant === byId.get(id)?.fixture_variant);
+    assert.ok(variant && variant.paths.includes("benchmark/partial-manuscript.md"), id);
+    assert.ok(variant.paths.includes("benchmark/sources.yaml"), id);
+    if (id.includes("NOTE-")) assert.ok(variant.paths.includes("benchmark/ordinary-task-note.md"), id);
+    if (id.endsWith("AMBIGUITY")) assert.ok(variant.paths.includes("benchmark/second-task-note.md"), id);
+  }
 
   const firstQuery = byId.get("DF-T2-FIRST-SEARCH-MISS")?.first_query;
   assert.ok(firstQuery);

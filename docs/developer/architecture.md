@@ -114,7 +114,8 @@ Converter 的 TypeScript profile source 是 authored SSOT；仓库中的 profile
 
 ## Agent 与扩展边界
 
-宿主只常驻 Navigate。Navigate 先读取紧凑卡片，选定后才加载完整 Procedure；Propose、Verify、
+宿主只常驻 Navigate。核对项目概览、正式状态与相关材料后，按交付范围路由。完整流程先看
+匹配的 profile，说明代价并等用户确认。普通工作先读紧凑卡片，选定后才加载完整 Procedure。Propose、Verify、
 Decide 与 ARSU/core/plugin 程序都走同一按需入口。Standalone Procedure 只返回普通项目文件；graph
 Procedure 读取 stable specs 与 handoff inputs，并仅通过激活包给出的 CLI selector 更新 owner。
 已核实原生规则的宿主可接收项目级研究入口约定：专用文件由安装 manifest 整文件管理，共享文件

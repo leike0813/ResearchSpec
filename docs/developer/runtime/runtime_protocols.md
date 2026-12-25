@@ -7,16 +7,26 @@
 在已初始化项目中开始研究时，先读取 `status --json` 和可用的项目概览，按需核对材料后再选择能力。
 
 ```text
-list procedures -> show procedure:<id> -> instructions procedure:<id>
-                                      ├─ standalone -> return ordinary outputs
-                                      └─ graph -> status -> instructions <selector>
-                                                 -> start / decide / advance -> status
+status + RESEARCH.md + relevant materials
+  ├─ related unfinished run -> instructions <exact selector>
+  ├─ bounded task -> list procedures -> show -> instructions procedure:<id>
+  └─ full workflow or controls -> instructions profile:<id> -> confirm -> start
+graph -> status -> instructions <selector> -> start / decide / advance -> status
 ```
+
+路由由 Navigate 按交付范围判断。完整流程优先推荐实际可用的图，跨会话或多个普通能力交接可保持
+standalone。模糊、跨能力和完整请求查路由参考，纯命令入口查 CLI 目录。中途进入只用 profile 暴露的
+切片，重验绑定，不制造上游节点。按[用户使用模型](../../user/usage-model.md)说明入口和代价。
+拒绝或材料不足时只做获准的独立部分。停止时保留原状态，普通文件和项目变更都不能替代待决控制。
+已完成或无关的 Run 不抢占。正式控制、并行汇合、子流程、修订轮次和审计状态由图提供。
 
 Procedure 发现和 `instructions` 都只读。Standalone packet 禁止工作流写入。主 Agent 核实成果后
 才局部更新用户研究记录，写前重读目标，保留用户修改。
 
 Graph packet 包含已解析输入、handoff 约束和精确 advance selector。
+入口摘要按首节点可达范围列出正式控制。明确声明的中途子流程从根 handoff 的输入区接收切片外
+生产者原本提供的角色，启动子流程时重验文件。计划输出不能充当这些输入。切片外的前置 Gate
+不产生通过记录，已有失败和切片内的控制继续生效。普通能力仍按 manifest 约束输入来源。
 `start profile:` 在根 entry summary 获得确认后创建 run。
 `start node:` 启动冻结图已经授权的 child，不重复索取 run-level 确认。`decide` 记录 formal
 Gate、graph Decision、override 或 change decision；`advance` 单独验证 profile 与 owning files

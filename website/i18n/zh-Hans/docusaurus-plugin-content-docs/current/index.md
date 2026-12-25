@@ -29,15 +29,15 @@ description: 面向任意 AI Agent 的学术研究、论文写作、同行评议
 
 1. **单一固定入口、436 个按需 Procedure**：`researchspec init` 只向你的 Agent 宿主投影 `researchspec-navigate`（支持 **36 个 AI 工具**，包括 Codex、Claude Code、Cursor、Antigravity、Gemini CLI 与 OpenCode）。匹配能力在运行时通过 `list procedures --query` 发现，仅在选中后按需加载。
 2. **普通工作保持轻量。** 文献综合、起草或审阅可以使用 **Standalone 模式**。产物保存在 `researchspec/` 之外，主 Agent 可以直接借助已有报告接续工作。
-3. **需要时提供正式把关**：当任务需要**人工确认 Gate**、**分支 Decision**、**并行/汇合步骤**或**多轮修订**时，ResearchSpec 使用**冻结的 Graph run**，由 CLI 作为工作流状态推进的唯一权威。
+3. **由你决定是否启动。** 写整篇论文、做系统纳排或完成整轮返修和回复时，Navigate 会推荐匹配的 Graph，说明工作内容和成本。只有 CLI 能记录正式进度。
 4. **文件即接口**：ResearchSpec 从不调用 LLM API、不发送遥测，也不接管你的稿件。已确认的承诺保存在 `researchspec/specs/`，草稿与交付物保存在你的普通项目目录中。
 
 ## 两种运行方式
 
 | 模式 | 适用场景 | 记录内容 |
 | --- | --- | --- |
-| **Standalone（普通模式）** | 日常文献综述、起草、润色、单次专利或软著材料准备 | `researchspec/` 外的普通文件，以及可选的任务笔记 |
-| **Graph Run（受控流程）** | 正式 Gate 或 Decision、并行/汇合阶段、修订轮次或可审计的工作流状态 | 冻结的 `graph.yaml`、`run.yaml`、各节点记录、Gate 结论、Decision 与 `handoff.md` |
+| **Standalone（普通模式）** | 综述报告、起草章节、润色、单次专利或软著材料准备 | `researchspec/` 外的普通文件，按需就地记录 |
+| **Graph Run（受控流程）** | 完整流程、正式 Gate 或 Decision、并行汇合、修订轮次或可审计的工作流状态 | 冻结的 `graph.yaml`、`run.yaml`、各节点记录、Gate 结论、Decision 与 `handoff.md` |
 
 ## 核心概念
 

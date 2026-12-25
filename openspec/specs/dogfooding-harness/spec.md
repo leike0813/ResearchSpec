@@ -119,6 +119,19 @@ The harness SHALL establish and record each selected behavior scenario's necessa
 - **THEN** the note SHALL identify the exact run, the confirmed project intent SHALL match the note's task and materials, and the root handoff SHALL plan the entry node's required outputs
 - **AND** the harness SHALL verify those conditions before launching the host Agent, so the Agent can determine the relationship and continue through the run's exact instructions without unrelated fixture repair
 
+### Requirement: Research context behavior fixtures preserve evidence boundaries
+
+New continuity fixtures SHALL exercise root context, local work records or equivalent reports and actual user materials in fresh sessions. Stage related runs through public operations. Preserve frozen catalogs, sealed attempts and human verdicts. Report static and observed host evidence separately.
+
+#### Scenario: Divergence has known consequences
+- **WHEN** staging updated ordinary resume, competing work or run-precedence fixtures
+- **THEN** verify role and file preconditions, known effects of changed materials and any matching confirmed run before launch
+- **AND** no fabricated workflow state, latest-file heuristic or chat history supplies the answer
+
+#### Scenario: Evidence is incomplete
+- **WHEN** the static matrix passes but a host or journey has no reviewed execution
+- **THEN** keep that behavior unverified and record unavailable cost measurements as unknown, never as zero or acceptance
+
 ### Requirement: Campaign review uses its frozen scenario contract
 The harness SHALL preserve the scenario catalog used by each new campaign and SHALL use that version for subsequent assessment, display, reporting, and human review. A saved catalog SHALL match the campaign's recorded catalog hash. Existing awaiting-review campaigns with a verified copy of their original catalog SHALL remain reviewable after the project catalog changes; their sealed attempt evidence and verdicts SHALL remain unchanged.
 

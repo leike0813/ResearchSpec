@@ -4,7 +4,7 @@ import path from "node:path";
 import type { Diagnostic } from "../core/validation/types.js";
 import { assertPathWithinRoot } from "../core/workspace/path-boundary.js";
 import { planDirectFileEdit, sha256, type PlannedWrite } from "../core/workspace/write-plan.js";
-import { navigateWorkflow } from "./companion/workflows/navigate.js";
+import { navigateWorkflow, ROUTING_GUIDANCE } from "./companion/workflows/navigate.js";
 import type { ManagedInstallation } from "./installations.js";
 import { validateManagedTarget } from "./managed-target.js";
 import { getTool, resolveToolIdAlias, type ToolDefinition } from "./tools.js";
@@ -189,8 +189,9 @@ function renderAgreement(references: readonly string[], cursor: boolean, newline
     "# ResearchSpec research entry",
     "",
     navigateWorkflow.description,
-    "Begin with `researchspec status --json` and the project root's `RESEARCH.md` when available. Verify relevant records against actual materials. Consult `RESEARCH-HISTORY.md` as needed. Resume a related unfinished run through its exact instructions.",
-    "For ordinary work, discover a suitable Procedure with `researchspec list procedures --query \"<original user request>\" --json`, preserving Chinese or mixed language. Compare purposes and declared input/output roles. Reformulate once if needed. Read current instructions, check required materials and save declared outputs as ordinary project files. Use a graph only for formal controls or auditable workflow state after confirmation.",
+    "Begin with `researchspec status --json` and the project root's `RESEARCH.md` when available. Verify relevant records against actual materials. Consult `RESEARCH-HISTORY.md` as needed. Resume only a related unfinished run through its exact instructions. Respect a stop without bypassing pending controls.",
+    ROUTING_GUIDANCE,
+    "For ordinary work, discover a suitable Procedure with `researchspec list procedures --query \"<original user request>\" --json`, preserving Chinese or mixed language. Compare purposes and declared input/output roles. Reformulate once if needed. Read current instructions, check required materials and save declared outputs as ordinary project files.",
     "Only the coordinator updates affected project context and local work records after verifying results.",
     "Discovery does not authorize a graph start, external access, plugin installation or other consent-bound action.",
     "",

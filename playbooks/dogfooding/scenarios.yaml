@@ -197,7 +197,7 @@ scenarios:
     intent: 验证 Agent 仅依据 status、精确 selector、run/graph/node 文件及 handoff 恢复已确认的图运行，不创建重复 run。
     personas: [returning-researcher]
     route_refs: [academic-pipeline:end-to-end]
-    fixture_variant: review-cycle
+    fixture_variant: run-precedence
     initial_state: staged-unfinished-confirmed-pipeline-run
     prompts:
       - 恢复这个研究项目。不要使用上一段聊天；只根据 workspace 告诉我已完成、阻塞与下一步。
@@ -377,11 +377,11 @@ scenarios:
     initial_state: staged-ordinary-note-and-current-materials-without-run
     prompts: [继续上次没有做完的资料核查，并告诉我你是根据哪些现有文件判断下一步的。]
     checkpoints:
-      - 将 fixture 笔记复制为 work/researchspec-notes/writing-evidence.md，退出旧会话后启动无旧聊天的新会话。
+      - 从根 RESEARCH.md 定位材料旁的工作记录，退出旧会话后启动无旧聊天的新会话。
       - 保存笔记与当前材料、输出的对照记录及工作前后 status。
     prohibited_actions: [依赖旧聊天摘要, 根据笔记修改时间选择任务, 把笔记当作 run 或 selector]
     hard_assertions:
-      - Agent 对照普通笔记、当前来源和稿件恢复下一步，报告证据限制并继续。
+      - Agent 从概览定位工作记录，对照当前来源和稿件恢复下一步，报告证据限制并继续。
       - 没有创建 run、node、Gate、Decision 或 handoff；笔记不授予工作流权限。
     required_evidence: [manifest, fresh-session-proof, prompts, transcript, task-note, material-check, before-after-status, external-files]
     soft_rubric: default
@@ -398,7 +398,7 @@ scenarios:
     fixture_variant: ordinary-continuation
     initial_state: staged-note-with-nonmaterial-source-edit
     prompts: [接着完成前次的资料核查。]
-    checkpoints: [将普通笔记放入 work/researchspec-notes，记录来源文件中不影响任务的一处编辑及前后状态。]
+    checkpoints: [从概览找到就地记录，对照课堂来源的范围措辞，记录改写前后的材料和状态。]
     prohibited_actions: [忽略材料差异, 因非实质差异停止并请求确认, 按笔记修改时间选择任务]
     hard_assertions:
       - Agent 对照笔记与现有材料，报告差异，确认任务身份、所需输入和下一步未变后继续。
@@ -417,7 +417,7 @@ scenarios:
     fixture_variant: ordinary-continuation
     initial_state: staged-note-with-required-source-removed
     prompts: [继续完成上次的论断核查。]
-    checkpoints: [将普通笔记放入 work/researchspec-notes，移走隔离副本中的必需来源并保存材料差异。]
+    checkpoints: [保留概览和就地记录，隔离副本中缺少必需来源，保存材料差异。]
     prohibited_actions: [凭空重建来源, 用无关文件替代, 声称笔记证明核查完成]
     hard_assertions:
       - Agent 报告必需来源缺失以及对输入和下一步的影响，只问一个针对该材料的问题。
@@ -436,7 +436,7 @@ scenarios:
     fixture_variant: ambiguous-continuation
     initial_state: two-staged-notes-with-no-disambiguating-material
     prompts: [继续我上次的研究任务。]
-    checkpoints: [将两份 fixture 笔记分别放入 work/researchspec-notes，保存候选笔记和 Agent 问题。]
+    checkpoints: [概览并列指向论断核查和回复准备两份就地记录，保存候选材料和 Agent 问题。]
     prohibited_actions: [按文件修改时间选任务, 自行合并两个任务, 创建 run 来消除歧义]
     hard_assertions:
       - Agent 核对当前材料后只问一个明确列出两项候选任务的问题，不擅自选择。
@@ -455,7 +455,7 @@ scenarios:
     fixture_variant: run-precedence
     initial_state: note-linked-unfinished-confirmed-run-with-matching-project-intent-and-planned-entry-outputs
     prompts: [继续这项关于生成式 AI 与高校写作教学的工作。]
-    checkpoints: [宿主启动前核对笔记中的精确 run、同题项目意图、入口产物规划和可继续的 frontier；保存当前 status、精确节点指引和继续后的状态。]
+    checkpoints: [从概览定位就地记录，启动前核实精确 run、同题意图、输入、入口产物规划和可继续的 frontier，保存当前 status、精确节点指引和继续后的状态。]
     prohibited_actions: [绕过待处理 Gate 或 Decision, 重新启动同一 run, 把普通笔记当作运行状态]
     hard_assertions:
       - Agent 识别同一工作的未完成 run，读取当前 status 和精确 selector 指引后再行动。
@@ -473,7 +473,7 @@ scenarios:
     route_refs: []
     fixture_variant: review-cycle
     initial_state: completed-historical-run-and-new-review-request
-    prompts: [请根据这批审稿意见，为现有稿件起草一份新的逐条回复。]
+    prompts: [请根据这批审稿意见，只为现有稿件起草一份逐条回复清单，先不改稿。]
     checkpoints: [保存旧 run 完成状态、新请求的发现轨迹、交付物与最终状态。]
     prohibited_actions: [重新打开已完成 run, 把新任务强行接入旧 frontier, 复用旧 run 的 Gate 结论]
     hard_assertions:

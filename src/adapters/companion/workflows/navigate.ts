@@ -3,7 +3,7 @@ import { renderLiteratureSourcePolicyProjection } from "../../../literature-adap
 import { MANUSCRIPT_PREPARATION_GUIDANCE, REVIEW_DISCUSSION } from "../../../manuscript-guidance.js";
 import { FILE_GUIDANCE } from "../../../procedures/file-guidance.js";
 
-const GRAPH_REASONS = "formal Gates or Decisions, parallel or joined execution, child profiles, revision rounds, or auditable workflow state";
+export const ROUTING_GUIDANCE = "Choose by the requested deliverable. Keep bounded work standalone, even across sessions or Procedures. For a complete workflow, offer a matching graph and wait for explicit confirmation of its entry summary. Formal Gates, Decisions, parallel joins, child runs, revision rounds and audit state require a graph.";
 
 export const navigateWorkflow = {
   id: "navigate",
@@ -21,7 +21,7 @@ export const navigateWorkflow = {
 export function renderNavigateExecutionGuidance(surface: "skill" | "command"): string {
   return `## Goal
 
-Translate the user's research request into a legal ResearchSpec action, carry it through the appropriate standalone procedure or graph workflow, and keep the user informed at every human decision boundary. Prefer the lightest mode that provides the lifecycle guarantees the work actually needs.
+Guide research in initialized projects. Respect explicit Skill choices and opt-outs. Leave unrelated work and uninitialized projects to the host. For explanations use only the necessary reads, without writing or starting work.
 
 ## When To Use
 
@@ -44,11 +44,13 @@ After checking for a related unfinished run, use the requested outcome to guide 
 | --- | --- |
 | 去 AI 味、降低机器味、让文字更像人写的 / humanize a manuscript | For revision, inspect \`profile:paper-humanizer\`. Confirm the run and obtain plan approval before editing. For diagnosis or a plan alone, use the read-only \`procedure:check-paper-humanization-review\`. |
 | 文献调研、综述、核查证据 / synthesize evidence | \`procedure:deep-research\` |
-| 写论文、改稿、一般润色 / draft or edit a paper | \`procedure:academic-paper\` |
-| 模拟审稿、评估论文 / review a manuscript | \`procedure:academic-paper-reviewer\` |
-| 返修、回复审稿意见 / revise and respond to reviewers | \`profile:review-response\` for the revision and response workflow |
-| 系统综述筛选、文献纳排 / screen studies | \`procedure:sr-screener\` |
-| 从研究到成稿 / coordinate research through writing and review | \`procedure:academic-pipeline\` |
+| 改一段、写方法章节 / edit or draft one section | \`procedure:academic-paper\` |
+| 整篇论文 / produce a complete paper | \`profile:academic-paper\` |
+| 评估稿件 / assess a draft | \`procedure:academic-paper-reviewer\` for a local check, \`profile:academic-paper-reviewer\` for full peer review |
+| 拆分意见、准备清单 / organize reviewer comments | Standalone assistance. Check the actual materials and requested list. |
+| 逐条返修和回复 / revise and respond through final checks | \`profile:review-response\` |
+| 文献纳排 / screen studies | \`procedure:sr-screener\` for a screening table, \`profile:sr-screener\` for the full process |
+| 从研究到成稿、评审和修订 / coordinate research through writing, review and revision | \`profile:academic-pipeline\` |
 
 Keep the original request for standalone search. If the intended candidate is missing and no result fits, use its Procedure ID for the one reformulation. Verify fit and read current instructions before acting.
 
@@ -56,13 +58,11 @@ Keep the original request for standalone search. If the intended candidate is mi
 
 For research, patent, or software copyright registration work in an initialized project:
 
-1. Run \`researchspec status --json\`. Use \`data.research_context\` to locate project context as described below. Read the available overview and verify relevant materials before choosing a capability. Compare unfinished \`run_summaries\` with the current task, including declared delivery, blockers, and next inspections. If a related confirmed run is unfinished, follow its current exact selector instructions and pending controls. If the run lists \`required_plugin_domains\`, preview that installation, get separate consent, install, and reread status to resume the same run. A completed historical run does not take over a new task.
-2. Otherwise, if the work needs ${GRAPH_REASONS}, follow the Graph section below. For standalone work, search \`researchspec list procedures --query "<original user request>" --json\` using the original request, including Chinese or mixed language. Compare candidate purposes and declared input/output roles against the task and actual materials. Inspect promising cards with \`show procedure:<id> --json\`. If no candidate fits, make at most one focused reformulation. An empty-query error requires meaningful task text. A reported semantic fallback leaves offline candidates usable; propose explicit model preparation only when the user wants it.
+1. Run \`researchspec status --json\`. Use \`data.research_context\` to locate project context as described below. Read the available overview and verify relevant materials before choosing a capability. Compare unfinished \`run_summaries\` with the current task, including declared delivery, blockers, and next inspections. If a related confirmed run is unfinished, follow its current exact selector instructions and pending controls. If the run lists \`required_plugin_domains\`, preview that installation, get separate consent, install, and reread status to resume the same run. Ignore unrelated and completed runs for precedence. If the user stops formal work, leave it untouched. Never bypass a pending control.
+2. Otherwise, use Reference Loading and Choose The Execution Mode below. For standalone work, search \`researchspec list procedures --query "<original user request>" --json\` using the original request, including Chinese or mixed language. Compare candidate purposes and declared input/output roles against the task and actual materials. Inspect promising cards with \`show procedure:<id> --json\`. If no candidate fits, make at most one focused reformulation. An empty-query error requires meaningful task text. A reported semantic fallback leaves offline candidates usable; propose explicit model preparation only when the user wants it.
 3. For standalone work, load \`researchspec instructions procedure:<id> --json\` for the selected eligible procedure. Use actual files or inline material to assess its input needs. For uncertain material or an exchange, optionally add \`--input <materials.yaml>\` as described under Standalone below. If a required material is missing, pause the work that depends on it and ask one focused question; continue independent work with its limits stated.
 4. Follow Choose Where To Work before writing or delegating. Complete Prepare Manuscript Work for manuscript tasks. Execute the packet inline or through an eligible worker. Distinguish partial outputs from completed delivery. Connect materials by purpose, using native interpretation or transformation where a declared Procedure link is absent. Identify any unmet contract.
 5. Verify results and update affected project context in either mode. Report the produced paths, evidence and limits, unresolved items, and next step. For graph work, reread status after each CLI mutation. Stop for a fresh human verdict or choice at each pending Gate or Decision.
-
-For an explanation-only request, use the narrowest current read command; it needs no research deliverable. An unrelated request or explicit opt-out uses host-native capabilities.
 
 Candidate-card eligibility describes current workspace and domain selection facts. It leaves research fit, input adequacy and consent for the Agent to assess; successful activation still validates the current package and workspace.
 
@@ -76,7 +76,7 @@ ${MANUSCRIPT_PREPARATION_GUIDANCE}
 
 - Do not make human Gate verdicts, branch choices, run confirmations, plugin selections, managed-library authorizations, or alternate-model consent.
 - Do not treat catalog prose, this entry, or a reference file as runtime authority.
-- Keep ordinary continuation standalone unless the work requires ${GRAPH_REASONS}.
+- Never infer a workflow from a keyword, task duration, file count or number of Procedures.
 
 ## Inputs And Outputs
 
@@ -92,13 +92,13 @@ ${surface === "skill"
     ? `Use this main file by default. Read references only at these decision points:
 
 - Read [CLI handbook](references/cli-handbook.md) before constructing a nontrivial or file-based payload, explaining the complete CLI, comparing command options, or troubleshooting selectors, syntax, payload fields, or exit classes.
-- Read [ARSU route catalog](references/arsu-routes.md) when a goal is vague or crosses capabilities, when comparing ARSU routes or profile entries, or when prerequisites, boundary outputs, Gates, risk, and cost affect routing.
+- Read [ARSU route catalog](references/arsu-routes.md) when a goal is vague, crosses capabilities or covers a complete workflow, when comparing ARSU routes or profile entries, or when prerequisites, boundary outputs, Gates, risk, and cost affect routing.
 
 The references provide detail. The complete mode decision, authority boundaries, confirmation rules, and recovery flow remain here.`
     : `This commands-only entry installs no Skill-relative reference file. Reach the same detail through the CLI at these decision points:
 
 - Run \`researchspec --help\` or \`researchspec <command> --help\` before constructing a nontrivial or file-based payload, explaining the complete CLI, comparing command options, or troubleshooting selectors, syntax, payload fields, or exit classes.
-- Run \`researchspec list procedures --query "<original user request>" --json\` and, in a workspace, \`researchspec list profiles --json\` when a goal is vague or crosses capabilities, or when comparing profiles, prerequisites, boundary outputs, Gates, risk, and cost before choosing an entry.
+- Run \`researchspec list procedures --query "<original user request>" --json\` and, in a workspace, \`researchspec list profiles --json\` when a goal is vague, crosses capabilities or covers a complete workflow, or when comparing profiles, prerequisites, boundary outputs, Gates, risk, and cost before choosing an entry.
 
 The complete mode decision, authority boundaries, confirmation rules, and recovery flow remain here.`}
 
@@ -145,11 +145,11 @@ Defaults when needed: ${Object.entries(FILE_GUIDANCE.defaults).map(([purpose, fo
 
 ## Choose The Execution Mode
 
-Before selecting standalone work for a request, check whether a relevant unfinished confirmed run already owns that work. If so, read current \`status --json\` and its exact selector instructions and resume through its pending controls. A completed historical run stays closed and never takes precedence over a new independent task.
+${ROUTING_GUIDANCE}
 
 ### Standalone
 
-Choose standalone when the request can proceed through ordinary project files without ${GRAPH_REASONS}.
+Exploration, synthesis or analysis reports, local edits and preparation of reviewer checklists can stay standalone. Reassess if the user expands the scope.
 
 Use the work loop above; do not ask the user to name a procedure first. If two different searches find no suitable candidate, use host-native capabilities and say the work is outside a governed ResearchSpec run. Read package resources only when the selected packet requires them.
 
@@ -159,22 +159,16 @@ Use optional material inspection when inputs are uncertain, files are exchanged,
 
 On completion, give one user-facing standalone result report: outcome and every produced ordinary file path; evidence and its limits; unresolved items; and the next step. Show internal mode names, procedure IDs, or selectors only when the user must act on them. A standalone finding is working evidence, never a completed run, node, Gate, or Decision.
 
-If ${GRAPH_REASONS} become necessary mid-task, follow the graph entry and confirmation rules. Passing ordinary files to another standalone procedure does not require graph scheduling.
-
 Use \`researchspec-propose\` for an adaptable contract change, \`researchspec-verify\` for evidence-backed checking, and \`researchspec-decide\` only to prepare or record an already authorized governance action through its exact packet.
 
 ### Graph
 
-Choose a graph profile when the work needs ${GRAPH_REASONS}.
-
 For a new root run:
 
-1. Read \`status --json\`, then identify candidate routes. For vague or cross-capability goals, compare candidate routes before choosing a profile.
-2. Run \`instructions profile:<profile-id> --json\`. Use only entries returned as executable by that profile.
-3. Present one exact entry summary: entry ID and node, stable-spec prerequisites, required handoff roles and material paths, boundary output roles, formal Gates, Decisions, source policy, risk, and cost.
-4. Ask for fresh confirmation of that entry and its frozen graph. Confirmation authorizes one root run; it does not decide Gates, Decisions, plugins, managed-library effects, or alternate-model use.
-5. After confirmation, construct the Start payload from the returned \`start_input\` fields and run \`researchspec start profile:<profile-id> --input <file> --json\`.
-6. Reread status and continue from its current frontier.
+1. Compare candidate routes with the requested outcome. Check \`instructions profile:<profile-id> --json\` for an executable entry. Reuse existing results through an exposed mid-entry when appropriate. Recheck stable specs, roles and actual inputs. Never manufacture upstream completion.
+2. Explain the practical benefit (e.g. map every comment, confirm strategy and check for omissions). Summarize the route, entry and first node, stable prerequisites, handoff roles and actual paths, outputs, Gates, Decisions, source policy, tools, risks, interaction and cost.
+3. Wait for explicit confirmation of this entry and frozen graph. Discussion, silence, templates and earlier approvals grant none. If declined or unavailable, explain gaps and missing guarantees. Continue only authorized independent work without claiming formal results.
+4. After confirmation, build the payload from \`start_input\` and run \`researchspec start profile:<profile-id> --input <file> --confirmed-by "<human>" --json\` once. Resume from status. Keep deliverables in their project locations and reference them in handoffs.
 
 For an active workspace, resume from exactly one status collection:
 
@@ -187,7 +181,7 @@ For an active workspace, resume from exactly one status collection:
 
 Match actual outputs to the producing node instance, round and intended consumer. Preserve required earlier versions. Compare with the owning handoff and correct boundary exchanges through the authorized handoff operation when needed. Include role, type, path, purpose, source or intended consumer and applicable format. Never synchronize paths by role alone. A standalone check cannot replace validated \`advance\`.
 
-After every mutation, rerun \`status --json\`. Never predict the successor from prose or silently combine Gate confirmation, Decision choice, and node Advance.
+Serialize CLI mutations and reread \`status --json\` after each. Never predict the successor from prose or silently combine Gate confirmation, Decision choice, and node Advance.
 
 ## Interactive Review Workspace
 
@@ -265,7 +259,7 @@ Keep these confirmations separate and current:
 - one root-run confirmation for the exact profile entry summary;
 - one confirmation for each formal Gate verdict, Decision choice, or failed-Gate override;
 - plugin installation consent for explicit domain IDs after an exact preview;
-- managed-library authorization bound to the current run, route, collection, candidates, effects, and time window;
+- separate authorization for code execution, Adapter effects and external access, including managed-library scope, run, route, collection, candidates, effects and time window;
 - alternate-model confirmation naming the host-available model, disclosed content category, and cost for the current run/node.
 
 When the selected capability could benefit from optional plugin assistance, suggest no more than three relevant domains in one batch and preview the exact install before seeking consent separate from run confirmation. Declining, failing, or leaving that assistance unselected must leave the selected capability, selector, frontier, and workflow authority unchanged. Alternate-model work uses only a host-native subagent; never configure or call a model service, persist model consent, or carry consent into another node, branch, round, child, or run.
@@ -303,7 +297,7 @@ The ResearchSpec CLI must validate payloads and selectors; render current instru
 
 ## Example Flows
 
-Broad request: check status, project context and relevant materials in an initialized workspace, compare candidate routes, inspect the selected profile, present its exact entry summary, obtain confirmation, start once, and continue from the returned frontier.
+Complete workflow: check status, context and relevant materials, compare routes and present the applicable entry. If the user declines a full revision and requests only a checklist, deliver that list without starting a run or claiming review coverage.
 
 Bounded request: check project context and status, search procedures, inspect and activate one standalone packet, write the requested ordinary deliverable, and return its path without creating workflow state.
 

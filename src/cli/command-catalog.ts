@@ -129,7 +129,7 @@ const definitions: readonly CliCommandDefinition[] = [
     option("input", "--input <start.yaml|json>", "schema 2 root Start input"),
     option("confirmedBy", "--confirmed-by <name>", "human who confirmed this exact root run"),
   ], ["status", "instructions"], {
-    whenToUse: "Run only when the task needs formal Gates, Decisions, parallel/join steps, or revision rounds, after confirming the profile entry summary.",
+    whenToUse: "Start a matching complete workflow or required formal controls after explicit confirmation of the root profile entry. Start bound children under the frozen graph authorization.",
     examples: [
       'researchspec start profile:academic-paper --input start.yaml --confirmed-by "Alice"',
       "researchspec start node:run-01/literature_child",

@@ -46,3 +46,13 @@
 - Behaviour verification status: unverified / verified（只有两次独立会话的证据满足门槛才可填 verified）
 - Defect class: control plane / Agent experience / semantic quality / adapter
 - Follow-up:
+
+## Cost observations
+
+Record each observation with its evidence location. Use `null` when the logs do not support a value; never fill `0`.
+
+- Pre-work reads before the first substantive action (files and available context tokens):
+- Files and operations added only to maintain the framework:
+- Times the user had to repeat information or redo a decision (count and necessary new decisions):
+- Evidence locations:
+- Note: Necessary new decisions and independent Gate/Decision confirmations are not repeated user input. These observations have no numeric pass threshold and do not replace human acceptance.

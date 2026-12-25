@@ -29,15 +29,15 @@ Instead of locking prompts inside one tool or stuffing dozens of skills into you
 
 1. **One fixed entry, 436 on-demand Procedures**: `researchspec init` projects only `researchspec-navigate` into your agent host (supporting **36 AI tools** including Codex, Claude Code, Cursor, Antigravity, Gemini CLI, and OpenCode). Matching capabilities are discovered at runtime via `list procedures --query` and loaded only when selected.
 2. **Ordinary work stays lightweight.** Literature synthesis, drafting and review can use **Standalone mode**. Outputs live in your project outside `researchspec/`. The main Agent can reuse an existing report to pick up where you left off.
-3. **Formal controls when you need them**: When a task needs **human-confirmed Gates**, **branch Decisions**, **parallel/join steps**, or **multi-round revisions**, ResearchSpec uses a **frozen Graph run** where the CLI is the sole authority for workflow state transitions.
+3. **You choose whether to start.** For a whole paper, systematic screening or full revision and response, Navigate offers a matching Graph and explains the work and cost. Only the CLI records formal progress.
 4. **Files remain the interface**: ResearchSpec never calls LLM APIs, sends telemetry, or takes over your manuscripts. Confirmed commitments live in `researchspec/specs/`, while drafts and deliverables live in your normal project folders.
 
 ## Two Ways to Run
 
 | Mode | When to Use | What It Records |
 | --- | --- | --- |
-| **Standalone** | Everyday literature review, drafting, polishing, single-pass patent or copyright prep | Ordinary files outside `researchspec/` plus optional task notes |
-| **Graph Run** | Formal Gates or Decisions, parallel/join stages, revision rounds, or auditable workflow state | Frozen `graph.yaml`, `run.yaml`, per-node records, Gate verdicts, Decisions, and `handoff.md` |
+| **Standalone** | Literature reports, drafting a section, polishing, patent or copyright prep | Ordinary files outside `researchspec/` and nearby records as needed |
+| **Graph Run** | Complete workflows, formal Gates or Decisions, parallel joins, revision rounds or audit state | Frozen `graph.yaml`, `run.yaml`, per-node records, Gate verdicts, Decisions, and `handoff.md` |
 
 ## Core Concepts
 

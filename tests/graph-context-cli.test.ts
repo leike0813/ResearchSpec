@@ -147,11 +147,14 @@ void test("profile and change instructions expose bounded executable contracts",
   const root = await tempProject();
   try {
     init(root);
-    const profile = parseEnvelope<{ entries: Array<{ entry_id: string; entry_node_id: string; route_ref: string }>; review_workspace?: unknown }>(
+    const profile = parseEnvelope<{ entries: Array<{ entry_id: string; entry_node_id: string; route_ref: string; formal_gates: Array<{ gate_id: string }> }>; review_workspace?: unknown }>(
       runCli(["instructions", "profile:academic-pipeline", "--json"], root),
     );
     assert.equal(profile.ok, true, JSON.stringify(profile.error));
     assert.equal(profile.data?.entries.some((entry) => entry.entry_id === "mid-entry" && entry.entry_node_id === "format" && entry.route_ref === "academic-pipeline:mid-entry"), true);
+    const writing = profile.data?.entries.find(entry => entry.entry_node_id === "write");
+    assert.ok(writing && writing.formal_gates.some(gate => gate.gate_id === "write-gate"));
+    assert.ok(!writing.formal_gates.some(gate => gate.gate_id === "research-gate"));
     assert.equal(profile.data?.review_workspace, undefined);
 
     const screening = parseEnvelope<{ entries: Array<{

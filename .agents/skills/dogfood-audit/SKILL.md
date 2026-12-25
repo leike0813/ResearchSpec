@@ -15,6 +15,11 @@ description: Run ResearchSpec's all-target init matrix and optional single-host 
 
 ## 运行与审阅
 
+接续专项按 `playbooks/dogfooding/research-continuity.md` 单列 A–J。用新会话核对根概览、
+就地记录和实际材料，按当前 selector 确认正式恢复。`fixture_precondition` 归入布置失败。
+审阅时按证据定位首次实质工作前读取量、框架额外维护和重复索取信息或决定的次数。
+单列 Gate 等必要新决定，未知记 `null`。只比较同类任务，不把成本观察计为通过条件。
+
 1. 执行相同选择的 `pnpm dogfood run [--config <配置>] <选择参数> --open-ui`。静态矩阵只运行本地 CLI；选择行为宿主时才使用 Orca 终端和模型隔离。不要改写 fixture、prompt、断言或宿主模型。记录 campaign ID 和 `Review:` URL。页面会自动更新矩阵和行为报告状态。
 2. 若行为报告生成失败，解释失败原因，用 `pnpm dogfood assess --campaign <ID>` 重试。旧版导入批次只读；不要补写或续跑它。报告失败不触发被测宿主自动重跑。
 3. 运行结束后，用 `pnpm dogfood serve --campaign <ID> --open-ui` 重开。先看“初始化投影矩阵”：各格状态、检查项及交付文件。再从“尝试与报告”队列阅读所选宿主每次行为报告，点证据引用回查。由用户填写审阅者并保存最终审定；验收 Agent 的建议不计入正式通过。

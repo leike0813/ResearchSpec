@@ -10,7 +10,7 @@ ResearchSpec keeps your AI host clean by installing **one fixed entry** (`resear
 
 ## One Entry: `researchspec-navigate`
 
-`researchspec-navigate` is the only base Skill (or command wrapper, depending on `--delivery`) projected into your host tool catalog. It handles natural-language requests, routes vague or cross-capability goals, maintains task notes, and enforces confirmation boundaries.
+`researchspec-navigate` is the only base Skill or command wrapper projected into your host catalog. It checks context and current status, maintains nearby records and offers a matching Graph for complete workflows. For broad requests, the Skill consults its route reference. A command can compare Procedures and `list profiles` directly. Both verify actual profile instructions before proposing an entry.
 
 On reviewed hosts, `researchspec init` also installs:
 - **Project entry rules** (e.g., `AGENTS.md` region for Codex/OpenCode, `.claude/rules/researchspec.md` for Claude Code, `.cursor/rules/researchspec.mdc` for Cursor) so the host notices ResearchSpec in new sessions.

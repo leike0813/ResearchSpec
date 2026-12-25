@@ -12,9 +12,9 @@ description: ResearchSpec 的进入、确认、执行、恢复与结束权威规
 
 ```text
 研究目标
-  -> researchspec-navigate 核对项目概览、正式状态和材料，再选择 Procedure
-  -> 普通工作（Standalone）：交付 researchspec/ 外的项目文件，通过任务笔记延续
-  -> 受控工作（Graph）：确认入口并冻结图 -> CLI 记录 run、node、Gate 与 Decision
+  -> Navigate 核对概览、正式状态和材料，优先恢复同题未完成运行
+  -> 局部任务（Standalone）用普通文件和就地记录跨会话继续
+  -> 完整流程优先推荐 Graph，正式控制必须使用 Graph，确认入口后才启动
 ```
 
 ## 入口与能力发现

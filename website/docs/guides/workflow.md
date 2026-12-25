@@ -6,7 +6,7 @@ description: Understand standalone work, governed graph runs, handoffs, Gates, a
 
 # Workflow Model
 
-ResearchSpec lets you choose the lightest workflow that fits your task: **Standalone mode** for everyday research deliverables, and **Graph mode** when you need formal checkpoints, branching, parallel stages, or multi-round revisions.
+Ask for the deliverable you want. Editing a paragraph or preparing a response checklist can stay standalone across sessions. For a complete paper, systematic screening or full revision and response, Navigate offers a matching Graph. Formal checkpoints, branches, parallel joins and revision rounds require one.
 
 ## Choosing Standalone vs. Graph
 
@@ -17,7 +17,7 @@ ResearchSpec lets you choose the lightest workflow that fits your task: **Standa
 | **Cross-session resume** | Project overview in root `RESEARCH.md`, history in root `RESEARCH-HISTORY.md` as needed, and a `README.md` or equivalent beside the materials | `researchspec status --json` -> `instructions <selector>` |
 | **Formal Gates / Decisions** | Not used | Human confirmation required via `decide` |
 
-If an unfinished Graph run already exists for the same task, `status --json` takes precedence over standalone task notes. A completed historical run never blocks a new standalone task.
+Resume a related unfinished run through `status --json` and its exact instructions. A completed run stays closed. Stopping leaves pending decisions in place.
 
 ---
 
@@ -43,7 +43,7 @@ status --json -> instructions <selector> --json -> start / decide / advance -> s
 
 ### 1. Root Confirmation & Frozen Graph
 
-Before starting a root run, the Agent presents a **profile entry summary** showing prerequisites, boundary outputs, formal Gates, Decisions, and expected cost. Your confirmation authorizes the frozen graph of that root run:
+The Agent checks for a supported entry that can reuse your materials. It explains the benefit, starting point, required inputs, outputs, human decisions, source policy, tools, risks and cost. You can decline and ask for just an independent part, without formal guarantees. Only explicit confirmation starts a new root run.
 
 ```text
 researchspec/runs/<run-id>/
@@ -69,4 +69,6 @@ Manuscripts, reports, reviews, figures, and datasets live outside `researchspec/
 
 ### 4. Stable Specs & Project Changes
 
-Confirmed research commitments live in `researchspec/specs/` (`project.md`, `sources.yaml`, `claims.yaml`, `manuscript.yaml`). High-impact updates to confirmed specs go through `propose <change-id>` -> `decide change:<id>` -> apply edits to specs & `check specs` -> `archive <change-id>`.
+Record first commitments and meaning-preserving corrections directly in the relevant file under `researchspec/specs/` (`project.md`, `sources.yaml`, `claims.yaml` or `manuscript.yaml`). Keep exploratory ideas with the working material.
+
+For a material change, use `propose <id>` and `decide change:<id>`. Reuse a clear decision for that exact scope. After acceptance, edit the targets, run `check specs` and `check changes`, and verify the actual result against the approval. Then use `decide change:<id> --mark-applied` and `archive <id>` without another request. Keep deferred changes active.

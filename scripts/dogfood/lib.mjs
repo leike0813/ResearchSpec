@@ -70,7 +70,9 @@ export function validateProcedureChain(chain, first, second, project) {
     .filter(item => item.required && item.role !== chain.shared_role);
   for (const item of required) {
     const relative = chain.fixture_inputs?.[item.role];
-    if (typeof relative !== 'string' || path.isAbsolute(relative) || relative.split(/[\\/]/).includes('..') || !fs.existsSync(path.join(project, relative)) || !fs.statSync(path.join(project, relative)).isFile()) {
+    const file = typeof relative === 'string' && !path.isAbsolute(relative) && !relative.split(/[\\/]/).includes('..')
+      ? fs.lstatSync(path.join(project, relative), { throwIfNoEntry: false }) : undefined;
+    if (!file?.isFile() || !file.size) {
       fail(`Fixture precondition failed: required input ${item.role} is unavailable`);
     }
   }

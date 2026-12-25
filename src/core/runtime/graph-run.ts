@@ -384,7 +384,7 @@ export function evaluateGraphFrontier(
   }
 
   const projectedNodes = projectCompletedSubgraphs(run, graph, nodes, childRuns, new Set([run.run_id]));
-  const selectedNodeIds = selectedGraphNodeIds(run, graph);
+  const selectedNodeIds = selectedGraphNodeIds(entryNodeId, graph);
   for (const node of graph.nodes) {
     if (!selectedNodeIds.has(node.node_id)) continue;
     for (const round of candidateRounds(run, graph, projectedNodes, node.node_id)) {
@@ -418,8 +418,13 @@ export function evaluateGraphFrontier(
       const entryExempt = node.node_id === entryNodeId && isFirstEntryRound(run, graph, projectedNodes, node.node_id, round);
       const prerequisitesOk = entryExempt || prerequisitesSatisfiedForRound(graph, node.node_id, node.prerequisites, projectedNodes, round);
       const branchOk = entryExempt || branchUnlocksForRound(graph, projectedNodes, node.node_id, round);
-      const gatesOk = requiredGates(graph, node.required_gate_ids)
-        .every((gate) => gateAccepted(projectedNodes, gate, controlRound(graph, gate.owner_node_id, round)));
+      const gatesOk = requiredGates(graph, node.required_gate_ids).every((gate) => {
+        // Only the preceding stage outside a confirmed child entry is absent.
+        // Failed verdicts were checked above, even outside this slice.
+        if (!selectedNodeIds.has(gate.owner_node_id) && node.prerequisites.includes(gate.owner_node_id)
+          && isMidEntrySubgraph(run, graph, node)) return true;
+        return gateAccepted(projectedNodes, gate, controlRound(graph, gate.owner_node_id, round));
+      });
       const decisionsOk = requiredDecisions(graph, node.required_decision_ids)
         .every((decision) => decisionRecordedForRound(projectedNodes, decision, controlRound(graph, decision.owner_node_id, round)));
 
@@ -819,7 +824,7 @@ export function graphRunCompletionReady(run: GraphRun, graph: CapabilityGraphPro
   if (run.status === "complete") return true;
   if (run.status !== "active") return false;
   const template = graph.revision_round_template;
-  const selectedNodeIds = selectedGraphNodeIds(run, graph);
+  const selectedNodeIds = selectedGraphNodeIds(run.entry_node_id, graph);
   for (const node of graph.nodes.filter((item) => selectedNodeIds.has(item.node_id))) {
     if (node.multiplicity === "optional") continue;
     if (node.kind === "gate") {
@@ -901,6 +906,8 @@ export function resolveGraphNodeInputs(input: {
   const definition = input.graph.nodes.find((node) => node.node_id === input.nodeId);
   if (!definition) throw new GraphRunError("node_not_found", `Node is not declared by the frozen graph: ${input.nodeId}`, "usage");
   const projectedNodes = projectCompletedSubgraphs(input.run, input.graph, input.nodes, input.childRuns ?? [], new Set([input.run.run_id]));
+  const slice = isMidEntrySubgraph(input.run, input.graph, definition)
+    ? selectedGraphNodeIds(input.run.entry_node_id, input.graph) : undefined;
   return definition.input_bindings.map((binding) => {
     if (binding.source === "parameter") {
       if (binding.value === undefined) throw unresolvedGraphInputError(`Parameter input has no value: ${binding.role}`, binding);
@@ -912,12 +919,16 @@ export function resolveGraphNodeInputs(input: {
       if (!stablePath) throw unresolvedGraphInputError(`Stable-spec input has no bounded path: ${binding.role}`, binding);
       return { role: binding.role, source: binding.source, path: stablePath };
     }
-    if (binding.source === "handoff") {
-      const handoff = [...input.handoff.inputs, ...input.handoff.outputs].find((entry) => entry.role === binding.role);
+    // A declared child entry can receive existing materials in place of a
+    // producer outside the slice. Never infer these from planned outputs.
+    const entryInput = slice && binding.from_node_id !== undefined && !slice.has(binding.from_node_id);
+    if (binding.source === "handoff" || entryInput) {
+      const sources = entryInput ? input.handoff.inputs : [...input.handoff.inputs, ...input.handoff.outputs];
+      const handoff = sources.find((entry) => entry.role === binding.role);
       if (!handoff) throw unresolvedGraphInputError(`Run handoff does not provide input: ${binding.role}`, binding);
       return {
         role: binding.role,
-        source: binding.source,
+        source: "handoff",
         path: handoff.path,
         ...(handoff.path_kind === undefined ? {} : { path_kind: handoff.path_kind }),
         ...(handoff.entry_path === undefined ? {} : { entry_path: handoff.entry_path }),
@@ -1278,8 +1289,13 @@ function nodeInstanceId(runId: string, nodeId: string, round: number | undefined
   return round === undefined ? `${runId}.${nodeId}` : `${runId}.${nodeId}.r${String(round)}`;
 }
 
-function selectedGraphNodeIds(run: GraphRun, graph: CapabilityGraphProfile): Set<string> {
-  const selected = new Set<string>([run.entry_node_id]);
+function isMidEntrySubgraph(run: GraphRun, graph: CapabilityGraphProfile, node: CapabilityGraphProfile["nodes"][number]): boolean {
+  return node.kind === "subgraph" && node.node_id === run.entry_node_id
+    && graph.entries.some((entry) => entry.entry_id === run.entry_id && entry.kind === "mid-entry" && entry.entry_points.includes(node.node_id));
+}
+
+export function selectedGraphNodeIds(entryNodeId: string, graph: CapabilityGraphProfile): Set<string> {
+  const selected = new Set<string>([entryNodeId]);
   let changed = true;
   while (changed) {
     changed = false;

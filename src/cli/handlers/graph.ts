@@ -10,6 +10,7 @@ import {
   recordGraphDecision,
   recordGraphGate,
   resolveGraphNodeInputs,
+  selectedGraphNodeIds,
   startGraphRun,
   startGraphChildRun,
   submitGraphNode,
@@ -280,6 +281,7 @@ export async function handleGraphInstructions(selector: string, context: Command
       const summary = route ? renderArsuRouteSummary(route) : undefined;
       const entryNodeIds = entry.kind === "end-to-end" ? [entry.node_id] : entry.entry_points;
       return entryNodeIds.map((entryNodeId) => {
+        const selected = selectedGraphNodeIds(entryNodeId, profile);
         const node = profile.nodes.find((item) => item.node_id === entryNodeId);
         if (!node) throw new CliError("profile_route_binding_invalid", `Profile entry ${profileId}/${entry.entry_id} references an unknown node: ${entryNodeId}`, 1);
         return {
@@ -299,8 +301,8 @@ export async function handleGraphInstructions(selector: string, context: Command
             validation_profile: "text-artifact" as const,
           })),
           expected_output_roles: node.expected_outputs,
-          formal_gates: profile.gates,
-          decisions: profile.decisions,
+          formal_gates: profile.gates.filter((gate) => selected.has(gate.owner_node_id)),
+          decisions: profile.decisions.filter((decision) => selected.has(decision.owner_node_id)),
           risk_cost: entry.confirmation_summary?.risk_cost ?? summary?.risk_cost ?? "profile-defined; inspect capability packages before confirmation",
           confirmation: "root-run confirmation authorizes the frozen graph; each formal Gate and Decision remains separately confirmed",
         };
