@@ -50,6 +50,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Check out pinned vendor inputs
+        run: git submodule update --init --jobs 4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v6
         with:
