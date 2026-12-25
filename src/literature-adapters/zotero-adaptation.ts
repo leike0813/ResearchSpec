@@ -41,7 +41,7 @@ export function adaptIncludedFile(sourcePath: string, bytes: Uint8Array): Uint8A
       .replace("Use `ZOTERO_BRIDGE_HOST_PROFILE` or `ZOTERO_BRIDGE_HOST_HOME` only when the packaged installer needs to select the Zotero-side connection profile. ", "")
       .replace(
         "Prefer a run-local shim supplied with the current workspace. Otherwise use the installed executable. Use the bundled installer only when neither exists.",
-        "Use the project-local runtime installed by ResearchSpec. If it is missing, stop and run `researchspec update`; do not invoke an upstream installer or modify PATH.",
+        "Use the project-local runtime installed by ResearchSpec. If it is missing, ask the user to run `researchspec init . --literature-adapters zotero-library` with GitHub access. Do not invoke an upstream installer or modify PATH.",
       );
     if (!text.includes("Use the project-local runtime installed by ResearchSpec.")) {
       throw new Error("Unsupported Zotero CLI setup guidance.");
@@ -51,7 +51,7 @@ export function adaptIncludedFile(sourcePath: string, bytes: Uint8Array): Uint8A
 }
 
 export function renderNotice(audit: ZoteroProvenance): string {
-  return `# Zotero Literature Adapter Notice\n\nThis distribution contains adapted material and native CLI binaries from [zotero-library-agent-bundle](${audit.source.repository}) at immutable tag \`${audit.source.immutable_tag}\`, bundle commit \`${audit.source.revision}\`, and source commit \`${audit.source.source_commit}\`.\n\nThe redistributed material is licensed under AGPL-3.0-only. ResearchSpec excludes the upstream installers and provider-specific Agent configuration. The seven runner files and seven output schemas are preserved as opaque upstream runtime metadata. ResearchSpec delivery does not execute bundled binaries, runners, or output schemas.\n`;
+  return `# Zotero Literature Adapter Notice\n\nResearchSpec distributes adapted material and fetches the selected platform CLI on demand from [zotero-library-agent-bundle](${audit.source.repository}) at immutable tag \`${audit.source.immutable_tag}\`, bundle commit \`${audit.source.revision}\`, and source commit \`${audit.source.source_commit}\`.\n\nThe redistributed material is licensed under AGPL-3.0-only. ResearchSpec excludes the upstream installers and provider-specific Agent configuration. The seven runner files and seven output schemas are preserved as opaque upstream runtime metadata. ResearchSpec delivery does not execute binaries, runners, or output schemas.\n`;
 }
 
 export function renderDerivation(audit: ZoteroProvenance, skillId?: string): string {

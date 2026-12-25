@@ -84,6 +84,14 @@ export class CapabilityRegistryError extends Error {
 export const PACKAGE_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const CAPABILITY_ROOT = path.join(PACKAGE_ROOT, "skills/capabilities");
 
+export function capabilityResourcePath(packageRoot: string, relative: string): string {
+  if (path.dirname(packageRoot) === CAPABILITY_ROOT
+      && (relative === "review-workspace/index.html" || relative === "review-workspace/revision-master.html")) {
+    return path.relative(packageRoot, path.join(PACKAGE_ROOT, relative)).split(path.sep).join("/");
+  }
+  return relative;
+}
+
 export async function loadCapabilityRegistry(
   capabilityRoot = CAPABILITY_ROOT,
   options: CapabilityRegistryResolutionOptions = {},
@@ -169,7 +177,7 @@ export async function validateCapabilityRegistry(
     }
 
     for (const knowledge of manifest.knowledge_refs) {
-      const knowledgePath = path.join(packageRoot, ...knowledge.path.split("/"));
+      const knowledgePath = path.join(packageRoot, capabilityResourcePath(packageRoot, knowledge.path));
       let knowledgeBytes: Buffer;
       try {
         knowledgeBytes = await readFile(knowledgePath);

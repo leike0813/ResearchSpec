@@ -12,7 +12,7 @@ import { sha256 } from "../core/workspace/write-plan.js";
 import { LITERATURE_ADAPTER_PACKAGE_ROOT, type LiteratureAdapterSkillAsset } from "./assets.js";
 import { LiteratureAdapterDefinitionSchema, type LiteratureAdapterDefinition } from "./contracts.js";
 import { adaptIncludedFile, isZoteroSkillResource, renderDerivation, renderNotice } from "./zotero-adaptation.js";
-import { normalizeLiteratureAdapterPlatform } from "./platform.js";
+import { normalizeLiteratureAdapterPlatform, resolveLiteratureAdapterPlatform } from "./platform.js";
 
 const MiB = 1024 * 1024;
 const commit = z.string().regex(/^[a-f0-9]{40}$/);
@@ -40,13 +40,14 @@ const cliSchema = z.object({
 
 export interface ZoteroBundle {
   adapter: LiteratureAdapterDefinition;
-  skills: LiteratureAdapterSkillAsset[];
-  profile: Uint8Array;
+  skills?: LiteratureAdapterSkillAsset[];
+  profile?: Uint8Array;
   runtime?: Uint8Array;
-  archive: Uint8Array;
+  archive?: Uint8Array;
 }
 
 const MAX_ARCHIVE_BYTES = 64 * MiB;
+const DOWNLOAD_TIMEOUT_MS = 300_000;
 type Files = Record<string, Uint8Array>;
 type Receipt = z.infer<typeof receiptSchema>;
 
@@ -58,13 +59,13 @@ function json(bytes: Uint8Array): unknown {
   return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
 }
 
-function unpack(archive: Uint8Array, root = ""): Files {
+function unpack(archive: Uint8Array): Files {
   const seen = new Set<string>();
   let total = 0;
   const entries = unzipSync(archive, {
     filter({ name, originalSize, size, compression }) {
       const key = name.toLowerCase();
-      requireValid(name.startsWith(root) && isSafeRelativePath(name.replace(/\/$/, ""))
+      requireValid(isSafeRelativePath(name.replace(/\/$/, ""))
         && /^[a-zA-Z0-9._/-]+$/.test(name) && !seen.has(key) && seen.size < 2048);
       seen.add(key);
       total += originalSize;
@@ -72,24 +73,78 @@ function unpack(archive: Uint8Array, root = ""): Files {
       return !name.endsWith("/");
     },
   });
-  return Object.fromEntries(Object.entries(entries).map(([name, bytes]) => [name.slice(root.length), bytes]));
+  return entries;
 }
 
-function verifyArchive(archive: Uint8Array, revision: string, tree: z.infer<typeof treeSchema>): Files {
-  const files = unpack(archive, `zotero-library-agent-bundle-${revision}/`);
-  const blobs = tree.tree.filter(entry => entry.type === "blob");
-  requireValid(Object.keys(files).length === blobs.length && new Set(blobs.map(blob => blob.path)).size === blobs.length);
-  for (const entry of blobs) {
-    const bytes = files[entry.path];
-    requireValid(bytes?.length === entry.size && (entry.mode === "100644" || entry.mode === "100755"));
-    const hash = createHash("sha1").update(`blob ${String(bytes.length)}\0`).update(bytes).digest("hex");
-    requireValid(hash === entry.sha);
+function bundleUrl(snapshot: LiteratureAdapterDefinition, revision: string) {
+  return `https://raw.githubusercontent.com/${snapshot.source.bundle_repository}/${revision}`;
+}
+
+async function fetchReleaseFiles(snapshot: LiteratureAdapterDefinition, revision: string, tree: z.infer<typeof treeSchema>, signal: AbortSignal): Promise<Files> {
+  const { runtime } = resolveLiteratureAdapterPlatform(snapshot);
+  requireValid(runtime);
+  const seen = new Set<string>();
+  let total = 0;
+  const blobs = tree.tree.filter(entry => {
+    const name = entry.path;
+    requireValid(isSafeRelativePath(name) && /^[a-zA-Z0-9._/-]+$/.test(name) && !seen.has(name.toLowerCase()));
+    seen.add(name.toLowerCase());
+    if (entry.type === "tree") return false;
+    requireValid(entry.mode !== "040000" && entry.size !== undefined && entry.size <= 32 * MiB);
+    total += entry.size;
+    requireValid(total <= 160 * MiB);
+    if (!name.startsWith("skills/")) {
+      return name === "manifest.json" || name === "cli-release.json" || name === `bin/${runtime.platform}/${runtime.binary}`;
+    }
+    const [, skillId, ...parts] = name.split("/");
+    requireValid(snapshot.skills.some(skill => skill.skill_id === skillId));
+    return isZoteroSkillResource(parts.join("/"));
+  });
+  const files: Files = {};
+  for (let i = 0; i < blobs.length; i += 8) {
+    const batch = await Promise.all(blobs.slice(i, i + 8).map(async entry => {
+      const url = `${bundleUrl(snapshot, revision)}/${entry.path}`;
+      const get = entry.path.startsWith("bin/") ? downloadBridge : download;
+      const bytes = await get(url, entry.size ?? 0, signal);
+      const hash = createHash("sha1").update(`blob ${String(bytes.length)}\0`).update(bytes).digest("hex");
+      requireValid(bytes.length === entry.size && hash === entry.sha);
+      return [entry.path, bytes] as const;
+    }));
+    for (const [name, bytes] of batch) files[name] = bytes;
   }
   return files;
 }
 
-async function download(url: string, limit: number, signal: AbortSignal): Promise<Buffer> {
-  const response = await fetch(url, { signal, redirect: "error", credentials: "omit" });
+async function downloadBridge(url: string, size: number, signal: AbortSignal): Promise<Buffer> {
+  if (size <= MiB) return download(url, size, signal);
+  const first = await download(url, size, signal, 0);
+  if (first.length === size) return first;
+  const chunks = [first];
+  for (let start = MiB; start < size; start += 4 * MiB) {
+    const batch = [];
+    for (let offset = start; offset < size && batch.length < 4; offset += MiB) {
+      batch.push(download(url, size, signal, offset));
+    }
+    chunks.push(...await Promise.all(batch));
+  }
+  return Buffer.concat(chunks);
+}
+
+async function download(url: string, limit: number, signal: AbortSignal, offset?: number): Promise<Buffer> {
+  const end = Math.min((offset ?? 0) + MiB, limit) - 1;
+  const range = offset === undefined ? "" : `${String(offset)}-${String(end)}`;
+  const response = await fetch(url, {
+    signal, redirect: "error", credentials: "omit", headers: range ? { Range: `bytes=${range}` } : undefined,
+  });
+  if (offset !== undefined) {
+    // A server may ignore the initial range and send the complete binary.
+    if (response.status === 206 && response.headers.get("content-range") === `bytes ${range}/${String(limit)}`) {
+      limit = end - offset + 1;
+    } else if (response.ok && (offset !== 0 || response.status !== 200)) {
+      await response.body?.cancel();
+      throw new Error("Invalid Zotero bridge range");
+    }
+  }
   if (!response.ok || !response.body || Number(response.headers.get("content-length")) > limit) {
     await response.body?.cancel();
     throw new Error(response.ok ? "oversized_response" : `http_${String(response.status)}`);
@@ -101,12 +156,39 @@ async function download(url: string, limit: number, signal: AbortSignal): Promis
     requireValid(size <= limit);
     chunks.push(chunk);
   }
+  if (offset !== undefined) requireValid(size === limit);
   return Buffer.concat(chunks, size);
+}
+
+export async function resolveCatalogRuntime(
+  snapshot: LiteratureAdapterDefinition, root: string, installations: ManagedInstallation[], online: boolean,
+): Promise<Uint8Array | undefined> {
+  const { runtime } = resolveLiteratureAdapterPlatform(snapshot);
+  requireValid(runtime);
+  const record = installations.find(({ source, sha256 }) => source.kind === "literature-adapter"
+    && source.adapter_id === snapshot.adapter_id && source.component === "runtime"
+    && source.platform === runtime.platform && sha256 === runtime.sha256);
+  if (record) {
+    const target = await validateManagedTarget(root, record);
+    const info = await lstat(target.path).catch((error: unknown) => {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      return undefined;
+    });
+    if (info?.isFile() && info.size === runtime.bytes) {
+      const bytes = await readFile(target.path);
+      if (sha256(bytes) === runtime.sha256) return bytes;
+    }
+  }
+  if (!online) return;
+  const url = `${bundleUrl(snapshot, snapshot.source.bundle_commit)}/bin/${runtime.platform}/${runtime.binary}`;
+  const bytes = await downloadBridge(url, runtime.bytes, AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS));
+  requireValid(bytes.length === runtime.bytes && sha256(bytes) === runtime.sha256);
+  return bytes;
 }
 
 export async function fetchZoteroBundle(snapshot: LiteratureAdapterDefinition, progress: (stage: string) => void): Promise<ZoteroBundle | undefined> {
   const { source } = snapshot;
-  const signal = AbortSignal.timeout(45_000);
+  const signal = AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS);
   const upstream = `https://raw.githubusercontent.com/${source.source_repository}`;
   progress("Checking the latest stable Zotero Agents release on GitHub");
   const receiptUrl = `${upstream}/main/releases/host-bridge/stable/latest-complete-release-receipt.json`;
@@ -126,9 +208,8 @@ export async function fetchZoteroBundle(snapshot: LiteratureAdapterDefinition, p
     .parse(json(await download(`${git}/commits/${surface.commit}`, MiB, signal)));
   const tree = treeSchema.parse(json(await download(`${git}/trees/${revision.tree.sha}?recursive=1`, 2 * MiB, signal)));
   requireValid(tree.sha === revision.tree.sha);
-  progress("Downloading Zotero Agents bundle");
-  const archive = await download(`https://codeload.github.com/${source.bundle_repository}/zip/${surface.commit}`, MAX_ARCHIVE_BYTES, signal);
-  const files = verifyArchive(archive, surface.commit, tree);
+  progress("Downloading Zotero Skills and the current platform bridge");
+  const files = await fetchReleaseFiles(snapshot, surface.commit, tree, signal);
   return prepareBundle(snapshot, receipt, tree.sha, files, license);
 }
 
@@ -182,7 +263,6 @@ function prepareBundle(snapshot: LiteratureAdapterDefinition, receipt: Receipt, 
     && cli.buildFingerprint === cliIdentity.buildFingerprint && cli.buildFingerprint === cli.binariesBuildFingerprint
     && cli.commandCatalogChecksum === cliIdentity.commandCatalogChecksum
     && isDeepStrictEqual(cliSchema.parse(cli), cliSchema.parse(json(files["cli-release.json"]))));
-  // A retained bundle needs only this platform. The initial download must verify every published binary.
   const platform = normalizeLiteratureAdapterPlatform();
   const retained: Files = {
     "manifest.json": files["manifest.json"], "cli-release.json": files["cli-release.json"],
@@ -193,13 +273,11 @@ function prepareBundle(snapshot: LiteratureAdapterDefinition, receipt: Receipt, 
     const binary = cli.binaries.find(item => item.platform === target.platform);
     requireValid(binary && binary.binary === target.binary);
     const name = `bin/${target.platform}/${target.binary}`;
-    if (!archive || target.platform === platform) {
+    if (target.platform === platform) {
       const bytes = files[name];
       requireValid(bytes?.length === binary.bytes && sha256(bytes) === binary.sha256);
-      if (target.platform === platform) {
-        runtime = bytes;
-        retained[name] = bytes;
-      }
+      runtime = bytes;
+      retained[name] = bytes;
     }
     return { ...target, ...binary };
   });

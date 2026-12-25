@@ -192,7 +192,7 @@ researchspec status --json                 # 查看当前进度与可用 selecto
   researchspec update --procedure-search hybrid
   researchspec doctor search-cache
   ```
-- **Zotero 文献库集成（可选）**：先安装 Zotero 与 [Zotero-Agents](https://github.com/leike0813/zotero-agents)，再在项目内启用七个专用 Zotero Skill（随时可用 `update --literature-adapters none` 移除）：
+- **Zotero 文献库集成（可选）**。先安装 Zotero 与 [Zotero-Agents](https://github.com/leike0813/zotero-agents)，再用下方命令启用七个专用 Skill。首次配置需要访问 GitHub，仅下载并校验当前平台的桥接程序。普通更新复用本地文件，可用 `update --literature-adapters none` 移除集成。
   ```bash
   researchspec init . --tools codex --literature-adapters zotero-library
   ```

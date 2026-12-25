@@ -48,7 +48,6 @@ export function sha256(value: string | Uint8Array): string {
 export async function planFile(input: {
   path: string;
   relativePath?: string;
-  content: string | Uint8Array;
   scope: PlannedWrite["scope"];
   ownership: PlannedWrite["ownership"];
   recordedHash?: string;
@@ -56,8 +55,8 @@ export async function planFile(input: {
   mode?: number;
   requireRecordedOwnership?: boolean;
   boundaryRoot?: string;
-}): Promise<PlannedWrite> {
-  const nextHash = sha256(input.content);
+} & ({ content: string | Uint8Array } | { previewHash: string })): Promise<PlannedWrite> {
+  const nextHash = "content" in input ? sha256(input.content) : input.previewHash;
   const nextMode = input.mode === undefined ? undefined : normalizeMode(input.mode);
   if (input.ownership === "generated" && input.boundaryRoot === undefined) {
     return { ...input, action: "conflict", nextHash, ...(nextMode === undefined ? {} : { nextMode }), reason: "generated write has no trusted root" };

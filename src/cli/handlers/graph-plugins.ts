@@ -40,7 +40,7 @@ function projectionError(error: unknown): CliError {
 }
 
 export async function handleGraphPluginList(options: { installed?: boolean; summary?: boolean }, context: CommandContext): Promise<CommandResult> {
-  const registry = await loadPluginRegistry();
+  const registry = await loadPluginRegistry(undefined, false);
   let selected: string[] = [];
   let workspace: string | null = null;
   try {
@@ -67,7 +67,7 @@ export async function handleGraphPluginList(options: { installed?: boolean; summ
 
 export async function handleGraphPluginShow(pluginId: string, options: { summary?: boolean }, context: CommandContext): Promise<CommandResult> {
   void context;
-  const registry = await loadPluginRegistry();
+  const registry = await loadPluginRegistry(undefined, false);
   const domain = registry.domains.get(pluginId);
   if (!domainIsAvailable(domain)) throw new CliError("plugin_not_found", `Domain plugin not found or unavailable: ${pluginId}`, 1);
   const resolution = resolveDomainSelection(registry, [pluginId]);
@@ -86,7 +86,7 @@ export async function handleGraphPluginInstall(pluginIds: readonly string[], con
   }
   const workspace = await graphWorkspace(context);
   const index = await loadPluginWorkspaceIndex(workspace);
-  const registry = await loadPluginRegistry();
+  const registry = await loadPluginRegistry(undefined, false);
   const requested = [...new Set(pluginIds)];
   const unavailable = requested.filter((id) => !domainIsAvailable(registry.domains.get(id)));
   if (unavailable.length) throw new CliError("plugin_unavailable", `Plugin unavailable: ${unavailable.join(", ")}`, 1);
@@ -121,7 +121,7 @@ export async function handleGraphPluginUninstall(pluginIds: readonly string[], c
   if (missing.length) throw new CliError("plugin_not_installed", `Plugin is not installed: ${missing.join(", ")}`, 1);
   const selected = index.config.plugins.selected.filter((id) => !requested.has(id));
   try {
-    const registry = await loadPluginRegistry();
+    const registry = await loadPluginRegistry(undefined, false);
     const extensions = await loadPluginExtensionRegistry();
     const projection = await projectWorkspacePlugins({ workspace, index, registry, extensions, selectedDomainIds: selected, force: context.force, dryRun: context.dryRun, strictRemoval: true });
     return success("plugin", {
@@ -151,7 +151,7 @@ export async function handleGraphPluginUpdate(pluginIds: readonly string[], cont
   const missing = requested.filter((id) => !selected.includes(id));
   if (missing.length) throw new CliError("plugin_not_installed", `Plugin is not installed: ${missing.join(", ")}`, 1);
   try {
-    const registry = await loadPluginRegistry();
+    const registry = await loadPluginRegistry(undefined, false);
     const unavailable = selected.filter((id) => !domainIsAvailable(registry.domains.get(id)));
     if (unavailable.length) throw new CliError("plugin_unavailable", `Plugin unavailable: ${unavailable.join(", ")}`, 1);
     const extensions = await loadPluginExtensionRegistry();

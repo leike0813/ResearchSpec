@@ -41,8 +41,10 @@ run, which downloads the pinned model and runtime.
 the packaged CLI, including fresh workspace creation, the optional Zotero
 projection, a minimal graph and an academic pipeline with two revision rounds.
 It checks the package contents, docs, asset licenses and runtime closure. The
-compressed and unpacked sizes describe the full offline bundle. Domain and
-Adapter selections affect what is projected into the workspace.
+tarball contains offline domain extensions with attribution, shared review
+templates and the Zotero Skill snapshot. Verify all seven bridge checksums
+against the checkout and simulate only the host download during setup.
+Keep bridge binaries, raw vendor payloads and ARSU conversion reports out of npm.
 
 ## Establish main
 
@@ -75,7 +77,7 @@ checklist with its evidence.
 
 Have the responsible rights holder or adviser sign off the exact distribution,
 including the ARSU noncommercial terms, the corresponding source for the
-packaged AGPL Zotero Adapter binaries, and the other bundled licenses and
+AGPL Zotero Adapter and its on-demand bridge, and the other bundled licenses and
 notices. Record the basis for corresponding-source availability. A check of
 tarball contents establishes which bytes are distributed. Human acceptance and
 permission to distribute require their own evidence.

@@ -19,6 +19,13 @@ import { cleanup, tempProject } from "./helpers/cli.js";
 
 const hash = (value: string): string => createHash("sha256").update(value).digest("hex");
 
+async function catalogBundle(platform: string) {
+  const [adapter] = LITERATURE_ADAPTER_CATALOG;
+  const asset = adapter.runtimes.find(item => item.platform === platform);
+  assert.ok(asset);
+  return { adapter, runtime: await readFile(asset.source_path) };
+}
+
 void test("optional Zotero catalog binds the approved release set, setup guidance, and seven runtimes", () => {
   const [adapter] = LITERATURE_ADAPTER_CATALOG;
   assert.equal(adapter?.adapter_id, "zotero-library");
@@ -74,6 +81,7 @@ void test("workspace delivery projects Navigate, seven Zotero Skills, and one wr
       selectedToolIds: ["claude"],
       reconciledToolIds: ["claude"],
       selectedLiteratureAdapterIds: ["zotero-library"],
+      zoteroBundle: await catalogBundle("linux-x64"),
       existingInstallations: [],
       force: false,
       platform: "linux",
@@ -121,7 +129,7 @@ void test("unselected literature adapters produce no managed delivery", async ()
 void test("selected runtime installs without Agent tools and defers only Skill projection", async () => {
   const root = await tempProject();
   try {
-    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, toolIds: [], selectedAdapterIds: ["zotero-library"], existingInstallations: [], force: false, platform: "linux", architecture: "x64" });
+    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, toolIds: [], selectedAdapterIds: ["zotero-library"], zoteroBundle: await catalogBundle("linux-x64"), existingInstallations: [], force: false, platform: "linux", architecture: "x64" });
     assert.equal(delivery.resolutions[0]?.projection_state, "deferred");
     assert.ok(delivery.resolutions[0]?.runtime_asset);
     assert.equal(delivery.installations.filter((item) => item.source.kind === "literature-adapter" && item.source.component === "skill").length, 0);
@@ -149,7 +157,7 @@ void test("unsupported targets keep static projection but do not select a runtim
 void test("Windows delivery selects the exe and deterministic cmd shim", async () => {
   const root = await tempProject();
   try {
-    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, toolIds: [], selectedAdapterIds: ["zotero-library"], existingInstallations: [], force: false, platform: "win32", architecture: "x64" });
+    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, toolIds: [], selectedAdapterIds: ["zotero-library"], zoteroBundle: await catalogBundle("win32-x64"), existingInstallations: [], force: false, platform: "win32", architecture: "x64" });
     const targets = new Set(delivery.installations.map((item) => item.target.path));
     assert.ok(targets.has(".zotero-bridge/bin/zotero-bridge.exe"));
     assert.ok(targets.has(".zotero-bridge/bin/zotero-bridge.cmd"));
@@ -166,7 +174,7 @@ void test("adapter delivery never adopts or overwrites an unowned target", async
   try {
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, "user binary");
-    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, toolIds: [], selectedAdapterIds: ["zotero-library"], existingInstallations: [], force: true, platform: "linux", architecture: "x64" });
+    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, toolIds: [], selectedAdapterIds: ["zotero-library"], zoteroBundle: await catalogBundle("linux-x64"), existingInstallations: [], force: true, platform: "linux", architecture: "x64" });
     assert.equal(delivery.operations.find((item) => item.path === target)?.action, "conflict");
     assert.equal(delivery.resolutions[0]?.projection_state, "incomplete");
     const before = await hashPath(root);
@@ -190,6 +198,7 @@ void test("forced adapter refresh replaces a drifted v1 managed profile with the
       projectRoot: root,
       toolIds: [],
       selectedAdapterIds: ["zotero-library"],
+      zoteroBundle: await catalogBundle("linux-x64"),
       existingInstallations: [{
         owner: "literature-adapter",
         tool_id: null,
@@ -225,6 +234,7 @@ void test("owner-aware upgrade adds five Skill trees and preserves drifted legac
       projectRoot: root,
       toolIds: ["claude"],
       selectedAdapterIds: ["zotero-library"],
+      zoteroBundle: await catalogBundle("linux-x64"),
       existingInstallations: [],
       force: false,
       platform: "linux",
@@ -256,6 +266,7 @@ void test("owner-aware upgrade adds five Skill trees and preserves drifted legac
       projectRoot: root,
       toolIds: ["claude"],
       selectedAdapterIds: ["zotero-library"],
+      zoteroBundle: await catalogBundle("linux-x64"),
       existingInstallations: legacyInstallations,
       force: false,
       platform: "linux",

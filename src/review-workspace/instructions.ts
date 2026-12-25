@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { z } from "zod";
 
-import { CAPABILITY_ROOT, PACKAGE_ROOT } from "../capabilities/registry.js";
+import { CAPABILITY_ROOT, PACKAGE_ROOT, capabilityResourcePath } from "../capabilities/registry.js";
 import { REVIEW_DISCUSSION, REVIEW_OFFER, REVIEW_SCOPE } from "../manuscript-guidance.js";
 import type { ReviewWorkspaceAdapter } from "./contracts.js";
 import { RevisionMasterStageSchema } from "./revision-master.js";
@@ -81,13 +81,13 @@ const PAPER_HUMANIZER_INSTRUCTION = REVIEW_CHOICE_PREFIX + "Use --plan FILE for 
 
 const ANNOTATION_INTAKE_INSTRUCTION = REVIEW_CHOICE_PREFIX + "Prepare Markdown, text, QMD, HTML, LaTeX (including projects), DOCX or PDF for comments without inventing items. Use --candidate FILE only for a real annotation set. Inspect each side with --inspect before supplying --alignment FILE for bilingual review. Validate feedback against the retained workspace and current sources before applying accepted edits through the owning task. " + GENERIC_PAGE_INSTRUCTION + " " + SESSION_INSTRUCTION + " " + REVIEW_DISCUSSION;
 
-const REVISION_MASTER_INSTRUCTION = REVIEW_CHOICE_PREFIX + "Prepare one frozen revision-master business snapshot inside its task workspace outside researchspec/ from the task-local SQLite truth and captured sources. Use this package's review-workspace/revision-master.html as the session template. Review one of the four stages: coverage mapping, whole workboard, current strategy, or round revision/response. The page keeps only browser-local drafts and exports a complete revision-master-review-result.v1. Internal confirmation is explicit and scoped to coverage, the whole board, or the current strategy; a round seen marker is separate and never implies confirmation. Validate the exported result against the retained snapshot and each scope's semantic dependencies before applying accepted feedback through the package-local runtime, committing the processing receipt with the semantic write. Never treat page state as semantic or workflow truth. Formal Gate verdicts and Decision choices stay in Agent dialogue with separate human confirmation. " + SESSION_INSTRUCTION;
+const REVISION_MASTER_INSTRUCTION = REVIEW_CHOICE_PREFIX + "Prepare one frozen revision-master business snapshot inside its task workspace outside researchspec/ from the task-local SQLite truth and captured sources. Use the shared template at review_workspace.asset_path for the session. Review one of the four stages: coverage mapping, whole workboard, current strategy, or round revision/response. The page keeps only browser-local drafts and exports a complete revision-master-review-result.v1. Internal confirmation is explicit and scoped to coverage, the whole board, or the current strategy; a round seen marker is separate and never implies confirmation. Validate the exported result against the retained snapshot and each scope's semantic dependencies before applying accepted feedback through the package-local runtime, committing the processing receipt with the semantic write. Never treat page state as semantic or workflow truth. Formal Gate verdicts and Decision choices stay in Agent dialogue with separate human confirmation. " + SESSION_INSTRUCTION;
 
 const REVISION_MASTER_CONTEXT_INSTRUCTION = REVIEW_CHOICE_PREFIX + "Prepare the independent revision-master review handoffs in the owning review-response node: coverage mapping, whole workboard, current strategy, and round revision/response. The owning node names the actual package resource, so this context advertises no package path. Snapshot preparation, result validation, and accepted semantic writes stay with the Agent; formal Gate verdicts and Decision choices remain separate human confirmations in dialogue.";
 
 function packageAsset(packageRoot: string | undefined, ...relative: string[]): string | null {
   if (!packageRoot) return null;
-  const candidate = path.join(packageRoot, ...relative);
+  const candidate = path.join(packageRoot, capabilityResourcePath(packageRoot, relative.join("/")));
   return existsSync(candidate) ? candidate : null;
 }
 
@@ -128,7 +128,7 @@ export function reviewWorkspaceInstruction(input: {
   const assetPath = adapter === "annotation-intake"
     ? (existsSync(reviewTemplate) ? reviewTemplate : null)
     : input.capabilityId && input.packageRoot && HUMANIZER_CAPABILITIES.has(input.capabilityId)
-      ? path.join(input.packageRoot, "review-workspace", "index.html")
+      ? packageAsset(input.packageRoot, "review-workspace", "index.html")
       : null;
   return {
     schema_version: "1" as const,

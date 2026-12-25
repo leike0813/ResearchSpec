@@ -192,7 +192,7 @@ researchspec status --json                 # Check current progress and availabl
   researchspec update --procedure-search hybrid
   researchspec doctor search-cache
   ```
-- **Zotero Library Integration (Optional)**: First install Zotero and [Zotero-Agents](https://github.com/leike0813/zotero-agents), then enable seven dedicated Zotero Skills in the project (can be removed at any time with `update --literature-adapters none`):
+- **Zotero Library Integration (Optional)**: Install Zotero and [Zotero-Agents](https://github.com/leike0813/zotero-agents), then enable the seven Zotero Skills below. First setup needs GitHub access to download and verify the bridge for your platform. Ordinary updates reuse local files. Use `update --literature-adapters none` to remove the integration.
   ```bash
   researchspec init . --tools codex --literature-adapters zotero-library
   ```

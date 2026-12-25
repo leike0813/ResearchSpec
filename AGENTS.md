@@ -364,14 +364,22 @@ because those patch versions differ. Explicit Zotero selection during non-dry-ru
 stable Host Bridge completion receipt in leike0813/zotero-agents and accepts
 the verified, compatible Library Agent commit without a local per-release
 review. Check source license, Git blobs, release identities, platform hashes
-and the seven-Skill closure before projection. A matching receipt reuses the
-package. Acquisition failure falls back to the audited package. Local write
-conflicts never trigger fallback. Offline update and implicit re-init preserve
-distinct GitHub releases through the manifest-owned .zotero-bridge/bundle.zip.
+and the seven-Skill closure before projection. The npm package contains the
+static snapshot and platform catalog. Explicit init and update adding Zotero
+may download only the host binary from a pinned commit. Update uses the
+catalog version. Verify size and SHA-256 before delivery. Acquisition failure
+requires verified local assets or a retry before any project writes. Local
+conflicts never trigger fallback. Ordinary update and implicit re-init reuse
+the verified managed runtime or the distinct release in .zotero-bridge/bundle.zip offline.
 Conversion, inspection and packaging stay offline for the Adapter. The
 seven runner files and seven output schemas are opaque runtime metadata:
 conversion, delivery, status, checking and packaging preserve their bytes but
 never execute or interpret them.
+
+The npm distribution uses extension packages for plugin content, retains
+vendor attribution and shares the root review templates. Keep raw vendor Skill
+trees, ARSU conversion reports and the seven bridge builds in the maintainer
+checkout. Verify the installed tarball with controlled bridge responses.
 
 The public CLI has sixteen top-level commands: `init`, `update`, `status`,
 `instructions`, `start`, `advance`, `check`, `list`, `show`, `handoff`, `pack`,

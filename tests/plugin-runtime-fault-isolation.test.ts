@@ -61,7 +61,7 @@ async function createFaultedCliPackage(): Promise<{ root: string; cli: string }>
   await symlink(path.join(REPO_ROOT, "node_modules"), path.join(root, "node_modules"), "dir");
   await symlink(path.join(REPO_ROOT, "hooks"), path.join(root, "hooks"), "dir");
   await symlink(path.join(REPO_ROOT, "skills/plugins/registry.json"), path.join(root, "skills/plugins/registry.json"));
-  await symlink(path.join(REPO_ROOT, "skills/plugins/vendors"), path.join(root, "skills/plugins/vendors"), "dir");
+  await symlink(path.join(REPO_ROOT, "review-workspace"), path.join(root, "review-workspace"), "dir");
   return { root, cli: path.join(root, ".test-dist/src/cli/bin.js") };
 }
 

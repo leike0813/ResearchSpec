@@ -31,7 +31,7 @@ Use the installed `zotero-bridge` CLI safely and deterministically for Zotero li
 
 ## Executable and profile selection
 
-Use the project-local runtime installed by ResearchSpec. If it is missing, stop and run `researchspec update`; do not invoke an upstream installer or modify PATH. Never combine a binary, profile, embedded descriptor, asset, or release envelope from different release sets; a matching version string is insufficient identity evidence.
+Use the project-local runtime installed by ResearchSpec. If it is missing, ask the user to run `researchspec init . --literature-adapters zotero-library` with GitHub access. Do not invoke an upstream installer or modify PATH. Never combine a binary, profile, embedded descriptor, asset, or release envelope from different release sets; a matching version string is insufficient identity evidence.
 
 Preserve supplied `ZOTERO_BRIDGE_PROFILE`, `ZOTERO_BRIDGE_ENDPOINT`, `ZOTERO_BRIDGE_SCOPE`, and `ZOTERO_BRIDGE_CONNECTION_MODE`. `ZOTERO_BRIDGE_TOKEN` is secret input: never print, persist, place in argv, or include it in evidence.
 

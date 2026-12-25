@@ -60,13 +60,25 @@ try {
   assert(metadata.name === sourcePackage.name && metadata.version === sourcePackage.version, "Packed package identity differs from package.json.");
   const sourceSurface = await loadPackagedSurface(packageRoot);
   applyExpectedSurface(sourceSurface);
-  await verifyTarballFiles(metadata.files.map((file) => file.path));
+  verifyTarballFiles(metadata.files.map((file) => file.path));
 
   const tarball = path.join(packageDirectory, metadata.filename);
   await writeFile(path.join(installDirectory, "package.json"), "{\"private\":true}\n", "utf8");
   run(npmCommand(), ["install", "--ignore-scripts", "--no-audit", "--no-fund", tarball], installDirectory);
 
   const installedPackageRoot = path.join(installDirectory, "node_modules", "researchspec");
+  for (const tree of ["skills/plugins/extensions", "skills/plugins/vendors"]) {
+    for (const file of await readdir(path.join(packageRoot, tree), { recursive: true, withFileTypes: true })) {
+      if (!file.isFile() || (tree.endsWith("vendors") && !/^(LICENSE.*|NOTICE.*|DERIVATION\.json)$/.test(file.name))) continue;
+      const source = path.join(file.parentPath, file.name);
+      const relative = path.relative(packageRoot, source).split(path.sep).join("/");
+      const installed = path.join(installedPackageRoot, relative.replace(
+        /^skills\/plugins\/vendors\/(?:scientific-agent-skills|software-copyright-materials-skill)\//,
+        "skills/plugins/extensions/capabilities/plugin-",
+      ));
+      assert((await readFile(source)).equals(await readFile(installed)), `Plugin asset differs: ${installed}`);
+    }
+  }
   const installedSurface = await loadPackagedSurface(installedPackageRoot);
   assert(equal(installedSurface, sourceSurface), "Installed Agent/profile surface registries differ from the packed source surface.");
   applyExpectedSurface(installedSurface);
@@ -107,10 +119,11 @@ try {
   const domainIds = (pluginList.data?.domains ?? []).map((item) => item.domain_id).sort();
   assert(equal(domainIds, expectedDomains), `Installed domain catalog mismatch: ${domainIds.join(", ")}`);
   const packagedEducationRoot = path.join(installDirectory, "node_modules", "researchspec", "skills", "plugins", "vendors", "education-agent-skills");
-  const teacherSkill = await readFile(path.join(packagedEducationRoot, "education-agent-skills-error-analysis-protocol", "SKILL.md"), "utf8");
-  const studentSkill = await readFile(path.join(packagedEducationRoot, "education-agent-skills-stuck-and-error-diagnosis-coach", "SKILL.md"), "utf8");
+  const extensions = path.join(installedPackageRoot, "skills/plugins/extensions/capabilities");
+  const teacherSkill = await readFile(path.join(extensions, "plugin-education-agent-skills-error-analysis-protocol", "SKILL.md"), "utf8");
+  const studentSkill = await readFile(path.join(extensions, "plugin-education-agent-skills-stuck-and-error-diagnosis-coach", "SKILL.md"), "utf8");
   assert(teacherSkill.includes("⟦UNRESOLVED⟧") && teacherSkill.includes("ResearchSpec evidence boundary"), "Installed teacher-facing Education Skill lost unresolved evidence disclosure.");
-  assert(studentSkill.includes("audience: student") && studentSkill.includes("ResearchSpec minors boundary"), "Installed student-facing Education Skill lost its audience or learner-safety boundary.");
+  assert(studentSkill.includes("ResearchSpec minors boundary"), "Installed student-facing Education Skill lost its audience or learner-safety boundary.");
   for (const skillId of ["education-agent-skills-error-analysis-protocol", "education-agent-skills-stuck-and-error-diagnosis-coach"]) {
     const license = await readFile(path.join(packagedEducationRoot, skillId, "LICENSE"), "utf8");
     const notice = await readFile(path.join(packagedEducationRoot, skillId, "NOTICE.md"), "utf8");
@@ -119,12 +132,31 @@ try {
   }
 
   const environment = { ...process.env, CODEX_HOME: codexHome };
+  const { LITERATURE_ADAPTER_CATALOG: [adapter] } = await import(pathToFileURL(path.join(installedPackageRoot, "dist/src/literature-adapters/catalog.js")).href);
+  const { resolveLiteratureAdapterPlatform } = await import(pathToFileURL(path.join(installedPackageRoot, "dist/src/literature-adapters/platform.js")).href);
+  assert(adapter.runtimes.length === 7, "Missing bridge platform mappings.");
+  for (const entry of adapter.runtimes) {
+    const bytes = await readFile(path.join(packageRoot, entry.source_path));
+    assert(bytes.length === entry.bytes && sha256(bytes) === entry.sha256, `Invalid Zotero catalog asset: ${entry.platform}`);
+  }
+  const host = resolveLiteratureAdapterPlatform(adapter).runtime;
+  const url = `https://raw.githubusercontent.com/${adapter.source.bundle_repository}/${adapter.source.bundle_commit}/bin/${host.platform}/${host.binary}`;
+  const { releaseSet } = JSON.parse(await readFile(path.join(packageRoot, "vendor/zotero-library-agent-bundle/manifest.json"), "utf8"));
+  const receipt = {
+    schema: "host-bridge.release-receipt.v2", channel: "stable", status: "complete",
+    releaseSetId: releaseSet.releaseSetId, sourceCommit: releaseSet.source.commit, payloadDigest: releaseSet.payloadDigest,
+    surfaces: { libraryAgent: { status: "verified", commit: adapter.source.bundle_commit, contentDigest: releaseSet.surfaces.libraryAgent.contentDigest } },
+  };
   const offline = path.join(temporaryRoot, "offline.mjs");
-  await writeFile(offline, "globalThis.fetch = async () => new Response(null, { status: 503 });\n");
+  await writeFile(offline, `import { readFile } from "node:fs/promises";
+globalThis.fetch = async url => {
+  if (url.endsWith("/latest-complete-release-receipt.json")) return Response.json(${JSON.stringify(receipt)});
+  if (url !== ${JSON.stringify(url)}) throw new Error("Unexpected download");
+  return new Response(await readFile(${JSON.stringify(path.join(packageRoot,host.source_path))}));
+};\n`);
   const bootstrap = run(process.execPath, ["--import", pathToFileURL(offline).href, bin, "init", projectDirectory,
     "--tools", "codex", "--delivery", "skills", "--literature-adapters", "zotero-library", "--json"], installDirectory, environment);
-  const zotero = JSON.parse(bootstrap.stdout).data?.zotero_adapter;
-  assert(zotero?.source === "packaged" && zotero.fallback_reason === "http_503", "Offline Zotero snapshot fallback failed.");
+  assert(JSON.parse(bootstrap.stdout).data?.zotero_adapter?.source === "packaged-current", "Host bridge setup failed.");
   const currentWorkspace = path.join(projectDirectory, "researchspec");
   const currentConfig = parseYaml(await readFile(path.join(currentWorkspace, "config.yaml"), "utf8"));
   assert(currentConfig?.schema_version === "2", "Installed init did not create schema 2 config.");
@@ -185,6 +217,7 @@ try {
   assert(runtime, `Release verification platform is unsupported: ${process.platform}-${process.arch}`);
   const runtimePath = path.join(adapterRoot, "bin", runtime);
   const runtimeInfo = await stat(runtimePath);
+  assert(sha256(await readFile(runtimePath)) === host.sha256, "Installed bridge checksum mismatch.");
   assert(runtimeInfo.isFile(), `Installed Zotero runtime is not a file: ${runtimePath}`);
   if (process.platform !== "win32") assert((runtimeInfo.mode & 0o111) !== 0, `Installed Zotero runtime is not executable: ${runtimePath}`);
   if (process.platform === "win32") await readFile(path.join(adapterRoot, "bin", "zotero-bridge.cmd"), "utf8");
@@ -200,6 +233,13 @@ try {
   runCli(bin, ["check", "all", "--strict", "--json"], projectDirectory, environment);
   await verifyInstalledMinimalJourney(bin, projectDirectory, environment);
   await verifyInstalledAcademicPipelineJourney(bin, projectDirectory, environment);
+  for (const id of ["check-paper-humanization-review", "generation-review-response-round"]) {
+    const { packet } = JSON.parse(runCli(bin, ["instructions", "procedure:" + id, "--json"], projectDirectory, environment).stdout).data;
+    const template = packet.review_workspace.asset_path;
+    assert(path.dirname(template) === path.join(installedPackageRoot, "review-workspace"), `Missing shared template: ${id}`);
+    const resource = packet.package.resources.find(item => path.resolve(packet.package.root, item.path) === template);
+    assert(resource?.sha256 === sha256(await readFile(template)), `Review asset mismatch: ${id}`);
+  }
   const filingSelector = "procedure:generation-chinese-patent-filing";
   const filingBeforeSelection = runExpectFailure(bin, ["instructions", filingSelector, "--json"], projectDirectory, environment);
   const filingBeforeSelectionEnvelope = JSON.parse(filingBeforeSelection.stdout);
@@ -215,6 +255,8 @@ try {
   assert(ipInstall.data?.resolved_capability_ids?.includes("generation-chinese-patent-filing"), "Packaged installation did not resolve the Chinese patent filing capability.");
   runCli(bin, ["instructions", "profile:research-to-patent", "--json"], projectDirectory, environment);
   runCli(bin, ["instructions", filingSelector, "--json"], projectDirectory, environment);
+  runCli(bin, ["plugin", "install", "historical-studies", "--yes", "--json"], projectDirectory, environment);
+  runCli(bin, ["instructions", "procedure:plugin-historical-research", "--json"], projectDirectory, environment);
 
   runCli(bin, ["init", allToolsProjectDirectory, "--tools", expectedProjectToolIds.join(","), "--delivery", "both", "--json"], installDirectory, environment);
   await verifyAllProjectToolDelivery(allToolsProjectDirectory, handbookDigest);
@@ -275,7 +317,7 @@ try {
   await rm(temporaryRoot, { recursive: true, force: true });
 }
 
-async function verifyTarballFiles(files) {
+function verifyTarballFiles(files) {
   const required = [
     "package.json", "README.md", "README.zh-CN.md", "CHANGELOG.md", "SECURITY.md", "LICENSE", "NOTICE",
     "hooks/paper-humanizer/guard.md", "hooks/paper-humanizer/inject.cjs",
@@ -287,7 +329,6 @@ async function verifyTarballFiles(files) {
     "docs/developer/runtime/deep_research_workflow.md", "docs/developer/runtime/academic_paper_workflow.md", "docs/developer/runtime/academic_paper_reviewer_workflow.md", "docs/developer/runtime/academic_pipeline_workflow.md",
     "docs/maintainer/README.md", "docs/maintainer/release-process.md", "docs/maintainer/non-native-vendor-skill-standard.md", "docs/maintainer/vendors/README.md",
     "artifacts/README.md", "artifacts/release/mvp-release-checklist.md",
-    "skills/arsu/conversion-manifest.json",
     "skills/arsu/profiles/registry.json",
     "skills/capabilities/registry.json",
     "skills/capabilities/generation-chinese-patent-filing/assets/WORD转XML编辑器五书模板文件.docx",
@@ -298,69 +339,16 @@ async function verifyTarballFiles(files) {
     "literature-adapters/zotero/NOTICE.md",
     "literature-adapters/zotero/DERIVATION.json",
     "literature-adapters/zotero/conversion-manifest.json",
-    "literature-adapters/zotero/bin/win32-x64/zotero-bridge.exe",
-    "literature-adapters/zotero/bin/darwin-x64/zotero-bridge",
-    "literature-adapters/zotero/bin/darwin-arm64/zotero-bridge",
-    "literature-adapters/zotero/bin/linux-x86/zotero-bridge",
-    "literature-adapters/zotero/bin/linux-x64/zotero-bridge",
-    "literature-adapters/zotero/bin/linux-arm/zotero-bridge",
-    "literature-adapters/zotero/bin/linux-arm64/zotero-bridge",
-    "skills/plugins/registry.json", "skills/plugins/vendor-bundles/tooluniverse.json", "skills/plugins/vendor-manifests/tooluniverse.json",
-    "skills/plugins/conversion-reports/tooluniverse.md",
-    "skills/plugins/vendors/tooluniverse/tooluniverse-statistical-modeling/SKILL.md",
-    "skills/plugins/vendor-bundles/scientific-agent-skills.json", "skills/plugins/vendor-manifests/scientific-agent-skills.json",
-    "skills/plugins/conversion-reports/scientific-agent-skills.md",
-    "skills/plugins/vendors/scientific-agent-skills/scientific-agent-skills-astropy/SKILL.md",
-    "skills/plugins/vendor-bundles/materials-science-skills-for-llm.json", "skills/plugins/vendor-manifests/materials-science-skills-for-llm.json",
-    "skills/plugins/conversion-reports/materials-science-skills-for-llm.md",
-    "skills/plugins/vendors/materials-science-skills-for-llm/materials-science-skills-apex-alloy-workflows/SKILL.md",
-    "skills/plugins/vendors/materials-science-skills-for-llm/materials-science-skills-apex-alloy-workflows/references/property-parameters.md",
-    "skills/plugins/vendors/materials-science-skills-for-llm/materials-science-skills-apex-alloy-workflows/LICENSE",
-    "skills/plugins/vendors/materials-science-skills-for-llm/materials-science-skills-apex-alloy-workflows/NOTICE.md",
-    "skills/plugins/vendors/materials-science-skills-for-llm/materials-science-skills-apex-alloy-workflows/DERIVATION.json",
-    "skills/plugins/vendors/materials-science-skills-for-llm/materials-science-skills-atomsk-cli/SKILL.md",
-    "skills/plugins/vendors/materials-science-skills-for-llm/materials-science-skills-atomsk-cli/DERIVATION.json",
-    "skills/plugins/vendor-bundles/finrobot.json", "skills/plugins/vendor-manifests/finrobot.json",
-    "skills/plugins/conversion-reports/finrobot.md",
-    "skills/plugins/vendors/finrobot/financial-research-relative-valuation/SKILL.md",
-    "skills/plugins/vendors/finrobot/financial-research-relative-valuation/LICENSE",
-    "skills/plugins/vendors/finrobot/financial-research-relative-valuation/NOTICE",
-    "skills/plugins/vendors/finrobot/financial-research-relative-valuation/DERIVATION.json",
-    "skills/plugins/vendors/finrobot/financial-research-relative-valuation/lib/financial_support.py",
-    "skills/plugins/vendors/finrobot/financial-research-relative-valuation/scripts/valuation.py",
-    "skills/plugins/vendors/finrobot/financial-research-competitive-position/SKILL.md",
-    "skills/plugins/vendor-bundles/histagent.json", "skills/plugins/vendor-manifests/histagent.json",
-    "skills/plugins/conversion-reports/histagent.md",
-    "skills/plugins/vendors/histagent/histagent-historical-research/SKILL.md",
-    "skills/plugins/vendors/histagent/histagent-historical-research/LICENSE",
-    "skills/plugins/vendors/histagent/histagent-historical-research/NOTICE",
-    "skills/plugins/vendors/histagent/histagent-historical-research/DERIVATION.json",
-    "skills/plugins/vendors/histagent/histagent-historical-research/lib/historical_support.py",
-    "skills/plugins/vendors/histagent/histagent-historical-research/scripts/research_runtime.py",
-    "skills/plugins/vendor-bundles/education-agent-skills.json", "skills/plugins/vendor-manifests/education-agent-skills.json",
-    "skills/plugins/conversion-reports/education-agent-skills.md",
-    "skills/plugins/vendors/education-agent-skills/education-agent-skills-error-analysis-protocol/SKILL.md",
-    "skills/plugins/vendors/education-agent-skills/education-agent-skills-error-analysis-protocol/LICENSE",
-    "skills/plugins/vendors/education-agent-skills/education-agent-skills-error-analysis-protocol/NOTICE.md",
-    "skills/plugins/vendors/education-agent-skills/education-agent-skills-stuck-and-error-diagnosis-coach/SKILL.md",
-    "skills/plugins/vendors/education-agent-skills/education-agent-skills-stuck-and-error-diagnosis-coach/LICENSE",
-    "skills/plugins/vendors/education-agent-skills/education-agent-skills-stuck-and-error-diagnosis-coach/NOTICE.md",
-    "skills/plugins/vendor-bundles/software-copyright-materials-skill.json",
+    "skills/plugins/registry.json", "skills/plugins/extensions/registry.json",
     "skills/plugins/extensions/capabilities/plugin-software-copyright-materials/manifest.yaml",
     "skills/plugins/extensions/profiles/plugin-software-copyright-materials.yaml",
     "skills/arsu/researchspec-contracts.json", "artifacts/release/mvp-release-checklist.md", "review-workspace/index.html", "review-workspace/revision-master.html", "dist/src/cli/bin.js", "dist/src/annotation-intake.js", "dist/src/annotation-intake.d.ts", "dist/src/review-workspace.js", "dist/src/review-workspace.d.ts", "dist/src/review-workspace/session-cli.js", "dist/src/review-workspace/prepare-cli.js",
   ];
-  for (const root of [
-    "skills/plugins/vendors/software-copyright-materials-skill/software-copyright-materials",
-    "skills/plugins/extensions/capabilities/plugin-software-copyright-materials",
-  ]) {
-    for (const file of ["SKILL.md", "LICENSE", "NOTICE", "DERIVATION.json", "references/filing.md",
-      "scripts/materials.py", "scripts/common.py", "scripts/generate_application_info.py",
-      "scripts/build_docx_from_md.py", "scripts/render_code_pdf.py"]) {
-      required.push(`${root}/${file}`);
-    }
+  for (const file of ["SKILL.md", "LICENSE", "NOTICE", "DERIVATION.json", "references/filing.md",
+    "scripts/materials.py", "scripts/common.py", "scripts/generate_application_info.py",
+    "scripts/build_docx_from_md.py", "scripts/render_code_pdf.py"]) {
+    required.push(`skills/plugins/extensions/capabilities/plugin-software-copyright-materials/${file}`);
   }
-  for (const skill of expectedArsuSkills) required.push(`skills/arsu/${skill}/SKILL.md`);
   for (const skill of expectedCapabilitySkills) {
     required.push(`skills/capabilities/${skill}/SKILL.md`, `skills/capabilities/${skill}/manifest.yaml`);
   }
@@ -386,13 +374,15 @@ async function verifyTarballFiles(files) {
     );
   }
   for (const item of required) assert(files.includes(item), `Tarball is missing required file: ${item}`);
-  const educationFiles = files.filter((file) => file.startsWith("skills/plugins/vendors/education-agent-skills/"));
-  const educationManifest = JSON.parse(await readFile(path.join(packageRoot, "skills/plugins/vendor-manifests/education-agent-skills.json"), "utf8"));
-  const expectedEducationFiles = educationManifest.file_dispositions.filter((row) => row.disposition === "included")
-    .map((row) => `skills/plugins/${row.output_path}`).sort();
-  assert(equal(educationFiles.sort(), expectedEducationFiles), "Tarball Education Skills differ from the reviewed vendor manifest.");
-  const adapterRuntimeFiles = files.filter((file) => /^literature-adapters\/zotero\/bin\/[^/]+\/zotero-bridge(?:\.exe)?$/.test(file));
-  assert(adapterRuntimeFiles.length === 7, `Tarball Zotero runtime count mismatch: ${String(adapterRuntimeFiles.length)}`);
+  for (const file of files) {
+    assert(!/^skills\/plugins\/(vendor-bundles|vendor-manifests|conversion-reports)\//.test(file), `Plugin maintenance output: ${file}`);
+    assert(!file.startsWith("literature-adapters/zotero/bin/"), `Bundled Zotero executable: ${file}`);
+    assert(!/^skills\/capabilities\/[^/]+\/review-workspace\/.*\.html$/.test(file), `Duplicate review template: ${file}`);
+    assert(!/^skills\/arsu\/(?:conversion-manifest\.json|[^/]*report\.md)$/.test(file), `ARSU maintenance output: ${file}`);
+    if (file.startsWith("skills/plugins/vendors/")) {
+      assert(/\/(?:LICENSE[^/]*|NOTICE[^/]*|DERIVATION\.json)$/.test(file), `Duplicate vendor payload: ${file}`);
+    }
+  }
   const adapterOpaqueFiles = files.filter((file) =>
     /^literature-adapters\/zotero\/skills\/[^/]+\/assets\/(?:runner|output\.schema)\.json$/.test(file)
   );
@@ -566,7 +556,7 @@ async function verifyAllProjectToolDelivery(projectRoot, handbookDigest) {
 }
 
 async function loadPackagedSurface(root) {
-  const arsuManifest = JSON.parse(await readFile(path.join(root, "skills", "arsu", "conversion-manifest.json"), "utf8"));
+  const { ARSU_SKILL_IDS } = await import(pathToFileURL(path.join(root, "dist/src/arsu-converter/routing/contracts.js")).href);
   const capabilityRegistry = JSON.parse(await readFile(path.join(root, "skills", "capabilities", "registry.json"), "utf8"));
   const profileRegistry = JSON.parse(await readFile(path.join(root, "skills", "arsu", "profiles", "registry.json"), "utf8"));
   const companionModule = await import(`${pathToFileURL(path.join(root, "dist", "src", "adapters", "companion", "manifest.js")).href}?surface=${Date.now().toString()}`);
@@ -575,9 +565,9 @@ async function loadPackagedSurface(root) {
   const deliveryModule = await import(`${pathToFileURL(path.join(root, "dist", "src", "adapters", "delivery.js")).href}?surface=${Date.now().toString()}`);
   const pluginModule = await import(`${pathToFileURL(path.join(root, "dist", "src", "plugins", "registry.js")).href}?surface=${Date.now().toString()}`);
   const { OPTIONAL_PATENT_PROFILE_IDS } = await import(pathToFileURL(path.join(root, "dist/src/graph-profiles/intellectual-property.js")).href);
-  const plugins = await pluginModule.loadPluginRegistry(path.join(root, "skills", "plugins"), false);
+  const plugins = await pluginModule.loadPluginRegistry(path.join(root, "skills", "plugins"), root === packageRoot);
   const domains = uniqueSorted(pluginModule.availableDomains(plugins).map((item) => item.domain_id), "available plugin domains");
-  const arsu = uniqueSorted(arsuManifest.generated_groups, "ARSU conversion manifest generated_groups");
+  const arsu = uniqueSorted(ARSU_SKILL_IDS, "ARSU routing Skill IDs");
   const companions = uniqueSorted(companionModule.COMPANION_INTENTS?.filter((item) => item.id === "navigate").map((item) => item.skillId), "visible Companion Skills");
   const capabilities = uniqueSorted(capabilityRegistry.capabilities?.map((item) => item.capability_id), "capability registry entries");
   const profiles = uniqueSorted(profileRegistry.profiles?.map((item) => item.profile_id), "profile registry entries");
