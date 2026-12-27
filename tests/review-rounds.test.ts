@@ -9,7 +9,7 @@ import { promisify } from "node:util";
 import { reviewPreparationTool, reviewSessionTool, reviewTemplate } from "../src/review-workspace/instructions.js";
 import { DraftRequest, draftOperation } from "../src/review-workspace/drafts.js";
 import { collectIssues, roundSummary } from "../src/review-workspace/rounds.js";
-import { publishReviewSnapshot, resumeReviewSession, revokeReviewSession, startReviewSession } from "../src/review-workspace/session.js";
+import { reviewDiscussionCommand, publishReviewSnapshot, resumeReviewSession, revokeReviewSession, startReviewSession } from "../src/review-workspace/session.js";
 import { createReviewWorkspaceResultV2, ReviewWorkspaceV2Schema, ReviewWorkspaceResultV2Schema, type ReviewWorkspaceV2 } from "../src/review-workspace/v2.js";
 
 function comment(workspace: ReviewWorkspaceV2, id: number, index = 1) {
@@ -20,9 +20,8 @@ function comment(workspace: ReviewWorkspaceV2, id: number, index = 1) {
 }
 
 const execute = promisify(execFile);
-void test("three editions isolate grants, replay complete submissions and bind every assessment", { timeout: 60000 }, async t => {
-  const root = await mkdtemp(path.join(tmpdir(), "rs-rounds-"));
-  const prepare = async (entry: string, ...args: string[]) => {
+function preparation(root: string) {
+  return async (entry: string, ...args: string[]) => {
     const output = await execute(process.execPath, [reviewPreparationTool, "--entry", entry, ...args], { cwd: root });
     const { workspace_path: workspacePath } = JSON.parse(output.stdout) as { workspace_path: string };
     const workspace = ReviewWorkspaceV2Schema.parse(JSON.parse(await readFile(workspacePath, "utf8")));
@@ -30,6 +29,77 @@ void test("three editions isolate grants, replay complete submissions and bind e
     return { workspace, round: workspace.round, workspacePath, assetPath: reviewTemplate,
       file: path.relative(root, workspacePath).split(path.sep).join("/") };
   };
+}
+
+void test("one host-confirmed copy survives lost reports and failed publication without replay", { timeout: 30000 }, async t => {
+  const root = await mkdtemp(path.join(tmpdir(), "rs-revision-"));
+  const prepare = preparation(root);
+  const original = "# Test\n\nThe test test ran.\n\nUnrelated.";
+  const input = path.join(root, "one.md");
+  await writeFile(input, original);
+  const first = await prepare("one.md", "--start-series");
+  const session = await startReviewSession({ projectRoot: root, scope: "local", ...first });
+  const id = session.sessionId;
+  t.after(async () => { await session.close(); await revokeReviewSession(root, id); });
+  const html = await (await fetch(session.url)).text();
+  const headers = { Origin: new URL(session.url).origin, "Content-Type": "application/json",
+    "X-Review-Token": html.match(/'X-Review-Token':"([a-f0-9]+)"/)?.[1] ?? "",
+    "X-Discussion-Channel": html.match(/'X-Discussion-Channel':"([a-f0-9-]+)"/)?.[1] ?? "" };
+  const browser = (message: unknown) => fetch(session.url + "discussion", { method: "POST", headers, body: JSON.stringify(message) });
+  const wait = () => reviewDiscussionCommand(root, id, { action: "wait", after: 0 });
+  const { workspace_id, snapshot_id } = first.workspace;
+  const { anchor } = comment(first.workspace, 1);
+  const turn_id = randomUUID();
+  assert.ok((await browser({ action: "ask", id: turn_id, anchor, question: "Typo?" })).ok);
+  await reviewDiscussionCommand(root, id, { action: "reply", id: (await wait()).id, answer: "Remove repetition." });
+  const proposal = { action: "revision_request", id: randomUUID(), workspace_id, snapshot_id, anchor, turn_id,
+    replacement: "The test ran.", reason: "Duplicate word", impact: "Typo only" };
+  assert.ok((await browser(proposal)).ok);
+  const event = await wait();
+  const host = (...args: string[]) => execute(process.execPath, [reviewSessionTool, "--project-root", root,
+    "--session", id, "--revision", String(event.id), ...args]).then(r => JSON.parse(r.stdout) as Record<string, unknown>);
+  const destination = "two.md";
+  const output = path.join(root, destination);
+  await assert.rejects(host("--report", "verified"));
+  await assert.rejects(readFile(output), { code: "ENOENT" });
+  assert.equal((await host()).status, "waiting");
+  const claim = () => host("--report", "executing", "--destination", destination);
+  // Simulate a trusted host decision for this exact source, quote, edit and new destination.
+  assert.deepEqual(event.anchor, anchor);
+  assert.deepEqual(event.source, first.workspace.source.files[0]);
+  assert.equal(event.replacement, proposal.replacement);
+  await writeFile(output, "Existing work");
+  await assert.rejects(claim(), /revision_destination/);
+  await rename(output, path.join(root, "existing.md"));
+  assert.equal((await claim()).changed, true);
+  assert.equal((await browser({ action: "cancel_revision", id: proposal.id })).status, 409);
+  await writeFile(output, original.replace(anchor.exact_quote, proposal.replacement), { flag: "wx" });
+  assert.equal((await claim()).changed, false);
+  await assert.rejects(host("--report", "executing", "--destination", "other.md"));
+  assert.equal(await readFile(input, "utf8"), original);
+  assert.equal(await readFile(output, "utf8"), "# Test\n\nThe test ran.\n\nUnrelated.");
+  await host("--report", "verified");
+  assert.equal((await host("--report", "verified")).changed, false);
+  const state = { action: "state", after: 1 };
+  assert.equal(((await (await browser(state)).json()) as { revision: {status: string} }).revision.status, "verified");
+  const wrong = await prepare("existing.md", "--source", destination, "--round-from", first.file);
+  await assert.rejects(publishReviewSnapshot(root, id, wrong, String(event.id)));
+  await assert.rejects(claim());
+  const next = await prepare(destination, "--round-from", first.file);
+  assert.deepEqual(next.workspace.manuscript, first.workspace.manuscript);
+  assert.notEqual(next.workspace.workspace_id, workspace_id);
+  assert.deepEqual(next.round.issues, []);
+  await host("--publish", "--workspace", next.workspacePath, "--asset", reviewTemplate);
+  const stale = await browser(state);
+  assert.equal(stale.status, 409);
+  assert.equal((await stale.json() as { published: string }).published, proposal.id);
+  await assert.rejects(host());
+  assert.equal(session.cursor, 0);
+});
+
+void test("three editions isolate grants, replay complete submissions and bind every assessment", { timeout: 60000 }, async t => {
+  const root = await mkdtemp(path.join(tmpdir(), "rs-rounds-"));
+  const prepare = preparation(root);
   for (const [name, value] of [["one", "0.24"], ["two", "0.21"], ["three", "0.17"]])
     await writeFile(path.join(root, name + ".md"), "# 城市绿地与睡眠质量\n\n300 m 敏感性分析 " + value + "\n\n300 m 敏感性分析 " + value);
   const first = await prepare("one.md", "--start-series");

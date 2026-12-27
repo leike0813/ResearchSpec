@@ -1,6 +1,7 @@
 import { Copy, Crosshair, Info, MessageCircle, Pencil, Reply, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { MAX_DISCUSSION_QUESTION } from "../../../../src/review-workspace/discussion-target";
+import { computeWordDiffSegments } from "../../core/diff";
+import { MAX_REVISION_TEXT, MAX_REVISION_NOTE, MAX_DISCUSSION_QUESTION } from "../../../../src/review-workspace/discussion-target";
 import { copyTextToClipboard } from "../../core/storage";
 import { notifyToast } from "../../kit/toast";
 import {
@@ -13,7 +14,7 @@ import {
 } from "./discussion";
 import "./discussion.css";
 
-type Props = Pick<ReturnType<typeof useDiscussion>, "targets" | "parentId" | "turns" | "status" | "waiting" | "busy" | "sending" | "sendFailed"> & {
+type Props = Pick<ReturnType<typeof useDiscussion>, "request" | "eligible" | "revise" | "targets" | "parentId" | "turns" | "status" | "waiting" | "busy" | "sending" | "sendFailed"> & {
   onAsk(question: string): Promise<boolean>;
   onLocate(target: DiscussionTarget): void;
   onRemoveTarget(index: number): void;
@@ -38,8 +39,59 @@ const kindLabel = (t: DiscussionTarget) => t.item_id ? `Agent 项 ${t.item_id}` 
 const turnTargets = (turn: DiscussionTurn) => [turn.target, ...turn.references];
 const targetKey = (t: DiscussionTarget, index: number) => `${t.anchor.kind}:${t.anchor.snapshot_id}:${t.anchor.block_id}:${index}`;
 
-export function DiscussionPanel({ targets, parentId, turns, busy, sending, sendFailed, status, waiting, onAsk, onLocate, onRemoveTarget, onNewTopic, onFollowUp, onSave, onRetry, onEnd }: Props) {
+const revisionLabel = {
+  waiting: "等待主机确认", executing: "主机正在改稿", rejected: "主机已拒绝", blocked: "处理受阻，请与主机核对",
+  verified: "已核实，尚未发布", published: "已发布，请保留草稿后刷新", cancelled: "已取消", expired: "请求已失效，请核对主机产物",
+};
+
+function RevisionEditor({ turn, eligible, revise, close, disabled }: Pick<Props, "eligible" | "revise"> & {
+  turn: DiscussionTurn; close(): void; disabled: boolean;
+}) {
+  const refs = turnTargets(turn);
+  const [index, setIndex] = useState(refs.length === 1 ? 0 : -1);
+  const [replacement, setReplacement] = useState("");
+  const [reason, setReason] = useState("");
+  const [impact, setImpact] = useState("");
+  const [preview, setPreview] = useState(false);
+  const target = refs[index];
+  const original = target?.anchor.exact_quote;
+  const diff = preview && original ? computeWordDiffSegments(original, replacement) : null;
+  return <div className="discussion-edit revision-editor">
+    <div className="rs-row"><strong className="rs-grow">局部改稿</strong>
+      <button type="button" className="btn btn-xs" onClick={close}>取消</button></div>
+    {diff && target ? <>
+      <div>原文 · {position(target)}</div>
+      <div>{diff.before.map((s, i) => s.kind === "removed" ? <del key={i}>{s.text}</del> : s.text)}</div>
+      <div>建议改为</div>
+      <div>{diff.after.map((s, i) => s.kind === "added" ? <ins key={i}>{s.text}</ins> : s.text)}</div>
+      <div>理由 · {reason}</div><div>影响 · {impact}</div>
+      <p>请先保留其他未提交意见。请求仅送达主机，仍需本人确认。</p>
+      <div className="rs-row">
+        <button type="button" className="btn btn-xs" onClick={() => setPreview(false)}>返回编辑</button>
+        <button type="button" className="btn btn-xs btn-primary" disabled={disabled}
+          onClick={() => void revise({ turn_id: turn.id, anchor: target.anchor, replacement, reason, impact })
+            .then(ok => { if (ok) close(); })}>请求改稿</button>
+      </div>
+    </> : <>
+      {refs.length > 1 && <fieldset className="discussion-target-picker"><legend>选择一处原文</legend>
+        {refs.map((ref, i) => <label key={i} className="discussion-target-option">
+          <input type="radio" name="revision-target" disabled={!eligible(ref)} checked={index === i} onChange={() => setIndex(i)} />
+          <span className="rs-clamp-2">{position(ref)} · {quote(ref)}</span>
+        </label>)}</fieldset>}
+      {target && <div className="discussion-context">原文 · {original}</div>}
+      <label>建议改为<textarea rows={2} value={replacement} maxLength={MAX_REVISION_TEXT} onChange={e => setReplacement(e.target.value)} /></label>
+      <label>理由<textarea rows={1} value={reason} maxLength={MAX_REVISION_NOTE} onChange={e => setReason(e.target.value)} /></label>
+      <label>可能影响<textarea rows={1} value={impact} maxLength={MAX_REVISION_NOTE} onChange={e => setImpact(e.target.value)} /></label>
+      <div className="rs-row"><button type="button" className="btn btn-xs btn-primary"
+        disabled={!target || !replacement.trim() || original === replacement || !reason.trim() || !impact.trim()}
+        onClick={() => setPreview(true)}>预览差异</button></div>
+    </>}
+  </div>;
+}
+
+export function DiscussionPanel({ request, eligible, revise, targets, parentId, turns, busy, sending, sendFailed, status, waiting, onAsk, onLocate, onRemoveTarget, onNewTopic, onFollowUp, onSave, onRetry, onEnd }: Props) {
   const [draft, setDraft] = useState("");
+  const [proposal, setProposal] = useState<DiscussionTurn | null>(null);
   const [edit, setEdit] = useState<DiscussionTurn | null>(null);
   const [editTargetIndex, setEditTargetIndex] = useState<number | null>(null);
   const [note, setNote] = useState("");
@@ -61,6 +113,7 @@ export function DiscussionPanel({ targets, parentId, turns, busy, sending, sendF
     : status === "stale" ? "审阅会话已更新 · 仅可复制后重开"
     : status === "expired" ? "讨论已回收"
     : status === "ended" ? "讨论已结束"
+    : request?.status === "waiting" || request?.status === "executing" ? revisionLabel[request.status]
     : busy ? last && !last.answer
       ? last.receivedAt ? "Agent 已接收 · 正在回复" : "等待接收 · 问题已入队"
       : "正在发送问题…"
@@ -248,12 +301,20 @@ export function DiscussionPanel({ targets, parentId, turns, busy, sending, sendF
               </div>
               <div className="discussion-text">{turn.answer}</div>
               <div className="rs-row discussion-actions">
-                <button className="btn btn-xs btn-ghost" type="button" disabled={!editable || busy || !!edit}
+                <button className="btn btn-xs btn-ghost" type="button" disabled={!editable || busy || !!edit || !!proposal}
                   onClick={() => followUp(turn)}><Reply size={12} />追问</button>
                 <button className="btn btn-xs btn-ghost" type="button" onClick={() => void copy(turn.answer!)}><Copy size={12} />复制</button>
-                <button className="btn btn-xs discuss-card" type="button" disabled={!!edit || status === "stale"}
+                <button className="btn btn-xs discuss-card" type="button" disabled={!!edit || !!proposal || status === "stale"}
                   onClick={() => openEdit(turn)}><Pencil size={12} />转为批注</button>
+                {connected && refs.some(eligible) && <button type="button" className="btn btn-xs btn-ghost revision-open"
+                  disabled={busy || !!edit || !!proposal} onClick={() => setProposal(turn)}>局部改稿</button>}
               </div>
+              {connected && !refs.some(eligible) && <p className="rs-meta">请在可编辑源稿中选一处短文本，或先转为批注。</p>}
+              {request?.turn_id === turn.id && <div className="rs-row revision-status" role="status">
+                <span className="rs-grow">{revisionLabel[request.status]}</span>
+                {connected && request.status === "waiting" && <button className="btn btn-xs" type="button"
+                  disabled={sending} onClick={() => void revise()}>取消请求</button>}
+              </div>}
             </div> : <div className="discussion-answer">
               {status === "ended" || status === "expired" ? <>
                 <strong>未收到回复</strong>
@@ -269,7 +330,8 @@ export function DiscussionPanel({ targets, parentId, turns, busy, sending, sendF
           </div>;
         })}
       </div>
-      {edit ? <div className="discussion-edit" onKeyDown={event => {
+      {proposal ? <RevisionEditor turn={proposal} eligible={eligible} revise={revise}
+        close={() => setProposal(null)} disabled={!connected || busy} /> : edit ? <div className="discussion-edit" onKeyDown={event => {
         if (event.key === "Escape") { event.stopPropagation(); cancelEdit(); }
       }}>
         <div className="rs-row"><span className="badge badge-user">转为我的批注</span>

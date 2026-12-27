@@ -172,3 +172,8 @@
     max-width: 92vw;
   }
 }
+
+.revision-editor > div { white-space: pre-wrap; margin-block: 4px; }
+.revision-editor textarea { display: block; width: 100%; }
+.revision-editor del { background: var(--diff-del-bg); color: var(--diff-del-fg); }
+.revision-editor ins { background: var(--diff-add-bg); color: var(--diff-add-fg); }

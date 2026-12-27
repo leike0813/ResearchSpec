@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { discussionContext, sameDiscussionPosition, MAX_DISCUSSION_NOTES, MAX_DISCUSSION_TARGETS } from "../../../../src/review-workspace/discussion-target";
+import { revisionPending, revisionSource, type RevisionStatus, discussionContext, sameDiscussionPosition, MAX_DISCUSSION_NOTES, MAX_DISCUSSION_TARGETS } from "../../../../src/review-workspace/discussion-target";
 import type { CommentAnchor, ReviewWorkspaceV2 } from "../../core/types";
 import { notifyToast } from "../../kit/toast";
 
@@ -8,6 +8,7 @@ export { MAX_DISCUSSION_NOTES, MAX_DISCUSSION_TARGETS };
 export interface DiscussionTarget {
   anchor: CommentAnchor;
   label: string;
+  revisionSource?: string;
   side?: string;
   paragraph: string;
   item_id?: string;
@@ -42,6 +43,7 @@ type State = {
   channel: string;
   status: "online" | "expired" | "ended";
   waiting?: boolean;
+  revision?: RevisionStatus;
   turns: (Omit<DiscussionTurn, "id" | "target" | "references" | "parentId" | "question"> & { ask: AskWire })[];
 };
 
@@ -77,8 +79,8 @@ function askPayload(question: string, targets: DiscussionTarget[], parentId?: st
   };
 }
 
-function makeTarget(workspace: ReviewWorkspaceV2, wire: TargetWire): DiscussionTarget {
-  const base = { anchor: wire.anchor, ...discussionContext(workspace.document, wire.anchor) };
+export function makeTarget(workspace: ReviewWorkspaceV2, wire: TargetWire): DiscussionTarget {
+  const base = { anchor: wire.anchor, revisionSource: revisionSource(workspace.document, wire.anchor), ...discussionContext(workspace.document, wire.anchor) };
   if (wire.item_id) {
     const item = workspace.items.find(candidate => candidate.item_id === wire.item_id);
     return { ...base, item_id: wire.item_id, annotation: item?.recommendation.action };
@@ -97,6 +99,8 @@ export function useDiscussion(workspace: ReviewWorkspaceV2 | null) {
   const [sending, setSending] = useState(false);
   const [sendFailed, setSendFailed] = useState(false);
   const [unread, setUnread] = useState(false);
+  const [request, setRequest] = useState<RevisionStatus>();
+  const previousRevision = useRef<{ signature: string; id: string } | null>(null);
   const [revision, setRevision] = useState(0);
   const retry = useCallback(() => setRevision(v => v + 1), []);
   const channel = useRef("");
@@ -126,6 +130,10 @@ export function useDiscussion(workspace: ReviewWorkspaceV2 | null) {
           return;
         }
         channel.current = state.channel;
+        setRequest(old => {
+          if (!state.revision) return old && revisionPending(old.status) ? { ...old, status: "expired" } : old;
+          return old?.id === state.revision.id && old.status === state.revision.status ? old : state.revision;
+        });
         setStatus(state.status);
         setWaiting(state.status === "online" && Boolean(state.waiting));
         const updates = state.turns;
@@ -156,11 +164,13 @@ export function useDiscussion(workspace: ReviewWorkspaceV2 | null) {
         }
         if (state.status !== "online") return;
         const current = saved.current.at(-1);
-        timer = setTimeout(sync, current && !current.answer ? 900 : 10_000);
+        timer = setTimeout(sync, revisionPending(state.revision?.status) || current && !current.answer ? 900 : 10_000);
       } catch (error) {
         if (stopped) return;
         if (error instanceof Error && error.message === "stale_review") {
           previousAsk.current = null;
+          setRequest(old => old && ({ ...old, status: "published" in error && error.published === old.id
+            ? "published" : revisionPending(old.status) ? "expired" : old.status }));
           setWaiting(false);
           setStatus("stale");
           return;
@@ -205,7 +215,7 @@ export function useDiscussion(workspace: ReviewWorkspaceV2 | null) {
   }
 
   const last = turns.at(-1);
-  const busy = sending || Boolean(last && !last.answer);
+  const busy = sending || revisionPending(request?.status) || Boolean(last && !last.answer);
   async function ask(question: string) {
     if (!bridge || !discuss || !targets.length || busy || status !== "online") return false;
     const trimmed = question.trim();
@@ -244,6 +254,32 @@ export function useDiscussion(workspace: ReviewWorkspaceV2 | null) {
     }
   }
 
+  function eligible(target: DiscussionTarget) {
+    return target.revisionSource;
+  }
+
+  async function revise(proposal?: { turn_id: string; anchor: CommentAnchor; replacement: string; reason: string; impact: string }) {
+    if (!workspace || !bridge || !discuss || sending || status !== "online") return false;
+    const signature = JSON.stringify(proposal);
+    const id = proposal ? (previousRevision.current?.signature === signature ? previousRevision.current.id : bridge.uuid()) : request?.id;
+    if (!id) return false;
+    if (proposal) previousRevision.current = { signature, id };
+    setSending(true);
+    try {
+      const result = await discuss(proposal ? { action: "revision_request", id, workspace_id: workspace.workspace_id,
+        snapshot_id: workspace.snapshot_id, ...proposal } : { action: "cancel_revision", id }, AbortSignal.timeout(8000));
+      setRequest(result as RevisionStatus);
+      previousRevision.current = null;
+      return true;
+    } catch {
+      notifyToast("未确认请求状态，请先核对主机进度。");
+      return false;
+    } finally {
+      setSending(false);
+      retry();
+    }
+  }
+
   async function end() {
     try { await discuss?.({ action: "end" }, AbortSignal.timeout(8000)); }
     catch { notifyToast("未能结束讨论，请在连接恢复后重试。"); }
@@ -251,6 +287,7 @@ export function useDiscussion(workspace: ReviewWorkspaceV2 | null) {
   }
 
   return {
+    request, eligible, revise,
     available: Boolean(workspace && discuss),
     target: targets[0] ?? null,
     targets,

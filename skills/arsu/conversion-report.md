@@ -4,7 +4,7 @@
 - Source: `vendor/ars`
 - Source commit: `b6452dd7294ca0c34eded07bc8e5fac723528359`
 - Output: `skills/arsu`
-- Generated at: `2026-12-24T17:11:31Z`
+- Generated at: `2026-12-27T14:37:33Z`
 - Validation: pass
 
 ## Source Checkout
@@ -68,7 +68,7 @@
 - Output files: 936
 - Excluded source files: 1713
 - Unclassified source files: 836
-- Risk findings: 5268
+- Risk findings: 5248
 
 ## Risk Findings
 
@@ -122,7 +122,7 @@
 - `academic-paper-reviewer/agents/editorial_synthesizer_agent.md` line 31: issue_reference `issue_or_pr_reference`
 - `academic-paper-reviewer/agents/editorial_synthesizer_agent.md` line 31: platform_term `hook`
 - `academic-paper-reviewer/agents/editorial_synthesizer_agent.md` line 85: issue_reference `issue_or_pr_reference`
-- ... 5218 more findings in `conversion-manifest.json`
+- ... 5198 more findings in `conversion-manifest.json`
 
 ## Validation
 

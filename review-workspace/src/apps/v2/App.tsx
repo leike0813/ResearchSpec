@@ -32,7 +32,6 @@ import {
 } from "../../core/flow-anchor";
 import { copyTextToClipboard, scrollIntoContainer } from "../../core/storage";
 import type { CommentAnchor, ReviewBlock } from "../../core/types";
-import { discussionContext } from "../../../../src/review-workspace/discussion-target";
 import { isDraftAnchorUsable, makeWholeAnchor, WHOLE_KINDS } from "../../core/v2-contract";
 import { BrandMark } from "../../kit/BrandMark";
 import { ConfirmDialog } from "../../kit/ConfirmDialog";
@@ -48,7 +47,7 @@ import { ToastViewport } from "../../kit/ToastViewport";
 import { TooltipButton } from "../../kit/TooltipButton";
 import { AnnotationRail } from "./AnnotationRail";
 import { DiscussionPanel } from "./DiscussionPanel";
-import { MAX_DISCUSSION_NOTES, MAX_DISCUSSION_TARGETS, useDiscussion, type DiscussionTarget } from "./discussion";
+import { MAX_DISCUSSION_NOTES, MAX_DISCUSSION_TARGETS, makeTarget, useDiscussion, type DiscussionTarget } from "./discussion";
 import type { RenderedMark } from "./BlockView";
 import { rangeForTextAnchor, rangeOffset, selectionRect } from "./dom-range";
 import { InfoDialog } from "./InfoDialog";
@@ -234,7 +233,7 @@ export function App() {
 
   const startDiscussion = useCallback((anchor: CommentAnchor, meta?: Pick<DiscussionTarget, "item_id" | "user_note" | "annotation">) => {
     if (!workspace) return;
-    const target: DiscussionTarget = { anchor, ...discussionContext(workspace.document, anchor), ...meta };
+    const target = makeTarget(workspace, { anchor, ...meta });
     const result = chat.addReference(target);
     if (result === "duplicate") {
       notifyToast("该位置已在当前引用中。");
@@ -1131,6 +1130,7 @@ export function App() {
               discussion={chat.available ? {
                 open: discussing, unread: chat.unread, toggle: setDiscussing, start: canDiscuss ? discussEntry : undefined,
                 panel: <DiscussionPanel
+                  request={chat.request} eligible={chat.eligible} revise={chat.revise}
                   targets={chat.targets} parentId={chat.parentId} turns={chat.turns}
                   status={chat.status} waiting={chat.waiting} busy={chat.busy} sending={chat.sending} sendFailed={chat.sendFailed}
                   onAsk={chat.ask} onLocate={locateDiscussion}

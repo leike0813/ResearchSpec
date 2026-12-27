@@ -5,6 +5,32 @@ export const MAX_DISCUSSION_TARGETS = 4;
 export const MAX_DISCUSSION_NOTES = 12000;
 export const MAX_DISCUSSION_QUESTION = 4000;
 
+export const MAX_REVISION_TEXT = 2000;
+export const MAX_REVISION_NOTE = 500;
+export interface RevisionStatus {
+  id: string;
+  turn_id: string;
+  status: "waiting" | "executing" | "verified" | "rejected" | "blocked" | "cancelled" | "expired" | "published";
+}
+
+export function revisionPending(status?: RevisionStatus["status"]) {
+  return status === "waiting" || status === "executing";
+}
+
+export function revisionSource(doc: {
+  blocks: { id: string; kind: string; source_path: string | null }[];
+  comparison?: { base_path: string };
+  pdf?: { pages: { text_ids: string[] }[] };
+}, anchor: DiscussionTarget & { exact_quote: string }) {
+  if (anchor.kind === "image" || (anchor.kind === "text" && anchor.end_block_id) ||
+      !anchor.exact_quote.trim() || anchor.exact_quote.length > MAX_REVISION_TEXT) return;
+  const block = doc.blocks.find(b => b.id === anchor.block_id);
+  const source = block?.source_path;
+  if (!source || block.kind === "image" || source === doc.comparison?.base_path ||
+      /\.pdf$/i.test(source) || doc.pdf?.pages.some(page => page.text_ids.includes(anchor.block_id))) return;
+  return source;
+}
+
 type Position = DiscussionTarget & { snapshot_id: string; mark?: unknown };
 
 // Prefix and suffix describe the surrounding text, not the position.

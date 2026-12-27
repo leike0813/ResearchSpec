@@ -851,7 +851,7 @@
       "replacement_shape": "patch_protocol_block",
       "replacement_scope": {
         "start_snippet": "**Spec:** `docs/design/2026-06-10-390-diff-patch-revision-mode-spec.md`",
-        "end_snippet": "Review-roadmap authority arguments are forbidden on this branch."
+        "end_snippet": "revision-evidence-bundle.json --root revision-authority/\n```"
       }
     },
     {

@@ -194,26 +194,35 @@ void test("standalone helper creates output atomically and emits no file on reje
     const helperPath = path.resolve("src/arsu-converter/revision/apply-revision-patch.mjs");
     await writeFile(basePath, BASE, "utf8");
 
-    const rejected = validPatch();
-    rejected.ops[0] = { ...rejected.ops[0], old_hash: "000000000000" };
-    await writeFile(patchPath, `${JSON.stringify(rejected, null, 2)}\n`, "utf8");
-    const failed = spawnSync(process.execPath, [helperPath, "--base", basePath, "--patch", patchPath, "--output", outputPath], { encoding: "utf8" });
-    assert.equal(failed.status, 4, failed.stderr);
-    assert.equal(await readOptional(outputPath), undefined);
-    assert.ok((JSON.parse(failed.stderr) as { diagnostics: Array<{ code: string }> }).diagnostics.some((item) => item.code === "old_hash_stale"));
-
-    const integrityPatch = { ...patchWithClaimStrengthChange(), authorization_context: "integrity_correction" as const };
-    await writeFile(patchPath, `${JSON.stringify(integrityPatch, null, 2)}\n`, "utf8");
-    const integrityFailed = spawnSync(process.execPath, [helperPath, "--base", basePath, "--patch", patchPath, "--output", outputPath], { encoding: "utf8" });
-    assert.equal(integrityFailed.status, 4, integrityFailed.stderr);
-    assert.equal(await readOptional(outputPath), undefined);
-    assert.ok((JSON.parse(integrityFailed.stderr) as { diagnostics: Array<{ code: string }> }).diagnostics.some((item) => item.code === "authorization_invalid"));
-
-    await writeFile(patchPath, `${JSON.stringify({ ...validPatch(), authorization_context: null }, null, 2)}\n`, "utf8");
-    const nullContextFailed = spawnSync(process.execPath, [helperPath, "--base", basePath, "--patch", patchPath, "--output", outputPath], { encoding: "utf8" });
-    assert.equal(nullContextFailed.status, 4, nullContextFailed.stderr);
-    assert.equal(await readOptional(outputPath), undefined);
-    assert.ok((JSON.parse(nullContextFailed.stderr) as { diagnostics: Array<{ code: string }> }).diagnostics.some((item) => item.code === "authorization_invalid"));
+    const stale = validPatch();
+    stale.ops[0].old_hash = "000000000000";
+    const missingRoadmap = validPatch();
+    Reflect.deleteProperty(missingRoadmap.ops[1], "roadmap_item_ids");
+    const illegalMapping = validPatch();
+    illegalMapping.annotation_mapping.annotations[0] = {
+      ...illegalMapping.annotation_mapping.annotations[0], disposition: "deferred", reason: "Needs more data.",
+    };
+    for (const [patch, code] of [
+      [stale, "old_hash_stale"],
+      [missingRoadmap, "schema_invalid"],
+      [illegalMapping, "annotation_mapping_invalid"],
+      [{ ...validPatch(), base_draft_hash: "000000000000" }, "base_hash_stale"],
+      [{ ...patchWithClaimStrengthChange(), authorization_context: "integrity_correction" }, "authorization_invalid"],
+      [{ ...validPatch(), authorization_context: null }, "authorization_invalid"],
+    ] as const) {
+      const result = applyRevisionPatch({ baseText: BASE, patch });
+      assert.equal(result.ok, false);
+      if (!result.ok) assert.ok(result.diagnostics.some(item => item.code === code), code);
+      await writeFile(patchPath, JSON.stringify(patch), "utf8");
+      const failed = spawnSync(process.execPath, [helperPath, "--base", basePath, "--patch", patchPath,
+        "--output", outputPath, "--report", reportPath], { encoding: "utf8" });
+      assert.equal(failed.status, 4, failed.stderr);
+      const { diagnostics } = JSON.parse(failed.stderr) as { diagnostics: Array<{ code: string }> };
+      assert.ok(diagnostics.some(item => item.code === code), code);
+      assert.equal(await readOptional(outputPath), undefined);
+      assert.equal(await readOptional(reportPath), undefined);
+      assert.equal(await readFile(basePath, "utf8"), BASE);
+    }
 
     await writeFile(patchPath, `${JSON.stringify(validPatch(), null, 2)}\n`, "utf8");
     const applied = spawnSync(process.execPath, [helperPath, "--base", basePath, "--patch", patchPath, "--output", outputPath, "--report", reportPath], { encoding: "utf8" });

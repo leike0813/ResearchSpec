@@ -10,7 +10,12 @@ Replacement scope: `PATCH-003` for `academic-paper`.
 The adapted contract at
 `assets/shared/contracts/patch/revision_patch.schema.json` is the only
 manuscript patch schema. A revision patch is an ARSU revision input/output file,
-not a ResearchSpec framework lifecycle record or lifecycle object.
+not a ResearchSpec framework lifecycle record or lifecycle object. It declares
+`patch_format_version: "2.0"`, a positive `revision_round`, a twelve-character
+lowercase `base_draft_hash`, `revision_rationale`, `emitted_by`, and one or more
+operations. Each operation cites a unique `operation_id`, a target `block_id`, a
+non-empty `roadmap_item_ids` list, and `old_hash` when it targets an existing
+block.
 
 One bounded mechanical application is:
 
@@ -21,8 +26,14 @@ One bounded mechanical application is:
 3. Run `node scripts/apply-revision-patch.mjs --base <base.md-or.qmd> --patch <patch.json>
    --output <revised.md-or.qmd>` and add `--report <summary.json>` only when a derived
    diagnostic summary is useful.
-4. On any preflight failure, correct the inputs or revise manually. The helper
-   creates no partial output and never changes a run and node state or handoff.
+4. On any preflight failure, stop and resolve the missing precondition or
+   conflict before applying. Missing `roadmap_item_ids`, an invalid or
+   incomplete annotation mapping, a mismatched `base_draft_hash`, an unknown
+   block, or a stale `old_hash` fails preflight without creating the revised
+   draft or changing the base manuscript. Resolve the missing material or
+   return to review annotations. Manual edits or another workflow must not
+   bypass these formal revision requirements. The helper creates no partial
+   output and never changes a run and node state or handoff.
 
 An omitted `authorization_context` means review-roadmap semantics. An
 `integrity_correction` patch cites the supplied correction IDs through
@@ -30,8 +41,11 @@ An omitted `authorization_context` means review-roadmap semantics. An
 strength declaration names an accepted ResearchSpec `change_id`, old and new
 stable strengths, direction, and rationale; the helper checks only that shape,
 so the Agent must inspect the accepted change and evidence. Local annotation
-mapping remains the author-disposition record; upstream author-adjudication and
-passport/hash-chain sidecars are outside this contract.
+mapping remains the author-disposition record. Each `annotation_refs` entry must
+resolve to an `implemented` entry in `annotation_mapping`, and non-edit
+dispositions carry the answer, reason, or successor required by the schema.
+Upstream author-adjudication and passport/hash-chain sidecars are outside this
+contract.
 
 Untouched anchored blocks remain byte-identical under helper application. That
 mechanical guarantee says nothing about whether edited text answers the review.
@@ -40,7 +54,7 @@ ordinary protected manuscript bytes unless an operation explicitly targets the
 containing anchored block; the output keeps the `.qmd` extension.
 The current manuscript, response to reviewers, optional patch/summary, and
 external review material may inform a formal revision Gate, but a human records
-the verdict in the owning run the owning node instance.
+the verdict in the owning node instance.
 
 Annotation intake material is private under `work/annotation-intake/` by
 default. Cross-node patch, manuscript, annotation, response, or report files
@@ -55,45 +69,6 @@ Current ResearchSpec owners:
 - `researchspec/runs/<run-id>/handoff.md`
 - `researchspec/runs/<run-id>/nodes/<node-instance>.yaml`
 <!--/rs:PATCH-003-->
-
-**Structural scope escalation:** current #670 rounds remain patch-based. If the
-authorized scopes cannot express the intended change, stop and collect a new
-explicit author sidecar with exact expanded targets, or narrow the edit.
-Historical full re-emission remains a visibly separate legacy workflow; it
-cannot emit a current 1.3 authorization PASS witness or appear as a current
-Revision-Evidence Bundle round.
-
-## Current authorization rules (#670)
-
-- The current CLI rejects patch 1.0. Archived 1.0 schema/runtime live only
-  under `shared/contracts/patch/legacy/v1_0/` and `scripts/legacy/`.
-- Every review op cites only `will_address` items and stays inside their exact
-  authorized block/operation subsets.
-- Declined items authorize neither work nor claim movement. An overlapping
-  target requires an exact, single-use collateral authorization for every
-  declined item on that target.
-- Every registered claim surface remains exact or uses one exact single-use
-  author-approved replacement (manifest, claim, surface, block, hashes, text,
-  rungs, direction). `will_address` alone is not claim authority.
-- The report always discloses
-  `unregistered_claim_drift_review_required: true`; unregistered semantic
-  movement remains an E6 review surface.
-- An all-declined round is a `review_noop`: no patch/report and byte-identical
-  pre/post drafts.
-- An integrity correction list and an integrity-gate result are proposal
-  evidence only. The exact writer-emitted patch must be separately approved
-  through explicit author input binding its `revision_patch_sha256` and exact
-  targets/operations.
-- Integrity apply requires both `--integrity-issue-list` and
-  `--integrity-authorization`. `stop_without_write` grants no operation, and a
-  substituted patch invalidates the hash-bound sidecar before any write.
-
-Validate the accumulated bundle before re-review/final integrity:
-
-```bash
-python scripts/revision_roadmap.py validate-bundle \
-    revision-evidence-bundle.json --root revision-authority/
-```
 
 ## Marker lifecycle (one rule for all marker kinds)
 

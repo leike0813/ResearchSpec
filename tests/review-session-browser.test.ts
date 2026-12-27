@@ -640,7 +640,7 @@ for (const width of [1280, 390]) {
         window.fetch = async (url, options) => {
           if (url === '/discussion') {
             const message = JSON.parse(options.body);
-            if (message.action === 'ask') attempts.push(message.id);
+            if (message.action === 'ask' || message.action === 'revision_request') attempts.push(message.id);
             if (window.offline) throw new TypeError('offline');
           }
           return realFetch(url, options);
@@ -674,6 +674,24 @@ for (const width of [1280, 390]) {
       assert.deepEqual(follow.references, first.references);
       await agent({ action: "reply", id: follow.id, answer: "核对摘要。" });
       await until("document.querySelectorAll('.discussion-actions').length === 2");
+      await evaluate("el('.revision-open').click()");
+      await until("!!el('.revision-editor textarea')");
+      await evaluate("document.querySelectorAll('.revision-editor input')[1].click()");
+      for (const [index, text] of ["Speed improved by 30%.", "精简措辞", "数值不变"].entries()) {
+        await evaluate("document.querySelectorAll('.revision-editor textarea')[" + String(index) + "].focus()");
+        await send("Input.insertText", { text });
+      }
+      await evaluate("el('.revision-editor .btn-primary').click()");
+      await until("!!el('.revision-editor del')");
+      assert.equal(await evaluate("attempts.length"), 3);
+      await evaluate("el('.revision-editor .btn-primary').click()");
+      await until("!!el('.revision-status button')");
+      const suggestion = await agent({ action: "wait", after: 0 });
+      assert.equal(suggestion.event, "revision_request");
+      assert.equal((suggestion.anchor as { block_id: string }).block_id, results.id);
+      await evaluate("el('.revision-status button').click()");
+      await until("!el('.revision-status button')");
+      assert.equal((await agent({ action: "revision_status", id: suggestion.id })).status, "cancelled");
       await evaluate("el('.discussion-actions .discuss-card').click()");
       await until("el('.discussion-edit .btn-primary')?.disabled");
       await evaluate("document.querySelectorAll('.discussion-edit input')[1].click(); el('#discussion-note').select()");
@@ -687,6 +705,7 @@ for (const width of [1280, 390]) {
       assert.equal(comments.length, 1);
       assert.equal(comments[0].anchor.block_id, results.id);
       assert.equal(comments[0].body, "核对实验结果中的百分比。");
+      assert.equal(await evaluate("attempts.length"), 4);
       assert.doesNotMatch(exported, /摘要和结果一致吗|请核对增幅|具体改哪一处/);
     } else {
       await key("Enter", 13);

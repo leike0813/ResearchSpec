@@ -96,6 +96,53 @@ void test("frozen item references bind the actual block and quote", () => {
   } finally { chat.end(); }
 });
 
+void test("revision requests are advisory, bounded, cancellable and subordinate to receipts", async t => {
+  const f = await fixture();
+  const { sessionId } = f.session;
+  t.after(async () => { await f.session.close(); await revokeReviewSession(f.root, sessionId); });
+  const agent = (action: unknown) => reviewDiscussionCommand(f.root, sessionId, action);
+  const wait = { action: "wait", after: 0 };
+  assert.equal(f.workspace.schema_version, "2");
+  const { workspace_id, snapshot_id, document } = f.workspace;
+  const block = document.blocks[1];
+  const anchor = { kind: "whole", block_id: block.id, snapshot_id, exact_quote: block.text, prefix: "", suffix: "", resource_id: null };
+  const ask = { action: "ask", id: randomUUID(), anchor, question: "Explain", user_note: "private note" };
+  const proposal = { action: "revision_request", id: randomUUID(), turn_id: ask.id, workspace_id, snapshot_id,
+    anchor, replacement: "New sentence", reason: "Clarity", impact: "Wording only" };
+  assert.ok((await f.discuss(ask)).ok);
+  assert.equal((await f.discuss(proposal)).status, 409);
+  const question = await agent(wait);
+  await agent({ action: "reply", id: question.id, answer: "Advice only" });
+  for (const bad of [{ workspace_id: "other" }, { snapshot_id: "old" }, { anchor: { ...anchor, block_id: document.blocks[2].id } },
+    { approved: true }, { command: "write" }, { destination: "paper.md" }, { replacement: "a".repeat(2001) },
+    { replacement: block.text }, { turn_id: randomUUID() }, { action: "revision_status", report: "executing" }])
+    assert.equal((await f.discuss({ ...proposal, ...bad })).status, 400);
+  assert.ok((await f.discuss(proposal)).ok);
+  assert.equal((await f.discuss({ ...proposal, impact: "changed" })).status, 409);
+  assert.equal((await f.discuss({ ...ask, id: randomUUID() })).status, 409);
+  assert.ok((await f.post({ submission_id: randomUUID(), result: f.result() })).ok);
+  assert.equal((await agent(wait)).event, "review_saved");
+  const after = { ...wait, after: 1 };
+  const event = await agent(after);
+  assert.equal(event.event, "revision_request");
+  assert.deepEqual(event.source, f.workspace.source.files[0]);
+  assert.ok(!("cursor" in event || "user_note" in event || "answer" in event));
+  assert.notEqual(event.id, proposal.id);
+  assert.ok((await f.discuss(proposal)).ok);
+  assert.deepEqual(await agent(after), event);
+  assert.ok((await f.discuss({ action: "cancel_revision", id: proposal.id })).ok);
+  assert.ok((await f.discuss({ ...proposal, id: randomUUID() })).ok);
+  const next = await agent(after);
+  const report = { action: "revision_status", id: event.id, report: "rejected" };
+  await assert.rejects(agent(report));
+  assert.equal((await agent({ ...report, id: next.id })).status, "rejected");
+  assert.ok((await f.discuss({ ...proposal, id: randomUUID() })).ok);
+  const last = await agent(after);
+  await assert.rejects(agent({ ...report, id: last.id, report: "executing", destination: "out.md" }), /revision_source_changed/);
+  assert.equal((await agent({ ...report, id: last.id, report: "blocked" })).status, "blocked");
+  assert.deepEqual(await readdir(f.root), ["reviews"]);
+});
+
 void test("discussion authenticates separate roles, retries one frozen question and preserves receipt delivery", { timeout: 10000 }, async t => {
   const f = await fixture();
   t.after(() => f.session.close());
@@ -444,14 +491,21 @@ void test("LAN discussion requires a fresh opt-in and never exposes the coordina
   const block = f.workspace.document.blocks[1];
   const anchor = { kind: "whole", snapshot_id: f.workspace.snapshot_id, block_id: block.id, exact_quote: block.text,
     resource_id: null, prefix: "", suffix: "" };
-  assert.equal((await http("/discussion", { action: "ask", id: randomUUID(), anchor, question: "Why?" }, headers)).status, 200);
+  const turn_id = randomUUID();
+  assert.equal((await http("/discussion", { action: "ask", id: turn_id, anchor, question: "Why?" }, headers)).status, 200);
   const command = (data: unknown) => reviewDiscussionCommand(f.root, session.sessionId, data);
   const event = await command(wait);
   assert.equal(event.event, "discussion_question");
   await command({ action: "reply", id: event.id, answer: "Check the evidence." });
   const answer = JSON.parse((await http("/discussion", state, headers)).text) as { turns: { answer: string }[] };
   assert.equal(answer.turns[0].answer, "Check the evidence.");
+  const proposal = { action: "revision_request", turn_id, id: randomUUID(), anchor, snapshot_id: f.workspace.snapshot_id,
+    workspace_id: f.workspace.workspace_id, replacement: "Revised text", reason: "Clarity", impact: "Local" };
+  assert.equal((await http("/discussion", proposal, headers)).status, 200);
+  const requestEvent = await command(wait);
+  assert.equal(requestEvent.event, "revision_request");
   await revokeReviewSession(f.root, session.sessionId);
+  await assert.rejects(command({ action: "revision_status", id: requestEvent.id, report: "executing", destination: "out.md" }));
   assert.notEqual((await http("/discussion", state, headers)).status, 200);
   await assert.rejects(resumeReviewSession(f.root, session.sessionId));
   await session.close();
