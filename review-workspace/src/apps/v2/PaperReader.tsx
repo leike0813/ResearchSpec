@@ -15,7 +15,10 @@ import type { ReviewBlock } from "../../core/types";
 import { BlockView, type RenderedMark } from "./BlockView";
 import { useV2Store } from "./store";
 
-interface PaperReaderProps {
+import { PdfPages, type PdfFit } from "./PdfPages";
+
+export interface PaperReaderProps {
+  onPdfJump(blockId: string, focus?: boolean): void;
   marksByBlock: Map<string, RenderedMark[]>;
   currentHitBlockId: string | null;
   flashingBlockId: string | null;
@@ -54,6 +57,7 @@ function groupBlocks(blocks: ReviewBlock[]): ReviewBlock[][] {
 }
 
 export function PaperReader({
+  onPdfJump,
   marksByBlock,
   currentHitBlockId,
   flashingBlockId,
@@ -87,6 +91,10 @@ export function PaperReader({
     const saved = storageGet("researchspec:paper-style").value;
     return saved === "thesis" || saved === "comfortable" ? saved : "academic";
   });
+  const pdfVisible = useV2Store(s => s.pdfVisible);
+  const page = useV2Store(s => s.pdfPage);
+  const [pdfFit, setPdfFit] = useState<PdfFit>("width");
+  const pdf = workspace?.document.pdf;
   const [fit, setFit] = useState(false);
   const [white, setWhite] = useState(() => storageGet("researchspec:white-paper").value !== "off");
   const fullscreen = async () => {
@@ -285,7 +293,7 @@ export function PaperReader({
       );
     }
 
-    return renderSequence(doc.blocks, "seq");
+    return renderSequence(doc.pdf ? doc.blocks.filter(b => !indexes.pdfPages.has(b.id)) : doc.blocks, "seq");
   };
 
   const paperClass = [
@@ -344,6 +352,37 @@ export function PaperReader({
             </>
           )}
 
+          {pdf && workspace.source.format !== "pdf" && <div className="segmented">
+            {[false, true].map(show => <button type="button" key={String(show)}
+              className={"segmented-btn" + (pdfVisible === show ? " on" : "")} aria-pressed={pdfVisible === show}
+              onClick={() => useV2Store.setState({ pdfVisible: show, pendingSelection: null, docHitIndex: 0 })}>
+              {show ? "PDF 原稿" : "LaTeX 排版"}
+            </button>)}
+          </div>}
+          {pdf && pdfVisible ? <>
+            <div className="tb-group">
+              <input key={page} className="pdf-number zoom-val" type="number" aria-label="跳转页码"
+                min={1} max={pdf.pages.length} defaultValue={page}
+                onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }}
+                onBlur={event => {
+                  const next = pdf.pages[event.currentTarget.valueAsNumber - 1];
+                  if (next) onPdfJump(next.image_id, true);
+                  else event.currentTarget.value = String(page);
+                }} />
+              <span className="nav-counter">/ {pdf.pages.length}</span>
+            </div>
+            <button type="button" id="fit" className="btn btn-ghost btn-xs" aria-pressed={pdfFit === "width"} onClick={() => setPdfFit("width")}>适宽</button>
+            <button type="button" id="fit-page" className="btn btn-ghost btn-xs" aria-pressed={pdfFit === "page"} onClick={() => setPdfFit("page")}>整页</button>
+            <div className="tb-group">
+              <button type="button" id="minus" className="icon-btn icon-btn-xs" aria-label="缩小原页" disabled={pdfFit === 25}
+                onClick={() => setPdfFit(Math.max(25, (typeof pdfFit === "number" ? pdfFit : 100) - 25))}><Minus size={14} /></button>
+              <button type="button" className="zoom-val" id="zoom" title="恢复实际大小" onClick={() => setPdfFit(100)}>
+                {typeof pdfFit === "number" ? pdfFit : 100}%
+              </button>
+              <button type="button" id="plus" className="icon-btn icon-btn-xs" aria-label="放大原页" disabled={pdfFit === 300}
+                onClick={() => setPdfFit(Math.min(300, (typeof pdfFit === "number" ? pdfFit : 100) + 25))}><Plus size={14} /></button>
+            </div>
+          </> : <>
           <select aria-label="正文排版" className="zoom-val" value={style} onChange={event => {
             setStyle(event.target.value);
             storageSet("researchspec:paper-style", event.target.value);
@@ -386,6 +425,7 @@ export function PaperReader({
             </button>
           </div>
 
+          </>}
           <button className="icon-btn icon-btn-xs" type="button" aria-label="切换全屏" title="切换全屏" onClick={() => void fullscreen()}>
             <Maximize2 size={14} />
           </button>
@@ -436,18 +476,22 @@ export function PaperReader({
         </div>
       </div>
 
-      <div ref={scrollRef} className="reader-scroll" id="paper-scroll" tabIndex={-1}>
+      <div ref={scrollRef} className={pdfVisible ? "reader-scroll pdf-scroll" : "reader-scroll"} id="paper-scroll" tabIndex={-1}>
         <article
           ref={paperRef}
-          className={paperClass}
+          className={pdfVisible ? "pdf-document" : paperClass}
           id="paper"
           aria-label="审阅文稿"
         >
+          {pdfVisible && pdf ? <PdfPages key={workspace.snapshot_id} fit={pdfFit} scrollRef={scrollRef}
+            marksByBlock={marksByBlock} currentHitBlockId={currentHitBlockId} registerBlockEl={registerBlockEl}
+            onOpenMarks={onOpenMarks} onDiscussBlock={onDiscussBlock} /> : <>
           {(!workspace.document.blocks[0] || workspace.document.blocks[0].kind !== "heading") && <h1>{workspace.title}</h1>}
           {workspace.source.capture_limitations.length > 0 && (
             <p className="kind-note">{workspace.source.capture_limitations.join("；")}</p>
           )}
           {renderPaperBody()}
+          </>}
         </article>
       </div>
     </>

@@ -10,6 +10,10 @@ import {
   ReviewWorkspaceItemSchema,
 } from "./contracts.js";
 import { checkTextAnchorSpan, type SpanDocument } from "./flow-span.js";
+import { pdfContractErrors } from "./pdf-contract.js";
+
+export { pdfContractErrors, pdfSpanError } from "./pdf-contract.js";
+export type { PdfDocument, PdfPage, PdfWord } from "./pdf-contract.js";
 
 const Id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
 const Hash = z.string().regex(/^[a-f0-9]{64}$/);
@@ -128,6 +132,33 @@ export const ReviewAlignmentSchema = z.strictObject({
 export const ReviewTextFormatSchema = z.enum(["markdown", "quarto", "latex", "latex-project", "plain"]);
 export const ReviewDocumentFormatSchema = z.enum([...ReviewTextFormatSchema.options, "qmd", "html", "docx", "pdf"]);
 
+const PdfWordSchema = z.strictObject({
+  block_id: Id,
+  start: NonNegativeInteger,
+  end: z.number().int().positive(),
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  width: z.number().positive().max(1),
+  height: z.number().positive().max(1),
+});
+const PdfPageSchema = z.strictObject({
+  number: z.number().int().positive(),
+  width: z.number().positive(),
+  height: z.number().positive(),
+  crop: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]),
+  image_id: Id,
+  text_ids: z.array(Id),
+  words: z.array(PdfWordSchema),
+  ambiguous: z.boolean(),
+  image_sha256: Hash,
+});
+const PdfDocumentSchema = z.strictObject({
+  source_path: RelativePath,
+  sha256: Hash,
+  pages: z.array(PdfPageSchema).min(1),
+});
+
 const ManuscriptReferenceSchema = z.discriminatedUnion("origin", [
   z.strictObject({ origin: z.literal("spec"), manuscript_id: StableIdSchema }),
   z.strictObject({ origin: z.literal("standalone"), manuscript_id: z.string().regex(STANDALONE_MANUSCRIPT_ID) }),
@@ -150,6 +181,7 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
   }),
   document: z.strictObject({
     blocks: z.array(ReviewBlockSchema).min(1),
+    pdf: PdfDocumentSchema.optional(),
     item_locations: z.array(ReviewItemLocationSchema).optional(),
     comparison: ReviewComparisonSchema.optional(),
     bilingual: ReviewAlignmentSchema.optional(),
@@ -172,6 +204,8 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
   if (!unique(workspace.items.map((item) => item.item_id))) context.addIssue({ code: "custom", message: "Duplicate item ID.", path: ["items"] });
   const assets = new Set(workspace.assets.map((asset) => asset.id));
   const paths = new Set(workspace.source.files.map((file) => file.path));
+  const pdf = workspace.document.pdf;
+  const pdfPageImages = new Set(pdf?.pages.map((page) => page.image_id) ?? []);
   const tableCells = new Map<string, ReviewBlock["table"]>();
   const seenFlows = new Set<number>();
   const seenTables = new Set<number>();
@@ -182,7 +216,7 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
       seenFlows.clear();
       seenTables.clear();
     }
-    if (block.kind === "image" && block.resource_id && !assets.has(block.resource_id)) context.addIssue({ code: "custom", message: "Missing image asset.", path: ["document", "blocks", index, "resource_id"] });
+    if (block.kind === "image" && block.resource_id && !assets.has(block.resource_id) && !pdfPageImages.has(block.id)) context.addIssue({ code: "custom", message: "Missing image asset.", path: ["document", "blocks", index, "resource_id"] });
     if (block.source_path && !paths.has(block.source_path)) context.addIssue({ code: "custom", message: "Block source path not captured.", path: ["document", "blocks", index, "source_path"] });
     if (block.table) {
       const key = `${String(block.table.id)}:${String(block.table.row)}:${String(block.table.column)}`;
@@ -261,6 +295,16 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
         context.addIssue({ code: "custom", message: "Comparison row does not pair matching source blocks.", path: ["document", "comparison", "rows", index] });
       }
     });
+  }
+  if (pdf) {
+    for (const issue of pdfContractErrors(pdf, {
+      blocks: workspace.document.blocks,
+      files: workspace.source.files,
+      source: workspace.source,
+      assetIds: workspace.assets.map((asset) => asset.id),
+    })) {
+      context.addIssue({ code: "custom", message: issue.message, path: ["document", "pdf", ...issue.path] });
+    }
   }
 });
 

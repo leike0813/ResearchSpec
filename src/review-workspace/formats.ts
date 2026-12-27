@@ -9,6 +9,8 @@ import { unzipSync } from "fflate";
 
 import { resolveBoundaryPath } from "../core/runtime/boundary-path.js";
 import { readReviewPandocAst, reviewBlocksFromHostHtml, reviewBlocksFromHostLatex } from "./host.js";
+import type { PdfDocument } from "./pdf-contract.js";
+import { renderNativePdf } from "./pdf-render.js";
 import { isReviewImage, prepareReviewImages, readFrozenSource, reviewImageIndex, REVIEW_IMAGE_EXTENSIONS, type FrozenSourceSet } from "./prepare.js";
 import { localImagePath, reviewBlocksFromMarkdown, reviewBlocksFromPandocAst, reviewImageReferencesFromMarkdown, reviewImageReferencesFromPandocAst } from "./render.js";
 import type { ReviewBlock, ReviewWorkspaceV2 } from "./v2.js";
@@ -48,6 +50,15 @@ export interface PrepareReviewDocumentInput {
   frozen: FrozenSourceSet;
   sourcePath?: string;
   format: ReviewDocumentFormat;
+  reflowPdf?: boolean;
+}
+
+export interface PreparedReviewDocument {
+  blocks: ReviewBlock[];
+  assets: ReviewWorkspaceV2["assets"];
+  pdf?: PdfDocument;
+  pdfImages?: Record<string, string>;
+  pdfWarning?: string;
 }
 
 export interface ReviewSourceDocument {
@@ -118,10 +129,7 @@ function latexImages(source: string): string[] {
   return references;
 }
 
-export async function prepareReviewDocument(input: PrepareReviewDocumentInput): Promise<{
-  blocks: ReviewBlock[];
-  assets: ReviewWorkspaceV2["assets"];
-}> {
+export async function prepareReviewDocument(input: PrepareReviewDocumentInput): Promise<PreparedReviewDocument> {
   const sourcePath = input.sourcePath ?? input.frozen.entry_path;
   const source = await readFrozenDocument(input.workRoot, input.frozen, sourcePath);
   const imageIds = reviewImageIndex(input.frozen);
@@ -167,38 +175,19 @@ export async function prepareReviewDocument(input: PrepareReviewDocumentInput): 
     }
     case "pdf": {
       return withTempDocument(".pdf", source.bytes, async (pdfPath, temporaryRoot) => {
-        const stdout = await runTool("pdftotext", ["-layout", "-enc", "UTF-8", pdfPath, "-"], "PDF review requires local pdftotext");
-        const pages = splitPdfPages(stdout);
-        if (pages.length === 0) throw new Error("The frozen PDF contains no pages.");
-        const blocks: ReviewBlock[] = [];
-        const assets: ReviewWorkspaceV2["assets"] = [];
-        let renderedBytes = 0;
-        for (const [index, page] of pages.entries()) {
-          const pageNumber = index + 1;
-          const paragraphs = page
-            .replace(/\r\n?/g, "\n")
-            .split(/\n\s*\n/)
-            .map((paragraph) => paragraph.replace(/^\n+|\n+$/g, ""))
-            .filter((paragraph) => paragraph.trim().length > 0);
-          if (paragraphs.length > 0) {
-            for (const paragraph of paragraphs) {
-              blocks.push(makeBlock("b" + String(blocks.length + 1), "paragraph", paragraph, source.path, "第 " + String(pageNumber) + " 页"));
-            }
-            continue;
-          }
-          const outputPrefix = path.join(temporaryRoot, "page-" + String(pageNumber));
-          await runTool("pdftoppm", ["-f", String(pageNumber), "-l", String(pageNumber), "-singlefile", "-png", "-scale-to", "1800", pdfPath, outputPrefix],
-            "PDF page " + String(pageNumber) + " has no extractable text and requires pdftoppm");
-          const bytes = await readFile(outputPrefix + ".png");
-          if (bytes.length > MAX_IMAGE_BYTES) throw new Error("Rendered PDF page exceeds 10 MiB: page " + String(pageNumber));
-
-          renderedBytes += bytes.length;
-          if (renderedBytes > MAX_TOOL_OUTPUT) throw new Error("Rendered PDF pages exceed 64 MiB. Review a smaller page range.");
-          const id = "page-" + String(pageNumber);
-          assets.push({ id, mime: "image/png", base64: bytes.toString("base64"), source_path: source.path });
-          blocks.push(makeBlock("b" + String(blocks.length + 1), "image", "第 " + String(pageNumber) + " 页无可选文字。", source.path, "仅可整页批注", id));
+        if (input.reflowPdf) {
+          return preparePdfTextLayout({ pdfPath, sourcePath: source.path, temporaryRoot });
         }
-        return { blocks, assets };
+        const native = await renderNativePdf({ pdfPath, sourcePath: source.path, sha256: sha256(source.bytes), temporaryRoot });
+        if (native.ok) {
+          return { blocks: native.blocks, assets: [], pdf: native.pdf, pdfImages: native.pdfImages };
+        }
+        try {
+          return await preparePdfTextLayout({ pdfPath, sourcePath: source.path, temporaryRoot, warning: native.warning });
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : String(error);
+          throw new Error(native.warning + " 无法生成文字或页图：" + detail);
+        }
       });
     }
     case "latex":
@@ -321,6 +310,57 @@ function referencedImages(blocks: ReviewBlock[]): Set<string> {
 function splitPdfPages(output: string): string[] {
   if (!output.includes("\f")) return output.length > 0 ? [output] : [];
   return output.split("\f").slice(0, -1);
+}
+
+/** Legacy -layout text path for bilingual pairing, --inspect, --pdf-text and safe fallback. */
+async function preparePdfTextLayout(input: {
+  pdfPath: string;
+  sourcePath: string;
+  temporaryRoot: string;
+  warning?: string;
+}): Promise<PreparedReviewDocument> {
+  const stdout = await runTool("pdftotext", ["-layout", "-enc", "UTF-8", input.pdfPath, "-"], "PDF review requires local pdftotext");
+  const pages = splitPdfPages(stdout);
+  if (pages.length === 0) throw new Error("The frozen PDF contains no pages.");
+  const blocks: ReviewBlock[] = [];
+  const assets: ReviewWorkspaceV2["assets"] = [];
+  let renderedBytes = 0;
+  let deliverable = 0;
+  for (const [index, page] of pages.entries()) {
+    const pageNumber = index + 1;
+    const paragraphs = page
+      .replace(/\r\n?/g, "\n")
+      .split(/\n\s*\n/)
+      .map((paragraph) => paragraph.replace(/^\n+|\n+$/g, ""))
+      .filter((paragraph) => paragraph.trim().length > 0);
+    if (paragraphs.length > 0) {
+      for (const paragraph of paragraphs) {
+        blocks.push(makeBlock("b" + String(blocks.length + 1), "paragraph", paragraph, input.sourcePath, "第 " + String(pageNumber) + " 页"));
+        deliverable += 1;
+      }
+      continue;
+    }
+    const outputPrefix = path.join(input.temporaryRoot, "layout-" + String(pageNumber));
+    try {
+      await runTool("pdftoppm", ["-f", String(pageNumber), "-l", String(pageNumber), "-singlefile", "-png", "-scale-to", "1800", input.pdfPath, outputPrefix],
+        "PDF page " + String(pageNumber) + " has no extractable text and requires pdftoppm");
+      const bytes = await readFile(outputPrefix + ".png");
+      if (bytes.length > MAX_IMAGE_BYTES) throw new Error("Rendered PDF page exceeds 10 MiB: page " + String(pageNumber));
+      renderedBytes += bytes.length;
+      if (renderedBytes > MAX_TOOL_OUTPUT) throw new Error("Rendered PDF pages exceed 64 MiB. Review a smaller page range.");
+      const id = "page-" + String(pageNumber);
+      assets.push({ id, mime: "image/png", base64: bytes.toString("base64"), source_path: input.sourcePath });
+      const note = "可按区域标注";
+      blocks.push(makeBlock("b" + String(blocks.length + 1), "image", "第 " + String(pageNumber) + " 页无可选文字。", input.sourcePath, note, id));
+      deliverable += 1;
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      blocks.push(makeBlock("b" + String(blocks.length + 1), "paragraph", "", input.sourcePath,
+        "第 " + String(pageNumber) + " 页无可选文字，无法渲染页面图像：" + reason));
+    }
+  }
+  if (deliverable === 0) throw new Error("The frozen PDF has no extractable text or renderable pages.");
+  return { blocks, assets, pdfWarning: input.warning };
 }
 
 function docxImages(bytes: Buffer, sourcePath: string): ImageBundle {

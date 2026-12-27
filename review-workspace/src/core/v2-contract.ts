@@ -1,4 +1,5 @@
 import { STABLE_ID, STANDALONE_MANUSCRIPT_ID } from "../../../src/core/contracts/identifiers";
+import { pdfContractErrors } from "../../../src/review-workspace/pdf-contract";
 import { validateFlowTextAnchor } from "./flow-anchor";
 import { isValidImageAnchor } from "./image-mark-math";
 import type {
@@ -155,11 +156,11 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
     if (!isStringArray(value.source.capture_limitations)) errors.push("source.capture_limitations 必须是字符串数组。");
   }
 
-  const blockRefs: Array<{ index: number; kind: unknown; resource_id: unknown; source_path: unknown }> = [];
+  const blockRefs: Array<{ index: number; id: unknown; kind: unknown; resource_id: unknown; source_path: unknown }> = [];
   if (!isObject(value.document) || !Array.isArray(value.document.blocks) || value.document.blocks.length === 0) {
     errors.push("document.blocks 至少需要一个块。");
   } else {
-    rejectUnknown(value.document, ["blocks", "item_locations", "comparison", "bilingual"], "document", errors);
+    rejectUnknown(value.document, ["blocks", "pdf", "item_locations", "comparison", "bilingual"], "document", errors);
     const validIndex = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
     value.document.blocks.forEach((block, index) => {
       const p = `document.blocks[${index}]`;
@@ -216,7 +217,7 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
       if (block.resource_id !== null && !isId(block.resource_id)) errors.push(`${p}.resource_id 无效。`);
       if (block.kind === "image" && !block.resource_id) errors.push(`${p} 图片块必须带 resource_id。`);
       if (!isNullableString(block.note)) errors.push(`${p}.note 必须是字符串或 null。`);
-      blockRefs.push({ index, kind: block.kind, resource_id: block.resource_id ?? null, source_path: block.source_path });
+      blockRefs.push({ index, id: block.id, kind: block.kind, resource_id: block.resource_id ?? null, source_path: block.source_path });
     });
     const blockIds = value.document.blocks.map((block) => (isObject(block) ? block.id : undefined));
     if (new Set(blockIds).size !== blockIds.length) errors.push("document.blocks 存在重复 ID。");
@@ -292,11 +293,21 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
     if (!isNonEmpty(value.workflow.handoff_instruction)) errors.push("workflow.handoff_instruction 必须非空。");
   }
 
+  const doc = isObject(value.document) ? value.document : null;
+  const rawPdf = doc?.pdf;
+  const virtualImageIds = new Set<string>();
+  if (isObject(rawPdf) && Array.isArray(rawPdf.pages)) {
+    for (const page of rawPdf.pages) {
+      if (isObject(page) && typeof page.image_id === "string") virtualImageIds.add(page.image_id);
+    }
+  }
+
   const assetSet = new Set(assetIds);
   const pathSet = new Set(sourcePaths);
   for (const ref of blockRefs) {
     const p = `document.blocks[${ref.index}]`;
-    if (ref.kind === "image" && typeof ref.resource_id === "string" && !assetSet.has(ref.resource_id)) {
+    const virtualImage = ref.kind === "image" && typeof ref.id === "string" && virtualImageIds.has(ref.id);
+    if (ref.kind === "image" && typeof ref.resource_id === "string" && !assetSet.has(ref.resource_id) && !virtualImage) {
       errors.push(`${p} 引用的图片资源不存在。`);
     }
     if (typeof ref.source_path === "string" && !pathSet.has(ref.source_path)) {
@@ -311,7 +322,6 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
     });
   }
 
-  const doc = isObject(value.document) ? value.document : null;
   const displayBlocks = doc && Array.isArray(doc.blocks) ? doc.blocks : [];
   if (doc && doc.item_locations !== undefined) {
     if (!Array.isArray(doc.item_locations)) {
@@ -446,6 +456,18 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
           errors.push("document.comparison.rows 必须覆盖每个块一次。");
         }
       }
+    }
+  }
+
+  if (rawPdf !== undefined) {
+    const files: unknown[] = isObject(value.source) && Array.isArray(value.source.files) ? value.source.files : [];
+    for (const issue of pdfContractErrors(rawPdf, {
+      blocks: Array.isArray(doc?.blocks) ? doc.blocks : [],
+      files,
+      source: value.source, assetIds,
+    })) {
+      const suffix = issue.path.length > 0 ? `.${issue.path.join(".")}` : "";
+      errors.push(`document.pdf${suffix} ${issue.message}`);
     }
   }
 

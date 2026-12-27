@@ -81,7 +81,11 @@ from the selected instructions or `show procedure:academic-paper` for ordinary
 annotation. The generic tool automatically embeds readable local images
 referenced by the manuscript inside the project and outside `researchspec/`.
 Pass included files and Revision Master images with `--source`. Inspect warnings
-before launch. Prepared offline HTML remains usable. Preparation returns the
+before launch. PDF review uses local Poppler to freeze original pages and word boxes. Retain
+`pdf-pages.json` beside `workspace.json` and use `offline_path` for offline review.
+Only pass `--linked-pdf FILE` for a confirmed existing LaTeX output. Never compile
+or infer a match. Page coordinates identify frozen evidence, not source offsets.
+Prepared offline HTML remains usable. Preparation returns the
 retained `workspace_path`, warnings and `session_args` and never starts a listener.
 For generic review, use `--continue-from PROJECT_RELATIVE_WORKSPACE_JSON` for
 an established manuscript across revisions, format changes or separate reviews.

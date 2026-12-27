@@ -12,8 +12,9 @@ export function isPoint(value: unknown): value is ReadingPoint {
 export function useReading(scroll: RefObject<HTMLElement | null>, paper: RefObject<HTMLElement | null>,
   getBlock: (id: string) => HTMLElement | null) {
   const workspace = useV2Store(s => s.workspace);
+  const pdfVisible = useV2Store(s => s.pdfVisible);
   const current = useRef<ReadingPoint | null>(null);
-  const key = workspace ? "researchspec:reading:" + JSON.stringify([workspace.workspace_id, workspace.snapshot_id]) : "";
+  const key = workspace ? "researchspec:reading:" + JSON.stringify([workspace.workspace_id, workspace.snapshot_id]) + (pdfVisible ? ":pdf" : "") : "";
   const navigate = useRef<(point: ReadingPoint, focus: boolean, jump: boolean) => void>(() => {});
 
   useLayoutEffect(() => {
@@ -43,7 +44,7 @@ export function useReading(scroll: RefObject<HTMLElement | null>, paper: RefObje
       for (const y of [0.23, 0.28, 0.18, 0.4, 0.55, 0.1, 0.75]) {
         for (const x of rightSide ? [0.75, 0.25, 0.5] : [0.25, 0.75, 0.5]) {
           const top = box.top + sc.clientHeight * y;
-          const node = document.elementFromPoint(page.left + page.width * x, top)?.closest<HTMLElement>("[data-block-wrap]");
+          const node = document.elementFromPoint(pdfVisible ? box.left + sc.clientWidth * x : page.left + page.width * x, top)?.closest<HTMLElement>(pdfVisible ? ".pdf-page" : "[data-block-wrap]");
           const block = node?.dataset.blockWrap;
           if (!node || !block || !sheet.contains(node)) continue;
           const rect = node.getBoundingClientRect();
@@ -51,6 +52,8 @@ export function useReading(scroll: RefObject<HTMLElement | null>, paper: RefObje
             offset: Math.max(0, Math.min(1, (top - rect.top) / Math.max(1, rect.height))) };
           const currentSectionId = indexes.sections.get(block) ?? null;
           const state = useV2Store.getState();
+          const pageNumber = indexes.pdfPages.get(block);
+          if (pageNumber && pageNumber !== state.pdfPage) useV2Store.setState({ pdfPage: pageNumber });
           if (state.readPercent !== readPercent || state.currentSectionId !== currentSectionId)
             useV2Store.setState({ readPercent, currentSectionId });
           clearTimeout(timer);
@@ -72,8 +75,9 @@ export function useReading(scroll: RefObject<HTMLElement | null>, paper: RefObje
         if (node && node.getClientRects().length) {
           const target = jump ? node.querySelector(".discussion-quote, mark.active, .search-hit") ?? node : node;
           const rect = target.getBoundingClientRect();
+          if (pdfVisible && jump && target !== node) sc.scrollLeft += rect.left + rect.width / 2 - sc.getBoundingClientRect().left - sc.clientWidth / 2;
           sc.scrollTop += rect.top + point.offset * rect.height - sc.getBoundingClientRect().top - point.viewport * sc.clientHeight;
-          if (focus) (node.matches(".obj") ? node : node.querySelector<HTMLElement>("[data-text-target]"))?.focus({ preventScroll: true });
+          if (focus) (node.matches(".obj, .pdf-page") ? node : node.querySelector<HTMLElement>("[data-text-target]"))?.focus({ preventScroll: true });
         }
         measure();
       });
@@ -113,13 +117,21 @@ export function useReading(scroll: RefObject<HTMLElement | null>, paper: RefObje
       clearTimeout(timer);
       save();
     };
-  }, [workspace, key, getBlock, paper, scroll]);
+  }, [workspace, key, pdfVisible, getBlock, paper, scroll]);
 
   const go = useCallback((block: string, focus = false, point?: ReadingPoint, back = false) => {
     const state = useV2Store.getState();
     if (!state.indexes?.blockMap.has(block)) return;
     const before = state.indexes.before.has(block);
     if (!back && current.current) state.pushScrollStop(current.current);
+    if (state.workspace?.document.pdf) {
+      const page = state.indexes.pdfPages.get(block);
+      useV2Store.setState({ pdfPage: page ?? 1, pdfVisible: Boolean(page) });
+      if (state.pdfVisible !== Boolean(page)) {
+        requestAnimationFrame(() => navigate.current(point ?? { block, before, offset: 0, viewport: 0.12 }, focus, !point));
+        return;
+      }
+    }
     if (before) state.setShowComparison(true);
     if (!getBlock(block)) state.setOnlyChangedDiffs(false);
     if (state.tocFolded) state.setTocFolded(false);

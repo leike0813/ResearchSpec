@@ -68,7 +68,7 @@ knowledge_refs:
     license: MIT
   - knowledge_id: review-workspace-revision-master.html
     path: review-workspace/revision-master.html
-    content_hash: 45fb74da205e10f769527cb73d35a41fa5c84350c145ca0c6c6dc00398ad0ff5
+    content_hash: 67eb76df1d5fe660da3acd4b6bf95514fc6208cd1f6805933b70328e4643f208
     license: MIT
 gate_policy: required
 provenance:

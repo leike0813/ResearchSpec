@@ -21,6 +21,8 @@ import {
   inspectReviewHandoff,
   paperHumanizerReviewWorkspaceV2,
   paperHumanizerComparisonReviewWorkspaceV2,
+  pdfContractErrors,
+  pdfSpanError,
   prepareRenderedImages,
   reviewBlocksFromMarkdown,
   reviewBlocksFromPandocAst,
@@ -34,6 +36,7 @@ import {
 } from "../src/review-workspace.js";
 import { discussionContext } from "../src/review-workspace/discussion-target.js";
 import { buildTextAnchorSpan, checkTextAnchorSpan, type SpanBlock } from "../src/review-workspace/flow-span.js";
+import type { PdfDocument } from "../src/review-workspace/pdf-contract.js";
 
 void test("frozen source capture compares included files and images without changing originals", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "researchspec-review-"));
@@ -713,4 +716,219 @@ void test("cross-paragraph spans join inline atoms without separators and reject
   assert.equal(buildTextAnchorSpan(bilingual.blocks, "s0", 1, "t0", 1, { ...options, document: bilingual }), null);
   assert.equal(checkTextAnchorSpan(bilingual.blocks, { ...forged, block_id: "s0", end_block_id: "t0", exact_quote: "乙\n\n戊己\n\n丙" }, { ...options, document: bilingual }).ok, false);
   assert.equal(discussionContext(bilingual, { kind: "whole", block_id: "t0" }).side, "译文");
+});
+
+function validPdfFixture() {
+  const pdfSha = "1".repeat(64);
+  const texSha = "2".repeat(64);
+  const block = (id: string, kind: "paragraph" | "image", text: string, sourcePath: string, resourceId: string | null = null) => ({
+    id, kind, text, runs: [], level: null, source_path: sourcePath, resource_id: resourceId, note: null,
+  });
+  const pdfPath = "paper.pdf";
+  const blocks = [
+    block("b1", "paragraph", "LaTeX 源稿", "paper.tex"),
+    block("pdf-p1-1", "paragraph", "甲乙 丙", pdfPath),
+    block("pdf-p1-2", "paragraph", "丁😀", pdfPath),
+    block("pdf-p3-1", "paragraph", "戊", pdfPath),
+    block("pdf-p1-img", "image", "第 1 页", pdfPath, "pdf-p1-img"),
+    block("pdf-p2-img", "image", "第 2 页无可选文字。", pdfPath, "pdf-p2-img"),
+    block("pdf-p3-img", "image", "第 3 页", pdfPath, "pdf-p3-img"),
+  ];
+  const rect = { x: 0.1, y: 0.2, width: 0.3, height: 0.05 };
+  const pdf: PdfDocument = {
+    source_path: pdfPath,
+    sha256: pdfSha,
+    pages: [
+      {
+        number: 1, width: 595.28, height: 841.89, crop: [0, 0, 595.28, 841.89], rotation: 0,
+        image_id: "pdf-p1-img", text_ids: ["pdf-p1-1", "pdf-p1-2"],
+        words: [
+          { block_id: "pdf-p1-1", start: 0, end: 2, ...rect },
+          { block_id: "pdf-p1-1", start: 3, end: 4, ...rect },
+          { block_id: "pdf-p1-2", start: 0, end: 3, ...rect },
+        ],
+        ambiguous: false, image_sha256: "a".repeat(64),
+      },
+      {
+        number: 2, width: 841.89, height: 595.28, crop: [0, 0, 595.28, 841.89], rotation: 90,
+        image_id: "pdf-p2-img", text_ids: [], words: [], ambiguous: true, image_sha256: "b".repeat(64),
+      },
+      {
+        number: 3, width: 300, height: 400, crop: [10, 20, 310, 420], rotation: 180,
+        image_id: "pdf-p3-img", text_ids: ["pdf-p3-1"],
+        words: [{ block_id: "pdf-p3-1", start: 0, end: 1, ...rect }],
+        ambiguous: false, image_sha256: "c".repeat(64),
+      },
+    ],
+  };
+  const workspace = assembleReviewWorkspace({
+    frozen: {
+      workspace_id: "pdf-review", entry_path: "paper.tex",
+      files: [{ path: "paper.pdf", sha256: pdfSha }, { path: "paper.tex", sha256: texSha }],
+      capture_limitations: [],
+    },
+    format: "latex", adapter: "annotation-intake", title: "PDF 审阅", blocks, pdf,
+  });
+  return { workspace, pdf, blocks };
+}
+
+void test("Frozen PDF page evidence is strict on both ends and virtual page images need no assets", () => {
+  const { workspace, pdf, blocks } = validPdfFixture();
+  const parsed = ReviewWorkspaceV2Schema.parse(workspace);
+  assert.equal(parsed.document.pdf?.pages.length, 3);
+  assert.deepEqual(pdfContractErrors(pdf, { blocks, files: workspace.source.files, assetIds: [] }), []);
+  const result = createReviewWorkspaceResultV2({
+    workspace, revision: 1, exportedAt: "2026-12-27T10:00:00Z",
+    comments: [
+      { comment_id: "U1", origin: "user", body: "核对原文", anchor: {
+        kind: "text", snapshot_id: workspace.snapshot_id, block_id: "pdf-p1-1", start: 0, end: 2,
+        exact_quote: "甲乙", prefix: "", suffix: " 丙",
+      } },
+      { comment_id: "U2", origin: "user", body: "查看页面图", anchor: {
+        kind: "image", snapshot_id: workspace.snapshot_id, block_id: "pdf-p1-img", exact_quote: "第 1 页",
+        prefix: "", suffix: "", resource_id: "pdf-p1-img", mark: { kind: "point", x: 0.2, y: 0.3 },
+      } },
+    ],
+  });
+  assert.equal(validateReviewResultAgainstWorkspace(result, workspace).comments.length, 2);
+  const altered = structuredClone(result);
+  assert.ok(altered.workspace.document.pdf);
+  altered.workspace.document.pdf.pages[0].words[0].x += 0.1;
+  assert.throws(() => validateReviewResultAgainstWorkspace(altered, workspace));
+  const legacy = assembleReviewWorkspace({
+    frozen: { workspace_id: "legacy-pdf", entry_path: "old.pdf", files: [{ path: "old.pdf", sha256: "3".repeat(64) }], capture_limitations: [] },
+    format: "pdf", adapter: "annotation-intake", title: "Old PDF",
+    blocks: [
+      { id: "b1", kind: "paragraph", text: "旧文本", runs: [], level: null, source_path: "old.pdf", resource_id: null, note: null },
+      { id: "b2", kind: "image", text: "第 1 页", runs: [], level: null, source_path: "old.pdf", resource_id: "page-1", note: null },
+    ],
+    assets: [{ id: "page-1", mime: "image/png", base64: "aGVsbG8=", source_path: "old.pdf" }],
+  });
+  assert.equal(ReviewWorkspaceV2Schema.safeParse(legacy).success, true);
+  assert.equal(legacy.document.pdf, undefined);
+});
+
+type PdfFixtureWorkspace = ReturnType<typeof validPdfFixture>["workspace"];
+
+function fixturePdf(candidate: PdfFixtureWorkspace): PdfDocument {
+  const pdf = candidate.document.pdf;
+  assert.ok(pdf);
+  return pdf;
+}
+
+function fixtureBlock(candidate: PdfFixtureWorkspace, id: string) {
+  const block = candidate.document.blocks.find((entry) => entry.id === id);
+  assert.ok(block);
+  return block;
+}
+
+void test("PDF page contract rejects malformed geometry, ownership, ordering, words, scans and virtual images", () => {
+  const cases: Array<[string, (candidate: PdfFixtureWorkspace) => void]> = [
+    ["missing source file", (c) => { c.source.files = c.source.files.filter((file) => file.path !== "paper.pdf"); }],
+    ["source digest mismatch", (c) => { fixturePdf(c).sha256 = "4".repeat(64); }],
+    ["empty pages", (c) => { fixturePdf(c).pages = []; }],
+    ["page number zero", (c) => { fixturePdf(c).pages[0].number = 0; }],
+    ["duplicate page number", (c) => { fixturePdf(c).pages[2].number = 1; }],
+    ["unordered page numbers", (c) => {
+      const pages = fixturePdf(c).pages;
+      const first = pages[0];
+      pages[0] = pages[1];
+      pages[1] = first;
+    }],
+    ["non-positive page size", (c) => { fixturePdf(c).pages[0].width = 0; }],
+    ["non-finite page size", (c) => { fixturePdf(c).pages[0].height = Number.POSITIVE_INFINITY; }],
+    ["zero-area crop", (c) => { fixturePdf(c).pages[0].crop = [10, 0, 10, 100]; }],
+    ["non-finite crop", (c) => { fixturePdf(c).pages[0].crop = [0, 0, Number.NaN, 100]; }],
+    ["bad rotation", (c) => { (fixturePdf(c).pages[0] as unknown as { rotation: number }).rotation = 45; }],
+    ["non-boolean ambiguous", (c) => { (fixturePdf(c).pages[0] as unknown as { ambiguous: unknown }).ambiguous = "no"; }],
+    ["bad image digest", (c) => { fixturePdf(c).pages[0].image_sha256 = "A".repeat(64); }],
+    ["unknown pdf field", (c) => { (fixturePdf(c) as unknown as Record<string, unknown>).extra = true; }],
+    ["unknown page field", (c) => { (fixturePdf(c).pages[0] as unknown as Record<string, unknown>).extra = true; }],
+    ["unknown word field", (c) => { (fixturePdf(c).pages[0].words[0] as unknown as Record<string, unknown>).extra = true; }],
+    ["text block must be paragraph", (c) => { fixtureBlock(c, "pdf-p1-1").kind = "raw-source"; }],
+    ["text block wrong source", (c) => { fixtureBlock(c, "pdf-p1-1").source_path = "paper.tex"; }],
+    ["image block must be image", (c) => { fixtureBlock(c, "pdf-p1-img").kind = "paragraph"; }],
+    ["image resource must equal image_id", (c) => { fixtureBlock(c, "pdf-p1-img").resource_id = "other"; }],
+    ["image block wrong source", (c) => { fixtureBlock(c, "pdf-p1-img").source_path = "paper.tex"; }],
+    ["virtual image cannot be an asset", (c) => { c.assets.push({ id: "pdf-p1-img", mime: "image/png", base64: "aGVsbG8=", source_path: "paper.pdf" }); }],
+    ["undeclared image block needs asset", (c) => { c.document.blocks.push({ id: "pdf-orphan", kind: "image", text: "x", runs: [], level: null, source_path: "paper.pdf", resource_id: "orphan-asset", note: null }); }],
+    ["orphan PDF paragraph", (c) => { c.document.blocks.push({ id: "pdf-extra", kind: "paragraph", text: "x", runs: [], level: null, source_path: "paper.pdf", resource_id: null, note: null }); }],
+    ["image block before text blocks", (c) => {
+      const [image] = c.document.blocks.splice(4, 1);
+      assert.ok(image);
+      c.document.blocks.splice(1, 0, image);
+    }],
+    ["LaTeX block interleaved in PDF blocks", (c) => {
+      const [latex] = c.document.blocks.splice(0, 1);
+      assert.ok(latex);
+      c.document.blocks.splice(4, 0, latex);
+    }],
+    ["LaTeX block after PDF blocks", (c) => {
+      const [latex] = c.document.blocks.splice(0, 1);
+      assert.ok(latex);
+      c.document.blocks.push(latex);
+    }],
+    ["PDF paragraph block order differs from page order", (c) => {
+      const first = c.document.blocks[1];
+      c.document.blocks[1] = c.document.blocks[2];
+      c.document.blocks[2] = first;
+    }],
+    ["duplicate block ownership", (c) => { fixturePdf(c).pages[0].text_ids.push("pdf-p3-1"); }],
+    ["image id collides with text id", (c) => { fixturePdf(c).pages[1].image_id = "pdf-p1-1"; }],
+    ["words out of block order", (c) => {
+      const words = fixturePdf(c).pages[0].words;
+      fixturePdf(c).pages[0].words = [words[2], words[0], words[1]];
+    }],
+    ["overlapping words", (c) => { fixturePdf(c).pages[0].words[1].start = 1; }],
+    ["unsorted words within block", (c) => {
+      const words = fixturePdf(c).pages[0].words;
+      const first = words[0];
+      words[0] = words[1];
+      words[1] = first;
+    }],
+    ["uncovered non-whitespace character", (c) => { fixturePdf(c).pages[0].words[0].end = 1; }],
+    ["word past block end", (c) => { fixturePdf(c).pages[0].words[1].end = 5; }],
+    ["word splits surrogate pair", (c) => { fixturePdf(c).pages[0].words[2].end = 2; }],
+    ["word refers to another page block", (c) => { fixturePdf(c).pages[0].words[0].block_id = "pdf-p3-1"; }],
+    ["word outside normalized rectangle", (c) => { fixturePdf(c).pages[0].words[0].x = 0.9; }],
+    ["scanned page with words", (c) => {
+      fixturePdf(c).pages[1].words = [{ block_id: "pdf-p2-img", start: 0, end: 1, x: 0.1, y: 0.1, width: 0.1, height: 0.1 }];
+    }],
+  ];
+
+  for (const [label, mutate] of cases) {
+    const base = validPdfFixture();
+    const candidate = structuredClone(base.workspace);
+    mutate(candidate);
+    assert.equal(ReviewWorkspaceV2Schema.safeParse(candidate).success, false, label);
+    const issues = pdfContractErrors(candidate.document.pdf, {
+      blocks: candidate.document.blocks,
+      files: candidate.source.files,
+      assetIds: candidate.assets.map((asset) => asset.id),
+    });
+    assert.ok(issues.length > 0, label + " shared validator");
+  }
+});
+
+void test("PDF discussion follows a verified cross-page quote and rejects uncertain boundaries", () => {
+  const { workspace, pdf } = validPdfFixture();
+  const doc = workspace.document;
+  const span = () => buildTextAnchorSpan(doc.blocks, "pdf-p1-2", 1, "pdf-p3-1", 1,
+    { document: doc, allowAdjacentParagraphs: true });
+  assert.equal(span(), null); // scan between the two text pages
+  assert.ok(pdfSpanError(doc, { block_id: "b1", end_block_id: "pdf-p1-1" }));
+  assert.ok(pdfSpanError(doc, { block_id: "pdf-p1-1", end_block_id: "pdf-p1-img" }));
+  const [first, , last] = pdf.pages;
+  doc.pdf = { ...pdf, pages: [first, { ...last, number: 2 }] };
+  doc.blocks = doc.blocks.filter(b => b.id !== "pdf-p2-img");
+  const selected = span();
+  assert.ok(selected);
+  const context = discussionContext(doc, resultTextAnchor(selected, workspace.snapshot_id));
+  assert.ok("page" in context);
+  assert.equal(context.page, 1);
+  assert.equal(context.end_page, 2);
+  assert.ok(context.paragraph.includes(selected.exact_quote));
+  first.ambiguous = true;
+  assert.equal(span(), null);
+  assert.ok(pdfSpanError(doc, { block_id: "pdf-p1-1", end_block_id: "pdf-p1-2" }));
 });

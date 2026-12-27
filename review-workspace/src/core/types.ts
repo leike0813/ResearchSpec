@@ -1,3 +1,7 @@
+import type { PdfDocument } from "../../../src/review-workspace/pdf-contract";
+
+export type { PdfDocument, PdfPage, PdfWord } from "../../../src/review-workspace/pdf-contract";
+
 export type ReviewAdapter = "annotation-intake" | "paper-humanizer" | "review-response";
 export type ReviewFormat = "markdown" | "quarto" | "latex" | "latex-project" | "plain" | "qmd" | "html" | "docx" | "pdf";
 export type BlockKind =
@@ -113,6 +117,7 @@ export interface ReviewWorkspaceV2 {
   };
   document: {
     blocks: ReviewBlock[];
+    pdf?: PdfDocument;
     item_locations?: ItemLocation[];
     comparison?: {
       base_path: string;

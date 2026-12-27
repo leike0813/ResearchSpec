@@ -16,6 +16,8 @@ import {
   ReviewWorkspaceV2Schema,
 } from "../src/review-workspace.js";
 import { ReviewAssetSchema, ReviewBlockSchema } from "../src/review-workspace/v2.js";
+import { checkPdfBudget } from "../src/review-workspace/pdf-delivery.js";
+import { reviewPdf } from "./helpers/review-pdf.js";
 import { writeBaseWorkspace } from "./helpers/graph-workspace.js";
 
 const hasPandoc = commandAvailable("pandoc");
@@ -25,7 +27,7 @@ const hasPdftoppm = commandAvailable("pdftoppm");
 const fixtureImage = path.resolve("harness/fixtures/green-space.png");
 
 function commandAvailable(command: string): boolean {
-  const version = command === "pdftotext" || command === "pdftoppm" ? "-v" : "--version";
+  const version = command.startsWith("pdf") ? "-v" : "--version";
   const result = spawnSync(command, [version], { stdio: "ignore" });
   return !result.error && result.status === 0;
 }
@@ -34,29 +36,6 @@ async function writeFixtureImage(target: string): Promise<void> {
   await writeFile(target, await readFile(fixtureImage));
 }
 
-function reviewPdf(withBlankPage: boolean): Buffer {
-  const stream = "BT /F1 12 Tf 72 700 Td (First paragraph) Tj 0 -80 Td (Second paragraph) Tj ET";
-  const objects = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    withBlankPage ? "<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>" : "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    `<< /Length ${String(stream.length)} >>\nstream\n${stream}\nendstream`,
-    ...(withBlankPage ? ["<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>"] : []),
-  ];
-  let pdf = "%PDF-1.4\n";
-  const offsets: number[] = [];
-  objects.forEach((object, index) => {
-    offsets.push(Buffer.byteLength(pdf, "ascii"));
-    pdf += String(index + 1) + " 0 obj\n" + object + "\nendobj\n";
-  });
-  const xrefOffset = Buffer.byteLength(pdf, "ascii");
-  pdf += "xref\n0 " + String(objects.length + 1) + "\n0000000000 65535 f \n";
-  for (const offset of offsets) pdf += String(offset).padStart(10, "0") + " 00000 n \n";
-  pdf += "trailer\n<< /Size " + String(objects.length + 1) + " /Root 1 0 R >>\n";
-  pdf += "startxref\n" + String(xrefOffset) + "\n%%EOF\n";
-  return Buffer.from(pdf, "ascii");
-}
 
 async function temporaryProject(): Promise<{ root: string; workRoot: string }> {
   const root = await mkdtemp(path.join(os.tmpdir(), "researchspec-review-formats-"));
@@ -122,7 +101,7 @@ void test("preparation inherits only an explicit project-local manuscript across
   async function prepare(entry: string, ...flags: string[]) {
     const result = run(entry, ...flags);
     assert.equal(result.status, 0, result.stderr);
-    const ready = JSON.parse(result.stdout);
+    const ready = JSON.parse(result.stdout) as { workspace_path: string; manuscript: unknown };
     const file = path.relative(root, ready.workspace_path).split(path.sep).join("/");
     const workspace = ReviewWorkspaceV2Schema.parse(JSON.parse(await readFile(ready.workspace_path, "utf8")));
     assert.deepEqual(ready.manuscript, workspace.manuscript);
@@ -155,6 +134,13 @@ void test("preparation inherits only an explicit project-local manuscript across
     assert.equal(next.workspace.source.format, format);
     assert.notEqual(next.workspace.workspace_id, prior.workspace.workspace_id);
     prior = next;
+  }
+  if (hasPdftotext && hasPdftoppm && commandAvailable("pdfinfo") && (hasPandoc || hasQuartoPandoc)) {
+    await writeFile(path.join(root, "main.pdf"), reviewPdf(false));
+    assert.equal((await prepare("main.tex")).workspace.document.pdf, undefined);
+    const linked = (await prepare("main.tex", "--linked-pdf", "main.pdf")).workspace;
+    assert.equal(linked.document.pdf?.source_path, "main.pdf");
+    assert.equal(linked.document.blocks[0].source_path, "main.tex");
   }
   const secondReview = await prepare("draft.md", "--continue-from", first.file);
   assert.deepEqual(secondReview.workspace.manuscript, first.workspace.manuscript);
@@ -432,6 +418,10 @@ void test("DOCX keeps tables, math, and only images referenced by the rendered d
   }
 });
 
+void test("PDF evidence leaves room for comments and counts UTF-8 bytes before delivery", () => {
+  assert.throws(() => checkPdfBudget("稿".repeat(19 * 1024 * 1024)), /56 MiB/);
+});
+
 void test("PDF keeps page labels, splits text by blank lines, and embeds blank pages only by rendering", async (context) => {
   if (!hasPdftotext) {
     context.skip("pdftotext is unavailable");
@@ -441,7 +431,14 @@ void test("PDF keeps page labels, splits text by blank lines, and embeds blank p
   try {
     await writeFile(path.join(root, "review.pdf"), reviewPdf(hasPdftoppm));
     const frozen = await captureReviewSources({ projectRoot: root, workRoot, entryPath: "review.pdf", sourcePaths: [] });
-    const prepared = await prepareReviewDocument({ workRoot, frozen, format: "pdf" });
+    if (hasPdftoppm && commandAvailable("pdfinfo")) {
+      const native = await prepareReviewDocument({ workRoot, frozen, format: "pdf" });
+      assert.deepEqual(native.pdf?.pages.map(p => p.number), [1, 2]);
+      assert.equal(native.pdf?.pages[1].words.length, 0);
+      assert.equal(native.assets.length, 0);
+      for (const page of native.pdf.pages) assert.ok(native.pdfImages?.[page.image_id].startsWith("/9j/"));
+    }
+    const prepared = await prepareReviewDocument({ workRoot, frozen, format: "pdf", reflowPdf: true });
     validateBlocksAndAssets(prepared.blocks, prepared.assets);
     const paragraphs = prepared.blocks.filter((block) => block.kind === "paragraph");
     assert.equal(paragraphs.length, 2);

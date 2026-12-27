@@ -58,7 +58,7 @@ function wrapTextRunMark(node: ReactNode, mark: TextMarkKind, key: string): Reac
   }
 }
 
-function findSearchRanges(text: string, query: string): Array<{ start: number; end: number }> {
+export function findSearchRanges(text: string, query: string): Array<{ start: number; end: number }> {
   if (!query) return [];
   const lower = text.toLowerCase();
   const q = query.toLowerCase();
@@ -71,13 +71,14 @@ function findSearchRanges(text: string, query: string): Array<{ start: number; e
   return out;
 }
 
-function renderSegmentedText(
+export function renderSegmentedText(
   block: ReviewBlock,
   marks: readonly RenderedMark[],
   diffs: readonly DiffRange[],
   searchQuery: string,
   isCurrentHitBlock: boolean,
   onOpenMarks: (entries: RenderedMark[], event: React.MouseEvent | React.KeyboardEvent) => void,
+  word?: { start: number; end: number; hits: ReturnType<typeof findSearchRanges> },
 ): ReactNode {
   const runs: BlockRun[] = block.runs.length > 0 ? block.runs : [{ text: block.text, marks: [] }];
   const runOffsets: number[] = [];
@@ -86,7 +87,7 @@ function renderSegmentedText(
     runOffsets.push(offset);
     offset += run.text.length;
   }
-  const hits = findSearchRanges(block.text, searchQuery);
+  const hits = word?.hits ?? findSearchRanges(block.text, searchQuery);
   const points: number[] = [0, block.text.length];
   runs.forEach((run, i) => {
     points.push(runOffsets[i]!, runOffsets[i]! + run.text.length);
@@ -95,7 +96,9 @@ function renderSegmentedText(
   for (const d of diffs) points.push(d.start, d.end);
   for (const h of hits) points.push(h.start, h.end);
 
-  const cuts = [...new Set(points.filter((p) => p >= 0 && p <= block.text.length))].sort((a, b) => a - b);
+  const from = word?.start ?? 0;
+  const to = word?.end ?? block.text.length;
+  const cuts = [...new Set([from, to, ...points.filter((p) => p > from && p < to)])].sort((a, b) => a - b);
   const isBefore = block.id.startsWith("before-");
   const pieces: ReactNode[] = [];
 

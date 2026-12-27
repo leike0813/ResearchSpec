@@ -41,6 +41,13 @@ import {
 } from "../../core/v2-contract";
 import { notifyToast } from "../../kit/toast";
 
+const embedded = typeof document === "undefined" ? null : document.getElementById("pdf-pages");
+const pdfBundle = embedded ? JSON.parse(embedded.textContent!) as {
+  snapshot: string; images: Record<string, string>; workspace?: ReviewWorkspaceV2;
+} : null;
+embedded?.remove();
+export const offlineWorkspace = pdfBundle?.workspace;
+
 export type ReadingPoint = { block: string; before: boolean; offset: number; viewport: number };
 export type ScrollStop = ReadingPoint & { query: string; hit: number };
 
@@ -49,6 +56,7 @@ export interface DerivedIndexes {
   before: Set<string>;
   blockMap: Map<string, ReviewBlock>;
   assetMap: Map<string, ReviewAsset>;
+  pdfPages: Map<string, number>;
   positions: Map<string, number>;
   sections: Map<string, string | null>;
   locations: Map<string, ItemLocation>;
@@ -110,6 +118,8 @@ export interface V2StoreState {
   docHitIndex: number;
 
   // Reading view state
+  pdfVisible: boolean;
+  pdfPage: number;
   showComparison: boolean;
   onlyChangedDiffs: boolean;
   paperZoom: number;
@@ -208,6 +218,22 @@ function buildIndexes(workspace: ReviewWorkspaceV2): DerivedIndexes {
     sections.set(block.id, heading);
   });
   for (const asset of workspace.assets) assetMap.set(asset.id, asset);
+  const pdfPages = new Map<string, number>();
+  const pdf = workspace.document.pdf;
+  if (pdf) {
+    let position = workspace.document.blocks.length - pdf.pages.reduce((n, page) => n + page.text_ids.length + 1, 0);
+    for (const page of pdf.pages) {
+      for (const id of [...page.text_ids, page.image_id]) {
+        pdfPages.set(id, page.number);
+        positions.set(id, position++);
+        sections.set(id, null);
+      }
+      if (pdfBundle?.snapshot === workspace.snapshot_id && (!offlineWorkspace || offlineWorkspace.document.pdf === pdf)) {
+        const base64 = pdfBundle.images[page.image_id];
+        if (typeof base64 === "string" && base64) assetMap.set(page.image_id, { id: page.image_id, mime: "image/jpeg", source_path: pdf.source_path, base64 });
+      }
+    }
+  }
   for (const loc of workspace.document.item_locations ?? []) locations.set(loc.item_id, loc);
 
   if (workspace.document.comparison) {
@@ -230,7 +256,7 @@ function buildIndexes(workspace: ReviewWorkspaceV2): DerivedIndexes {
     }
   }
   const { rangesByBlock, changedRowCount, changedBlockIds } = computeWorkspaceComparisonDiffs(workspace);
-  return { bibliography, before, blockMap, assetMap, positions, sections, locations, diffRanges: rangesByBlock, changedRowCount, changedBlockIds };
+  return { bibliography, before, blockMap, assetMap, pdfPages, positions, sections, locations, diffRanges: rangesByBlock, changedRowCount, changedBlockIds };
 }
 
 export function resolveUserLocation(
@@ -271,7 +297,8 @@ export function computeUnifiedEntries(
       comment,
       location: loc,
       section: loc ? (indexes.sections.get(loc.blockId) ?? null) : null,
-      title: comment.comment_id,
+      title: indexes.pdfPages.has(comment.anchor.block_id)
+        ? "PDF · 第 " + indexes.pdfPages.get(comment.anchor.block_id) + " 页" : comment.comment_id,
       body: comment.body,
       quote:
         comment.anchor.kind === "image"
@@ -384,6 +411,8 @@ export const useV2Store = create<V2StoreState>((set, get) => {
     docSearch: "",
     docHitIndex: 0,
 
+    pdfVisible: false,
+    pdfPage: 1,
     showComparison: true,
     onlyChangedDiffs: false,
     paperZoom: Math.min(200, Math.max(80, initialPrefs.paperZoom ?? 100)),
@@ -502,6 +531,8 @@ export const useV2Store = create<V2StoreState>((set, get) => {
         cardSearch: "",
         docSearch: "",
         docHitIndex: 0,
+        pdfVisible: Boolean(workspace.document.pdf && workspace.source.format === "pdf"),
+        pdfPage: 1,
         showComparison: true,
         onlyChangedDiffs: false,
         scrollStops: [],

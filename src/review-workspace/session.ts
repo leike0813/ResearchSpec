@@ -13,8 +13,8 @@ import { Coordinator, createDiscussion, SessionError } from "./discussion.js";
 import { renderRevisionMasterHtml } from "./revision-master-prepare.js";
 import { RevisionMasterWorkspaceSchema, validateRevisionMasterResult } from "./revision-master.js";
 import { ReviewWorkspaceV2Schema, validateReviewResultAgainstWorkspace } from "./v2.js";
+import { embedSessionPdf, inlineJson, MAX_SUBMISSION } from "./pdf-delivery.js";
 
-const MAX_BODY = 64 * 1024 * 1024;
 const Submission = z.strictObject({ submission_id: z.uuid(), result: z.unknown() });
 const SessionState = z.strictObject({
   schema_version: z.literal("1"), workspace_id: z.string(), snapshot_id: z.string(),
@@ -56,10 +56,6 @@ function sessionAddress(scope: "local" | "lan", address?: string): string {
   if (address && candidates.includes(address)) return address;
   if (address === undefined && candidates.length === 1) return candidates[0];
   throw new Error(`Select one private interface with --address: ${candidates.join(", ")}`);
-}
-
-function inlineJson(value: unknown): string {
-  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 }
 
 /** One transport bridge for both pages; failed requests retain their exact payload and identity. */
@@ -243,6 +239,7 @@ async function snapshot(root: string, input: Source & { token?: string }, grant?
   html = html.replace("connect-src 'none'", "connect-src 'self'")
     .replace("<script>", () => `${bridge(generic.success ? workspace : null, resultPath, token, channel)}<script>`);
 
+  if (generic.success) html = await embedSessionPdf(root, artifactRoot, html, generic.data);
   const source = { workspacePath, assetPath: path.resolve(input.assetPath), workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id,
     task_id: "context" in workspace ? workspace.context.task_id : null, token };
   return { source, html, generic: generic.success, token, resultPath, historyDir, validate, discussion, channel };
@@ -486,17 +483,17 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
       return send(response, 200, discussion.browser(body));
     }
     if (token !== (await refresh()).token) throw new SessionError(409, "stale_review");
-    const submission = Submission.parse(await readBody(request, MAX_BODY));
+    const submission = Submission.parse(await readBody(request, MAX_SUBMISSION));
     const operation = queue.then(() => receive(submission, token));
     queue = operation.catch(() => undefined);
     send(response, 200, await operation);
   };
   const web = await listen(host, grant.port, handle);
-  origin = `http://${host}:${web.port}`;
+  origin = `http://${host}:${String(web.port)}`;
   let agent: Awaited<ReturnType<typeof listen>> | undefined;
   const coordinate: Handler = async (request, response) => {
     if (request.method !== "POST" || request.url !== "/discussion-agent") throw new SessionError(404, "unknown_review_route");
-    if (!agent || !discussion || request.headers.host !== `127.0.0.1:${agent.port}` ||
+    if (!agent || !discussion || request.headers.host !== `127.0.0.1:${String(agent.port)}` ||
         request.headers.origin !== undefined || request.headers["x-discussion-key"] !== discussionKey ||
         request.headers["content-type"] !== "application/json") throw new SessionError(403, "discussion_forbidden");
     const body = await readBody(request, 128 * 1024);

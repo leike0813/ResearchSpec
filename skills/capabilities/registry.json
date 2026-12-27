@@ -85,7 +85,7 @@
     {
       "capability_id": "check-paper-humanization-review",
       "source_path": "check-paper-humanization-review",
-      "manifest_sha256": "47b8869386eb71d21fa14b86995b0840f185292c2f3e61b9799ead691d2c033c"
+      "manifest_sha256": "8f498d72404444e724866b84df02d5a8df4fb8e2097cd11afd12a2355c59f014"
     },
     {
       "capability_id": "check-paper-humanization-verification",
@@ -195,7 +195,7 @@
     {
       "capability_id": "design-review-response-workboard-planning",
       "source_path": "design-review-response-workboard-planning",
-      "manifest_sha256": "d3573bbe9954263385cb3102f3c90050da2b5ffcb89b43ed7f9eb35a9f2f3272"
+      "manifest_sha256": "e057b8421b4be06df88a1c635d8528cb0962c2a4cd8b65e3b0d55f282f8e4b4b"
     },
     {
       "capability_id": "design-writing-intake",
@@ -285,7 +285,7 @@
     {
       "capability_id": "generation-review-response-round",
       "source_path": "generation-review-response-round",
-      "manifest_sha256": "4d239b2ec0627d2671ecec491bd964999893f5d1a76878054c1749c2cf033bf3"
+      "manifest_sha256": "3403d058af0f6042d5cd9889088c1bd2cdbe255538f9e542da93b9fe32046d0f"
     },
     {
       "capability_id": "judgment-devils-advocate-stress-test",
@@ -355,7 +355,7 @@
     {
       "capability_id": "transform-paper-humanization-revision",
       "source_path": "transform-paper-humanization-revision",
-      "manifest_sha256": "d4f1a5372bea1f55383fb9fd54d7151efb6f741289a9e99e85fe9361681cf959"
+      "manifest_sha256": "6867e78d7fa756b3dbf4b8ff611a82638f25a20cfd44f9fcdcda0a27dd5e327d"
     },
     {
       "capability_id": "transform-patent-docket-revision",
@@ -370,7 +370,7 @@
     {
       "capability_id": "transform-review-response-comment-atomization",
       "source_path": "transform-review-response-comment-atomization",
-      "manifest_sha256": "b200ca9c8f9231fcc68e6c92bb123c1fa9f60a1bb8e0a7632aa502fb1948434b"
+      "manifest_sha256": "0b8a968861bf8ea93e561037a5013dd6d57b00eb74348041c2991afcbd578544"
     },
     {
       "capability_id": "transform-revision-patching",

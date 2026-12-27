@@ -206,6 +206,7 @@ export function assembleReviewWorkspace(input: {
   assets?: ReviewWorkspaceV2["assets"];
   items?: ReviewWorkspaceV2["items"];
   itemLocations?: NonNullable<ReviewWorkspaceV2["document"]["item_locations"]>;
+  pdf?: ReviewWorkspaceV2["document"]["pdf"];
   comparison?: ReviewWorkspaceV2["document"]["comparison"];
   bilingual?: ReviewWorkspaceV2["document"]["bilingual"];
   workflow?: Partial<ReviewWorkspaceV2["workflow"]>;
@@ -213,6 +214,7 @@ export function assembleReviewWorkspace(input: {
   const source = { format: input.format, entry_path: input.frozen.entry_path, files: input.frozen.files, capture_limitations: input.frozen.capture_limitations };
   const document = {
     blocks: input.blocks,
+    ...(input.pdf ? { pdf: input.pdf } : {}),
     ...(input.itemLocations ? { item_locations: input.itemLocations } : {}),
     ...(input.comparison ? { comparison: input.comparison } : {}),
     ...(input.bilingual ? { bilingual: input.bilingual } : {}),

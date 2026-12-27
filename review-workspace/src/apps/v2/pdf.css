@@ -1,0 +1,31 @@
+.reader-scroll.pdf-scroll { container-type: size; padding: 8px 14px; }
+.pdf-sheet { margin: 0 auto 16px; }
+.pdf-tools {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  min-height: 36px; font-size: 12px; color: var(--muted); user-select: none;
+}
+.pdf-tools > span:first-child { margin-right: auto; white-space: nowrap; }
+.pdf-page { position: relative; background: white; color: var(--cl-fg); box-shadow: var(--elev-paper); }
+.pdf-page:focus-visible { outline: 2px solid var(--accent); }
+.pdf-page > img, .pdf-page > svg, .pdf-block {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+}
+.pdf-page > img { user-select: none; }
+.pdf-page > svg { fill: none; stroke: var(--cl-accent-deep); stroke-width: 2; }
+.pdf-page .image-mark-shape-hit { display: none; }
+.pdf-page > div:not(.pdf-block), .pdf-page > p { padding: 12px 24px; }
+.pdf-block { container-type: size; font-size: 0; overflow: clip; }
+.pdf-block :focus-visible .pdf-word { outline: 1px dotted var(--accent); }
+.pdf-word {
+  position: absolute; line-height: 1; font-family: sans-serif;
+  white-space: pre; transform-origin: top left; pointer-events: auto;
+  cursor: text; user-select: text;
+}
+.pdf-word, .pdf-word * { color: transparent; }
+.pdf-word ::selection, .pdf-word::selection { color: transparent; background: var(--hl-agent-active); }
+.pdf-word mark, .pdf-word .discussion-quote, .pdf-word .search-hit {
+  padding: 0; background: var(--hl-overlap-active); color: transparent; cursor: pointer;
+}
+.pdf-word mark.active, .pdf-word .search-hit.is-current { background: var(--hl-agent-active); }
+.pdf-word .discussion-quote { background: var(--hl-user-active); }
+.pdf-number { width: 4.5em; text-align: center; color: var(--fg); border: 1px solid var(--border-input); }

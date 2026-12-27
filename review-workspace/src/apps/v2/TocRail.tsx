@@ -43,16 +43,18 @@ export function TocRail({
   const setDocHitIndex = useV2Store((s) => s.setDocHitIndex);
   const setTocFolded = useV2Store((s) => s.setTocFolded);
 
+  const pages = useV2Store(s => s.pdfVisible ? s.workspace?.document.pdf?.pages : undefined);
+  const currentPage = useV2Store(s => s.pdfPage);
   const headings = useMemo(() => (workspace ? getHeadingBlocks(workspace) : []), [workspace]);
   const objects = useMemo(() => {
     const tables = new Set<number>();
     return workspace?.document.blocks.filter(b => {
-      if (b.kind === "image") return true;
+      if (b.kind === "image") return !indexes?.pdfPages.has(b.id);
       if (!b.table || tables.has(b.table.id)) return false;
       tables.add(b.table.id);
       return true;
     }) ?? [];
-  }, [workspace]);
+  }, [workspace, indexes]);
   const topLevel = useMemo(() => headings.reduce((min, h) => Math.min(min, h.level ?? 6), 6), [headings]);
   const query = docSearch.trim();
 
@@ -82,7 +84,7 @@ export function TocRail({
           <span className="rail-title">目录</span>
           <div className="rs-row" style={{ gap: "4px" }}>
             <span className="badge badge-muted" id="toc-count">
-              {headings.length} 节
+              {pages ? pages.length + " 页" : headings.length + " 节"}
             </span>
             <button
               type="button"
@@ -166,7 +168,7 @@ export function TocRail({
 
       {!query && <div className="reader-tabs">
         {["章节", "图表", "书签", "检查"].map(name => <button key={name} type="button"
-          className="btn btn-ghost btn-xs" aria-pressed={name === tab} onClick={() => setTab(name)}>{name}</button>)}
+          className="btn btn-ghost btn-xs" aria-pressed={name === tab} onClick={() => setTab(name)}>{pages && name === "章节" ? "页码" : name}</button>)}
       </div>}
       <nav className="toc-list" id="outline" aria-label="文稿目录">
         {query ? (
@@ -181,7 +183,7 @@ export function TocRail({
                   setDocHitIndex(res.idx);
                 }}
               >
-                {res.snippet}
+                {pages && "第 " + indexes?.pdfPages.get(res.blockId) + " 页 · "}{res.snippet}
               </button>
             ))
           ) : (
@@ -218,6 +220,11 @@ export function TocRail({
               </div>;
             })}
           </>
+        ) : pages ? (
+          pages.map(p => <button className={"toc-item" + (currentPage === p.number ? " current" : "")}
+            type="button" key={p.image_id} onClick={() => onJumpToBlock(p.image_id, true)}>
+            第 {p.number} 页 · {p.text_ids.length ? indexes?.blockMap.get(p.text_ids[0]!)?.text.slice(0, 36) : "无文字层"}
+          </button>)
         ) : headings.length > 0 ? (
           headings
             .filter((block) => !tocFolded || block.level === topLevel)

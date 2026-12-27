@@ -3,13 +3,14 @@ import { execFile, spawn } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
+import { reviewPdf } from "./helpers/review-pdf.js";
 import { pathToFileURL } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
 import { reviewWorkspacePreviewSamples } from "../harness/review-workspace-preview.js";
-import { startReviewSession, validateReviewResultAgainstWorkspace, validateRevisionMasterResult } from "../src/review-workspace.js";
+import { ReviewWorkspaceV2Schema, reviewPreparationTool, startReviewSession, validateReviewResultAgainstWorkspace, validateRevisionMasterResult } from "../src/review-workspace.js";
 import { reviewDiscussionCommand } from "../src/review-workspace/session.js";
 import { revisionMasterFixture } from "./helpers/revision-master.js";
 
@@ -511,7 +512,7 @@ void test("selections spanning inline formulas annotate, highlight, adjust, and 
 
 // Drive Chrome's native selection and focus defaults, which dispatchEvent cannot exercise.
 for (const width of [1280, 390]) {
-  void test(`real drag, reflow and keyboard activation at ${width}px`, { timeout: 25000 }, async (t) => {
+  void test(`real drag, reflow and keyboard activation at ${String(width)}px`, { timeout: 25000 }, async (t) => {
     const chrome = await chromeBinary();
     if (!chrome) {
       assert.notEqual(process.env.REQUIRE_REVIEW_BROWSER, "1");
@@ -519,13 +520,14 @@ for (const width of [1280, 390]) {
     }
     const root = await mkdtemp(path.join(tmpdir(), "rs-selection-"));
     const workspace = reviewWorkspacePreviewSamples().empty;
-    const block = workspace.document.blocks[1]!;
+    const block = workspace.document.blocks[1];
     block.text = width === 390
       ? "Abstract: speed doubled across the manuscript, selecting lines and reading. ".repeat(6)
       : "First sentence words repeated across the manuscript, selecting lines and reading. ".repeat(6);
     block.runs = [{ text: block.text, marks: [] }];
-    for (let i = 0; i < 30; ++i) workspace.document.blocks.push({ ...block, id: "long-" + i });
-    const results = workspace.document.blocks.at(-1)!;
+    for (let i = 0; i < 30; ++i) workspace.document.blocks.push({ ...block, id: "long-" + String(i) });
+    const results = workspace.document.blocks.at(-1);
+    assert.ok(results);
     results.text = "Experimental results: speed improved by 30%.";
     results.runs = [{ text: results.text, marks: [] }];
     const assetPath = path.resolve("review-workspace/index.html");
@@ -546,50 +548,7 @@ for (const width of [1280, 390]) {
       await writeFile(page, (await readFile(assetPath, "utf8")).replace("<script>", () => bridge + "<script>"));
       url = pathToFileURL(page).href;
     }
-    const browser = spawn(chrome, ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run",
-      "--remote-debugging-port=0", "--user-data-dir=" + path.join(root, "profile"), "about:blank"], { stdio: "ignore" });
-    t.after(() => { browser.kill(); });
-    const portFile = path.join(root, "profile", "DevToolsActivePort");
-    let port = "";
-    for (let n = 0; n < 100 && !port; n++) {
-      await delay(50);
-      port = (await readFile(portFile, "utf8").catch(() => "")).split("\n")[0]!;
-    }
-    assert.ok(port, "Chrome debugging port available");
-    const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json() as { type: string; webSocketDebuggerUrl: string }[];
-    const socket = new WebSocket(pages.find(page => page.type === "page")!.webSocketDebuggerUrl);
-    t.after(() => socket.close());
-    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
-    let id = 0;
-    // Commands are serialized. Ignore unsolicited page events.
-    function send(method: string, params: object) {
-      return new Promise<unknown>((resolve, reject) => {
-        socket.onmessage = event => {
-          const message = JSON.parse(String(event.data));
-          if (message.id !== id) return;
-          if (message.error || message.result.exceptionDetails) reject(new Error(JSON.stringify(message)));
-          else resolve(message.result.result?.value);
-        };
-        socket.send(JSON.stringify({ id: ++id, method, params }));
-      });
-    }
-    const evaluate = (expression: string) => send("Runtime.evaluate", { expression, returnByValue: true });
-    const until = async (expression: string) => {
-      for (let i = 0; i < 80; i++) {
-        if (await evaluate(expression)) return;
-        await delay(40);
-      }
-      assert.fail("Timed out waiting for " + expression);
-    };
-    const mouse = (type: string, point: object) => send("Input.dispatchMouseEvent",
-      { type, ...point, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
-    const key = async (key: string, windowsVirtualKeyCode: number, modifiers = 0) => {
-      for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", {
-        type, key, code: key, windowsVirtualKeyCode, modifiers, text: key === "Enter" && type === "keyDown" ? "\r" : undefined,
-      });
-    };
-    await send("Emulation.setDeviceMetricsOverride", { width, height: 820, mobile: width === 390, deviceScaleFactor: 1 });
-    await send("Page.navigate", { url });
+    const { send, evaluate, until, mouse, key } = await openPage(t, chrome, root, width, url);
     await until("!!document.querySelector('#paper p[data-text-target]')");
     await evaluate(`
       window.p = document.querySelector('#paper p[data-text-target]');
@@ -660,7 +619,9 @@ for (const width of [1280, 390]) {
       await key("Enter", 13);
       await until("!!document.getElementById('discussion-question')");
       assert.equal(await evaluate("document.querySelector('.discussion-source').textContent.includes(" + JSON.stringify(quote) + ")"), true);
-      const agent = (data: unknown) => reviewDiscussionCommand(root, live!.sessionId, data);
+      assert.ok(live);
+      const { sessionId } = live;
+      const agent = (data: unknown) => reviewDiscussionCommand(root, sessionId, data);
       await evaluate(`
         window.el = selector => document.querySelector(selector);
         window.question = el('#discussion-question');
@@ -719,9 +680,9 @@ for (const width of [1280, 390]) {
       await evaluate("el('.discussion-edit .btn-primary').click()");
       await until("!el('.discussion-edit')");
       await evaluate("el('#export').click()");
-      await live!.waitForResult({ timeoutMs: 3000 });
-      const exported = await readFile(live!.resultPath, "utf8");
-      const { comments } = JSON.parse(exported);
+      await live.waitForResult({ timeoutMs: 3000 });
+      const exported = await readFile(live.resultPath, "utf8");
+      const { comments } = validateReviewResultAgainstWorkspace(JSON.parse(exported), workspace);
       assert.equal(comments.length, 1);
       assert.equal(comments[0].anchor.block_id, results.id);
       assert.equal(comments[0].body, "核对实验结果中的百分比。");
@@ -735,3 +696,128 @@ for (const width of [1280, 390]) {
     }
   });
 }
+
+async function openPage(t: TestContext, chrome: string, root: string, width: number, url: string) {
+  const browser = spawn(chrome, ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run",
+    "--remote-debugging-port=0", "--user-data-dir=" + path.join(root, "profile"), "about:blank"], { stdio: "ignore" });
+  t.after(() => { browser.kill(); });
+  const portFile = path.join(root, "profile", "DevToolsActivePort");
+  let port = "";
+  for (let n = 0; n < 100 && !port; n++) {
+    await delay(50);
+    port = (await readFile(portFile, "utf8").catch(() => "")).split("\n")[0];
+  }
+  assert.ok(port, "Chrome debugging port available");
+  const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json() as { type: string; webSocketDebuggerUrl: string }[];
+  const tab = pages.find(page => page.type === "page");
+  assert.ok(tab);
+  const socket = new WebSocket(tab.webSocketDebuggerUrl);
+  t.after(() => socket.close());
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  let id = 0;
+  // Commands are serialized. Ignore unsolicited page events.
+  function send(method: string, params: object) {
+    return new Promise<unknown>((resolve, reject) => {
+      socket.onmessage = event => {
+        const message = JSON.parse(String(event.data)) as { id?: number; error?: unknown; result: { exceptionDetails?: unknown; result?: { value?: unknown } } };
+        if (message.id !== id) return;
+        if (message.error || message.result.exceptionDetails) reject(new Error(JSON.stringify(message)));
+        else resolve(message.result.result?.value);
+      };
+      socket.send(JSON.stringify({ id: ++id, method, params }));
+    });
+  }
+  const evaluate = (expression: string) => send("Runtime.evaluate", { expression, returnByValue: true });
+  const until = async (expression: string) => {
+    for (let i = 0; i < 80; i++) {
+      if (await evaluate(expression)) return;
+      await delay(40);
+    }
+    assert.fail("Timed out waiting for " + expression);
+  };
+  const mouse = (type: string, point: object) => send("Input.dispatchMouseEvent",
+    { type, ...point, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+  const key = async (key: string, windowsVirtualKeyCode: number, modifiers = 0) => {
+    for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", {
+      type, key, code: key, windowsVirtualKeyCode, modifiers, text: key === "Enter" && type === "keyDown" ? "\r" : undefined,
+    });
+  };
+  await send("Emulation.setDeviceMetricsOverride", { width, height: 820, mobile: width === 390, deviceScaleFactor: 1 });
+  await send("Page.navigate", { url });
+  return { send, evaluate, until, mouse, key };
+}
+
+void test("native PDF retains page evidence after selection, zoom, image marks and submission", { timeout: 35000 }, async t => {
+  const chrome = await chromeBinary();
+  if (!chrome) {
+    assert.notEqual(process.env.REQUIRE_REVIEW_BROWSER, "1");
+    return t.skip("No Chrome");
+  }
+  for (const tool of ["pdfinfo", "pdftotext", "pdftoppm"]) {
+    try { await exec(tool, ["-v"]); } catch { return t.skip("Missing " + tool); }
+  }
+  const root = await mkdtemp(path.join(tmpdir(), "rs-native-pdf-"));
+  await writeFile(path.join(root, "draft.pdf"), reviewPdf(true));
+  const { stdout } = await exec(process.execPath, [reviewPreparationTool, "--entry", "draft.pdf"], { cwd: root });
+  const { workspace_path: workspacePath, asset_path: assetPath, offline_path: offline } = JSON.parse(stdout) as {
+    workspace_path: string; asset_path: string; offline_path: string;
+  };
+  const workspace = ReviewWorkspaceV2Schema.parse(JSON.parse(await readFile(workspacePath, "utf8")));
+  assert.ok(workspace.document.pdf);
+  const [text, scan] = workspace.document.pdf.pages;
+  const { send, until, evaluate, mouse } = await openPage(t, chrome, root, 1220, pathToFileURL(offline).href);
+  await until("document.querySelector('.pdf-page img')?.naturalWidth > 0");
+  assert.equal(await evaluate("!!window.researchspecReviewSession"), false);
+  await evaluate(`(() => {
+    const data = new DataTransfer();
+    data.items.add(new File([JSON.stringify(${JSON.stringify(workspace)})], "workspace.json"));
+    const input = document.querySelector("#file");
+    input.files = data.files;
+    input.dispatchEvent(new Event("change"));
+  })()`);
+  await until("!document.querySelector('.pdf-page img') && document.querySelector('.pdf-page')?.innerText.includes('First')");
+  const session = await startReviewSession({ projectRoot: root, workspacePath, assetPath, scope: "local" });
+  t.after(() => session.close());
+  await send("Page.navigate", { url: session.url });
+  await until("!!window.researchspecReviewSession && !!document.querySelector('.pdf-word')");
+  await evaluate("window.el = s => document.querySelector(s); void 0");
+  await until("document.fonts.status === 'loaded' && el('.pdf-page img').naturalWidth > 0");
+  const rect = await evaluate("el('.pdf-word').getBoundingClientRect().toJSON()") as { left: number; right: number; y: number; height: number };
+  const y = rect.y + rect.height / 2;
+  await mouse("mousePressed", { x: rect.left + 1, y });
+  await mouse("mouseMoved", { x: rect.right - 1, y });
+  await mouse("mouseReleased", { x: rect.right - 1, y });
+  await until("!el('#selection-action').hidden");
+  await evaluate("el('#selection-action').click()");
+  await until("!!el('#body')");
+  await evaluate("el('#body').focus()");
+  await send("Input.insertText", { text: "核对文字" });
+  await evaluate("el('#confirm').click()");
+  await until("!!el('.pdf-word mark')");
+  await evaluate("el('#plus').click()");
+  await until("el('.pdf-word mark').textContent === 'First'");
+  await evaluate("el('#fit-page').click(); el('.pdf-sheet:last-child .pdf-tools button').click()");
+  await until("!!el('[data-image-tool=point]') && el('.image-mark-svg').clientHeight > 0");
+  await evaluate("el('[data-image-tool=point]').click()");
+  const center = await evaluate("(() => {const r=el('.image-mark-svg').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()") as object;
+  await mouse("mousePressed", center);
+  await mouse("mouseReleased", center);
+  await until("!!el('#image-mark-body')");
+  await evaluate("el('#image-mark-body').focus()");
+  await send("Input.insertText", { text: "核对扫描页" });
+  await evaluate("el('#image-mark-confirm').click()");
+  await until("!!el('[data-image-mark-id]:not([data-image-mark-id=__draft])')");
+  await evaluate("el('#closeModal').click()");
+  await until("!el('#closeModal')");
+  await evaluate("el('#export').click()");
+  await session.waitForResult({ timeoutMs: 5000 });
+  const { comments, workspace: retained } = validateReviewResultAgainstWorkspace(JSON.parse(await readFile(session.resultPath, "utf8")), workspace);
+  assert.equal(retained.assets.length, 0);
+  assert.equal(comments.length, 2);
+  assert.equal(comments[0].anchor.block_id, text.text_ids[0]);
+  assert.equal(comments[0].anchor.exact_quote, "First");
+  const anchor = comments[1].anchor;
+  assert.ok(anchor.kind === "image" && anchor.mark.kind === "point");
+  assert.equal(anchor.block_id, scan.image_id);
+  assert.ok(Math.abs(anchor.mark.x - 0.5) < 0.02 && Math.abs(anchor.mark.y - 0.5) < 0.02);
+});

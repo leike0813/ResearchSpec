@@ -8,6 +8,7 @@ import { AnnotationSetCandidateSchema } from "../core/contracts/annotation.js";
 import { resolveBoundaryPath } from "../core/runtime/boundary-path.js";
 import { annotationCandidateReviewWorkspaceV2, paperHumanizerComparisonReviewWorkspaceV2, paperHumanizerReviewWorkspaceV2, PaperHumanizerPlanSchema } from "./adapters.js";
 import { discoverReviewSourceFiles, prepareReviewDocument, type ReviewDocumentFormat, type ReviewSourceDocument } from "./formats.js";
+import { checkPdfBudget, deliverPdf } from "./pdf-delivery.js";
 import { reviewSessionTool, reviewTemplate } from "./instructions.js";
 import { assembleReviewWorkspace, captureReviewSources, compareReviewSources, pairReviewDocuments, readFrozenSource, resolveManuscriptReference } from "./prepare.js";
 import { prepareWorkbench } from "./prepare-workbench.js";
@@ -24,6 +25,7 @@ const options = {
   "manuscript-spec": { type: "boolean" }, "continue-from": string,
   source: { type: "string", multiple: true }, inspect: { type: "boolean" },
   alignment: string, candidate: string, plan: string, base: string, locations: string,
+  "linked-pdf": string, "pdf-text": { type: "boolean" },
   context: string, help: { type: "boolean" },
 } as const;
 
@@ -35,6 +37,8 @@ const help = {
     "--manuscript-spec": "Bind the current project manuscript specification explicitly. Otherwise a new independent manuscript is assigned by default.",
     "--continue-from FILE": "Reuse the manuscript of a retained project-relative workspace.json after renaming, revising, converting or starting a separate review. Excludes --manuscript-spec. Neither option applies to --inspect or --context.",
     "--format FORMAT": "Override extension detection. Use latex-project for a multi-file TeX entry.",
+    "--linked-pdf FILE": "For plain LaTeX review only. Explicitly confirm this existing PDF corresponds to the entry. No compilation or file-name inference.",
+    "--pdf-text": "For PDF input prefer extracted paragraphs. Bilingual alignment and inspection always use these blocks.",
     "--inspect": "Write block identities and text to a local inventory for checking locations or bilingual groups. No workspace.",
     "--alignment FILE": "JSON with source_language, translation_language, translation_path and ordered rows. Use original IDs from each document.",
     "--candidate FILE": "Existing annotation-set.v1 JSON for this text manuscript.",
@@ -45,7 +49,7 @@ const help = {
   alignment_example: { source_language: "en", translation_language: "zh-Hans", translation_path: "zh.md", rows: [{ source: ["b1"], translation: ["b1"] }] },
   text_formats: ReviewTextFormatSchema.options,
   output: "review_prepared returns workspace_path, asset_path, session_args and warnings. Generic review also returns manuscript. Retain that reference and the project-relative workspace path. --inspect returns blocks_path. On failure read review_error on stderr.",
-  prerequisites: "HTML, DOCX and LaTeX use sandboxed Pandoc or Quarto. PDF uses pdftotext and scanned pages use pdftoppm.",
+  prerequisites: "HTML, DOCX and LaTeX use sandboxed Pandoc or Quarto. Original PDF pages use local pdfinfo, pdftotext and pdftoppm.",
   next: "Choose local|trusted LAN once for the first task grant, then run session_args with --scope local|lan [--address IPV4] [--wait]. Generic LAN only: offer --discussion on|off (default off). Explain unencrypted HTTP, access to future drafts and submissions, and that enabling discussion lets link holders ask, read answers and spend model quota. Reuse --session ID with --resume, --publish (with --workspace and --asset), --wait-discussion (when review_ready.discussion is true) or --wait-once [--after CURSOR], or --revoke without selecting the network again.",
 };
 
@@ -78,9 +82,11 @@ function documentFormat(file: string, format?: string) {
   return ReviewDocumentFormatSchema.parse(inferred);
 }
 
-function diagnostics(blocks: ReviewBlock[]) {
+function diagnostics(blocks: ReviewBlock[], pdfWarning?: string) {
   const warnings = blocks.filter(b => b.kind === "raw-source" || (b.kind === "formula" && !b.mathml)
-    || (b.kind === "image" && b.note !== null));
+    || (b.kind === "image" && b.note !== null)
+    || (b.kind === "paragraph" && !b.text && b.note));
+  if (pdfWarning && blocks.length) warnings.unshift({ ...blocks[0], note: pdfWarning });
   return {
     block_count: blocks.length, warning_count: warnings.length,
     warnings: warnings.slice(0, 20).map(b => ({ block_id: b.id, path: b.source_path, kind: b.kind, reason: b.note?.slice(0, 240) })),
@@ -104,8 +110,13 @@ async function prepare(args: Options) {
 
   const entryPath = await localFile(args.entry);
   const format = documentFormat(entryPath, args.format);
+  const linked = args["linked-pdf"] && await localFile(args["linked-pdf"]);
+  if (linked && (!(format === "latex" || format === "latex-project") || linked === entryPath ||
+      documentFormat(linked) !== "pdf" || args.alignment || args.candidate || args.plan || args.context || args.inspect))
+    throw new Error("--linked-pdf requires a separate confirmed PDF and plain LaTeX review.");
+  if (args["pdf-text"] && format !== "pdf") throw new Error("--pdf-text requires PDF input.");
   const title = args.title ?? path.basename(entryPath);
-  const sourcePaths: string[] = [];
+  const sourcePaths: string[] = linked ? [linked] : [];
   for (const file of args.source ?? []) sourcePaths.push(await localFile(file));
   if (args.context) {
     if (format === "docx" || format === "pdf") throw new Error("Revision Master needs a text manuscript. Use a text export of the original.");
@@ -147,14 +158,19 @@ async function prepare(args: Options) {
   const typedFormat = (plan || candidate) ? ReviewTextFormatSchema.parse(format === "qmd" ? "quarto" : format) : undefined;
   const frozen = await captureReviewSources({ projectRoot, workRoot, entryPath, sourcePaths });
   const dir = path.join(workRoot, frozen.workspace_id);
-  const render = (sourcePath: string, kind: ReviewDocumentFormat) => prepareReviewDocument({ workRoot, frozen, sourcePath, format: kind });
+  const render = (sourcePath: string, kind: ReviewDocumentFormat) => prepareReviewDocument({ workRoot, frozen, sourcePath, format: kind,
+    reflowPdf: Boolean(alignment || args.inspect || args["pdf-text"]) });
   const original = await render(entryPath, format);
+  if (original.pdfWarning) frozen.capture_limitations.push(original.pdfWarning);
   if (args.inspect) {
     const inventory = path.join(dir, "blocks.json");
     await writeFile(inventory, JSON.stringify(original.blocks.map(({ id, kind, text, flow }) => ({ id, kind, text, flow }))), { flag: "wx" });
     return { event: "review_inspected", blocks_path: inventory, ...diagnostics(original.blocks) };
   }
-  const doc = alignment ? pairReviewDocuments(original, await render(alignment.translation_path, documentFormat(alignment.translation_path)), alignment) : original;
+  const pages = linked ? await render(linked, "pdf") : original;
+  if (linked && !pages.pdf) throw new Error((pages.pdfWarning ?? "Cannot render the linked PDF.") + " Review the files separately.");
+  const doc = linked ? { ...original, blocks: [...original.blocks, ...pages.blocks], pdf: pages.pdf }
+    : alignment ? pairReviewDocuments(original, await render(alignment.translation_path, documentFormat(alignment.translation_path)), alignment) : original;
 
   async function project() {
     if (!typedFormat) return assembleReviewWorkspace({ frozen, manuscriptRef, format, title, adapter: "annotation-intake", ...doc });
@@ -176,8 +192,12 @@ async function prepare(args: Options) {
   const workspacePath = path.join(dir, "workspace.json");
   await stat(reviewTemplate);
   const output = ready(workspacePath, reviewTemplate);
-  await writeFile(workspacePath, JSON.stringify(workspace) + "\n", { flag: "wx" });
-  return { ...output, manuscript: workspace.manuscript, adapter: workspace.adapter, format: workspace.source.format, item_count: workspace.items.length, ...diagnostics(workspace.document.blocks) };
+  const serialized = JSON.stringify(workspace);
+  if (format === "pdf" || linked || alignment?.translation_path.toLowerCase().endsWith(".pdf")) checkPdfBudget(serialized);
+  const offline_path = workspace.document.pdf && pages.pdfImages
+    ? await deliverPdf(dir, reviewTemplate, workspace, pages.pdfImages) : undefined;
+  await writeFile(workspacePath, serialized + "\n", { flag: "wx" });
+  return { ...output, offline_path, manuscript: workspace.manuscript, adapter: workspace.adapter, format: workspace.source.format, item_count: workspace.items.length, ...diagnostics(workspace.document.blocks, original.pdfWarning) };
 
   function ready(workspacePath: string, assetPath: string) {
     return { event: "review_prepared", workspace_path: workspacePath, asset_path: assetPath,

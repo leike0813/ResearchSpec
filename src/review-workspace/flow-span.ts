@@ -1,3 +1,5 @@
+import { pdfSpanError, type PdfDocument } from "./pdf-contract.js";
+
 export interface SpanTableCoords {
   id: number;
   row: number;
@@ -19,6 +21,7 @@ export interface SpanBlock {
 }
 
 export interface SpanDocument {
+  pdf?: PdfDocument;
   comparison?: { rows: readonly { before_block_id: string; after_block_id?: string }[] };
   bilingual?: { rows: readonly { source: readonly string[]; translation: readonly string[] }[] };
 }
@@ -200,6 +203,7 @@ export function buildTextAnchorSpan(
     for (let i = a; i <= b; i++) if (blocks[i]!.source_path !== first.source_path) return null;
   }
   const doc = options.document;
+  if (a !== b && doc?.pdf && pdfSpanError(doc, { block_id: first.id, end_block_id: last.id })) return null;
   if (a !== b && (doc?.comparison || doc?.bilingual)) {
     const side = documentSide(doc, first.id);
     if (!side) return null;

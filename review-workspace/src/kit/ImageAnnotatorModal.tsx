@@ -374,53 +374,6 @@ export function ImageAnnotatorModal({
     }
   };
 
-  const renderShapeSvg = (mark: ImageMark) => {
-    const w = stageSize.width;
-    const h = stageSize.height;
-    if (mark.kind === "point") {
-      const cx = mark.x * w;
-      const cy = mark.y * h;
-      return (
-        <>
-          <circle className="image-mark-shape-hit" cx={cx} cy={cy} r={14} />
-          <circle className="image-mark-shape-line" cx={cx} cy={cy} r={6} />
-        </>
-      );
-    }
-    if (mark.kind === "rectangle") {
-      const x = mark.x * w;
-      const y = mark.y * h;
-      const rw = mark.width * w;
-      const rh = mark.height * h;
-      return (
-        <>
-          <rect className="image-mark-shape-hit" x={x} y={y} width={rw} height={rh} />
-          <rect className="image-mark-shape-line" x={x} y={y} width={rw} height={rh} />
-        </>
-      );
-    }
-    if (mark.kind === "arrow") {
-      const from = { x: mark.from.x * w, y: mark.from.y * h };
-      const to = { x: mark.to.x * w, y: mark.to.y * h };
-      const head = arrowHeadPolygon(from, to);
-      return (
-        <>
-          <line className="image-mark-shape-hit" x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
-          {head && <polygon className="image-mark-shape-hit" points={head} />}
-          <line className="image-mark-shape-line" x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
-          {head && <polygon className="image-mark-shape-line" points={head} />}
-        </>
-      );
-    }
-    const pts = mark.points.map((p) => `${p.x * w},${p.y * h}`).join(" ");
-    return (
-      <>
-        <polyline className="image-mark-shape-hit" points={pts} />
-        <polyline className="image-mark-shape-line" points={pts} />
-      </>
-    );
-  };
-
   const renderHandles = (mark: ImageMark) => {
     const w = stageSize.width;
     const h = stageSize.height;
@@ -629,7 +582,7 @@ export function ImageAnnotatorModal({
                                   }
                                 }}
                               >
-                                {renderShapeSvg(mark)}
+                                {renderShapeSvg(mark, stageSize)}
                                 <circle
                                   className="image-mark-badge-bg"
                                   cx={badge.x * stageSize.width}
@@ -651,7 +604,7 @@ export function ImageAnnotatorModal({
 
                         {activeDraftMark && (
                           <g className="image-mark-shape is-active" data-image-mark-id="__draft" data-mark-kind={activeDraftMark.kind}>
-                            {renderShapeSvg(activeDraftMark)}
+                            {renderShapeSvg(activeDraftMark, stageSize)}
                           </g>
                         )}
                       </svg>
@@ -785,5 +738,52 @@ export function ImageAnnotatorModal({
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+export function renderShapeSvg(mark: ImageMark, stageSize: { width: number; height: number }) {
+  const w = stageSize.width;
+  const h = stageSize.height;
+  if (mark.kind === "point") {
+    const cx = mark.x * w;
+    const cy = mark.y * h;
+    return (
+      <>
+        <circle className="image-mark-shape-hit" cx={cx} cy={cy} r={14} />
+        <circle className="image-mark-shape-line" cx={cx} cy={cy} r={6} />
+      </>
+    );
+  }
+  if (mark.kind === "rectangle") {
+    const x = mark.x * w;
+    const y = mark.y * h;
+    const rw = mark.width * w;
+    const rh = mark.height * h;
+    return (
+      <>
+        <rect className="image-mark-shape-hit" x={x} y={y} width={rw} height={rh} />
+        <rect className="image-mark-shape-line" x={x} y={y} width={rw} height={rh} />
+      </>
+    );
+  }
+  if (mark.kind === "arrow") {
+    const from = { x: mark.from.x * w, y: mark.from.y * h };
+    const to = { x: mark.to.x * w, y: mark.to.y * h };
+    const head = arrowHeadPolygon(from, to);
+    return (
+      <>
+        <line className="image-mark-shape-hit" x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
+        {head && <polygon className="image-mark-shape-hit" points={head} />}
+        <line className="image-mark-shape-line" x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
+        {head && <polygon className="image-mark-shape-line" points={head} />}
+      </>
+    );
+  }
+  const pts = mark.points.map((p) => `${p.x * w},${p.y * h}`).join(" ");
+  return (
+    <>
+      <polyline className="image-mark-shape-hit" points={pts} />
+      <polyline className="image-mark-shape-line" points={pts} />
+    </>
   );
 }

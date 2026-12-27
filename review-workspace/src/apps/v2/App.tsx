@@ -1,3 +1,4 @@
+import { offlineWorkspace } from "./store";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import {
@@ -156,9 +157,8 @@ export function App() {
 
   // Auto-load session workspace once on mount
   useEffect(() => {
-    if (sessionBridge?.workspace) {
-      importRawWorkspace(sessionBridge.workspace);
-    }
+    const initial = sessionBridge?.workspace ?? offlineWorkspace;
+    if (initial) importRawWorkspace(initial);
   }, [sessionBridge, importRawWorkspace]);
 
   // Apply zoom CSS variable
@@ -344,11 +344,14 @@ export function App() {
     return map;
   }, [allEntries, activeId, workspace, discussionTargets, canDiscuss]);
 
+  const pdfVisible = useV2Store(s => s.pdfVisible);
   const searchHitBlocks = useMemo(() => {
     const q = docSearch.trim().toLowerCase();
     if (!q || !workspace) return [];
-    return workspace.document.blocks.filter((b) => b.text.toLowerCase().includes(q)).map((b) => b.id);
-  }, [docSearch, workspace]);
+    return workspace.document.blocks.filter((b) => (!workspace.document.pdf ||
+      (indexes?.pdfPages.has(b.id) === pdfVisible && (!pdfVisible || b.kind !== "image"))) &&
+      b.text.toLowerCase().includes(q)).map((b) => b.id);
+  }, [docSearch, workspace, indexes, pdfVisible]);
 
   const currentHitBlockId = searchHitBlocks[docHitIndex] ?? null;
 
@@ -482,7 +485,7 @@ export function App() {
     if (!anchor || crossesSides) {
       setPendingSelection(null);
       if (reportInvalid && startBlock.id !== endBlock.id) {
-        notifyToast("选区跨越了不相邻的正文或不同对象，请分别批注。");
+        notifyToast(state.workspace.document.pdf ? "无法确定跨栏或跨页顺序，请分区选择或标注区域。" : "选区跨越了不相邻的正文或不同对象，请分别批注。");
       }
       return;
     }
@@ -1014,6 +1017,7 @@ export function App() {
           }
           centerPane={
             <PaperReader
+              onPdfJump={jumpToBlock}
               marksByBlock={marksByBlock}
               currentHitBlockId={currentHitBlockId}
               flashingBlockId={flashingBlockId}

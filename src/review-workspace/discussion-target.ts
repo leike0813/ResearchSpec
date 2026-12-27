@@ -30,6 +30,14 @@ export function discussionContext(doc: SpanDocument & { blocks: SpanBlock[] }, t
   } else {
     paragraph = getFlowGroup(doc.blocks, target.block_id).map(block => block.text).join("");
   }
+  if (doc.pdf) {
+    const page = doc.pdf.pages.find(p => p.image_id === target.block_id || p.text_ids.includes(target.block_id));
+    if (!page) return { paragraph, side: "LaTeX", label: "源稿" };
+    const endId = target.kind === "text" && target.end_block_id;
+    const end = endId && doc.pdf.pages.find(p => p.text_ids.includes(endId));
+    const range = end && end !== page ? String(page.number) + "–" + String(end.number) : String(page.number);
+    return { paragraph, side: "PDF", label: "第 " + range + " 页", page: page.number, ...(end && end !== page ? { end_page: end.number } : {}) };
+  }
   const side = documentSide(doc, target.block_id);
   let heading = index;
   while (heading >= 0 && doc.blocks[heading]?.kind !== "heading") heading--;

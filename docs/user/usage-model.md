@@ -350,6 +350,9 @@ Reviewer 获得独立上下文；producer 只在隔离或并行确有帮助时�
 它说明可用协议和资源，不代表用户已选择。普通稿件、drafting、roadmap 和 patching 使用现有
 `annotation-intake` v2；有实际注释候选时投影其证据，没有时可以提供零 Agent 项的正文批注。
 通用稿件审阅覆盖 Markdown、纯文本、Quarto、HTML、LaTeX 单文件及项目、DOCX 和 PDF。
+单语 PDF 默认打开冻结原页，保留页码和可核对的文字层。扫描页可做区域批注，不执行 OCR。其他格式默认重排。
+只有作者确认现成 PDF 对应这份 LaTeX 源稿时，才在准备时使用 `--linked-pdf FILE` 同时冻结二者。
+不按同名推断、不编译，也不把页面位置当成源码行号。无法可靠提取时应说明具体限制，再选择区域、文本或对话审阅。
 双语审阅时原文和译文逐段配对，双方均可批注，结果保留语言和对应关系。
 确认使用浏览器后，Agent 按 `review_workspace.prepare_args` 准备稿件，核对无法解析的图片、公式和未展开的引用。通用准备会自动嵌入稿件引用且路径可读取的本地图片，不需要逐张手写 `--source`。
 普通稿件也可通过 `researchspec show procedure:academic-paper --json` 查看入口。准备工具只保存冻结件，
