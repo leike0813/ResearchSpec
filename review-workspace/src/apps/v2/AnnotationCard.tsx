@@ -73,8 +73,17 @@ export const AnnotationCard = memo(function AnnotationCard({
 
   return (
     <article
-      className={`card ${isAgent ? "agent" : "user"}${isActive ? " active" : ""}`}
+      className={`card ${isAgent ? "agent" : "user"}${isActive ? " active" : ""}${entry.location ? "" : " is-unlocated"}`}
       data-card-id={entry.id}
+      tabIndex={0}
+      aria-current={isActive ? "true" : undefined}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onActivate(entry.id);
+        }
+      }}
       onClick={(event) => {
         if ((event.target as Element).closest("button, input, textarea, select, summary, label")) return;
         const sel = window.getSelection();
@@ -95,6 +104,7 @@ export const AnnotationCard = memo(function AnnotationCard({
           ) : (
             <span className="badge badge-user">我的批注</span>
           )}
+          {!entry.location && <span className="badge badge-warn">未定位</span>}
           {sideLabel && <span className="badge badge-warm">{sideLabel}</span>}
         </div>
 

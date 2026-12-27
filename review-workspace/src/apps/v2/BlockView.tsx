@@ -1,3 +1,4 @@
+import { CitationPreview } from "./CitationPreview";
 import { Pencil } from "lucide-react";
 import { memo, useEffect, useRef, type ReactNode } from "react";
 import type { DiffRange } from "../../core/diff";
@@ -141,6 +142,7 @@ function renderSegmentedText(
         <mark
           key={`k-${i}`}
           className={cls || undefined}
+          data-annotations={cover.map(m => m.id).join(" ")}
           data-overlap-count={isOverlap ? String(cover.length) : undefined}
           tabIndex={0}
           role="button"
@@ -186,6 +188,8 @@ function SafeMathView({ block, isInline }: { block: ReviewBlock; isInline: boole
 }
 
 interface BlockViewProps {
+  citationTarget?: ReviewBlock;
+  onJumpCitation(id: string, focus: boolean): void;
   block: ReviewBlock;
   inline?: boolean;
   asset?: ReviewAsset;
@@ -204,6 +208,8 @@ interface BlockViewProps {
 export const BlockView = memo(function BlockView({
   block,
   inline = false,
+  citationTarget,
+  onJumpCitation,
   asset,
   marks,
   diffs,
@@ -226,6 +232,7 @@ export const BlockView = memo(function BlockView({
   const wrapClass = [
     "review-block",
     block.kind,
+    block.list_item ? "list-item" : "",
     inline ? "inline" : "",
     isObject ? "obj" : "",
     hasMarks ? "targeted" : "",
@@ -304,7 +311,7 @@ export const BlockView = memo(function BlockView({
 
   const WrapTag = inline ? "span" : "div";
 
-  return (
+  const content = (
     <WrapTag
       ref={(node: HTMLElement | null) => registerBlockEl(block.id, node)}
       className={wrapClass}
@@ -346,4 +353,7 @@ export const BlockView = memo(function BlockView({
       {block.note && <span className="kind-note">{block.note}</span>}
     </WrapTag>
   );
+  return citationTarget ? (
+    <CitationPreview target={citationTarget} onJump={id => onJumpCitation(id, true)}>{content}</CitationPreview>
+  ) : content;
 });

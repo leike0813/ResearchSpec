@@ -1,7 +1,8 @@
 import { FileText, MessageSquare, Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReviewDisposition, UserComment } from "../../core/types";
 import { AnnotationCard } from "./AnnotationCard";
+import "./rail.css";
 import { useV2Store, type UnifiedReviewEntry } from "./store";
 
 interface AnnotationRailProps {
@@ -10,6 +11,9 @@ interface AnnotationRailProps {
   isForcedShown: boolean;
   cardsContainerRef: React.RefObject<HTMLDivElement | null>;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
+  isNarrow: boolean;
+  paperRef: React.RefObject<HTMLElement | null>;
+  getBlockWrap: (blockId: string) => HTMLElement | null;
   onActivateFromRail(id: string): void;
   discussion?: {
     open: boolean;
@@ -27,6 +31,9 @@ export function AnnotationRail({
   isForcedShown,
   cardsContainerRef,
   searchInputRef,
+  getBlockWrap,
+  paperRef,
+  isNarrow,
   onActivateFromRail,
   discussion,
   onCloseRail,
@@ -41,6 +48,8 @@ export function AnnotationRail({
   const dispositionFilter = useV2Store((s) => s.dispositionFilter);
   const cardSearch = useV2Store((s) => s.cardSearch);
   const overallNote = useV2Store((s) => s.overallNote);
+  const showComparison = useV2Store((s) => s.showComparison);
+  const onlyChangedDiffs = useV2Store((s) => s.onlyChangedDiffs);
 
   const toggleExpanded = useV2Store((s) => s.toggleExpanded);
   const toggleGroupCollapsed = useV2Store((s) => s.toggleGroupCollapsed);
@@ -54,6 +63,82 @@ export function AnnotationRail({
   const setOverallNote = useV2Store((s) => s.setOverallNote);
 
   const [overallOpen, setOverallOpen] = useState(false);
+
+  const [railMode, setRailMode] = useState<"compact" | "aligned">("compact");
+  const [unlocatedOpen, setUnlocatedOpen] = useState(false);
+  const aligned = railMode === "aligned" && !isNarrow;
+  const byId = useMemo(() => new Map(shownEntries.map(e => [e.id, e])), [shownEntries]);
+  const unlocatedEntries = useMemo(() => shownEntries.filter(e => !e.location), [shownEntries]);
+  const alignedStageRef = useRef<HTMLDivElement>(null);
+  const pointed = useRef<Element[]>([]);
+
+  const point = (target: EventTarget | null) => {
+    const id = target instanceof Element ? target.closest<HTMLElement>("[data-card-id]")?.dataset.cardId : null;
+    const loc = id && byId.get(id)?.location;
+    for (const el of pointed.current) el.classList.remove("rail-pointing");
+    const block = loc && getBlockWrap(loc.blockId);
+    pointed.current = block && id ? [block, ...block.querySelectorAll(`mark[data-annotations~="${CSS.escape(id)}"]`)] : [];
+    for (const el of pointed.current) el.classList.add("rail-pointing");
+  };
+  useEffect(() => () => {
+    for (const el of pointed.current) el.classList.remove("rail-pointing");
+    pointed.current = [];
+  }, [discussion?.open, byId, aligned]);
+
+  useEffect(() => {
+    if (aligned && activeId && !byId.get(activeId)?.location) setUnlocatedOpen(true);
+  }, [aligned, activeId, byId]);
+
+  useLayoutEffect(() => {
+    const list = cardsContainerRef.current;
+    const stage = alignedStageRef.current;
+    const sheet = paperRef.current;
+    if (!aligned || discussion?.open || !list || !stage || !sheet) return;
+    const visible = new Set<HTMLElement>();
+    let frame = 0;
+    const layout = () => {
+      frame = 0;
+      const top = list.getBoundingClientRect().top;
+      const bottom = top + list.clientHeight;
+      const cards = Array.from(visible, card => {
+        const loc = byId.get(card.dataset.cardId!)?.location;
+        const wrap = loc && getBlockWrap(loc.blockId);
+        const mark = wrap?.querySelector(`mark[data-annotations~="${CSS.escape(card.dataset.cardId!)}"]`);
+        const anchor = (mark ?? wrap)?.getBoundingClientRect();
+        return { card, y: card.getBoundingClientRect().top + list.scrollTop, margin: parseFloat(card.style.marginTop) || 0,
+          desired: anchor && anchor.bottom >= top && anchor.top < bottom ? anchor.top : top };
+      }).sort((a, b) => a.y - b.y);
+      // Natural flow pushes overlapping cards down, including expanded notes.
+      let shift = 0;
+      for (const { card, y, margin, desired } of cards) {
+        const next = Math.max(0, Math.round(desired - y - shift + margin));
+        if (margin !== next) card.style.marginTop = next + "px";
+        shift += next - margin;
+      }
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(layout); };
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const card = entry.target as HTMLElement;
+        if (entry.isIntersecting) visible.add(card);
+        else visible.delete(card);
+      }
+      schedule();
+    }, { root: list, rootMargin: "180px" });
+    for (const card of stage.children) observer.observe(card);
+    const resize = new ResizeObserver(schedule);
+    resize.observe(sheet);
+    resize.observe(list);
+    resize.observe(stage);
+    const reader = sheet.parentElement;
+    reader?.addEventListener("scroll", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      resize.disconnect();
+      reader?.removeEventListener("scroll", schedule);
+    };
+  }, [aligned, discussion?.open, cardsContainerRef, paperRef, getBlockWrap, byId, showComparison, onlyChangedDiffs]);
 
   const counts = useMemo(() => {
     let agent = 0;
@@ -134,6 +219,27 @@ export function AnnotationRail({
     }
   };
 
+  const renderCard = (entry: UnifiedReviewEntry) => (
+    <AnnotationCard
+      key={entry.id}
+      entry={entry}
+      adapter={workspace.adapter}
+      sectionLabel={entry.section ? (indexes.blockMap.get(entry.section)?.text ?? "") : ""}
+      sideLabel={entry.location ? sideLabelForBlock(entry.location.blockId) : ""}
+      isActive={entry.id === activeId}
+      isExpanded={Boolean(expandedIds[entry.id])}
+      decision={entry.origin === "agent" ? decisions[entry.id] : undefined}
+      onActivate={onActivateFromRail}
+      onDiscuss={discussion?.start}
+      onToggleExpand={handleToggleCardExpand}
+      onDisposition={setItemDisposition}
+      onNoteChange={setItemNote}
+      onProposedChange={setItemProposedText}
+      onEditComment={(comment: UserComment) => openComposerForEdit(comment)}
+      onDeleteComment={removeComment}
+    />
+  );
+
   return (
     <>
       <div className="ann-head">
@@ -173,6 +279,39 @@ export function AnnotationRail({
         </div>
 
         {!discussion?.open && <>
+        <div className="ann-mode-row">
+          <div className="segmented" role="group" aria-label="批注栏布局">
+            <button
+              type="button"
+              className={`segmented-btn${!aligned ? " on" : ""}`}
+              aria-pressed={!aligned}
+              onClick={() => setRailMode("compact")}
+            >
+              紧凑
+            </button>
+            <button
+              type="button"
+              className={`segmented-btn${aligned ? " on" : ""}`}
+              aria-pressed={aligned}
+              disabled={isNarrow}
+              title={isNarrow ? "窄屏下使用紧凑列表" : "按正文位置对齐"}
+              onClick={() => setRailMode("aligned")}
+            >
+              对齐
+            </button>
+          </div>
+          {aligned && unlocatedEntries.length > 0 && (
+            <button
+              type="button"
+              className="unanchored-entry"
+              aria-expanded={unlocatedOpen}
+              onClick={() => setUnlocatedOpen((v) => !v)}
+            >
+              <span>未定位条目 ({unlocatedEntries.length})</span>
+              <span>{unlocatedOpen ? "收起" : "查看"}</span>
+            </button>
+          )}
+        </div>
         <div className="filter-pills" role="group" aria-label="批注来源筛选">
           <button
             type="button"
@@ -280,8 +419,17 @@ export function AnnotationRail({
         </p>
       )}
 
-      <div ref={cardsContainerRef} className="ann-list" id="cards" hidden={discussion?.open}>
-        {grouped.length === 0 ? (
+      <div
+        ref={cardsContainerRef}
+        className={`ann-list ${aligned ? "is-aligned" : "is-compact"}`}
+        id="cards"
+        hidden={discussion?.open}
+        onPointerOver={event => point(event.target)}
+        onPointerLeave={() => point(document.activeElement)}
+        onFocus={event => point(event.target)}
+        onBlur={event => point(event.relatedTarget)}
+      >
+        {shownEntries.length === 0 ? (
           <div className="empty-state">
             <div className="empty-state-icon">
               {counts.total > 0 ? <Search size={18} /> : <MessageSquare size={18} />}
@@ -300,6 +448,17 @@ export function AnnotationRail({
               </>
             )}
           </div>
+        ) : aligned ? (
+          <>
+            {unlocatedEntries.length > 0 && unlocatedOpen && (
+              <section className="ann-unlocated" aria-label="未定位批注">
+                <div className="ann-unlocated-items">{unlocatedEntries.map(renderCard)}</div>
+              </section>
+            )}
+            <div ref={alignedStageRef} className="ann-aligned-stage">
+              {shownEntries.filter(entry => entry.location).map(renderCard)}
+            </div>
+          </>
         ) : (
           grouped.map((group) => (
             <details
@@ -315,26 +474,7 @@ export function AnnotationRail({
                 <span className="badge badge-muted">{group.items.length}</span>
               </summary>
               <div className="ann-group-items">
-                {group.items.map((entry) => (
-                  <AnnotationCard
-                    key={entry.id}
-                    entry={entry}
-                    adapter={workspace.adapter}
-                    sectionLabel={entry.section ? (indexes.blockMap.get(entry.section)?.text ?? "") : ""}
-                    sideLabel={entry.location ? sideLabelForBlock(entry.location.blockId) : ""}
-                    isActive={entry.id === activeId}
-                    isExpanded={Boolean(expandedIds[entry.id])}
-                    decision={entry.origin === "agent" ? decisions[entry.id] : undefined}
-                    onActivate={onActivateFromRail}
-                    onDiscuss={discussion?.start}
-                    onToggleExpand={handleToggleCardExpand}
-                    onDisposition={setItemDisposition}
-                    onNoteChange={setItemNote}
-                    onProposedChange={setItemProposedText}
-                    onEditComment={(comment: UserComment) => openComposerForEdit(comment)}
-                    onDeleteComment={removeComment}
-                  />
-                ))}
+                {group.items.map(renderCard)}
               </div>
             </details>
           ))

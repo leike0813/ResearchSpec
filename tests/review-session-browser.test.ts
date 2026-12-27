@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -258,6 +258,10 @@ void test("text handles, range edits and unfinished drafts survive browser resta
       check(document.getElementById('excerpt').textContent === fullText.slice(1, 5), 'keyboard range adjust: ' + document.getElementById('excerpt').textContent);
 
       setTextarea(document.getElementById('body'), 'unfinished');
+      document.getElementById('plus').click();
+      await delay();
+      check(document.getElementById('body').value === 'unfinished' &&
+        document.getElementById('excerpt').textContent === fullText.slice(1, 5), 'reflow preserves draft and range');
       const typing = setInterval(() => setTextarea(document.getElementById('body'), 'unfinished'), 80);
       await new Promise(resolve => setTimeout(resolve, 5300));
       clearInterval(typing);
@@ -517,6 +521,7 @@ for (const width of [1280, 390]) {
     const block = workspace.document.blocks[1]!;
     block.text = "First sentence words repeated across the manuscript, selecting lines and reading. ".repeat(6);
     block.runs = [{ text: block.text, marks: [] }];
+    for (let i = 0; i < 30; ++i) workspace.document.blocks.push({ ...block, id: "long-" + i });
     const assetPath = path.resolve("review-workspace/index.html");
     let url: string;
     if (width === 390) {
@@ -528,6 +533,7 @@ for (const width of [1280, 390]) {
       url = session.url;
     } else {
       const page = path.join(root, "offline.html");
+      await copyFile("review-workspace/paper-font.css", path.join(root, "paper-font.css"));
       const bridge = `<script>window.researchspecReviewSession = {workspace:${JSON.stringify(workspace)}, uuid: () => crypto.randomUUID()}</script>`;
       await writeFile(page, (await readFile(assetPath, "utf8")).replace("<script>", () => bridge + "<script>"));
       url = pathToFileURL(page).href;
@@ -594,6 +600,23 @@ for (const width of [1280, 390]) {
         const rect = range.getBoundingClientRect();
         return {x: rect.left+1, y: rect.top+rect.height/2};
       }; void 0`);
+    await evaluate(`document.fonts.load('16px "Review Serif"', '中文Text'); void 0`);
+    await until("[...document.fonts].some(f => f.status === 'loaded')");
+    await evaluate(`
+      window.sc = document.getElementById('paper-scroll');
+      window.passage = document.querySelector('[data-block-wrap="long-14"]');
+      window.visible = () => passage.getBoundingClientRect().top < sc.getBoundingClientRect().bottom &&
+        passage.getBoundingClientRect().bottom > sc.getBoundingClientRect().top;
+      passage.scrollIntoView({block:'center'})`);
+    await until("visible()");
+    await delay(100);
+    for (const control of ["focus", "fit", "plus", "zoom", "focus"]) {
+      await evaluate("document.getElementById('" + control + "').click()");
+      await delay(100);
+      await until("visible()");
+    }
+    await evaluate("sc.scrollTop = 0");
+    await until("point(4).y > sc.getBoundingClientRect().top");
     const start = await evaluate("point(4)") as {x: number; y: number};
     const end = await evaluate(width === 390 ? "point(65)" : "point(210)") as {x: number; y: number};
     assert.ok(end.y > start.y);

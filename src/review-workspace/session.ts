@@ -7,6 +7,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
+import { PACKAGE_ROOT } from "../capabilities/registry.js";
 import { assertPathWithinRoot } from "../core/workspace/path-boundary.js";
 import { Coordinator, createDiscussion, SessionError } from "./discussion.js";
 import { renderRevisionMasterHtml } from "./revision-master-prepare.js";
@@ -227,7 +228,7 @@ async function snapshot(root: string, input: Source & { token?: string }, local 
 
   const source = { workspacePath, assetPath: path.resolve(input.assetPath), workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id,
     task_id: "context" in workspace ? workspace.context.task_id : null, token };
-  return { source, html, token, resultPath, historyDir, validate, discussion: local && generic.success ? generic.data : null };
+  return { source, html, generic: generic.success, token, resultPath, historyDir, validate, discussion: local && generic.success ? generic.data : null };
 }
 
 export async function reviewDiscussionCommand(projectRoot: string, id: string, input: unknown) {
@@ -399,6 +400,12 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     if (request.headers.host !== new URL(origin).host) throw new SessionError(403, "invalid_host");
     if (request.method === "GET" && request.url === page) return send(response, 200, (await refresh()).html, true);
+    if (request.method === "GET" && request.url === page + "paper-font.css" && (await refresh()).generic) {
+      const css = await readFile(path.join(PACKAGE_ROOT, "review-workspace", "paper-font.css"));
+      response.writeHead(200, { "Content-Type": "text/css", "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=86400" });
+      response.end(css);
+      return;
+    }
     if (request.method === "GET" && request.url === "/current" && request.headers["x-review-token"]) {
       return send(response, request.headers["x-review-token"] === (await refresh()).token ? 200 : 409, {});
     }

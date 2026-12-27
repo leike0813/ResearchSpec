@@ -3,7 +3,7 @@ import path from "node:path";
 import katex from "katex";
 import MarkdownIt from "markdown-it";
 
-import { isSafeReviewMathml, MAX_REVIEW_MATH_TEX_LENGTH, type ReviewBlock } from "./v2.js";
+import { isSafeReviewMathml, MAX_REVIEW_MATH_TEX_LENGTH, ReviewBlockSchema, type ReviewBlock } from "./v2.js";
 
 type BlockKind = ReviewBlock["kind"];
 type ImageIds = Readonly<Record<string, string>>;
@@ -321,7 +321,14 @@ function pandocInline(nodes: unknown[], notes: string[] = []): Piece[] {
       return;
     }
     if (node.t === "Image") { const value = asArray(node.c); pieces.push({ kind: "image", text: pandocInline(asArray(value[1]), notes).map((part) => part.text).join(""), resource: asString(asArray(value[2])[0]) }); return; }
-    if (node.t === "Cite") { pieces.push({ kind: "citation", text: pandocInline(asArray(asArray(node.c)[1]), notes).map((part) => part.text).join("") || "[引用]", resource: (asArray(asArray(node.c)[0])[0] as { citationId?: string } | undefined)?.citationId ?? "" }); return; }
+    if (node.t === "Cite") {
+      const [ids, label] = asArray(node.c);
+      const cites = asArray(ids);
+      const key = cites.length === 1 ? (cites[0] as { citationId?: string } | undefined)?.citationId : null;
+      pieces.push({ kind: "citation", text: pandocInline(asArray(label), notes).map(part => part.text).join("") || "[引用]",
+        resource: ReviewBlockSchema.shape.resource_id.safeParse(key).data ?? null });
+      return;
+    }
     if (node.t === "Note") {
       const content = asArray(node.c).filter(isNode).flatMap((item) => pandocInline(asArray(item.c), notes)).map((part) => part.text).join("");
       notes.push(content);
@@ -353,6 +360,12 @@ export function reviewBlocksFromPandocAst(ast: unknown, sourcePath: string, imag
     if (node.t === "Table") { walkTable(value); return; }
     const first = blocks.length;
     for (const child of value) walk(child, table);
+    const ref = node.t === "Div" && asString(asArray(value[0])[0]);
+    const key = ref && ref.startsWith("ref-") && ReviewBlockSchema.shape.resource_id.safeParse(ref.slice(4)).data;
+    if (key && blocks.length === first + 1 && blocks[first].kind === "paragraph") {
+      blocks[first].kind = "bibliography";
+      blocks[first].resource_id = key;
+    }
     if (node.t === "OrderedList" || node.t === "BulletList" || node.t === "DefinitionList") {
       for (let i = first; i < blocks.length; i++) blocks[i].list_item = true;
     }

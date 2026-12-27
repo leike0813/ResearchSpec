@@ -45,6 +45,7 @@
     "!skills/plugins/vendors/software-copyright-materials-skill",
     "hooks/paper-humanizer",
     "review-workspace/index.html",
+    "review-workspace/paper-font.css",
     "review-workspace/revision-master.html",
     "literature-adapters",
     "!literature-adapters/zotero/bin",

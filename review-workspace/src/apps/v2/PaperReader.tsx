@@ -6,11 +6,11 @@ import {
   CornerUpLeft,
   Filter,
   Maximize2,
-  Minimize2,
   Minus,
   Plus,
 } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { storageGet, storageSet } from "../../core/storage";
 import type { ReviewBlock } from "../../core/types";
 import { BlockView, type RenderedMark } from "./BlockView";
 import { useV2Store } from "./store";
@@ -27,7 +27,7 @@ interface PaperReaderProps {
   onToggleFocus(): void;
   onStepAnnotation(delta: number): void;
   onReturnPosition(): void;
-  onScroll(): void;
+  onJumpCitation(id: string, focus: boolean): void;
   onAddWhole(blockId: string): void;
   onDiscussBlock?: (blockId: string) => void;
   onOpenMarks(entries: RenderedMark[], event: React.MouseEvent | React.KeyboardEvent): void;
@@ -65,7 +65,7 @@ export function PaperReader({
   onToggleFocus,
   onStepAnnotation,
   onReturnPosition,
-  onScroll,
+  onJumpCitation,
   onAddWhole,
   onDiscussBlock,
   onOpenMarks,
@@ -83,6 +83,17 @@ export function PaperReader({
   const setOnlyChangedDiffs = useV2Store((s) => s.setOnlyChangedDiffs);
   const setPaperZoom = useV2Store((s) => s.setPaperZoom);
 
+  const [style, setStyle] = useState(() => {
+    const saved = storageGet("researchspec:paper-style").value;
+    return saved === "thesis" || saved === "comfortable" ? saved : "academic";
+  });
+  const [fit, setFit] = useState(false);
+  const [white, setWhite] = useState(() => storageGet("researchspec:white-paper").value !== "off");
+  const fullscreen = async () => {
+    if (document.fullscreenElement) return document.exitFullscreen();
+    try { await document.documentElement.requestFullscreen(); }
+    catch { if (!isFocusMode) onToggleFocus(); }
+  };
   const searchQuery = docSearch.trim();
   const hasComparison = Boolean(workspace?.document.comparison);
   const hasBilingual = Boolean(workspace?.document.bilingual);
@@ -104,6 +115,8 @@ export function PaperReader({
       searchQuery={searchQuery}
       isCurrentHit={currentHitBlockId === block.id}
       isFlashing={flashingBlockId === block.id}
+      citationTarget={block.kind === "citation" && block.resource_id ? indexes.bibliography.get(block.resource_id) : undefined}
+      onJumpCitation={onJumpCitation}
       onAddWhole={onAddWhole}
       onDiscussBlock={onDiscussBlock}
       onOpenMarks={onOpenMarks}
@@ -170,7 +183,7 @@ export function PaperReader({
         return <h4 key={key} className="paper-flow-p">{inner}</h4>;
       }
       return (
-        <p key={key} className="paper-flow-p">
+        <p key={key} className="paper-flow-p" data-prose={first.kind === "paragraph" && !first.list_item || undefined}>
           {onDiscussBlock && <button type="button" className="discuss-whole" onClick={() => onDiscussBlock(first.id)}>讨论整段</button>}
           {group.map((b) => renderBlock(b, true))}
         </p>
@@ -277,6 +290,9 @@ export function PaperReader({
 
   const paperClass = [
     "paper-sheet",
+    style,
+    fit ? "fit" : "",
+    white ? "white" : "",
     hasPair ? "comparing" : "",
     hasBilingual ? "bilingual" : "",
     hasPair && !showComparison ? "reading" : "",
@@ -328,6 +344,20 @@ export function PaperReader({
             </>
           )}
 
+          <select aria-label="正文排版" className="zoom-val" value={style} onChange={event => {
+            setStyle(event.target.value);
+            storageSet("researchspec:paper-style", event.target.value);
+          }}>
+            <option value="academic">传统学术</option>
+            <option value="thesis">中文学位论文</option>
+            <option value="comfortable">舒适阅读</option>
+          </select>
+          <button type="button" className="btn btn-xs btn-ghost" aria-pressed={white} onClick={() => {
+            storageSet("researchspec:white-paper", white ? "off" : "on");
+            setWhite(!white);
+          }}>白纸</button>
+          <button type="button" id="fit" className="btn btn-xs btn-ghost" aria-pressed={fit}
+            onClick={() => { setFit(!fit); setPaperZoom(100); }}>适宽</button>
           <div className="tb-group">
             <button
               type="button"
@@ -336,11 +366,11 @@ export function PaperReader({
               title="缩小字号"
               aria-label="缩小字号"
               disabled={paperZoom <= 80}
-              onClick={() => setPaperZoom(paperZoom - 10)}
+              onClick={() => { setFit(false); setPaperZoom(paperZoom - 10); }}
             >
               <Minus size={14} />
             </button>
-            <button type="button" className="zoom-val" id="zoom" title="恢复原始字号" onClick={() => setPaperZoom(100)}>
+            <button type="button" className="zoom-val" id="zoom" title="恢复原始字号" onClick={() => { setFit(false); setPaperZoom(100); }}>
               {paperZoom}%
             </button>
             <button
@@ -349,25 +379,16 @@ export function PaperReader({
               id="plus"
               title="放大字号"
               aria-label="放大字号"
-              disabled={paperZoom >= 140}
-              onClick={() => setPaperZoom(paperZoom + 10)}
+              disabled={paperZoom >= 200}
+              onClick={() => { setFit(false); setPaperZoom(paperZoom + 10); }}
             >
               <Plus size={14} />
             </button>
           </div>
 
-          <span className="tb-sep hide-narrow" aria-hidden="true" />
-          <button
-            type="button"
-            className="btn btn-ghost btn-xs hide-narrow"
-            id="focus"
-            aria-pressed={isFocusMode}
-            onClick={onToggleFocus}
-          >
-            {isFocusMode ? <Minimize2 size={13} aria-hidden="true" /> : <Maximize2 size={13} aria-hidden="true" />}
-            <span>{isFocusMode ? "退出专注" : "专注"}</span>
+          <button className="icon-btn icon-btn-xs" type="button" aria-label="切换全屏" title="切换全屏" onClick={() => void fullscreen()}>
+            <Maximize2 size={14} />
           </button>
-
           <span className="tb-sep" aria-hidden="true" />
           <div className="tb-group">
             <button
@@ -415,7 +436,7 @@ export function PaperReader({
         </div>
       </div>
 
-      <div ref={scrollRef} className="reader-scroll" id="paper-scroll" tabIndex={-1} onScroll={onScroll}>
+      <div ref={scrollRef} className="reader-scroll" id="paper-scroll" tabIndex={-1}>
         <article
           ref={paperRef}
           className={paperClass}

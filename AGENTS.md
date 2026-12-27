@@ -105,7 +105,9 @@ and the review grant remains. Restarting or publishing replaces the discussion.
 
 The generic page automatically embeds local referenced images, autosaves its
 browser-local draft after a brief pause and every five seconds during continuous
-input, including annotation edits, and uses compact paragraph spacing.
+input, including annotation edits, and uses fixed academic typography with the shared offline fallback in
+`review-workspace/paper-font.css`. Reading positions, bookmarks and personal
+checks stay in browser storage for the frozen workspace and snapshot.
 Generic text annotations may span adjacent prose paragraphs on one source
 and side. Preserve inline atoms and join paragraphs with two LF characters.
 Reselection requires explicit confirmation. Drag handles stay within a

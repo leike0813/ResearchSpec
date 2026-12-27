@@ -2422,7 +2422,7 @@ dialog.rs-dialog::backdrop { background: var(--scrim-bg); }
   align-items: center;
 }
 .toast-pill {
-  pointer-events: auto;
+  pointer-events: none;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -2436,6 +2436,7 @@ dialog.rs-dialog::backdrop { background: var(--scrim-bg); }
   max-width: min(520px, calc(100vw - 24px));
 }
 .toast-undo {
+  pointer-events: auto;
   padding: 2px 9px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--inverse-border);
@@ -2487,6 +2488,7 @@ dialog.rs-dialog::backdrop { background: var(--scrim-bg); }
 .app-shell[data-narrow="true"] .brand-text,
 .app-shell[data-narrow="true"] .header-divider { display: none; }
 .app-shell[data-narrow="true"] .rs-workspace { display: block; }
+.app-shell[data-narrow="true"] .rs-center-pane { height: 100%; }
 .app-shell[data-narrow="true"] .rs-left-pane,
 .app-shell[data-narrow="true"] .rs-right-pane {
   position: absolute;
@@ -5755,7 +5757,16 @@ function syncPaneVisibility() {
 }
 
 function setView(nextView) {
-  const anchor = captureReadingAnchor();
+  let anchor = captureReadingAnchor();
+  if (nextView === 'compare' && state.view !== 'compare' && anchor) {
+    curDoc().compareOrigin = anchor;
+    const leaf = curContent().blocks.find(block => block.type === 'p' && block.section === anchor.blockId);
+    if (leaf) anchor = { ...anchor, blockId: leaf.id, offsetRatio: 0 };
+  } else if (state.view === 'compare' && nextView !== 'compare') {
+    const origin = curDoc().compareOrigin;
+    if (origin?.versionId === curDoc().versionId) anchor = origin;
+    delete curDoc().compareOrigin;
+  }
   state.view = nextView;
   if (nextView === 'read') {
     state.leftOpen = false;

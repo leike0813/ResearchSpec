@@ -52,7 +52,8 @@ import { rangeForTextAnchor, rangeOffset, selectionRect } from "./dom-range";
 import { InfoDialog } from "./InfoDialog";
 import { PaperReader } from "./PaperReader";
 import { RangeHandles } from "./RangeHandles";
-import { computeUnifiedEntries, getHeadingBlocks, useV2Store } from "./store";
+import { computeUnifiedEntries, type ReadingPoint, useV2Store } from "./store";
+import { useReading } from "./reading";
 import { TocRail } from "./TocRail";
 
 const V2_SHORTCUTS: readonly ShortcutEntry[] = [
@@ -94,7 +95,6 @@ export function App() {
   const importRawWorkspace = useV2Store((s) => s.importRawWorkspace);
   const setActiveId = useV2Store((s) => s.setActiveId);
   const setShowComparison = useV2Store((s) => s.setShowComparison);
-  const pushScrollStop = useV2Store((s) => s.pushScrollStop);
   const popScrollStop = useV2Store((s) => s.popScrollStop);
   const setPendingSelection = useV2Store((s) => s.setPendingSelection);
   const openComposerForText = useV2Store((s) => s.openComposerForText);
@@ -120,6 +120,7 @@ export function App() {
 
   const sessionBridge = window.researchspecReviewSession ?? null;
 
+  const [reading, setReading] = useState(false);
   const [isNarrow, setIsNarrow] = useState(() => window.matchMedia("(max-width:768px)").matches);
   const [leftOpen, setLeftOpen] = useState(() => !window.matchMedia("(max-width:768px)").matches);
   const [rightOpen, setRightOpen] = useState(() => !window.matchMedia("(max-width:768px)").matches);
@@ -130,8 +131,6 @@ export function App() {
   const canDiscuss = chat.available && (chat.status === "online" || chat.status === "reconnecting");
   const [infoOpen, setInfoOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [currentSectionId, setCurrentSectionId] = useState<string | null>(null);
-  const [readPercent, setReadPercent] = useState(0);
   const [flashingBlockId, setFlashingBlockId] = useState<string | null>(null);
   const [menuState, setMenuState] = useState<{ open: boolean; title: string; actions: FloatingMenuAction[]; rect: DOMRect | null }>({
     open: false,
@@ -186,12 +185,12 @@ export function App() {
     const mq = window.matchMedia("(max-width:768px)");
     const onChange = () => {
       setIsNarrow(mq.matches);
-      setLeftOpen(!mq.matches);
-      setRightOpen(!mq.matches);
+      setLeftOpen(!mq.matches && !reading);
+      setRightOpen(!mq.matches && !reading);
     };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, []);
+  }, [reading]);
 
   // Derived entries, filters, marks, search hits
   const allEntries = useMemo(() => computeUnifiedEntries(workspace, indexes, comments), [workspace, indexes, comments]);
@@ -341,51 +340,19 @@ export function App() {
 
   const currentHitBlockId = searchHitBlocks[docHitIndex] ?? null;
 
-  // Scroll tracking for progress & current TOC section
-  const updateScrollTracking = useCallback(() => {
-    const sc = scrollRef.current;
-    if (!sc || !workspace) return;
-    const range = sc.scrollHeight - sc.clientHeight;
-    setReadPercent(range > 0 ? Math.round((sc.scrollTop / range) * 100) : 100);
-    const headings = getHeadingBlocks(workspace);
-    if (headings.length === 0) return;
-    const topEdge = sc.getBoundingClientRect().top + 95;
-    let chosen: string | null = headings[0]?.id ?? null;
-    for (const h of headings) {
-      const node = blockElsRef.current.get(h.id);
-      if (node && node.getBoundingClientRect().top <= topEdge) chosen = h.id;
-    }
-    setCurrentSectionId(chosen);
-  }, [workspace]);
-
-  useEffect(() => {
-    updateScrollTracking();
-  }, [workspace, updateScrollTracking]);
-
+  const { key: readingKey, current, go } = useReading(scrollRef, paperRef, getBlockWrap);
   const jumpToBlock = useCallback(
-    (blockId: string, focus = false) => {
-      const wrap = blockElsRef.current.get(blockId);
-      const sc = scrollRef.current;
-      if (!wrap || !sc) return;
-      if (wrap.closest(".before")) setShowComparison(true);
+    (blockId: string, focus = false, point?: ReadingPoint) => {
       if (isNarrow) {
         setLeftOpen(false);
         setRightOpen(false);
       }
-      const prevY = sc.scrollTop;
-      const target = wrap.querySelector<HTMLElement>(".discussion-quote, mark.active") ?? wrap;
-      const nextTop = Math.max(0, sc.scrollTop + target.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight * 0.23);
-      sc.scrollTop = nextTop;
-      if (Math.abs(prevY - sc.scrollTop) > 20) pushScrollStop(prevY);
+      go(blockId, focus, point);
       setFlashingBlockId(blockId);
       if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
       flashTimerRef.current = setTimeout(() => setFlashingBlockId(null), 1100);
-      if (focus) {
-        const focusEl = wrap.matches(".obj") ? wrap : wrap.querySelector<HTMLElement>("[data-text-target]");
-        focusEl?.focus({ preventScroll: true });
-      }
     },
-    [isNarrow, pushScrollStop, setShowComparison],
+    [isNarrow, go],
   );
 
   const locateDiscussion = (where: DiscussionTarget) => {
@@ -796,7 +763,13 @@ export function App() {
   }, [importRawWorkspace]);
 
   const activeListIndex = shownEntries.findIndex((e) => e.id === activeId);
-  const isFocusMode = !leftOpen && !isNarrow;
+  const previousRails = useRef([true, true]);
+  const toggleReading = () => {
+    if (!reading) previousRails.current = [leftOpen, rightOpen];
+    setLeftOpen(reading && !isNarrow && !!previousRails.current[0]);
+    setRightOpen(reading && !isNarrow && !!previousRails.current[1]);
+    setReading(!reading);
+  };
 
   const composerBlock = composer && indexes ? indexes.blockMap.get(composer.anchor.block_id) : null;
   const endBlockId = composer?.anchor.kind === "text" && composer.anchor.end_block_id;
@@ -834,7 +807,6 @@ export function App() {
         <div className="header-left">
           <div className="brand" id="brandSlot">
             <BrandMark />
-            <span>ResearchSpec</span>
           </div>
           <span className="header-divider" aria-hidden="true" />
           <div className="doc-title-group">
@@ -863,6 +835,9 @@ export function App() {
             </span>
           )}
 
+          {workspace && <button id="focus" type="button" className="btn btn-surface btn-sm" aria-pressed={reading} onClick={toggleReading}>
+            <BookOpen size={14} />{reading ? "审阅" : "阅读"}
+          </button>}
           <ThemeSwitcher />
 
           <label className="btn btn-surface btn-sm file-button" htmlFor="file" title="导入审阅件" hidden={Boolean(sessionBridge)}>
@@ -920,13 +895,14 @@ export function App() {
 
           <button
             type="button"
-            className={`btn btn-sm hide-narrow ${sessionBridge ? "btn-secondary" : "btn-primary"}`}
+            className={`btn btn-sm ${sessionBridge ? "btn-secondary hide-narrow" : "btn-primary"}`}
+            aria-label="备用下载"
             id="download"
             disabled={!workspace || submitting}
             onClick={downloadResult}
           >
             <Download size={13} aria-hidden="true" />
-            <span>备用下载</span>
+            <span className="hide-narrow">备用下载</span>
           </button>
 
           {sessionBridge && (
@@ -1003,6 +979,8 @@ export function App() {
         <ResizableWorkspace
           id="layout"
           prefsScope="v2"
+          defaultLeftWidth={226}
+          defaultRightWidth={326}
           leftOpen={leftOpen}
           rightOpen={rightOpen}
           isNarrow={isNarrow}
@@ -1015,8 +993,9 @@ export function App() {
           rightAriaLabel={chat.available ? "批注与讨论" : "批注"}
           leftPane={
             <TocRail
-              currentSectionId={currentSectionId}
-              readPercent={readPercent}
+              key={readingKey}
+              storageKey={readingKey}
+              current={current}
               searchHitBlocks={searchHitBlocks}
               onJumpToBlock={jumpToBlock}
               onCloseRail={() => setLeftOpen(false)}
@@ -1029,16 +1008,16 @@ export function App() {
               flashingBlockId={flashingBlockId}
               activeListIndex={activeListIndex}
               listedCount={shownEntries.length}
-              isFocusMode={isFocusMode}
+              isFocusMode={reading}
               scrollRef={scrollRef}
               paperRef={paperRef}
-              onToggleFocus={() => setLeftOpen((v) => !v)}
+              onToggleFocus={toggleReading}
+              onJumpCitation={jumpToBlock}
               onStepAnnotation={stepAnnotation}
               onReturnPosition={() => {
-                const prevY = popScrollStop();
-                if (prevY !== null && scrollRef.current) scrollRef.current.scrollTop = prevY;
+                const point = popScrollStop();
+                if (point) go(point.block, true, point, true);
               }}
-              onScroll={updateScrollTracking}
               onAddWhole={openComposerForWhole}
               onDiscussBlock={canDiscuss ? discussBlock : undefined}
               onOpenMarks={handleOpenMarks}
@@ -1048,6 +1027,9 @@ export function App() {
           }
           rightPane={
             <AnnotationRail
+              paperRef={paperRef}
+              isNarrow={isNarrow}
+              getBlockWrap={getBlockWrap}
               discussion={chat.available ? {
                 open: discussing, unread: chat.unread, toggle: setDiscussing, start: canDiscuss ? discussEntry : undefined,
                 panel: <DiscussionPanel

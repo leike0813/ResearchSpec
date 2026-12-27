@@ -13,6 +13,12 @@
 }
 .file-button:focus-within { box-shadow: var(--focus-ring); }
 
+:root {
+  --reading-left: min(var(--left-w), 30vw);
+  --reading-right: min(var(--right-w), 40vw);
+}
+#layout { --left-w: var(--reading-left); --right-w: var(--reading-right); }
+
 /* Left Rail: TOC & Full-Text Search */
 .rail-head {
   padding: 12px 14px 10px;
@@ -151,29 +157,61 @@
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  overflow-anchor: none;
   padding: 20px 24px 72px;
 }
 .paper-sheet {
-  width: min(760px, 100%);
+  --measure: 794px;
+  --gap: .48em;
+  --indent: 2em;
+  --size: 16px;
+  --leading: 1.62;
+  width: min(var(--measure), 100%);
+  overflow-wrap: anywhere;
+  font-family: var(--font-manuscript);
   margin: 0 auto;
-  padding: 36px 46px 56px;
+  padding: clamp(28px, 4vw, 52px) clamp(22px, 10%, 82px) 56px;
   background: var(--surface-paper);
   border: 1px solid var(--border-card);
-  border-radius: var(--radius-paper);
+  border-radius: 5px;
   box-shadow: var(--elev-paper);
-  font-size: calc(var(--text-base) * var(--paper-zoom));
-  line-height: var(--leading-paper);
+  font-size: calc(var(--size) * var(--paper-zoom));
+  line-height: var(--leading);
   color: var(--fg);
+}
+.paper-sheet.thesis { --measure: 764px; --gap: .38em; --leading: 1.86; }
+.paper-sheet.comfortable { --measure: 688px; --gap: 1.05em; --leading: 1.92; --size: 17px; --indent: 0em; }
+.paper-sheet.white {
+  color-scheme: light;
+  --surface-paper: white;
+  --fg: var(--cl-fg);
+  --fg-2: var(--cl-fg-2);
+  --muted: var(--cl-muted);
+  --surface-warm: var(--cl-surface-warm);
+  --surface-warm-soft: var(--cl-surface-warm-soft);
+  --surface-warm-alt: var(--cl-surface-warm-alt);
+  --paper-block-hover: var(--cl-surface-warm-soft);
+  --border-soft: var(--cl-border-soft);
+  --border-strong: var(--cl-border-strong);
+  --accent-deep: var(--cl-accent-deep);
+  --accent-tint-soft: var(--cl-accent-tint-soft);
+  --code-inline-bg: var(--cl-surface-warm);
+  --table-rule-strong: var(--cl-fg);
+  --table-rule-mid: var(--cl-muted);
 }
 .paper-sheet.comparing:not(.reading) {
   width: min(1120px, 100%);
   padding: 28px 34px 48px;
 }
 
+.paper-sheet.fit { width: 100%; }
+.reader-tabs { display: flex; justify-content: space-evenly; padding: 7px 0; }
+:is(.reader-toolbar, .reader-tabs) button[aria-pressed=true] { background: var(--accent-tint); color: var(--accent-deep); }
+.reader-toolbar select { font-family: var(--font-body); }
+.paper-sheet button, .kind-note { font-family: var(--font-body); text-indent: 0; }
 .paper-sheet h1, .paper-sheet h2, .paper-sheet h3, .paper-sheet h4 {
-  font-family: var(--font-paper-heading);
-  font-weight: var(--paper-h-weight);
-  letter-spacing: var(--paper-h-tracking);
+  font-family: inherit;
+  font-weight: 600;
   line-height: var(--leading-tight);
   color: var(--fg);
   margin: 0;
@@ -205,15 +243,24 @@
 }
 .paper-sheet pre code { padding: 0; background: transparent; }
 
-.paper-flow-p { margin: 0 0 0.68em; }
+.paper-sheet p.paper-flow-p { margin-bottom: var(--gap); }
+.paper-sheet :is(.paragraph:not(.inline), [data-prose]) + :is(.paragraph:not(.inline, .list-item), [data-prose]),
+.paper-sheet.thesis :is(.paragraph:not(.inline, .list-item), [data-prose]) { text-indent: var(--indent); }
+.review-block.bibliography .text-target { padding-left: 2em; text-indent: -2em; }
+.math-host { display: inline-block; vertical-align: baseline; max-width: 100%; }
+.math-host math { font-family: "STIX Two Math", "Cambria Math", math; }
+@media (prefers-reduced-motion: reduce) {
+  #paper *, #layout * { animation: none; transition: none; scroll-behavior: auto; }
+}
 
 .review-block {
   position: relative;
   border-radius: var(--radius-xs);
   padding: 3px 8px;
-  margin: 0 -8px 0.65em;
+  margin: 0 -8px var(--gap);
   transition: background var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
 }
+.review-block.heading:first-child { margin-top: 0; }
 .review-block.heading { margin-top: 1.1em; margin-bottom: 0.55em; }
 .review-block.inline {
   display: inline;
@@ -712,7 +759,13 @@
 
 @media (max-width: 768px) {
   .rs-center-pane { height: 100%; }
-  .reader-scroll { padding: 12px 10px 48px; }
-  .paper-sheet { padding: 20px 18px 36px; }
+  .paper-sheet, .paper-sheet.comparing:not(.reading) { padding: 20px 18px 36px; border: 0; box-shadow: none; }
+  .app-header { gap: 4px; padding: 0 8px; }
+  .header-right { gap: 3px; }
+  .brand, .header-divider { display: none; }
+  #save-status { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .reader-toolbar-wrap { padding: 4px; }
+  .reader-toolbar { gap: 2px; justify-content: center; padding: 2px; }
+  .reader-scroll { padding: 0 0 48px; }
   .compare-label, .compare-row { grid-template-columns: 1fr; gap: 10px; }
 }

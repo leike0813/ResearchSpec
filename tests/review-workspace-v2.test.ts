@@ -283,6 +283,15 @@ void test("Markdown layout groups preserve mixed flows, table cells, encoded ima
   assert.match(ambiguousImage?.note ?? "", /多个资源/);
 });
 
+void test("Pandoc retains explicit bibliography destinations and leaves grouped citations unresolved", () => {
+  const cite = (...ids: string[]) => ({ t: "Cite", c: [ids.map(citationId => ({ citationId })), [{ t: "Str", c: "[1]" }]] });
+  const blocks = reviewBlocksFromPandocAst({ blocks: [
+    { t: "Para", c: [cite("a"), cite("a", "b")] },
+    { t: "Div", c: [["ref-a", [], []], [{ t: "Para", c: [{ t: "Str", c: "Example" }] }]] },
+  ] }, "paper.qmd");
+  assert.deepEqual(blocks.map(b => [b.kind, b.resource_id]), [["citation", "a"], ["citation", null], ["bibliography", "a"]]);
+});
+
 void test("Pandoc table cells retain row and column identity without joining multiple blocks", () => {
   const attr = ["", [], []];
   const plain = (content: string) => ({ t: "Plain", c: [{ t: "Str", c: content }] });

@@ -1,0 +1,72 @@
+.ann-mode-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ann-mode-row .segmented-btn {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+.ann-mode-row .segmented-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.unanchored-entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 24px;
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--warn-deep);
+  font-size: 11.5px;
+  line-height: 1.3;
+  text-align: left;
+}
+.unanchored-entry:hover {
+  filter: brightness(0.97);
+}
+.ann-list.is-aligned {
+  display: block;
+  position: relative;
+}
+.ann-unlocated {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--border-strong);
+}
+.ann-unlocated-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ann-aligned-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ann-list .card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ann-list .card:hover,
+.ann-list .card:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--elev-selected-card);
+}
+.ann-list .card.is-unlocated {
+  border-left-color: var(--warn);
+}
+.paper-sheet .review-block.rail-pointing:not(.inline) {
+  background: var(--accent-tint-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.paper-sheet .text-target mark.rail-pointing {
+  box-shadow: 0 0 0 2px var(--accent);
+}

@@ -40,7 +40,12 @@ import {
 } from "../../core/v2-contract";
 import { notifyToast } from "../../kit/toast";
 
+export type ReadingPoint = { block: string; before: boolean; offset: number; viewport: number };
+export type ScrollStop = ReadingPoint & { query: string; hit: number };
+
 export interface DerivedIndexes {
+  bibliography: Map<string, ReviewBlock | undefined>;
+  before: Set<string>;
   blockMap: Map<string, ReviewBlock>;
   assetMap: Map<string, ReviewAsset>;
   positions: Map<string, number>;
@@ -108,7 +113,9 @@ export interface V2StoreState {
   onlyChangedDiffs: boolean;
   paperZoom: number;
   tocFolded: boolean;
-  scrollStops: number[];
+  scrollStops: ScrollStop[];
+  readPercent: number;
+  currentSectionId: string | null;
 
   // Interactive overlays
   pendingSelection: PendingSelection | null;
@@ -139,8 +146,8 @@ export interface V2StoreState {
   setOnlyChangedDiffs(only: boolean): void;
   setPaperZoom(zoom: number): void;
   setTocFolded(folded: boolean): void;
-  pushScrollStop(scrollTop: number): void;
-  popScrollStop(): number | null;
+  pushScrollStop(point: ReadingPoint): void;
+  popScrollStop(): ScrollStop | null;
   setPendingSelection(sel: PendingSelection | null): void;
 
   // Composer & comments
@@ -186,10 +193,15 @@ function buildIndexes(workspace: ReviewWorkspaceV2): DerivedIndexes {
   const positions = new Map<string, number>();
   const sections = new Map<string, string | null>();
   const locations = new Map<string, ItemLocation>();
+  const bibliography = new Map<string, ReviewBlock | undefined>();
+  const before = new Set<string>();
   let heading: string | null = null;
 
   workspace.document.blocks.forEach((block, idx) => {
     blockMap.set(block.id, block);
+    if (block.kind === "bibliography" && block.resource_id) {
+      bibliography.set(block.resource_id, bibliography.has(block.resource_id) ? undefined : block);
+    }
     positions.set(block.id, idx);
     if (block.kind === "heading" && block.level !== null && block.level <= 4) heading = block.id;
     sections.set(block.id, heading);
@@ -199,6 +211,7 @@ function buildIndexes(workspace: ReviewWorkspaceV2): DerivedIndexes {
 
   if (workspace.document.comparison) {
     workspace.document.comparison.rows.forEach((row, i) => {
+      before.add(row.before_block_id);
       positions.set(row.before_block_id, i * 2);
       positions.set(row.after_block_id, i * 2 + 1);
       sections.set(row.before_block_id, sections.get(row.after_block_id) ?? null);
@@ -207,6 +220,7 @@ function buildIndexes(workspace: ReviewWorkspaceV2): DerivedIndexes {
   if (workspace.document.bilingual) {
     let pos = 0;
     for (const row of workspace.document.bilingual.rows) {
+      for (const id of row.translation) before.add(id);
       const sec = sections.get(row.source[0] ?? "") ?? null;
       for (const id of [...row.source, ...row.translation]) {
         positions.set(id, pos++);
@@ -215,7 +229,7 @@ function buildIndexes(workspace: ReviewWorkspaceV2): DerivedIndexes {
     }
   }
   const { rangesByBlock, changedRowCount, changedBlockIds } = computeWorkspaceComparisonDiffs(workspace);
-  return { blockMap, assetMap, positions, sections, locations, diffRanges: rangesByBlock, changedRowCount, changedBlockIds };
+  return { bibliography, before, blockMap, assetMap, positions, sections, locations, diffRanges: rangesByBlock, changedRowCount, changedBlockIds };
 }
 
 export function resolveAgentLocation(
@@ -397,7 +411,9 @@ export const useV2Store = create<V2StoreState>((set, get) => {
 
     showComparison: true,
     onlyChangedDiffs: false,
-    paperZoom: initialPrefs.paperZoom ?? 100,
+    paperZoom: Math.min(200, Math.max(80, initialPrefs.paperZoom ?? 100)),
+    readPercent: 0,
+    currentSectionId: null,
     tocFolded: false,
     scrollStops: [],
 
@@ -514,6 +530,9 @@ export const useV2Store = create<V2StoreState>((set, get) => {
         showComparison: true,
         onlyChangedDiffs: false,
         scrollStops: [],
+        tocFolded: false,
+        readPercent: 0,
+        currentSectionId: null,
         pendingSelection: null,
         composer: restoredComposer,
         imageModal: null,
@@ -585,7 +604,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
     },
 
     setPaperZoom(zoom) {
-      const clamped = Math.max(80, Math.min(140, Math.round(zoom)));
+      const clamped = Math.max(80, Math.min(200, Math.round(zoom)));
       set({ paperZoom: clamped });
       const prev = loadUiPrefs("v2");
       saveUiPrefs("v2", { ...prev, paperZoom: clamped });
@@ -595,15 +614,15 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       set({ tocFolded: folded });
     },
 
-    pushScrollStop(scrollTop) {
-      set((state) => ({ scrollStops: [...state.scrollStops.slice(-20), scrollTop] }));
+    pushScrollStop(point) {
+      set((state) => ({ scrollStops: [...state.scrollStops.slice(-19), { ...point, query: state.docSearch, hit: state.docHitIndex }] }));
     },
 
     popScrollStop() {
       const stops = get().scrollStops;
       if (stops.length === 0) return null;
       const last = stops[stops.length - 1]!;
-      set({ scrollStops: stops.slice(0, -1) });
+      set({ scrollStops: stops.slice(0, -1), docSearch: last.query, docHitIndex: last.hit });
       return last;
     },
 

@@ -180,6 +180,9 @@ function escapeInlineScript(code) {
 }
 
 function assembleHtml(target, tokensCss, appCss, jsCode) {
+  const policy = target.id === "v2"
+    ? CSP.replace("font-src 'none'", "font-src data:").replace("style-src 'unsafe-inline'", "style-src 'unsafe-inline' 'self'")
+    : CSP;
   const fullCss = normalizeText(`${tokensCss}\n${appCss}`).trimEnd();
   const safeJs = normalizeText(escapeInlineScript(jsCode)).trimEnd();
   const lines = [
@@ -188,10 +191,11 @@ function assembleHtml(target, tokensCss, appCss, jsCode) {
     "<head>",
     '  <meta charset="utf-8">',
     '  <meta name="viewport" content="width=device-width,initial-scale=1">',
-    `  <meta http-equiv="Content-Security-Policy" content="${CSP}">`,
+    `  <meta http-equiv="Content-Security-Policy" content="${policy}">`,
     `  <title>${target.title}</title>`,
     `  ${target.extraHead}`,
     "  <style>",
+    ...(target.id === "v2" ? ['@import "paper-font.css";'] : []),
     fullCss,
     "  </style>",
     "</head>",
