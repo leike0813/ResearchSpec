@@ -77,7 +77,7 @@ node "$PREPARE_TOOL" --entry main.tex --format latex-project --source methods.te
 
 两个身份参数互斥，均不用于 `--inspect` 或 Revision Master 的 `--context`。参数冲突、越界或符号链接、规格无效、前驱损坏或缺少身份都会在冻结前返回 `review_error`。路径错误沿用 `boundary_*` 或文件系统错误码，普通参数及契约错误为 `review_preparation_failed`，依据具体原因处理，不能自动改走首次分配。旧 v2 允许缺省该字段，导出保留缺省。作者确认开启追踪后仅在新冻结件建立身份。
 
-内容摘要仍取自 `source`、`document`、`assets`。接收端比对完整保留件，身份被增删或替换时拒收且不写结果。稿件身份不决定草稿键、历史访问、源文件新鲜度、批注位置、会话授权或 Graph 决定。
+内容摘要仍取自 `source`、`document`、`assets`。接收端比对完整保留件，身份被增删或替换时拒收且不写结果。稿件身份不决定草稿键、历史访问、源文件新鲜度、批注位置、会话授权或 Graph 决定；草稿同步只按当前发布的授权、`workspace_id` 和 `snapshot_id` 隔离，不按 `manuscript_id` 合并或授权。
 
 | 用途 | 参数 | 输入约定 |
 | --- | --- | --- |
@@ -110,19 +110,21 @@ node "$PREPARE_TOOL" --entry main.tex --format latex-project --source methods.te
 `--scope local` 或 `--scope lan --address PRIVATE_IPV4`，多网卡时须用 `--address` 选定一个私网 IPv4。
 通用 `review-workspace.v2` 的本机会话默认开启讨论，且拒绝 `--discussion`。仅通用局域网首启接受
 `--discussion on|off`，可与网络范围在同一次选择中告知用户，无须额外追问一轮；未选择时新授权默认仅审阅（`off`），旧局域网授权保持仅审阅，恢复或发布不得修改
-讨论范围。Revision Master 禁止显式传入 `--discussion`，其 `review_ready.discussion` 为假。命令输出
-`review_ready` 的 `session_id`、`url`、`result_path`、`history_dir`、`cursor` 和反映实际可用性的
-`discussion`。暂停或重启后执行：
+讨论范围。Revision Master 禁止显式传入 `--discussion`，其 `review_ready.discussion` 为假。通用在线本机或可信
+局域网新授权另可传入 `--draft-sync on|off`，默认 `off`，与讨论和历史授权独立，旧授权不升级，恢复或发布不得
+修改；Revision Master 和离线文件不支持草稿同步，Revision Master 拒绝显式草稿同步参数。命令输出
+`review_ready` 的 `session_id`、`url`、`result_path`、`history_dir`、`cursor`、反映实际可用性的
+`discussion` 与 `draft_sync`。暂停或重启后执行：
 
 ```bash
 node "$SESSION_TOOL" --project-root ROOT --session ID --resume
 ```
 
-授权和快照指针保存在当前用户的 `~/.researchspec/review-sessions/<session_id>/` 中，项目不保存链接密钥。`session.close()` 仅暂停服务，`--revoke` 撤销授权。新准备返回的 `session_args` 追加 `--session ID --publish` 后发布新冻结稿，
-同一链接刷新即显示当前版本，旧结果文件仍保留。完成审阅或改变网络、地址、讨论范围前执行 `--session ID --revoke`
+授权和快照指针保存在当前用户的 `~/.researchspec/review-sessions/<session_id>/` 中，项目不保存链接密钥。开启草稿同步时，服务托管的唯一私有暂存为同目录下的 `draft.json`，不写入项目或 `results/`，详见「草稿接续与冲突」。`session.close()` 仅暂停服务，`--revoke` 撤销授权并清除草稿暂存。新准备返回的 `session_args` 追加 `--session ID --publish` 后发布新冻结稿，
+同一链接刷新即显示当前版本，旧结果文件仍保留；发布前先提醒作者备份未交草稿。完成审阅或改变网络、地址、讨论或草稿同步设置前，先提醒作者备份未交草稿，再执行 `--session ID --revoke`
 并丢弃链接，任何范围变化必须重新取得选择并创建新授权。局域网授权通过未加密的 HTTP 提供，在撤销前持链接且
 网络可达者也能读取该任务后来发布的冻结稿并提交反馈，显式开启讨论的通用局域网会话还允许其提问、读取回复并消耗
-模型额度或费用。协调命令只在本机回环监听，`/discussion-agent` 在局域网不可达且拒绝浏览器来源，浏览器不持有
+模型额度或费用；开启草稿同步时，持链接者还可读取或改动当前稿的未提交草稿。协调命令只在本机回环监听，`/discussion-agent` 在局域网不可达且拒绝浏览器来源，浏览器不持有
 Agent 凭据，密钥、端口与链接不写入通用日志。
 
 仅等待审阅回执且宿主支持完成唤醒时，使用独立后台命令。
@@ -190,7 +192,7 @@ node "$SESSION_TOOL" --project-root . --session "$ID" --share-edition "$EDITION_
 
 每次列出完整范围，包括当前版。允许跳过中间稿。再次发布后原范围失效，扩展范围先重新征得同意。停止历史共享用 `--session "$ID" --hide-history`，结束审阅仍用 `--revoke`。发布记录随私有会话指针原子保存，仅包含实际经过该会话发布的版本。未记录的旧版不能靠目录扫描补入。
 
-同源 `POST /history` 使用当前令牌和 JSON 请求，空对象列出获准版本，单个 `edition_id` 返回脱敏展示投影。请求上限 512 字节，响应上限 160 MiB。页面只在打开对比时读取，不写入草稿。版本切换取消旧请求，授权失效后关闭对比或返回当前稿。单稿离线材料不能自行查找历史。
+同源 `POST /history` 使用当前令牌和 JSON 请求，空对象列出获准版本，单个 `edition_id` 返回脱敏展示投影。请求上限 512 字节，响应上限 160 MiB。页面只在打开对比时读取，不写入草稿；历史授权与草稿同步互不启用。版本切换取消旧请求，授权失效后关闭对比或返回当前稿。单稿离线材料不能自行查找历史。
 
 确认版本方向与稿件侧后再读差异。重复、移位、拆并、跨语言或无法可靠对齐的内容分组保留原文，复杂对象和超出预算的内容按块或页面核查。图像按冻结内容识别。答复引文定位只在所绑定版本使用。对比不发送讨论请求，需要讨论或新增批注时返回当前稿重新选取。
 
@@ -218,9 +220,87 @@ node "$SESSION_TOOL" --project-root ROOT --session ID --end-discussion
 网页没有回复权限，页面与日志都不含协调凭据。问答仅在监听进程内保留，每次发布最多 200 轮。所有页面连续 15 分钟
 没有联系即释放等待和历史。切换快照会结束旧讨论并复用协调监听器。正常关闭或撤销会清理私有端点。
 异常退出后，协调命令检查到原进程已停止时会清理遗留端点，重新启动时会写入新端点。
-重启保留原审阅链接和发布令牌，仅换稿轮换发布令牌，仅撤销使链接失效。讨论能力不授予读取
+重启保留原审阅链接和发布令牌，仅换稿轮换发布令牌，仅撤销使链接失效。讨论能力不开启草稿同步，也不授予读取
 未授权历史、其他草稿或项目文件的权限，仅显式保存的批注进入审阅结果。离线文件、仅审阅的局域网授权和
 Revision Master 均不开放讨论。
+
+### 草稿接续与冲突
+
+草稿同步只用于新创建、在线的通用 `review-workspace.v2` 本机或可信局域网授权。首启使用
+`--draft-sync on|off`，默认 `off`，与 `--discussion` 和 `--share-edition`/历史授权完全不互相启用或升级，
+旧授权缺失该字段时保持关闭。Revision Master 拒绝草稿同步，离线 HTML 不提供该能力。开启前必须向作者说明
+HTTP 未加密及持链接且网络可达者可读取或改动当前稿的未提交草稿，并取得明确同意。暂停、重启、刷新和发布
+保留同一授权及 `draftSync` 选择；改变设置、网络或地址前先提醒备份未交草稿，执行 `--revoke` 后重新选择并
+创建新授权；任务完成撤销时也先提醒备份。
+
+服务把唯一的草稿暂存写入 `privateDirectory(session_id)` 的 `draft.json`，即
+`~/.researchspec/review-sessions/<session_id>/draft.json`，以服务托管的隔离文件原子落盘，不写入项目目录、
+`researchspec/`、`results/`、`result.json`、回执或游标。草稿不是审阅结果，草稿读写不触发 `review_saved`、
+不推进游标、不唤醒讨论等待器或模型，也不改变项目状态。暂停保留暂存；撤销或任务完成清除暂存，浏览器本地
+副本不随之删除。发布新快照时旧发布身份不能访问旧稿，新稿首次保存替换该暂存；旧稿内容只按原工作区和快照
+留存于浏览器或发布前另存的副本，不提供历史稿跨端写入，也不跨系列合并。
+
+浏览器只通过当前发布的固定草稿操作读写，不提交路径。`POST /draft` 仅接受当前授权发布的 JSON 请求，
+并校验 grant、Host、Origin、当前发布令牌、HTTP 协议、`Content-Type: application/json`、精确的
+`workspace_id` 和 `snapshot_id`，以及请求上限 4 MiB（超限返回 413 `result_too_large`）；
+`manuscript_id` 不得作为草稿键或授权，未知字段和路径均拒绝。
+未开启草稿同步时路由返回 404。同源讨论和历史路由不授予草稿权限，草稿路由也不授予其他任务、其他快照、
+未授权历史或项目文件的权限；拒绝时不泄露内容、不覆盖草稿，也不降级为公开下载。
+
+草稿内容是现有可编辑字段的校验投影：批注及选区、图片标记、处置、备注、建议文本、`overall_note`、
+当前稿已支持的核对草稿（轮次 `assessments` / `last_submitted_assessments`）、未完成编辑器（允许正文为空）
+与可选阅读位置。不复制工作区文档、源文件路径、令牌、聊天记录、系统剪贴板、主题、字体、绝对像素滚动、
+撤销栈或未确认授权。服务校验每条锚点、侧别、图形、决定、长度和引用；无效位置单独忽略，不阻止其余草稿
+恢复。阅读位置按块、侧别和相对比例记录（`block`、`before`、`offset`、`viewport`），由本机按字体与栏宽
+复算；不传字体文件或像素值，不恢复界面偏好。阅读滚动在稳定后合并保存，仅位置差异不触发正文冲突或覆盖。
+
+读取请求只携带当前身份：
+
+```json
+{"workspace_id":"w-4d8c1b1e","snapshot_id":"s-9a72f3c0"}
+```
+
+响应返回主机 `draft_revision`（无草稿时为 0）、最近确认的 `export_revision`、当前有效 `draft`、`save_id`、
+`submission` 与 `confirmed`。保存请求携带已确认基线、唯一保存 ID 与内容，示例如下（假设当前稿只有一个
+审阅项 `item-1`，实际 `decisions` 必须恰好覆盖当前稿全部审阅项）：
+
+```json
+{
+  "workspace_id": "w-4d8c1b1e",
+  "snapshot_id": "s-9a72f3c0",
+  "draft_revision": 5,
+  "export_revision": 2,
+  "save_id": "0d4e3c7a-2b5d-4c1e-9c3f-6f1a7d9b2c10",
+  "draft": {
+    "comments": [],
+    "comment_seq": 0,
+    "decisions": {
+      "item-1": {"disposition": "pending", "note": "", "proposed_text": null}
+    },
+    "overall_note": "",
+    "editor": null,
+    "position": {"block": "b12", "before": false, "offset": 0.4, "viewport": 0.25}
+  }
+}
+```
+
+服务在串行区重验当前发布身份与基线，只有成功落盘后才递增 `draft_revision`。相同 `save_id` 且内容一致的重试
+幂等返回已确认状态；相同 ID 内容不同返回 409 `save_identity_conflict`；旧基线返回 409 `draft_conflict`，
+两份内容都不改动；旧令牌或旧快照身份返回 409 `stale_review`，草稿校验失败返回 400 `invalid_draft`（畸形
+JSON 或未知字段为 400 `invalid_review_result`）。客户端每端
+最多一个在途保存，合并后续输入，只把对应编辑代次标为已同步，旧响应不能清掉后续输入；保存时间仅供显示，
+不参与冲突胜负。`export_revision` 基于当前稿最后一次成功提交，而非草稿版本。例如两端都读到版本 5，B 先
+保存为 6，A 以基线 5 写入会收到冲突；A 可保留本地备份、明确载入版本 6，或核对差异后确认以本地内容基于
+基线 6 再保存；若主机已到 7，则重新比较。重连、恢复和离线转在线都先读取主机内容；本地与主机不同时必须
+由作者明确选择备份、载入或覆盖，失效位置也不覆盖正文。
+
+草稿同步不改变显式提交语义。只有作者显式提交才写入 `result.json` 和 `results/`；草稿同步模式下，提交前
+把待确认 `submission_id` 与原始 `exported_at` 连同对应草稿一起保存到 `POST /draft`，再以当前
+`draft_revision`、`export_revision` 和同一 `submission_id` 的 JSON 提交（`POST /result`）。服务沿用相同
+UUID 幂等与冲突规则，先核对原提交回执：若已落盘直接返回原回执；未落盘时由作者决定重试同一提交，不同编辑
+另开新提交，不按草稿版本增加导出号；同一提交身份对应不同载荷返回 409 `submission_identity_conflict`。
+响应丢失或换端重试前先读取草稿状态/已有回执确认原 `submission_id` 是否已确认，不重复入历史。待确认期间
+和草稿保存都不自动提交、不触发模型或讨论等待器；普通未同步会话维持原有显式保存语义。
 
 ### 程序接口
 
@@ -244,23 +324,27 @@ Revision Master 均不开放讨论。
 `accept` 只在显式语义写入路径内把已核对反馈与最小处理记录放进同一事务。
 
 两套投影都包含精确手稿内容、路径、格式和 SHA-256。Agent 留存 `workspace.json` 后，
-`startReviewSession({projectRoot, workspacePath, assetPath, scope, address, discussion})` 创建任务授权。
+`startReviewSession({projectRoot, workspacePath, assetPath, scope, address, discussion, draftSync})` 创建任务授权。
 `scope` 取 `local` 或 `lan`，后者在多个私网 IPv4 地址可用时从 `reviewLanAddresses()` 中选定一个
 `address`。仅通用局域网新授权接受 `discussion` 为 `"on"` 或 `"off"`，本机、旧授权、恢复或发布以及
-Revision Master 的显式讨论选择都会被拒绝。首次返回与 CLI 相同的 `sessionId`、`url`、`cursor`、`discussion`
-可用性、结果和历史位置。`resumeReviewSession(projectRoot, sessionId)` 恢复暂停或停止的固定地址且不改变授权范围，
-`publishReviewSnapshot(projectRoot, sessionId, source)` 在同一授权下换稿，
-`revokeReviewSession(projectRoot, sessionId)` 在完成或网络、地址、讨论范围变化前撤销授权。
+Revision Master 的显式讨论选择都会被拒绝。通用在线本机或可信局域网新授权接受 `draftSync` 为 `"on"` 或
+`"off"`（默认关闭），旧授权、恢复、发布以及 Revision Master 的显式草稿同步选择都会被拒绝。首次返回与 CLI
+相同的 `sessionId`、`url`、`cursor`、`discussion` 与 `draftSync` 可用性、结果和历史位置。
+`resumeReviewSession(projectRoot, sessionId)` 恢复暂停或停止的固定地址且不改变授权范围，
+`publishReviewSnapshot(projectRoot, sessionId, source)` 在同一授权下换稿且不得改变访问设置，
+`revokeReviewSession(projectRoot, sessionId)` 在完成或网络、地址、讨论、草稿同步设置变化前先保留备份再撤销
+授权并清除 `draft.json`。
 `reviewDiscussionCommand` 仅通过本机回环协调端处理等待、回复和结束。
 
 局域网授权通过未加密的 HTTP 提供，地址、链接和授权跨重启及后续发布保留，持有链接且网络可达的人也能
 读取后来发布的冻结稿并提交反馈，直到撤销。显式开启讨论的通用局域网授权还允许其提问、读取回复并消耗模型额度
-或费用。`assetPath` 使用对应的原始包模板。页面显式提交完整结果，服务按独立
+或费用；开启草稿同步时，持链接者还可读取或改动当前稿未提交草稿。`assetPath` 使用对应的原始包模板。页面显式提交完整结果，服务按独立
 留存的快照校验，保存同目录的 `result.json` 与不可变的 `results/<submission-id>.json`，完成后返回路径。
 `waitForReviewSubmission(projectRoot, sessionId, after, timeoutMs, signal)` 每次只返回下一条成功接收记录和
 持续游标，宿主能在后台完成时唤醒主 Agent。Agent 读取其 `history_path` 后继续执行原有源文件和语义依赖
 检查。固定端口冲突时不自动换地址。
-离线 HTML 仍通过独立下载按钮交回结果。会话不读取或写入 `researchspec/`，不访问
+离线 HTML 仍通过独立下载按钮交回结果。草稿同步开启时，`POST /draft` 与 `POST /result` 走草稿协议并共用
+不接收路径的严格 JSON 身份校验；普通会话不暴露 `/draft`。会话不读取或写入 `researchspec/`，不访问
 `revision-master.db`，不修改手稿或捕获文件，也不调用 CLI。
 
 ### 双语正文准备
@@ -326,7 +410,7 @@ Linux 系统 Poppler 26.01.0，使用公开可构造的双栏、旋转裁切、�
 
 通用 v2 的文字批注以 `block_id` 和可选的 `end_block_id` 标识首尾块。首块的 `start` 和末块的 `end` 是 UTF-16 半开偏移，不能切断代理对。按冻结顺序取首尾选中部分和全部中间块。段内行内公式、引用按完整原子拼接，连续自然段之间插入两个 LF。例如两段「甲乙」「丙丁」，起点和终点偏移均为 1，JSON 中的 `exact_quote` 为 `"乙\n\n丙"`。前后文来自选区两端。侧栏、重选、草稿恢复、讨论与接收校验共用这条引用。
 
-只有同一来源、同一侧的连续正文可以跨段。不得跨过标题、列表项、独立对象、表格单元格或被过滤的正文。Markdown 与 Pandoc 冻结时用可选的 `list_item: true` 标出列表内容，旧快照若已丢失列表结构则无法追溯。浏览器按块绘制高亮，只保存一条意见。跨自然段更改范围需显式重选，段内仍可拖动端点。Revision Master 保持自身的选区边界。
+只有同一来源、同一侧的连续正文可以跨段。不得跨过标题、列表项、独立对象、表格单元格或被过滤的正文。Markdown 与 Pandoc 冻结时用可选的 `list_item: true` 标出列表内容，旧快照若已丢失列表结构则无法追溯。浏览器按块绘制高亮，只保存一条意见。跨自然段更改范围需显式重选，段内仍可拖动端点。Revision Master 保持自身的选区边界。草稿同步不传字体或绝对像素滚动；阅读位置按 `block`、`before` 侧别和 `offset`/`viewport` 相对比例记录，由目标设备按本机字体和栏宽重新定位，失效位置单独忽略。
 
 显示位置与原始证据目标是两个身份。显示区块 ID 来自本次冻结显示文档；选区锚点只指向这些显示区块，
 不声称是源码 offset。原始审阅文档的 source span 单独保存文档身份、offset 和原文引文，稿件位置则

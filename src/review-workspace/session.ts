@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { PACKAGE_ROOT } from "../capabilities/registry.js";
 import { assertPathWithinRoot } from "../core/workspace/path-boundary.js";
+import { DraftRequest, DraftCommit, draftOperation } from "./drafts.js";
 import { Coordinator, createDiscussion, SessionError } from "./discussion.js";
 import { renderRevisionMasterHtml } from "./revision-master-prepare.js";
 import { RevisionMasterWorkspaceSchema, validateRevisionMasterResult } from "./revision-master.js";
@@ -34,6 +35,7 @@ export interface ReviewResultReceipt {
 export interface ReviewSession {
   readonly closed: boolean;
   readonly discussion: boolean;
+  readonly draftSync: boolean;
   sessionId: string;
   cursor: number;
   url: string;
@@ -61,7 +63,7 @@ function sessionAddress(scope: "local" | "lan", address?: string): string {
 }
 
 /** One transport bridge for both pages; failed requests retain their exact payload and identity. */
-function bridge(workspace: unknown, resultPath: string, token: string, discussion: string | undefined): string {
+function bridge(workspace: unknown, resultPath: string, token: string, discussion: string | undefined, sync: boolean): string {
   return `<script>
   window.researchspecReviewSession = (() => {
     let pending = null;
@@ -92,6 +94,16 @@ function bridge(workspace: unknown, resultPath: string, token: string, discussio
     }, 10000);
     return {
       uuid,
+      ${sync ? `async draft(payload, commit = false) {
+        const response = await fetch(commit ? '/result' : '/draft', {
+          method:'POST', cache:'no-store', signal:AbortSignal.timeout(30000),
+          headers:{'Content-Type':'application/json','X-Review-Token':${inlineJson(token)}}, body:JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (data.error === 'stale_review') warn();
+        if (!response.ok) throw new Error(data.error);
+        return data;
+      },` : ""}
       async history(edition_id, signal) {
         const response = await fetch('/history', {method:'POST', signal, cache:'no-store',
           headers:{'Content-Type':'application/json','X-Review-Token':${inlineJson(token)}}, body: JSON.stringify({edition_id})});
@@ -159,6 +171,7 @@ const Endpoint = z.strictObject({
   session_id: z.uuid(), port: SessionState.shape.port, key: z.string().regex(/^[a-f0-9]{64}$/), pid: z.number().int().positive(),
 });
 const Grant = z.strictObject({
+  draftSync: z.enum(["on", "off"]).optional(),
   discussion: z.enum(["on", "off"]).optional(),
   root: z.string(), host: z.string(), port: SessionState.shape.port, page: z.string(), task: z.string(),
 });
@@ -230,6 +243,7 @@ async function snapshot(root: string, input: Source & { token?: string; history?
   const raw: unknown = JSON.parse(await readFile(workspacePath, "utf8"));
   const generic = ReviewWorkspaceV2Schema.safeParse(raw);
   const workspace = generic.success ? generic.data : RevisionMasterWorkspaceSchema.parse(raw);
+  if (!generic.success && grant?.draftSync !== undefined) throw new Error("Revision Master does not support draft sync.");
   if (!generic.success && grant?.discussion !== undefined) throw new Error("Revision Master does not support discussion.");
   const discussion = generic.success && grant && discussionAllowed(grant) ? generic.data : null;
   const channel = discussion ? randomUUID() : undefined;
@@ -241,7 +255,8 @@ async function snapshot(root: string, input: Source & { token?: string; history?
   const token = input.token ?? randomBytes(24).toString("hex");
   const { readOptional } = storage(root);
   const previousResult = await readOptional(resultPath);
-  if (previousResult !== undefined) validate(JSON.parse(previousResult) as unknown);
+  const previous = previousResult !== undefined ? validate(JSON.parse(previousResult) as unknown) : undefined;
+  const initialRevision = previous && "export_revision" in previous ? previous.export_revision : 0;
   await assertPathWithinRoot(root, historyDir);
   await mkdir(historyDir, { recursive: true });
   await assertPathWithinRoot(root, historyDir);
@@ -249,7 +264,7 @@ async function snapshot(root: string, input: Source & { token?: string; history?
   if (!generic.success) html = renderRevisionMasterHtml(html, workspace);
   if (!html.includes("connect-src 'none'") || !html.includes("<script>")) throw new Error("Expected a self-contained review page template.");
   html = html.replace("connect-src 'none'", "connect-src 'self'")
-    .replace("<script>", () => `${bridge(generic.success ? workspace : null, resultPath, token, channel)}<script>`);
+    .replace("<script>", () => `${bridge(generic.success ? workspace : null, resultPath, token, channel, grant?.draftSync === "on")}<script>`);
 
   if (generic.success) html = await embedSessionPdf(root, artifactRoot, html, generic.data);
   const parent = generic.success && generic.data.round ? await verifyEdition(root, generic.data, workspacePath) : null;
@@ -257,7 +272,7 @@ async function snapshot(root: string, input: Source & { token?: string; history?
     edition: editionDigest(generic.data),
   } : {}), workspacePath, assetPath: path.resolve(input.assetPath), workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id,
     task_id: "context" in workspace ? workspace.context.task_id : null, token };
-  return { source, html, parent, workspace: generic.success ? generic.data : null, generic: generic.success, token, resultPath, historyDir, validate, discussion, channel };
+  return { source, html, parent, initialRevision, workspace: generic.success ? generic.data : null, generic: generic.success, token, resultPath, historyDir, validate, discussion, channel };
 }
 
 export async function reviewDiscussionCommand(projectRoot: string, id: string, input: unknown) {
@@ -320,7 +335,7 @@ async function exclusive<T>(id: string, operation: () => Promise<T>): Promise<T>
 }
 
 export async function publishReviewSnapshot(projectRoot: string, id: string, input: Source) {
-  if ("discussion" in input) throw new Error("Cannot change access during publication.");
+  if ("discussion" in input || "draftSync" in input) throw new Error("Cannot change access during publication.");
   const root = await realpath(projectRoot);
   await grantFor(root, id);
   const next = await snapshot(root, { workspacePath: input.workspacePath, assetPath: input.assetPath });
@@ -381,7 +396,12 @@ export async function shareReviewEditions(projectRoot: string, id: string, ids: 
 export async function revokeReviewSession(projectRoot: string, id: string) {
   await grantFor(await realpath(projectRoot), id);
   const dir = privateDirectory(id);
-  await unlink(path.join(dir, "grant.json"));
+  await exclusive(id, async () => {
+    await unlink(path.join(dir, "draft.json")).catch((error: unknown) => {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    });
+    await unlink(path.join(dir, "grant.json"));
+  });
   await unlink(path.join(dir, "current.json"));
   await removeEndpoint(dir);
   await unlink(path.join(dir, "discussion.key")).catch((error: unknown) => {
@@ -428,8 +448,9 @@ export async function resumeReviewSession(projectRoot: string, id: string) {
 }
 
 export async function startReviewSession(input: Source & {
-  projectRoot: string; scope: "local" | "lan"; address?: string; discussion?: "on" | "off";
+  projectRoot: string; scope: "local" | "lan"; address?: string; discussion?: "on" | "off"; draftSync?: "on" | "off";
 }): Promise<ReviewSession> {
+  if (input.draftSync !== undefined) Grant.shape.draftSync.parse(input.draftSync);
   if (input.discussion !== undefined && (input.scope !== "lan" || !Grant.shape.discussion.safeParse(input.discussion).success)) {
     throw new Error("Use --discussion on|off only with a new generic LAN grant.");
   }
@@ -445,12 +466,13 @@ export async function startReviewSession(input: Source & {
     });
     if (grant) {
       if (grant.task !== task || grant.host !== host) throw new Error("Revoke the current grant before changing network access.");
+      if (input.draftSync !== undefined) throw new Error("Draft sync selection requires a new grant. Back up drafts before revoking.");
       if (input.discussion !== undefined) throw new Error("Discussion selection requires a new grant. Revoke before changing access.");
       return resumeReviewSession(root, state.session_id);
     }
   }
   const page = input.scope === "lan" ? `/review/${randomBytes(24).toString("hex")}/` : "/";
-  return openSession(root, randomUUID(), { root, task, host, discussion: input.discussion, port: state?.session_id ? 0 : state?.port ?? 0, page },
+  return openSession(root, randomUUID(), { root, task, host, draftSync: input.draftSync, discussion: input.discussion, port: state?.session_id ? 0 : state?.port ?? 0, page },
     { workspacePath: input.workspacePath, assetPath: input.assetPath }, state);
 }
 
@@ -554,6 +576,19 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
     return receipt;
   };
   const sharing = storage(dir);
+  const draftSync = grant.draftSync === "on";
+  const draftFile = path.join(dir, "draft.json");
+  const transfer = async (body: unknown, token: string, commit: boolean) => {
+    const view = await refresh();
+    if (!view.workspace || token !== view.token) throw new SessionError(409, "stale_review");
+    const request = commit ? DraftCommit.parse(body) : DraftRequest.parse(body);
+    const operation = draftOperation(view.workspace, await sharing.readOptional(draftFile),
+      key => saved.some(event => event.submission_id === key && event.result_path === view.resultPath),
+      view.initialRevision, request);
+    if (operation.commit) return receive(operation.commit, token);
+    if (operation.write) await sharing.publish(draftFile, operation.write);
+    return operation.state;
+  };
   const shared = async (token: string) => {
     const view = await refresh();
     if (view.token !== token) throw new SessionError(409, "stale_review");
@@ -580,7 +615,7 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
       return send(response, request.headers["x-review-token"] === (await refresh()).token ? 200 : 409, {});
     }
     if (request.method !== "POST") throw new SessionError(404, "unknown_review_route");
-    if (request.url !== "/result" && request.url !== "/history" && !(discussion && request.url === "/discussion")) throw new SessionError(404, "unknown_review_route");
+    if (request.url !== "/result" && !(draftSync && request.url === "/draft") && request.url !== "/history" && !(discussion && request.url === "/discussion")) throw new SessionError(404, "unknown_review_route");
     if (request.headers.origin !== origin || typeof request.headers["x-review-token"] !== "string" || request.headers["content-type"] !== "application/json") {
       throw new SessionError(403, "review_request_forbidden");
     }
@@ -604,6 +639,11 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
       return send(response, 200, discussion.browser(body));
     }
     if (token !== (await refresh()).token) throw new SessionError(409, "stale_review");
+    if (draftSync) {
+      const body = await readBody(request, 4 * 1024 * 1024);
+      const result = await exclusive(id, () => transfer(body, token, request.url === "/result"));
+      return send(response, 200, result);
+    }
     const submission = Submission.parse(await readBody(request, MAX_SUBMISSION));
     const operation = queue.then(() => exclusive(id, () => receive(submission, token)));
     queue = operation.catch(() => undefined);
@@ -659,7 +699,7 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
     checkGrant = setInterval(() => { void (discussion ? refresh() : grantFor(root, id)).catch(() => close()); }, 1000);
   } catch (error) { await close(); throw error; }
   return {
-    sessionId: id, discussion: Boolean(discussion), get closed() { return closed; }, get cursor() { return saved.length; },
+    sessionId: id, draftSync, discussion: Boolean(discussion), get closed() { return closed; }, get cursor() { return saved.length; },
     url: origin + page, get resultPath() { return active.resultPath; }, get historyDir() { return active.historyDir; }, close,
     waitForResult(options = {}) {
       const timeout = options.timeoutMs ?? 600_000;

@@ -521,21 +521,16 @@ export function makeWholeAnchor(block: ReviewBlock, snapshotId: string): WholeAn
 }
 
 export function isDraftAnchorUsable(anchor: unknown, workspace: ReviewWorkspaceV2): anchor is CommentAnchor {
-  const { snapshot_id: snapshotId, document } = workspace;
-  if (!isObject(anchor) || anchor.snapshot_id !== snapshotId || typeof anchor.block_id !== "string") return false;
-  const block = document.blocks.find(b => b.id === anchor.block_id);
+  if (!isObject(anchor) || typeof anchor.block_id !== "string") return false;
+  const block = workspace.document.blocks.find(b => b.id === anchor.block_id);
   if (!block) return false;
-  if (anchor.kind === "image") return isValidImageAnchor(anchor, block, snapshotId);
-  if (anchor.kind === "whole") return anchor.exact_quote === block.text;
-  if (anchor.kind !== "text") return false;
-  if (typeof anchor.start !== "number" || typeof anchor.end !== "number" || !isNonEmpty(anchor.exact_quote)) return false;
-  if (typeof anchor.prefix !== "string" || typeof anchor.suffix !== "string") return false;
-  if (anchor.end_block_id !== undefined && !isId(anchor.end_block_id)) return false;
-  return validateFlowTextAnchor(document.blocks, anchor as unknown as TextAnchor, snapshotId, { allowAdjacentParagraphs: true, document }) === null;
+  const errors: string[] = [];
+  validateAnchor(anchor, "anchor", { [block.id]: block }, workspace.document.blocks, workspace.snapshot_id, workspace.document, errors);
+  return errors.length === 0;
 }
 
 export function isUsableComment(comment: unknown, workspace: ReviewWorkspaceV2): comment is UserComment {
-  return isObject(comment) && isId(comment.comment_id) && comment.origin === "user" &&
+  return isObject(comment) && Object.keys(comment).length === 4 && isId(comment.comment_id) && comment.origin === "user" &&
     typeof comment.body === "string" && isDraftAnchorUsable(comment.anchor, workspace);
 }
 

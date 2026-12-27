@@ -72,9 +72,24 @@ refreshes, and publications, so anyone who retains a LAN link can read later
 frozen snapshots and submit feedback until revocation. When LAN discussion is
 enabled, they can also ask questions, read replies, and consume model quota or
 cost until revocation. Coordinator commands stay host-only and the browser
-never receives Agent credentials. On completion, or before any network,
-address, or discussion-scope change, run `--session ID --revoke` and discard the
-link. Changing scope requires a fresh choice and a new grant.
+never receives Agent credentials. On completion, or before changing the
+network, address, discussion scope, or draft-sync setting, have the reviewer
+back up unsent drafts first, run `--session ID --revoke`, and discard the link.
+Changing scope requires a fresh choice and a new grant.
+
+For a new generic online `review-workspace.v2` local or trusted LAN grant,
+`--draft-sync on|off` is independent of discussion and history, defaults to off,
+and never upgrades an older grant. Revision Master and offline files do not
+support it. Before enabling it, explain that HTTP is unencrypted and anyone
+retaining the link can read or modify unsubmitted drafts, then obtain explicit
+consent. Pause and resume keep the same grant and draft-sync choice. The host
+keeps one private, server-owned
+`~/.researchspec/review-sessions/<ID>/draft.json` outside the project and
+`results/`. After publishing a new snapshot, the old publication identity cannot
+access the old draft and the first save on the new snapshot replaces it;
+revocation or task completion clears it. Browser copies remain separate. Draft
+staging never writes project files, results, receipts, or cursor state, never
+submits a review, wakes a model, or triggers `review_saved`.
 
 After browser selection the coordinator uses `review_workspace.prepare_args`
 from the selected instructions or `show procedure:academic-paper` for ordinary
@@ -114,10 +129,11 @@ Use `--hide-history` to stop sharing. Comparison stays read-only and local.
 Return to the active edition for comments, questions and assessments.
 
 The first `session_args` run plus `--scope local` or `--scope lan --address
-PRIVATE_IPV4 [--discussion on|off]` (the discussion option only for generic
-LAN) returns `review_ready` with `session_id`, `url`, `result_path`,
-`history_dir`, `cursor` and `discussion`, which reflects actual availability.
-Pause or restart resumes the same fixed URL with
+PRIVATE_IPV4` (generic LAN also accepts `[--discussion on|off]`, and a new
+generic online session accepts `[--draft-sync on|off]`, default off) returns
+`review_ready` with `session_id`, `url`, `result_path`, `history_dir`, `cursor`,
+`discussion` and `draft_sync`, which reflect actual availability.
+Pause or restart resumes the same fixed URL and grant with
 `--project-root ROOT --session ID --resume`. A new preparation publishes its
 snapshot with the new `session_args` plus `--session ID --publish`, and the
 reviewer preserves unsent work and refreshes the same URL. A separate
@@ -125,6 +141,25 @@ reviewer preserves unsent work and refreshes the same URL. A separate
 returns one `review_saved` receipt with its next `cursor`, then exits. Use it
 only when the host can wake the coordinator, otherwise read the fixed files when
 the user returns.
+
+Draft sync uses only current-publication request identity and checks the grant,
+Host, Origin, current token, protocol, content type, payload limit, and exact
+`workspace_id` and `snapshot_id`; `manuscript_id` never keys or authorizes a
+draft, and the browser supplies no path. `POST /draft` accepts only JSON for the
+current publication identity with no paths and at most 4 MiB. Reads return the
+host `draft_revision` (0 when empty) and valid draft. Saves carry the
+acknowledged `draft_revision`, a unique save ID, and content; same-ID identical
+retries are idempotent, same-ID different content is rejected, and a stale
+baseline returns a conflict leaving both versions untouched. Draft content is a
+validated projection of recoverable editable fields and optional reading
+position by block and side relative location. Fonts, absolute pixels, UI
+preferences, workspace documents, paths, tokens, chat, clipboard, undo stacks,
+and unconfirmed authorization stay out. When local and host drafts differ, the
+reviewer must first choose to back up, load the host draft, or explicitly
+overwrite the newer baseline; reconnect rereads the host first. Only explicit
+submission posts a result: draft saves never increment export revision or wake
+models. If submission acknowledgement is lost, verify the original submission
+receipt first, then let the reviewer retry the unfinished submission.
 
 When `review_ready.discussion` is true (generic v2 local or explicitly
 discussion-enabled LAN), use one
@@ -148,10 +183,16 @@ remains. Revocation ends waiting, and restarting or publishing replaces the
 discussion.
 
 The generic page automatically embeds local referenced images, autosaves its
-browser-local draft after a brief pause and every five seconds during continuous
-input, including annotation edits, and uses fixed academic typography with the shared offline fallback in
-`review-workspace/paper-font.css`. Reading positions, bookmarks and personal
-checks stay in browser storage for the frozen workspace and snapshot.
+draft after a brief pause and every five seconds during continuous input,
+including annotation edits, and uses fixed academic typography with the shared
+offline fallback in `review-workspace/paper-font.css`. Drafts remain
+browser-local by default; when draft sync is separately enabled for a generic
+online grant, recoverable editable fields and optional reading position sync for
+the current workspace and snapshot. Reading positions follow block and side
+relative location and are recomputed by the local font and column width.
+Bookmarks, personal checks, theme, fonts, and other UI preferences stay in
+browser storage. Draft staging and recovery never submit results or wake a
+model.
 Generic text annotations may span adjacent prose paragraphs on one source
 and side. Preserve inline atoms and join paragraphs with two LF characters.
 Reselection requires explicit confirmation. Drag handles stay within a
@@ -180,9 +221,9 @@ strategy. A round seen marker is separate. The Agent validates each returned
 result against its retained snapshot and per-scope dependencies, applies
 accepted feedback through package-local semantic writes, and commits the
 successful processing receipt with that semantic write in one task transaction.
-This workbench is review-only and has no browser discussion. It rejects an
-explicit `--discussion` parameter and reports `review_ready.discussion` as
-false.
+This workbench is review-only and has no browser discussion or draft sync. It
+rejects explicit `--discussion` or `--draft-sync` parameters and reports
+`review_ready.discussion` and `review_ready.draft_sync` as false.
 Preparation and inspection stay read-only, and formal Gate verdicts and Decision
 choices remain separate human confirmations in Agent dialogue.
 

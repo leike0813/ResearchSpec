@@ -9,6 +9,7 @@ import type {
   RoundResponse,
 } from "../../../../src/review-workspace/round-contract";
 import { create } from "zustand";
+import { createDraftSync, type SyncStatus } from "./draft-sync";
 import { computeWorkspaceComparisonDiffs, type DiffRange } from "../../core/diff";
 import { expandAnchorToBlockSlices } from "../../core/flow-anchor";
 import { createEmptyHistory, pushHistory, stepRedo, stepUndo, type HistoryStacks } from "../../core/history";
@@ -25,7 +26,7 @@ import {
 } from "../../core/storage";
 import type {
   CommentAnchor,
-  EditorDraftSnapshot,
+  DraftContent,
   ImageMark,
   ItemDecisionDraft,
   ItemLocation,
@@ -172,6 +173,10 @@ export interface V2StoreState {
   // Draft & Session status
   storageAvailable: boolean;
   draftDirty: boolean;
+  syncStatus?: SyncStatus;
+  restorePoint?: ReadingPoint;
+  readingPoint?: ReadingPoint;
+  savePoint(point: ReadingPoint): void;
   lastSavedAt: string | null;
   submitting: boolean;
   submittedBanner: { revision: number; path: string } | null;
@@ -465,30 +470,108 @@ function nextCommentId(
   return { id: `U-${String(idx).padStart(3, "0")}`, seq: idx };
 }
 
+export let sync: ReturnType<typeof createDraftSync> | undefined;
+
+export function projectDraft(state: V2StoreState): DraftContent {
+  return {
+    comments: state.comments, decisions: state.decisions, comment_seq: state.commentSeq,
+    overall_note: state.overallNote,
+    ...(state.workspace?.round && { assessments: state.assessments, last_submitted_assessments: state.lastSubmittedAssessments }),
+    editor: state.composer ? { anchor: state.composer.anchor, comment_id: state.composer.commentId, body: state.composer.body } : null,
+    position: state.readingPoint,
+  };
+}
+
+function restoreFields(workspace: ReviewWorkspaceV2, saved?: Record<string, unknown>) {
+  const decisions: Record<string, ItemDecisionDraft> = {};
+  for (const item of workspace.items) {
+    decisions[item.item_id] = {
+      disposition: item.initial_disposition,
+      note: "",
+      proposed_text: item.recommendation.proposed_text,
+    };
+  }
+  let comments: UserComment[] = [];
+  const assessments: Record<string, Assessment> = {};
+  const lastSubmittedAssessments: Record<string, Assessment> = {};
+  let commentSeq = maxUsedCommentSeq(workspace, []);
+  let overallNote = "";
+  let exportRevision = 0;
+  let lastSavedAt: string | null = null;
+  let restoredComposer: ActiveComposerState | null = null;
+
+  if (saved) {
+    if (typeof saved.saved_at === "string") lastSavedAt = saved.saved_at;
+    if (typeof saved.overall_note === "string") overallNote = saved.overall_note;
+    if (typeof saved.export_revision === "number" && Number.isInteger(saved.export_revision) && saved.export_revision >= 0) {
+      exportRevision = saved.export_revision;
+    }
+    if (Array.isArray(saved.comments)) {
+      comments = saved.comments.filter((c) => isUsableComment(c, workspace));
+    }
+    commentSeq = maxUsedCommentSeq(workspace, comments);
+    if (typeof saved.comment_seq === "number" && Number.isSafeInteger(saved.comment_seq) && saved.comment_seq >= 0) {
+      commentSeq = Math.max(commentSeq, saved.comment_seq);
+    }
+    if (isObject(saved.decisions)) {
+      for (const [id, dec] of Object.entries(saved.decisions)) {
+        const base = decisions[id];
+        if (Object.hasOwn(decisions, id) && base && isObject(dec) && typeof dec.disposition === "string" && (DISPOSITIONS as readonly string[]).includes(dec.disposition)) {
+          decisions[id] = {
+            disposition: dec.disposition as ReviewDisposition,
+            note: typeof dec.note === "string" ? dec.note : "",
+            proposed_text:
+              "proposed_text" in dec && (dec.proposed_text === null || typeof dec.proposed_text === "string")
+                ? dec.proposed_text
+                : base.proposed_text,
+          };
+        }
+      }
+    }
+    if (workspace.round) {
+      const round = workspace.round;
+      const issues = new Map(round.issues.map((issue) => [issue.issue_id, issue]));
+      const restore = (raw: unknown, target: Record<string, Assessment>) => {
+        if (!isObject(raw)) return;
+        for (const value of Object.values(raw)) {
+          const valid = validStoredAssessment(value, round, issues);
+          if (valid) target[valid.issue_id] = valid;
+        }
+      };
+      restore(saved.assessments, assessments);
+      restore(saved.last_submitted_assessments, lastSubmittedAssessments);
+    }
+    if (isObject(saved.editor) && typeof saved.editor.body === "string" && isDraftAnchorUsable(saved.editor.anchor, workspace)) {
+      const cid = typeof saved.editor.comment_id === "string" ? saved.editor.comment_id : null;
+      const existing = cid ? comments.find((c) => c.comment_id === cid) : null;
+      if (cid === null || existing) {
+        restoredComposer = {
+          anchor: structuredClone(saved.editor.anchor),
+          originalAnchor: structuredClone(existing ? existing.anchor : saved.editor.anchor),
+          commentId: cid,
+          body: saved.editor.body,
+          reselecting: false,
+        };
+      }
+    }
+  }
+
+  return { comments, decisions, assessments, lastSubmittedAssessments, commentSeq, overallNote,
+    exportRevision, lastSavedAt, composer: restoredComposer };
+}
+
 export const useV2Store = create<V2StoreState>((set, get) => {
-  const persistNow = (): boolean => {
+  const persistNow = (localOnly = false): boolean => {
     const state = get();
     if (!state.workspace) return false;
     const savedAt = new Date().toISOString();
-    const editor: EditorDraftSnapshot | null = state.composer
-      ? {
-          anchor: structuredClone(state.composer.anchor),
-          comment_id: state.composer.commentId,
-          body: state.composer.body,
-        }
-      : null;
     let payload: string;
     try {
       payload = JSON.stringify({
         workspace_id: state.workspace.workspace_id,
         snapshot_id: state.workspace.snapshot_id,
         export_revision: state.exportRevision,
-        overall_note: state.overallNote,
-        decisions: state.decisions,
-        comments: state.comments,
-        ...(state.workspace.round && { assessments: state.assessments, last_submitted_assessments: state.lastSubmittedAssessments }),
-        comment_seq: state.commentSeq,
-        editor,
+        ...projectDraft(state),
         saved_at: savedAt,
       });
     } catch {
@@ -496,6 +579,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       return false;
     }
     const ok = storageSet(v2StorageKey(state.workspace), payload);
+    if (!localOnly) sync?.changed();
     set({
       storageAvailable: ok,
       draftDirty: !ok,
@@ -581,100 +665,23 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       retryResultCache = null;
 
       const indexes = buildIndexes(workspace);
-      const decisions: Record<string, ItemDecisionDraft> = {};
-      for (const item of workspace.items) {
-        decisions[item.item_id] = {
-          disposition: item.initial_disposition,
-          note: "",
-          proposed_text: item.recommendation.proposed_text,
-        };
-      }
-      let comments: UserComment[] = [];
-      const assessments: Record<string, Assessment> = {};
-      const lastSubmittedAssessments: Record<string, Assessment> = {};
-      let commentSeq = maxUsedCommentSeq(workspace, []);
-      let overallNote = "";
-      let exportRevision = 0;
-      let lastSavedAt: string | null = null;
-      let storageAvailable = true;
-      let restoredComposer: ActiveComposerState | null = null;
-
+      sync?.close();
+      sync = undefined;
       const stored = storageGet(v2StorageKey(workspace));
-      if (!stored.ok) {
-        storageAvailable = false;
-      } else if (stored.value) {
-        try {
-          const saved = JSON.parse(stored.value) as Record<string, unknown>;
-          if (saved && saved.workspace_id === workspace.workspace_id && saved.snapshot_id === workspace.snapshot_id) {
-            if (typeof saved.saved_at === "string") lastSavedAt = saved.saved_at;
-            if (typeof saved.overall_note === "string") overallNote = saved.overall_note;
-            if (typeof saved.export_revision === "number" && Number.isInteger(saved.export_revision) && saved.export_revision >= 0) {
-              exportRevision = saved.export_revision;
-            }
-            if (Array.isArray(saved.comments)) {
-              comments = saved.comments.filter((c) => isUsableComment(c, workspace));
-            }
-            commentSeq = maxUsedCommentSeq(workspace, comments);
-            if (typeof saved.comment_seq === "number" && Number.isSafeInteger(saved.comment_seq) && saved.comment_seq >= 0) {
-              commentSeq = Math.max(commentSeq, saved.comment_seq);
-            }
-            if (isObject(saved.decisions)) {
-              for (const [id, dec] of Object.entries(saved.decisions)) {
-                const base = decisions[id];
-                if (base && isObject(dec) && typeof dec.disposition === "string" && (DISPOSITIONS as readonly string[]).includes(dec.disposition)) {
-                  decisions[id] = {
-                    disposition: dec.disposition as ReviewDisposition,
-                    note: typeof dec.note === "string" ? dec.note : "",
-                    proposed_text:
-                      "proposed_text" in dec && (dec.proposed_text === null || typeof dec.proposed_text === "string")
-                        ? dec.proposed_text
-                        : base.proposed_text,
-                  };
-                }
-              }
-            }
-            if (workspace.round) {
-              const round = workspace.round;
-              const issues = new Map(round.issues.map((issue) => [issue.issue_id, issue]));
-              const restore = (raw: unknown, target: Record<string, Assessment>) => {
-                if (!isObject(raw)) return;
-                for (const value of Object.values(raw)) {
-                  const valid = validStoredAssessment(value, round, issues);
-                  if (valid) target[valid.issue_id] = valid;
-                }
-              };
-              restore(saved.assessments, assessments);
-              restore(saved.last_submitted_assessments, lastSubmittedAssessments);
-            }
-            if (isObject(saved.editor) && typeof saved.editor.body === "string" && isDraftAnchorUsable(saved.editor.anchor, workspace)) {
-              const cid = typeof saved.editor.comment_id === "string" ? saved.editor.comment_id : null;
-              const existing = cid ? comments.find((c) => c.comment_id === cid) : null;
-              if (cid === null || existing) {
-                restoredComposer = {
-                  anchor: structuredClone(saved.editor.anchor),
-                  originalAnchor: structuredClone(existing ? existing.anchor : saved.editor.anchor),
-                  commentId: cid,
-                  body: saved.editor.body,
-                  reselecting: false,
-                };
-              }
-            }
-          }
-        } catch {
-          /* Ignore corrupted local draft */
-        }
-      }
-
+      let saved: Record<string, unknown> | undefined;
+      try {
+        const raw: unknown = JSON.parse(stored.value ?? "null");
+        if (isObject(raw) && raw.workspace_id === workspace.workspace_id && raw.snapshot_id === workspace.snapshot_id)
+          saved = raw;
+      } catch { /* Leave damaged drafts untouched. */ }
+      const fields = restoreFields(workspace, saved);
       set({
         workspace,
         indexes,
-        comments,
-        decisions,
-        assessments,
-        lastSubmittedAssessments,
-        commentSeq,
-        overallNote,
-        exportRevision,
+        ...fields,
+        syncStatus: undefined,
+        readingPoint: undefined,
+        restorePoint: undefined,
         activeId: null,
         forcedId: null,
         expandedIds: {},
@@ -694,16 +701,37 @@ export const useV2Store = create<V2StoreState>((set, get) => {
         readPercent: 0,
         currentSectionId: null,
         pendingSelection: null,
-        composer: restoredComposer,
         imageModal: null,
         formulaSourceBlockId: null,
-        storageAvailable,
+        storageAvailable: stored.ok,
         draftDirty: false,
-        lastSavedAt,
         submittedBanner: null,
         history: createEmptyHistory(),
       });
+      const bridge = window.researchspecReviewSession;
+      if (bridge?.draft) {
+        sync = createDraftSync(workspace, bridge, !!saved, () => projectDraft(get()),
+          syncStatus => set({ syncStatus }), (remote, restore) => {
+            const draft = remote.draft;
+            if (restore && draft) {
+              saver?.cancel();
+              retryResultCache = null;
+              set({ ...restoreFields(workspace, { ...draft }), readingPoint: draft.position, restorePoint: draft.position,
+                history: createEmptyHistory(), activeId: null, forcedId: null, pendingSelection: null, imageModal: null });
+            }
+            set({ exportRevision: remote.export_revision, ...(remote.confirmed && draft?.assessments &&
+              { lastSubmittedAssessments: draft.assessments }) });
+            if (restore || remote.confirmed) persistNow(true);
+          });
+        sync.start();
+      }
       return true;
+    },
+
+    savePoint(point) {
+      if (!sync || get().readingPoint === point) return;
+      set({ readingPoint: point });
+      sync.changed();
     },
 
     setActiveId(id, opts) {
@@ -1149,15 +1177,10 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       if (!workspace) return;
       saver?.cancel();
       retryResultCache = null;
+      sync?.close();
+      sync = undefined;
       storageRemove(v2StorageKey(workspace));
-      const decisions: Record<string, ItemDecisionDraft> = {};
-      for (const item of workspace.items) {
-        decisions[item.item_id] = {
-          disposition: item.initial_disposition,
-          note: "",
-          proposed_text: item.recommendation.proposed_text,
-        };
-      }
+      const { decisions } = restoreFields(workspace);
       set({
         comments: [],
         decisions,
@@ -1173,7 +1196,8 @@ export const useV2Store = create<V2StoreState>((set, get) => {
         submittedBanner: null,
         history: createEmptyHistory(),
       });
-      notifyToast("本地草稿已清除");
+      set({ syncStatus: undefined });
+      notifyToast(window.researchspecReviewSession?.draft ? "已清除本地草稿，刷新后可重新连接主机" : "本地草稿已清除");
     },
 
     dismissSubmittedBanner() {
@@ -1224,7 +1248,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       const result = prepareValidatedResult();
       if (!result) return false;
       downloadJsonFile(result, `${workspace.workspace_id}-review-result-r${result.export_revision}.json`);
-      set({ exportRevision: result.export_revision });
+      if (!window.researchspecReviewSession?.draft) set({ exportRevision: result.export_revision });
       saver?.flush();
       notifyToast(`已发起备用下载（#${result.export_revision}）`);
       return true;
@@ -1238,8 +1262,11 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       retryResultCache = result;
       set({ submitting: true });
       try {
-        const receipt = await bridge.submit(result);
-        if (!receipt || typeof receipt.result_path !== "string" || !receipt.result_path) {
+        if (bridge.draft && !sync) throw new Error("请刷新页面后重新连接主机");
+        const synced = sync ? await sync.submit(result.exported_at) : null;
+        const path = synced ? synced.path : (await bridge.submit(result)).result_path;
+        const revision = synced?.revision ?? result.export_revision;
+        if (typeof path !== "string" || !path) {
           throw new Error("审阅服务未返回保存路径。");
         }
         retryResultCache = null;
@@ -1248,12 +1275,12 @@ export const useV2Store = create<V2StoreState>((set, get) => {
           ? Object.fromEntries((result.assessments ?? []).map((item) => [item.issue_id, item]))
           : get().lastSubmittedAssessments;
         set({
-          exportRevision: result.export_revision,
+          exportRevision: revision,
           lastSubmittedAssessments: submitted,
-          submittedBanner: { revision: result.export_revision, path: receipt.result_path },
+          submittedBanner: { revision, path },
         });
         saver?.flush();
-        notifyToast(`已提交结果 #${result.export_revision} · ${receipt.result_path}`);
+        notifyToast(`已提交结果 #${revision} · ${path}`);
         return true;
       } catch (error) {
         notifyToast(`提交失败，草稿已保留：${error instanceof Error ? error.message : String(error)}`);

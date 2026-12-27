@@ -223,15 +223,24 @@ export interface EditorDraftSnapshot {
   body: string;
 }
 
-export interface V2PersistedDraft {
-  workspace_id: string;
-  snapshot_id: string;
-  export_revision: number;
+export interface DraftContent {
+  comment_seq: number;
+  assessments?: Record<string, Assessment>;
+  last_submitted_assessments?: Record<string, Assessment>;
+  position?: { block: string; before: boolean; offset: number; viewport: number };
   overall_note: string;
   decisions: Record<string, ItemDecisionDraft>;
   comments: UserComment[];
   editor: EditorDraftSnapshot | null;
-  saved_at?: string;
+}
+
+export interface DraftState {
+  draft_revision: number;
+  export_revision: number;
+  save_id?: string;
+  draft?: DraftContent;
+  submission?: { submission_id: string; exported_at: string };
+  confirmed: boolean;
 }
 
 /* Revision Master v1 Contract Types */
@@ -377,6 +386,10 @@ export interface EditionView extends EditionLabel {
 }
 
 export interface ReviewSessionBridge {
+  draft?: {
+    (payload: unknown): Promise<DraftState>;
+    (payload: unknown, commit: true): Promise<ReviewSessionReceipt>;
+  };
   history(id: undefined, signal: AbortSignal): Promise<EditionLabel[]>;
   history(id: string, signal: AbortSignal): Promise<EditionView>;
   uuid(): string;

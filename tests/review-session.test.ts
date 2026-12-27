@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { mkdir, mkdtemp, readFile, readdir, stat, rename, rmdir, symlink, writeFile } from "node:fs/promises";
 import { createServer, request, Server } from "node:http";
+import { Server as TcpServer } from "node:net";
 import { syncBuiltinESMExports } from "node:module";
 import os, { homedir, tmpdir } from "node:os";
 import path from "node:path";
@@ -21,7 +22,7 @@ function discussionChannel(html: string) {
   return html.match(/'X-Discussion-Channel':"([a-f0-9-]+)"/)?.[1] ?? "";
 }
 
-async function fixture(revisionMaster = false) {
+async function fixture(revisionMaster = false, draftSync?: "on" | "off") {
   const root = await mkdtemp(path.join(tmpdir(), "rs-session-"));
   const dir = path.join(root, "reviews", "candidate");
   await mkdir(dir, { recursive: true });
@@ -37,7 +38,7 @@ async function fixture(revisionMaster = false) {
   const result = (number = 1) => revisionMaster
     ? createRevisionMasterResult({ workspace: revision, revision: number })
     : createReviewWorkspaceResultV2({ workspace: generic, revision: number, exportedAt: new Date().toISOString() });
-  const session = await startReviewSession(input);
+  const session = await startReviewSession({ ...input, draftSync });
   const html = await (await fetch(session.url)).text();
   const token = JSON.parse(html.match(/'X-Review-Token':("[a-f0-9]+")/)?.[1] ?? "null") as string;
   assert.ok(token);
@@ -78,14 +79,17 @@ void test("page contact renews discussion and 15 minutes without contact retires
 
 void test("frozen item references bind the actual block and quote", () => {
   const workspace = reviewWorkspacePreviewSamples()["article-rendered"];
-  const loc = workspace.document.item_locations![0];
-  const block = workspace.document.blocks.find(b => b.id === loc.block_id)!;
+  const locations = workspace.document.item_locations;
+  assert.ok(locations && locations.length >= 2);
+  const loc = locations[0];
+  const block = workspace.document.blocks.find(b => b.id === loc.block_id);
+  assert.ok(block);
   const anchor = { kind: "text", snapshot_id: workspace.snapshot_id, block_id: block.id,
     start: loc.start, end: loc.end, prefix: "", suffix: "", exact_quote: block.text.slice(loc.start, loc.end) };
   const chat = createDiscussion(workspace, []);
   const ask = { action: "ask", id: randomUUID(), anchor, item_id: loc.item_id, question: "Explain this item" };
   try {
-    assert.throws(() => chat.browser({ ...ask, item_id: workspace.document.item_locations![1].item_id }));
+    assert.throws(() => chat.browser({ ...ask, item_id: locations[1].item_id }));
     assert.throws(() => chat.browser({ ...ask, user_note: "Override" }));
     assert.throws(() => chat.browser({ ...ask, anchor: { ...anchor, start: 0, exact_quote: block.text.slice(0, loc.end) } }));
     assert.ok("id" in chat.browser(ask));
@@ -174,6 +178,139 @@ for (const revisionMaster of [false, true]) {
   });
 }
 
+void test("draft transfer preserves image editors and decisions, discarding only obsolete reading locations", async t => {
+  const root = await mkdtemp(path.join(tmpdir(), "rs-draft-side-"));
+  const samples = reviewWorkspacePreviewSamples();
+  for (const workspace of [samples["article-rendered"], samples.bilingual]) {
+    const { workspace_id, snapshot_id, document } = workspace;
+    const dir = path.join(root, workspace_id);
+    await mkdir(dir);
+    const workspacePath = path.join(dir, "workspace.json");
+    await writeFile(workspacePath, JSON.stringify(workspace));
+    const session = await startReviewSession({ projectRoot: root, scope: "local", workspacePath,
+      assetPath: path.resolve("review-workspace/index.html"), draftSync: "on" });
+    t.after(async () => { await session.close(); await revokeReviewSession(root, session.sessionId); });
+    const token = (await (await fetch(session.url)).text()).match(/'X-Review-Token':"([a-f0-9]+)"/)?.[1];
+    assert.ok(token);
+    const post = (body: unknown) => fetch(session.url + "draft", { method: "POST",
+      headers: { Origin: new URL(session.url).origin, "Content-Type": "application/json", "X-Review-Token": token },
+      body: JSON.stringify(body) });
+    const image = document.blocks.find(b => b.kind === "image");
+    const translation = document.bilingual?.rows.flatMap(r => r.translation)[0];
+    const block = translation ?? image?.id;
+    assert.ok(block);
+    const editor = image ? { comment_id: null, body: "核对坐标", anchor: { kind: "image", block_id: image.id,
+      snapshot_id, resource_id: image.resource_id, exact_quote: image.text, prefix: "", suffix: "", mark: { kind: "point", x: 0.3, y: 0.5 } } } : null;
+    const decisions = Object.fromEntries(workspace.items.map(item => [item.item_id,
+      { disposition: "revise", note: "核对", proposed_text: "建议" }]));
+    const position = { block, before: !!translation, offset: 0.4, viewport: 0.25 };
+    const draft = { editor, position, decisions, comments: [], overall_note: "", comment_seq: 0 };
+    const body = { workspace_id, snapshot_id, draft, save_id: randomUUID(), draft_revision: 0, export_revision: 0 };
+    assert.equal((await post(body)).status, 200);
+    assert.deepEqual((await (await post({ workspace_id, snapshot_id })).json() as { draft: unknown }).draft, draft);
+    const next = await post({ ...body, save_id: randomUUID(), draft_revision: 1,
+      draft: { ...draft, position: { ...position, before: !position.before } } });
+    const restored = (await next.json() as { draft: typeof draft }).draft;
+    assert.equal(restored.position, undefined);
+    assert.deepEqual(restored.editor, editor);
+    assert.deepEqual(restored.decisions, decisions);
+  }
+});
+
+void test("private draft revisions serialize writers and survive lost submission acknowledgements", async t => {
+  const f = await fixture(false, "on");
+  const { workspace, session, root } = f;
+  assert.equal(workspace.schema_version, "2");
+  let live = session;
+  const id = session.sessionId;
+  t.after(() => live.close());
+  const file = path.join(homedir(), ".researchspec", "review-sessions", id, "draft.json");
+  const identity = { workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id };
+  const draft = (payload: unknown) => f.discuss(payload, "draft");
+  const state = async () => (await (await draft(identity)).json()) as {
+    draft_revision: number; export_revision: number; confirmed: boolean; draft: { overall_note: string; position?: unknown };
+  };
+  assert.equal((await state()).draft_revision, 0);
+  const block = workspace.document.blocks[1];
+  const anchor = { kind: "whole", block_id: block.id, snapshot_id: workspace.snapshot_id,
+    exact_quote: block.text, prefix: "", suffix: "", resource_id: block.resource_id };
+  const content = { overall_note: "private", editor: { anchor, comment_id: null, body: "" },
+    comments: [], decisions: {}, comment_seq: 0, position: { block: block.id, offset: 0.5, viewport: 0.23, before: false } };
+  const save = (draft_revision: number, note = "private") => ({
+    ...identity, draft_revision, export_revision: 0, save_id: randomUUID(), draft: { ...content, overall_note: note },
+  });
+  const original = await readdir(f.dir);
+  for (const bad of [{ ...save(0), path: "x" }, { ...save(0), draft: { ...content, chat: "x" } },
+    { ...save(0), draft: { ...content, editor: { ...content.editor, anchor: { ...anchor, block_id: "wrong" } } } }])
+    assert.equal((await draft(bad)).status, 400);
+  assert.equal((await draft({ ...save(0), workspace_id: "other" })).status, 409);
+  assert.equal((await f.discuss(identity, "draft", "0".repeat(48))).status, 409);
+  for (let n = 0; n < 5; n++) assert.ok((await draft(save(n))).ok);
+  const a = save(5, "A"), b = save(5, "B");
+  assert.ok((await draft(b)).ok);
+  assert.equal((await draft(a)).status, 409);
+  assert.ok((await draft(b)).ok);
+  assert.equal((await draft({ ...b, draft: a.draft })).status, 409);
+  assert.equal((await state()).draft_revision, 6);
+  assert.equal((await state()).draft.overall_note, "B");
+  const race = await Promise.all([draft(save(6)), draft(save(6, "C"))]);
+  assert.deepEqual(race.map(r => r.status).sort(), [200, 409]);
+  assert.equal((await draft({ ...a, draft_revision: 6 })).status, 409);
+  assert.equal((await state()).draft_revision, 7);
+  assert.deepEqual(await readdir(f.dir), original);
+  assert.deepEqual(await readdir(session.historyDir), []);
+  assert.equal(session.cursor, 0);
+  assert.equal((await stat(file)).mode & 0o777, 0o600);
+  assert.equal((await f.post({ submission_id: randomUUID(), result: f.result() })).status, 400);
+  const submission = { submission_id: randomUUID(), exported_at: new Date().toISOString() };
+  const stage = { ...save(7), submission };
+  assert.ok((await draft(stage)).ok);
+  await live.close();
+  live = await resumeReviewSession(root, id);
+  const commit = { ...identity, submission_id: submission.submission_id, draft_revision: 8, export_revision: 0 };
+  assert.equal((await f.post({ ...commit, draft_revision: 7 })).status, 409);
+  assert.ok((await f.post(commit)).ok);
+  await live.close();
+  live = await resumeReviewSession(root, id);
+  assert.ok((await state()).confirmed);
+  assert.equal((await state()).export_revision, 1);
+  assert.ok((await f.post(commit)).ok);
+  assert.equal(live.cursor, 1);
+  assert.equal((await draft(save(8))).status, 409);
+  const next = { ...save(8, "changed"), export_revision: 1, submission: { ...submission, submission_id: randomUUID() } };
+  assert.ok((await draft(next)).ok);
+  assert.ok((await f.post({ ...commit, draft_revision: 9, export_revision: 1, submission_id: next.submission.submission_id })).ok);
+  assert.equal((await state()).export_revision, 2);
+  assert.equal(live.cursor, 2);
+  assert.equal((JSON.parse(await readFile(live.resultPath, "utf8")) as { overall_note: string }).overall_note, "changed");
+  const nextDir = path.join(root, "reviews", "new");
+  await mkdir(nextDir);
+  const workspacePath = path.join(nextDir, "workspace.json");
+  await writeFile(workspacePath, JSON.stringify({ ...workspace, workspace_id: "independent" }));
+  await publishReviewSnapshot(root, id, { workspacePath, assetPath: f.input.assetPath });
+  assert.equal((await draft(identity)).status, 409);
+  const html = await (await fetch(live.url)).text();
+  const token = html.match(/'X-Review-Token':"([a-f0-9]+)"/)?.[1];
+  assert.ok(token);
+  const fresh = await f.discuss({ ...identity, workspace_id: "independent" }, "draft", token);
+  assert.deepEqual(await fresh.json(), { draft_revision: 0, export_revision: 0, confirmed: false });
+  await revokeReviewSession(root, id);
+  await assert.rejects(stat(file), { code: "ENOENT" });
+  assert.equal((await readdir(session.historyDir)).filter(name => name.endsWith(".receipt.json")).length, 2);
+});
+
+void test("draft transport requires an explicit generic grant", async t => {
+  for (const rm of [false, true]) {
+    const f = await fixture(rm);
+    t.after(() => f.session.close());
+    assert.equal((await f.discuss({}, "draft")).status, 404);
+    await assert.rejects(startReviewSession({ ...f.input, draftSync: "on" }));
+    await f.session.close();
+    await revokeReviewSession(f.root, f.session.sessionId);
+    if (rm) await assert.rejects(startReviewSession({ ...f.input, draftSync: "on" }));
+  }
+});
+
 void test("session rejects altered snapshots, unexpected origins, paths and oversized requests", async (t) => {
   const f = await fixture();
   t.after(() => f.session.close());
@@ -216,7 +353,7 @@ void test("discussion uses a private, rotating coordinator and cleans up on part
   const id = f.session.sessionId;
   const first = await endpoint(id);
   assert.equal((await stat(endpointPath(id))).mode & 0o077, 0);
-  const url = "http://127.0.0.1:" + first.port + "/discussion-agent";
+  const url = "http://127.0.0.1:" + String(first.port) + "/discussion-agent";
   const wait = { action: "wait", after: 0 };
   for (const headers of [{}, { Origin: new URL(f.session.url).origin, "X-Discussion-Key": first.key }]) {
     const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(wait) });
@@ -228,10 +365,9 @@ void test("discussion uses a private, rotating coordinator and cleans up on part
   assert.equal((await waiting).event, "discussion_ended");
   await assert.rejects(stat(endpointPath(id)), { code: "ENOENT" });
   await assert.rejects(fetch(url));
-  const listen = Server.prototype.listen;
-  const fault = t.mock.method(Server.prototype, "listen", function(this: Server, ...args: unknown[]) {
-    if (args[0] === 0) throw new Error("second bind failed");
-    return Reflect.apply(listen, this, args);
+  const fault = t.mock.method(Server.prototype, "listen", function(this: Server, port: number, host: string, ready: () => void) {
+    if (port === 0) throw new Error("second bind failed");
+    return TcpServer.prototype.listen.bind(this)(port, host, ready);
   });
   await assert.rejects(resumeReviewSession(f.root, id), /host-only/);
   fault.mock.restore();
@@ -245,7 +381,7 @@ void test("discussion uses a private, rotating coordinator and cleans up on part
     const run = spawnSync(process.execPath, [fileURLToPath(new URL("../src/review-workspace/session-cli.js", import.meta.url)),
       "--project-root", f.root, "--session", id, action, "--discussion", "on"], { encoding: "utf8", timeout: 5000 });
     assert.equal(run.status, 1);
-    assert.equal(JSON.parse(run.stderr).event, "review_error");
+    assert.equal((JSON.parse(run.stderr) as { event: string }).event, "review_error");
   }
 });
 
@@ -255,22 +391,21 @@ void test("LAN discussion requires a fresh opt-in and never exposes the coordina
   const interfaces = t.mock.method(os, "networkInterfaces", () => ({ test: [{ family: "IPv4", internal: false, address }] }));
   syncBuiltinESMExports();
   t.after(() => { interfaces.mock.restore(); syncBuiltinESMExports(); });
-  const listen = Server.prototype.listen;
-  t.mock.method(Server.prototype, "listen", function(this: Server, ...args: unknown[]) {
-    if (args[1] === address) args[1] = "127.0.0.1";
-    return Reflect.apply(listen, this, args);
+  t.mock.method(Server.prototype, "listen", function(this: Server, port: number, host: string, ready: () => void) {
+    return TcpServer.prototype.listen.bind(this)(port, host === address ? "127.0.0.1" : host, ready);
   });
   const f = await fixture();
   await f.session.close();
   await revokeReviewSession(f.root, f.session.sessionId);
   const input = { ...f.input, scope: "lan" as const, address };
   for (const discussion of [undefined, "off"] as const) {
-    const passive = await startReviewSession({ ...input, discussion });
+    const passive = await startReviewSession({ ...input, discussion, draftSync: discussion === "off" ? "on" : undefined });
     assert.equal(passive.discussion, false);
     await passive.close();
     await assert.rejects(startReviewSession({ ...input, discussion: "on" }));
     const restored = await resumeReviewSession(f.root, passive.sessionId);
     assert.equal(restored.discussion, false);
+    assert.equal(restored.draftSync, discussion === "off");
     await restored.close();
     await revokeReviewSession(f.root, passive.sessionId);
   }
@@ -287,7 +422,7 @@ void test("LAN discussion requires a fresh opt-in and never exposes the coordina
       const req = request({ hostname: "127.0.0.1", port, path: route, method: body ? "POST" : "GET",
         headers: { Host: host, "Content-Type": "application/json", ...headers } }, res => {
         let text = "";
-        res.setEncoding("utf8").on("data", chunk => { text += chunk; });
+        res.setEncoding("utf8").on("data", (chunk: string) => { text += chunk; });
         res.on("end", () => resolve({ status: res.statusCode, text }));
       });
       req.on("error", reject);
@@ -304,6 +439,7 @@ void test("LAN discussion requires a fresh opt-in and never exposes the coordina
   const state = { action: "state", after: 0 };
   assert.equal((await http("/discussion", state, { ...headers, Origin: "http://localhost" })).status, 403);
   assert.equal((await http("/discussion", state, headers)).status, 200);
+  assert.equal((await http("/draft", {}, headers)).status, 404);
   assert.equal(f.workspace.schema_version, "2");
   const block = f.workspace.document.blocks[1];
   const anchor = { kind: "whole", snapshot_id: f.workspace.snapshot_id, block_id: block.id, exact_quote: block.text,
@@ -313,7 +449,7 @@ void test("LAN discussion requires a fresh opt-in and never exposes the coordina
   const event = await command(wait);
   assert.equal(event.event, "discussion_question");
   await command({ action: "reply", id: event.id, answer: "Check the evidence." });
-  const answer = JSON.parse((await http("/discussion", state, headers)).text);
+  const answer = JSON.parse((await http("/discussion", state, headers)).text) as { turns: { answer: string }[] };
   assert.equal(answer.turns[0].answer, "Check the evidence.");
   await revokeReviewSession(f.root, session.sessionId);
   assert.notEqual((await http("/discussion", state, headers)).status, 200);

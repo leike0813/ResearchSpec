@@ -7,6 +7,7 @@ import path from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 import { reviewPreparationTool, reviewSessionTool, reviewTemplate } from "../src/review-workspace/instructions.js";
+import { DraftRequest, draftOperation } from "../src/review-workspace/drafts.js";
 import { collectIssues, roundSummary } from "../src/review-workspace/rounds.js";
 import { publishReviewSnapshot, resumeReviewSession, revokeReviewSession, startReviewSession } from "../src/review-workspace/session.js";
 import { createReviewWorkspaceResultV2, ReviewWorkspaceV2Schema, ReviewWorkspaceResultV2Schema, type ReviewWorkspaceV2 } from "../src/review-workspace/v2.js";
@@ -145,6 +146,18 @@ void test("three editions isolate grants, replay complete submissions and bind e
     return { issue_id, response_id: response.response_id, edition_id: second.round.edition_id,
       decision: i < 12 ? "resolve" as const : "return" as const, reason: i < 12 ? "" : "复算未完成" };
   });
+  const unfinished = { ...assessments[12], reason: "" };
+  const identity = { workspace_id: second.workspace.workspace_id, snapshot_id: second.workspace.snapshot_id };
+  const request = DraftRequest.parse({ ...identity, draft_revision: 0, export_revision: 0, save_id: randomUUID(),
+    draft: { overall_note: "", decisions: {}, comments: [], comment_seq: 0, editor: null,
+      assessments: { [unfinished.issue_id]: unfinished }, last_submitted_assessments: {} } });
+  const stored = draftOperation(second.workspace, undefined, () => false, 0, request);
+  assert.ok(stored.write);
+  const restored = draftOperation(second.workspace, stored.write, () => false, 0, identity);
+  assert.deepEqual(restored.state?.draft?.assessments?.[unfinished.issue_id], unfinished);
+  assert.throws(() => draftOperation(second.workspace, undefined, () => false, 0, DraftRequest.parse({
+    ...request, submission: { submission_id: randomUUID(), exported_at: new Date().toISOString() },
+  })));
   const judged = createReviewWorkspaceResultV2({ ...base, workspace: second.workspace, assessments });
   const checked = assessments[0];
   for (const invalid of [[checked, checked], [{ ...checked, response_id: randomUUID() }],

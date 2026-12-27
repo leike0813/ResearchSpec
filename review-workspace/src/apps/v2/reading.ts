@@ -30,8 +30,12 @@ export function useReading(scroll: RefObject<HTMLElement | null>, paper: RefObje
       const side = event.target instanceof Element && event.target.closest(".compare-side");
       if (side) rightSide = side.matches(":last-child");
     };
+    let moved = false;
     const save = () => {
-      if (current.current) storageSet(key, JSON.stringify(current.current));
+      if (!current.current) return;
+      storageSet(key, JSON.stringify(current.current));
+      if (moved) useV2Store.getState().savePoint(current.current);
+      moved = false;
     };
     const measure = () => {
       frame = 0;
@@ -97,7 +101,8 @@ export function useReading(scroll: RefObject<HTMLElement | null>, paper: RefObje
     });
     resize.observe(sc);
     resize.observe(sheet);
-    sc.addEventListener("scroll", schedule);
+    const onScroll = () => { moved = true; schedule(); };
+    sc.addEventListener("scroll", onScroll);
     sc.addEventListener("wheel", cancel);
     sc.addEventListener("pointerdown", onPoint);
     sc.addEventListener("focusin", onPoint);
@@ -106,7 +111,7 @@ export function useReading(scroll: RefObject<HTMLElement | null>, paper: RefObje
     window.addEventListener("pagehide", save);
     return () => {
       resize.disconnect();
-      sc.removeEventListener("scroll", schedule);
+      sc.removeEventListener("scroll", onScroll);
       sc.removeEventListener("wheel", cancel);
       sc.removeEventListener("pointerdown", onPoint);
       sc.removeEventListener("focusin", onPoint);
@@ -137,5 +142,11 @@ export function useReading(scroll: RefObject<HTMLElement | null>, paper: RefObje
     if (state.tocFolded) state.setTocFolded(false);
     navigate.current(point ?? { block, before, offset: 0, viewport: 0.23 }, focus, !point);
   }, [getBlock]);
+  const restorePoint = useV2Store(state => state.restorePoint);
+  useLayoutEffect(() => {
+    if (!restorePoint) return;
+    useV2Store.setState({ restorePoint: undefined });
+    go(restorePoint.block, false, restorePoint, true);
+  }, [go, restorePoint]);
   return { key, current, go };
 }

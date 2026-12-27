@@ -5,7 +5,7 @@ import { shareReviewEditions, publishReviewSnapshot, resumeReviewSession, review
 async function main() {
   const { values } = parseArgs({ options: {
     "project-root": { type: "string" }, workspace: { type: "string" }, asset: { type: "string" }, wait: { type: "boolean" },
-    scope: { type: "string" }, discussion: { type: "string" }, address: { type: "string" }, session: { type: "string" },
+    "draft-sync": { type: "string" }, scope: { type: "string" }, discussion: { type: "string" }, address: { type: "string" }, session: { type: "string" },
     "share-edition": { type: "string", multiple: true }, "hide-history": { type: "boolean" },
     resume: { type: "boolean" }, publish: { type: "boolean" }, revoke: { type: "boolean" }, help: { type: "boolean" },
     "wait-once": { type: "boolean" }, after: { type: "string" }, "timeout-ms": { type: "string" },
@@ -13,7 +13,8 @@ async function main() {
   } });
   if (values.help) return console.log(JSON.stringify({
     root: "--project-root ROOT",
-    start: "--workspace WORKSPACE_JSON --asset HTML --scope local|lan [--address PRIVATE_IPV4] [--discussion on|off] [--wait]",
+    start: "--workspace WORKSPACE_JSON --asset HTML --scope local|lan [--address PRIVATE_IPV4] [--discussion on|off] [--draft-sync on|off] [--wait]",
+    drafts: "Generic only, off by default. Require separate consent: anyone with the link can read and change unsent drafts over unencrypted HTTP. Private host copy survives pause until replaced or revoked. Back up before publication or revocation.",
     access: "New generic LAN grants only: discussion defaults to off. HTTP is unencrypted. Anyone with access to the link can read later drafts and submit feedback. With discussion on they can also read replies, ask questions and spend model quota. Revoke before changing access.",
     history: "--session ID --share-edition OLD_UUID --share-edition CURRENT_UUID (repeat for each approved full text, replaces scope until publication) | --hide-history. All link holders can retain copies.",
     resume: "--session ID --resume [--wait]",
@@ -25,13 +26,15 @@ async function main() {
   }));
   const root = values["project-root"];
   if (!root) throw new Error("Required: --project-root ROOT");
+  const draftSync = values["draft-sync"];
+  if (draftSync !== undefined && draftSync !== "on" && draftSync !== "off") throw new Error("Expected --draft-sync on|off.");
   const actions = [values["share-edition"], values["hide-history"], values.resume, values.publish, values.revoke, values["wait-once"], values["wait-discussion"], values.reply !== undefined, values["end-discussion"]].filter(Boolean);
   const id = values.session;
   if ((!values["wait-once"] && !values["wait-discussion"] && values.after !== undefined) || (!values["wait-once"] && values["timeout-ms"] !== undefined)) {
     throw new Error("--after requires a one-shot wait. --timeout-ms requires --wait-once.");
   }
   if (values.wait && id && !values.resume) throw new Error("--wait requires a listener.");
-  if (actions.length !== (id ? 1 : 0) || (id && (values.scope !== undefined || values.address !== undefined || values.discussion !== undefined))) {
+  if (actions.length !== (id ? 1 : 0) || (id && (draftSync !== undefined || values.scope !== undefined || values.address !== undefined || values.discussion !== undefined))) {
     throw new Error("Use --session ID with exactly one session action. Network selection is only for a new grant.");
   }
   if (id && (values["share-edition"] || values["hide-history"])) {
@@ -70,9 +73,9 @@ async function main() {
   if (values.discussion !== undefined && values.discussion !== "on" && values.discussion !== "off") throw new Error("Expected --discussion on|off.");
   if (!id && values.scope !== "local" && values.scope !== "lan") throw new Error("Choose --scope local|lan [--address PRIVATE_IPV4] for this task.");
   const session = id ? await resumeReviewSession(root, id)
-    : await startReviewSession({ projectRoot: root, ...source(), scope: values.scope === "lan" ? "lan" : "local", address: values.address, discussion: values.discussion });
+    : await startReviewSession({ projectRoot: root, ...source(), scope: values.scope === "lan" ? "lan" : "local", address: values.address, draftSync, discussion: values.discussion });
   console.log(JSON.stringify({ event: "review_ready", session_id: session.sessionId, cursor: session.cursor,
-    url: session.url, result_path: session.resultPath, history_dir: session.historyDir, discussion: session.discussion }));
+    url: session.url, result_path: session.resultPath, history_dir: session.historyDir, discussion: session.discussion, draft_sync: session.draftSync }));
   const controller = new AbortController();
   const stop = () => { controller.abort(); void session.close(); };
   process.once("SIGINT", stop); process.once("SIGTERM", stop);

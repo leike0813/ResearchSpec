@@ -180,7 +180,7 @@ export function reviewRoundErrors(value: unknown, context: ReviewRoundContext = 
   return errors;
 }
 
-export function assessmentErrors(value: unknown, options: { round: ReviewRound | undefined; present: boolean }): string[] {
+export function assessmentErrors(value: unknown, options: { round: ReviewRound | undefined; present: boolean; draft?: boolean }): string[] {
   const round = options.round;
   if (!round) return options.present ? ["未包含 round 的结果不能包含 assessments。"] : [];
   if (!options.present) return ["包含 round 的结果必须包含 assessments 数组。"];
@@ -204,7 +204,7 @@ export function assessmentErrors(value: unknown, options: { round: ReviewRound |
     if (!isUuid(assessment.edition_id)) errors.push(`${path}.edition_id 必须是 UUID。`);
     if (assessment.decision !== "resolve" && assessment.decision !== "return") errors.push(`${path}.decision 无效。`);
     if (typeof assessment.reason !== "string") errors.push(`${path}.reason 必须是字符串。`);
-    else if (assessment.decision === "return" && !isNonEmptyString(assessment.reason)) errors.push(`${path} 退回必须说明原因。`);
+    else if (!options.draft && assessment.decision === "return" && !isNonEmptyString(assessment.reason)) errors.push(`${path} 退回必须说明原因。`);
     if (typeof assessment.issue_id === "string") {
       if (seen.has(assessment.issue_id)) errors.push(`${path}.issue_id 重复核对。`);
       else seen.add(assessment.issue_id);

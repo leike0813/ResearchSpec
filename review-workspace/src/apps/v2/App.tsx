@@ -54,6 +54,7 @@ import { rangeForTextAnchor, rangeOffset, selectionRect } from "./dom-range";
 import { InfoDialog } from "./InfoDialog";
 import { PaperReader } from "./PaperReader";
 import { RangeHandles } from "./RangeHandles";
+import { DraftTransfer } from "./DraftTransfer";
 import { RevisionComparison } from "./RevisionComparison";
 import { ROUND_STATE_LABEL } from "./round";
 import { RoundSubmissionPreview } from "./RoundPreview";
@@ -94,6 +95,7 @@ export function App() {
   const formulaSourceBlockId = useV2Store((s) => s.formulaSourceBlockId);
   const storageAvailable = useV2Store((s) => s.storageAvailable);
   const draftDirty = useV2Store((s) => s.draftDirty);
+  const connectedDraft = useV2Store(s => !!s.syncStatus);
   const exportRevision = useV2Store((s) => s.exportRevision);
   const submitting = useV2Store((s) => s.submitting);
   const submittedBanner = useV2Store((s) => s.submittedBanner);
@@ -610,7 +612,7 @@ export function App() {
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.target as Element | null)?.closest?.("#revision-comparison")) return;
+      if ((event.target as Element | null)?.closest?.("#revision-comparison, #draft-transfer")) return;
       if (infoOpen || shortcutsOpen || previewMode || imageModal || formulaSourceBlockId || confirmEnd || event.isComposing) return;
       const target = event.target as HTMLElement | null;
       const inInput = Boolean(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable));
@@ -916,7 +918,8 @@ export function App() {
         </div>
 
         <div className="header-right">
-          {workspace && (
+          {sessionBridge?.draft && <DraftTransfer />}
+          {workspace && !connectedDraft && (
             <span
               className={`draft-indicator${!storageAvailable ? " is-warn" : draftDirty ? " is-dirty" : ""}`}
               id="draft-indicator"

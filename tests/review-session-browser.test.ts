@@ -974,3 +974,124 @@ void test("edition preview cancels without a receipt and requires explicit corre
   assert.equal(await evaluate("window.questions"), 0);
   assert.equal(session.cursor, 3);
 });
+
+void test("draft continuity protects two independent browser profiles and recovers the submitted receipt", { timeout: 45000 }, async t => {
+  const chrome = await chromeBinary();
+  if (!chrome) {
+    assert.notEqual(process.env.REQUIRE_REVIEW_BROWSER, "1");
+    return t.skip("No Chrome");
+  }
+  const root = await mkdtemp(path.join(tmpdir(), "rs-draft-"));
+  const workspace = reviewWorkspacePreviewSamples().empty;
+  const block = workspace.document.blocks[1];
+  for (let i = 0; i < 36; i++) {
+    const text = "第 " + String(i) + " 段。" + "城市绿地与睡眠质量。".repeat(12);
+    workspace.document.blocks.push({ ...block, id: "p-" + String(i), text, runs: [] });
+  }
+  const workspacePath = path.join(root, "view", "workspace.json");
+  await mkdir(path.dirname(workspacePath));
+  await writeFile(workspacePath, JSON.stringify(workspace));
+  const assetPath = path.resolve("review-workspace/index.html");
+  const session = await startReviewSession({ projectRoot: root, workspacePath, assetPath, scope: "local", draftSync: "on" });
+  t.after(async () => { await session.close(); await revokeReviewSession(root, session.sessionId); });
+  const device = async (width: number) => {
+    const dir = await mkdtemp(path.join(root, "device-"));
+    const page = await openPage(t, chrome, dir, width, session.url);
+    await page.until("!!document.querySelector('#draft-sync')");
+    await page.evaluate(`window.el=s=>document.querySelector(s);
+      window.phase=()=>el('#draft-sync').dataset.phase;
+      window.passage=el('[data-block-wrap="p-18"]');
+      window.visible=()=>passage.getBoundingClientRect().bottom>el('#paper-scroll').getBoundingClientRect().top &&
+        passage.getBoundingClientRect().top<el('#paper-scroll').getBoundingClientRect().bottom;
+      void 0`);
+    return page;
+  };
+  const a = await device(1360);
+  await a.until("phase()==='saved'");
+  await a.evaluate("passage.scrollIntoView({block:'center'})");
+  await a.until("visible()");
+  await delay(550);
+  await a.evaluate("passage.querySelector('.whole').click()");
+  await a.until("!!el('#body')");
+  const edit = async (page: typeof a, text: string) => {
+    await page.evaluate("el('#body').select()");
+    await page.send("Input.insertText", { text });
+    await page.until("el('#body').value===" + JSON.stringify(text));
+    await delay(450);
+  };
+  await edit(a, "尚未提交的意见");
+  await a.until("phase()==='saved'");
+  const b = await device(980);
+  await b.until("!!el('#draft-load')");
+  await b.evaluate("el('#paper').style.setProperty('--font-manuscript','monospace');el('#draft-load').click()");
+  await b.until("el('#body')?.value==='尚未提交的意见' && visible()");
+  await b.until("phase()==='saved'");
+  await b.evaluate(`{
+    const fetchOriginal = window.fetch;
+    window.fetch = async (url, options) => {
+      const result = await fetchOriginal(url, options);
+      if (url === '/draft' && !window.releaseSave && JSON.parse(options.body).save_id)
+        await new Promise(done => { window.releaseSave = done; });
+      return result;
+    };
+  }`);
+  await edit(b, "B 的前一次修改");
+  await b.until("!!window.releaseSave");
+  await edit(b, "B 的修改");
+  assert.equal(await b.evaluate("phase()"), "saving");
+  await b.evaluate("window.releaseSave()");
+  await b.until("phase()==='saved'");
+  await edit(a, "A 的修改");
+  await a.until("phase()==='conflict' && !!el('#draft-overwrite')");
+  assert.equal(await a.evaluate("el('#draft-transfer').innerText.includes('B 的修改')"), true);
+  await a.evaluate(`{
+    const create = URL.createObjectURL;
+    URL.createObjectURL = blob => { void blob.text().then(s => window.backup=JSON.parse(s)); return create(blob); };
+    HTMLAnchorElement.prototype.click = () => {};
+    el('#draft-backup').click();
+  }`);
+  await a.until("window.backup?.editor?.body==='A 的修改'");
+  assert.equal(await a.evaluate("'workspace' in backup || 'token' in backup"), false);
+  await a.evaluate("el('#draft-refresh').click()");
+  await a.until("phase()==='conflict'");
+  await a.evaluate("el('#draft-overwrite').click()");
+  await a.evaluate("el('#draft-overwrite').click()");
+  await a.until("phase()==='saved'");
+  assert.equal(session.cursor, 0);
+  await b.evaluate("el('#draft-sync').click()");
+  await b.until("!!el('#draft-refresh')");
+  await b.evaluate("el('#draft-refresh').click()");
+  await b.until("!!el('#draft-load')");
+  await b.evaluate("el('#draft-load').click()");
+  await b.until("el('#body')?.value==='A 的修改'");
+  await b.evaluate(`{
+    const send = window.fetch;
+    window.offline = true;
+    window.fetch = async (url, options) => {
+      if (url === '/draft' && window.offline) throw new Error('offline');
+      const res = await send(url, options);
+      if (url === '/result' && res.ok) throw new Error('lost response');
+      return res;
+    };
+    Storage.prototype.setItem = () => {throw new Error('quota')};
+  }`);
+  await edit(b, "离线修改");
+  await b.until("phase()==='offline'");
+  assert.equal(await b.evaluate("el('#draft-sync').innerText.includes('内存')"), true);
+  await b.evaluate("window.offline=false;window.dispatchEvent(new Event('online'))");
+  await b.until("phase()==='saved'");
+  await b.evaluate("el('#confirm').click()");
+  await b.until("!el('#composer') && phase()==='saved'");
+  await b.evaluate("el('#export').click()");
+  const receipt = await session.waitForResult({ timeoutMs: 4000 });
+  const result = validateReviewResultAgainstWorkspace(JSON.parse(await readFile(receipt.history_path, "utf8")), workspace);
+  assert.equal(result.comments[0].body, "离线修改");
+  assert.equal(result.export_revision, 1);
+  await a.evaluate("el('#draft-sync').click()");
+  await a.until("!!el('#draft-refresh')");
+  await a.evaluate("el('#draft-refresh').click()");
+  await a.until("!!el('#draft-load') && el('#draft-transfer').innerText.includes('#1')");
+  await a.evaluate("el('#draft-load').click()");
+  await a.until("phase()==='saved' && !el('#composer')");
+  assert.equal(session.cursor, 1);
+});

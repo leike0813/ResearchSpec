@@ -42,7 +42,7 @@ Generic review SHALL accept only strict `review-workspace.v2` and `review-worksp
 - **THEN** the system rejects the input and leaves stored drafts and files untouched
 
 ### Requirement: Browser review is local and authority-neutral
-The browser workspace SHALL load the retained v2 JSON from its local session, or import a user-selected file when opened offline, retain editable drafts in browser-local state scoped to the workspace and snapshot identity, and export a result only after an explicit user action. It SHALL run without a model service, database, remote asset, or external network dependency and SHALL NOT mutate the manuscript, `researchspec/`, handoff, or workflow state. Exporting SHALL leave the draft editable; each later export SHALL contain the entire current review state under a later revision.
+The browser SHALL load retained v2 JSON from the session or explicit offline import, keep editable local drafts by workspace and snapshot, and sync only under separate task consent. It SHALL require no model service, database, remote assets or external network and never mutate manuscripts, researchspec/, handoffs or workflow state. Explicit export alone SHALL submit a complete review, keep drafts editable and increase revision on later exports.
 
 #### Scenario: Reviewer changes a draft
 - **WHEN** a reviewer edits or deletes a user comment or changes an Agent-item disposition
@@ -63,6 +63,10 @@ The browser workspace SHALL load the retained v2 JSON from its local session, or
 #### Scenario: Browser storage is unavailable
 - **WHEN** local draft storage fails
 - **THEN** the page reports that drafts will not persist and still offers explicit result export before closure
+
+#### Scenario: 本地与主机分离
+- **WHEN** 同步草稿后继续编辑并多次显式提交
+- **THEN** 每次提交完整、修订号递增，主机暂存不改变稿件、项目状态、已提交证据或回执游标
 
 ### Requirement: Workspace renders manuscript formats safely
 The Agent SHALL prepare the v2 static review content before browser import. The browser SHALL display selectable, annotatable text for Markdown, Quarto, and LaTeX as rendered document blocks, including formulas and local images; it SHALL display unsupported or unreliable conversion regions as inert source text rather than silently omit them. The bundled Markdown renderer SHALL support common extensions and LaTeX formulas. Quarto and LaTeX rendering SHALL use tools on the user's host. Neither the workspace nor the browser SHALL execute manuscript scripts, active HTML, remote content, or embedded links as code.

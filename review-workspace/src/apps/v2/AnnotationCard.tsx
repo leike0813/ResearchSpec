@@ -12,7 +12,7 @@ import {
 } from "./round";
 import type { UnifiedReviewEntry } from "./store";
 
-const DISPOSITION_LABEL: Record<ReviewDisposition, string> = {
+export const DISPOSITION_LABEL: Record<ReviewDisposition, string> = {
   pending: "待处理",
   include: "采用",
   exclude: "不采用",
