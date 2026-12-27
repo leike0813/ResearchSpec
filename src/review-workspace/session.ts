@@ -63,7 +63,7 @@ function inlineJson(value: unknown): string {
 }
 
 /** One transport bridge for both pages; failed requests retain their exact payload and identity. */
-function bridge(workspace: unknown, resultPath: string, token: string, discussion: boolean): string {
+function bridge(workspace: unknown, resultPath: string, token: string, discussion: string | undefined): string {
   return `<script>
   window.researchspecReviewSession = (() => {
     let pending = null;
@@ -95,7 +95,7 @@ function bridge(workspace: unknown, resultPath: string, token: string, discussio
     return {
       uuid,
       ${discussion ? `async discuss(message, signal) {
-        const response = await fetch('/discussion', {method:'POST', signal, headers:{'Content-Type':'application/json','X-Review-Token':${inlineJson(token)}}, body: JSON.stringify(message)});
+        const response = await fetch('/discussion', {method:'POST', signal, headers:{'Content-Type':'application/json','X-Discussion-Channel':${inlineJson(discussion)},'X-Review-Token':${inlineJson(token)}}, body: JSON.stringify(message)});
         const data = await response.json();
         if (data.error === 'stale_review') warn();
         if (!response.ok) throw new Error(data.error);
@@ -147,7 +147,11 @@ type Source = { workspacePath: string; assetPath: string };
 const Publication = z.strictObject({
   workspacePath: z.string(), assetPath: z.string(), workspace_id: z.string(), snapshot_id: z.string(), task_id: z.string().nullable(), token: z.string(),
 });
+const Endpoint = z.strictObject({
+  session_id: z.uuid(), port: SessionState.shape.port, key: z.string().regex(/^[a-f0-9]{64}$/), pid: z.number().int().positive(),
+});
 const Grant = z.strictObject({
+  discussion: z.enum(["on", "off"]).optional(),
   root: z.string(), host: z.string(), port: SessionState.shape.port, page: z.string(), task: z.string(),
 });
 const Receipt = z.strictObject({
@@ -156,6 +160,16 @@ const Receipt = z.strictObject({
 
 function privateDirectory(id: string) {
   return path.join(homedir(), ".researchspec", "review-sessions", z.uuid().parse(id));
+}
+
+function discussionAllowed(grant: z.infer<typeof Grant>) {
+  return grant.host === "127.0.0.1" || grant.discussion === "on";
+}
+
+async function removeEndpoint(dir: string) {
+  await unlink(path.join(dir, "discussion.json")).catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  });
 }
 
 async function grantFor(root: string, id: string) {
@@ -197,7 +211,7 @@ function storage(root: string) {
   return { readOptional, publish };
 }
 
-async function snapshot(root: string, input: Source & { token?: string }, local = false) {
+async function snapshot(root: string, input: Source & { token?: string }, grant?: z.infer<typeof Grant>) {
   const workspacePath = path.resolve(input.workspacePath);
   await assertPathWithinRoot(root, workspacePath);
   const artifactRoot = path.dirname(workspacePath);
@@ -208,6 +222,9 @@ async function snapshot(root: string, input: Source & { token?: string }, local 
   const raw: unknown = JSON.parse(await readFile(workspacePath, "utf8"));
   const generic = ReviewWorkspaceV2Schema.safeParse(raw);
   const workspace = generic.success ? generic.data : RevisionMasterWorkspaceSchema.parse(raw);
+  if (!generic.success && grant?.discussion !== undefined) throw new Error("Revision Master does not support discussion.");
+  const discussion = generic.success && grant && discussionAllowed(grant) ? generic.data : null;
+  const channel = discussion ? randomUUID() : undefined;
   const validate = (candidate: unknown) => generic.success
     ? validateReviewResultAgainstWorkspace(candidate, workspace)
     : validateRevisionMasterResult(candidate, workspace);
@@ -224,20 +241,29 @@ async function snapshot(root: string, input: Source & { token?: string }, local 
   if (!generic.success) html = renderRevisionMasterHtml(html, workspace);
   if (!html.includes("connect-src 'none'") || !html.includes("<script>")) throw new Error("Expected a self-contained review page template.");
   html = html.replace("connect-src 'none'", "connect-src 'self'")
-    .replace("<script>", () => `${bridge(generic.success ? workspace : null, resultPath, token, local && generic.success)}<script>`);
+    .replace("<script>", () => `${bridge(generic.success ? workspace : null, resultPath, token, channel)}<script>`);
 
   const source = { workspacePath, assetPath: path.resolve(input.assetPath), workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id,
     task_id: "context" in workspace ? workspace.context.task_id : null, token };
-  return { source, html, generic: generic.success, token, resultPath, historyDir, validate, discussion: local && generic.success ? generic.data : null };
+  return { source, html, generic: generic.success, token, resultPath, historyDir, validate, discussion, channel };
 }
 
 export async function reviewDiscussionCommand(projectRoot: string, id: string, input: unknown) {
   const grant = await grantFor(await realpath(projectRoot), id);
-  if (grant.host !== "127.0.0.1") throw new Error("Discussion requires local review.");
-  const key = await readFile(path.join(privateDirectory(id), "discussion.key"), "utf8");
-  const response = await fetch(`http://127.0.0.1:${String(grant.port)}/discussion-agent`, {
+  if (!discussionAllowed(grant)) throw new Error("Discussion is not enabled for this grant.");
+  const dir = privateDirectory(id);
+  const raw = await storage(dir).readOptional(path.join(dir, "discussion.json"));
+  if (!raw) throw new Error("No active discussion listener.");
+  const endpoint = Endpoint.parse(JSON.parse(raw));
+  if (endpoint.session_id !== id) throw new Error("Unexpected discussion session.");
+  try { process.kill(endpoint.pid, 0); }
+  catch {
+    if (await storage(dir).readOptional(path.join(dir, "discussion.json")) === raw) await removeEndpoint(dir);
+    throw new Error("Discussion listener stopped. Resume the review session.");
+  }
+  const response = await fetch(`http://127.0.0.1:${String(endpoint.port)}/discussion-agent`, {
     method: "POST", redirect: "error", body: JSON.stringify(Coordinator.parse(input)),
-    headers: { "Content-Type": "application/json", "X-Discussion-Key": key },
+    headers: { "Content-Type": "application/json", "X-Discussion-Key": endpoint.key },
   });
   const data = await response.json() as Record<string, unknown>;
   if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Discussion unavailable.");
@@ -245,10 +271,11 @@ export async function reviewDiscussionCommand(projectRoot: string, id: string, i
 }
 
 export async function publishReviewSnapshot(projectRoot: string, id: string, input: Source) {
+  if ("discussion" in input) throw new Error("Cannot change access during publication.");
   const root = await realpath(projectRoot);
   await grantFor(root, id);
   const current = await readPublication(id);
-  const next = await snapshot(root, input);
+  const next = await snapshot(root, { workspacePath: input.workspacePath, assetPath: input.assetPath });
   if (current.task_id !== next.source.task_id) throw new Error("Cannot switch review tasks or protocols within a session.");
   if (current.workspacePath === next.source.workspacePath || current.workspace_id === next.source.workspace_id) {
     throw new Error("Publish a new frozen workspace in a separate directory.");
@@ -263,6 +290,7 @@ export async function revokeReviewSession(projectRoot: string, id: string) {
   const dir = privateDirectory(id);
   await unlink(path.join(dir, "grant.json"));
   await unlink(path.join(dir, "current.json"));
+  await removeEndpoint(dir);
   await unlink(path.join(dir, "discussion.key")).catch((error: unknown) => {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   });
@@ -307,8 +335,11 @@ export async function resumeReviewSession(projectRoot: string, id: string) {
 }
 
 export async function startReviewSession(input: Source & {
-  projectRoot: string; scope: "local" | "lan"; address?: string;
+  projectRoot: string; scope: "local" | "lan"; address?: string; discussion?: "on" | "off";
 }): Promise<ReviewSession> {
+  if (input.discussion !== undefined && (input.scope !== "lan" || !Grant.shape.discussion.safeParse(input.discussion).success)) {
+    throw new Error("Use --discussion on|off only with a new generic LAN grant.");
+  }
   const host = sessionAddress(input.scope, input.address);
   const root = await realpath(input.projectRoot);
   const task = path.dirname(path.resolve(input.workspacePath));
@@ -321,11 +352,41 @@ export async function startReviewSession(input: Source & {
     });
     if (grant) {
       if (grant.task !== task || grant.host !== host) throw new Error("Revoke the current grant before changing network access.");
+      if (input.discussion !== undefined) throw new Error("Discussion selection requires a new grant. Revoke before changing access.");
       return resumeReviewSession(root, state.session_id);
     }
   }
   const page = input.scope === "lan" ? `/review/${randomBytes(24).toString("hex")}/` : "/";
-  return openSession(root, randomUUID(), { root, task, host, port: state?.session_id ? 0 : state?.port ?? 0, page }, input, state);
+  return openSession(root, randomUUID(), { root, task, host, discussion: input.discussion, port: state?.session_id ? 0 : state?.port ?? 0, page },
+    { workspacePath: input.workspacePath, assetPath: input.assetPath }, state);
+}
+
+type Handler = (request: IncomingMessage, response: ServerResponse) => Promise<void>;
+
+async function listen(host: string, port: number, handle: Handler) {
+  const server = createServer((request, response) => {
+    void handle(request, response).catch((error: unknown) => {
+      const status = error instanceof SessionError ? error.status : error instanceof z.ZodError || error instanceof SyntaxError ? 400 : 500;
+      send(response, status, { error: error instanceof SessionError ? error.message : status === 400 ? "invalid_review_result" : "review_save_failed" });
+    });
+  });
+  server.requestTimeout = 30_000;
+  server.headersTimeout = 15_000;
+  await new Promise<void>((resolve, reject) => {
+    const fail = (error: Error) => reject(new Error(port ? "Cannot open review session on retained port." : "Cannot bind review listener.", { cause: error }));
+    server.once("error", fail);
+    server.listen(port, host, () => { server.off("error", fail); resolve(); });
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Review server has no TCP address.");
+  return {
+    port: address.port,
+    stop() {
+      const stopped = new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+      server.closeAllConnections();
+      return stopped;
+    },
+  };
 }
 
 async function openSession(root: string, id: string, grant: z.infer<typeof Grant>, input: Source | z.infer<typeof Publication>, previous?: z.infer<typeof SessionState>): Promise<ReviewSession> {
@@ -333,7 +394,7 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
   const resume = "snapshot_id" in input;
   if (host !== "127.0.0.1") sessionAddress("lan", host);
   const load = async (source: Source | z.infer<typeof Publication>) => {
-    const next = await snapshot(root, source, host === "127.0.0.1");
+    const next = await snapshot(root, source, grant);
     if ("snapshot_id" in source && !isDeepStrictEqual(next.source, source)) throw new Error("Frozen workspace identity changed.");
     return next;
   };
@@ -349,6 +410,7 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
   let discussion: ReturnType<typeof createDiscussion> | null = null;
   const refresh = async () => {
     const previous = active;
+    if (closed) throw new SessionError(409, "stale_review");
     await grantFor(root, id);
     const source = await readPublication(id);
     if (!isDeepStrictEqual(source, active.source)) {
@@ -356,7 +418,7 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
       if (active === previous && !closed) {
         discussion?.end();
         active = next;
-        discussion = next.discussion && createDiscussion(next.discussion, saved);
+        discussion = next.discussion && createDiscussion(next.discussion, saved, next.channel);
       }
     }
     return active;
@@ -410,15 +472,6 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
       return send(response, request.headers["x-review-token"] === (await refresh()).token ? 200 : 409, {});
     }
     if (request.method !== "POST") throw new SessionError(404, "unknown_review_route");
-    if (discussion && request.url === "/discussion-agent") {
-      if (request.headers.origin !== undefined || request.headers["x-discussion-key"] !== discussionKey
-        || request.headers["content-type"] !== "application/json") throw new SessionError(403, "discussion_forbidden");
-      const body = await readBody(request, 128 * 1024);
-      await refresh();
-      const result = discussion.coordinator(body, response);
-      if (result) send(response, 200, result);
-      return;
-    }
     if (request.url !== "/result" && !(discussion && request.url === "/discussion")) throw new SessionError(404, "unknown_review_route");
     if (request.headers.origin !== origin || typeof request.headers["x-review-token"] !== "string" || request.headers["content-type"] !== "application/json") {
       throw new SessionError(403, "review_request_forbidden");
@@ -427,7 +480,9 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
     if (!/^[a-f0-9]{48}$/.test(token)) throw new SessionError(403, "review_request_forbidden");
     if (request.url === "/discussion" && discussion) {
       const body = await readBody(request, 256 * 1024);
-      if (token !== (await refresh()).token) throw new SessionError(409, "stale_review");
+      const current = await refresh();
+      if (token !== current.token || request.headers["x-discussion-channel"] !== current.channel)
+        throw new SessionError(409, "stale_review");
       return send(response, 200, discussion.browser(body));
     }
     if (token !== (await refresh()).token) throw new SessionError(409, "stale_review");
@@ -436,22 +491,20 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
     queue = operation.catch(() => undefined);
     send(response, 200, await operation);
   };
-  const server = createServer((request, response) => {
-    void handle(request, response).catch((error: unknown) => {
-      const status = error instanceof SessionError ? error.status : error instanceof z.ZodError || error instanceof SyntaxError ? 400 : 500;
-      send(response, status, { error: error instanceof SessionError ? error.message : status === 400 ? "invalid_review_result" : "review_save_failed" });
-    });
-  });
-  server.requestTimeout = 30_000;
-  server.headersTimeout = 15_000;
-  await new Promise<void>((resolve, reject) => {
-    const fail = (error: Error) => reject(new Error(`Cannot open review session${grant.port ? ` on retained port ${String(grant.port)}` : ""}: ${error.message}`, { cause: error }));
-    server.once("error", fail);
-    server.listen(grant.port, host, () => { server.off("error", fail); resolve(); });
-  });
-  const address = server.address();
-  if (!address || typeof address === "string") throw new Error("Review server has no TCP address.");
-  origin = `http://${host}:${String(address.port)}`;
+  const web = await listen(host, grant.port, handle);
+  origin = `http://${host}:${web.port}`;
+  let agent: Awaited<ReturnType<typeof listen>> | undefined;
+  const coordinate: Handler = async (request, response) => {
+    if (request.method !== "POST" || request.url !== "/discussion-agent") throw new SessionError(404, "unknown_review_route");
+    if (!agent || !discussion || request.headers.host !== `127.0.0.1:${agent.port}` ||
+        request.headers.origin !== undefined || request.headers["x-discussion-key"] !== discussionKey ||
+        request.headers["content-type"] !== "application/json") throw new SessionError(403, "discussion_forbidden");
+    const body = await readBody(request, 128 * 1024);
+    await refresh();
+    if (closed || !discussion) throw new SessionError(409, "discussion_closed");
+    const result = discussion.coordinator(body, response);
+    if (result) send(response, 200, result);
+  };
   let checkGrant: NodeJS.Timeout | undefined;
   let closing: Promise<void> | undefined;
   const close = () => {
@@ -460,24 +513,30 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
     discussion?.end();
     clearInterval(checkGrant);
     for (const wake of waiters) wake();
-    const stopped = new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
-    server.closeAllConnections();
-    closing = stopped.then(async () => { await queue; });
+    closing = (async () => {
+      try { if (agent) await removeEndpoint(dir); }
+      finally { await Promise.all([web.stop(), agent?.stop(), queue]); }
+    })();
     return closing;
   };
   try {
+    if (active.discussion) {
+      try { agent = await listen("127.0.0.1", 0, coordinate); }
+      catch (cause) { throw new Error("Cannot bind host-only discussion listener.", { cause }); }
+      discussion = createDiscussion(active.discussion, saved, active.channel);
+    }
     if (!resume) {
       await mkdir(dir, { recursive: true, mode: 0o700 });
       const files = storage(dir);
       await files.publish(path.join(dir, "current.json"), JSON.stringify(active.source), true);
-      await files.publish(path.join(dir, "grant.json"), JSON.stringify({ ...grant, port: address.port }), true);
+      await files.publish(path.join(dir, "grant.json"), JSON.stringify({ ...grant, port: web.port }), true);
       const { workspace_id, snapshot_id } = active.source;
-      const state = { schema_version: "1", session_id: id, port: address.port, workspace_id, snapshot_id };
+      const state = { schema_version: "1", session_id: id, port: web.port, workspace_id, snapshot_id };
       await publish(path.join(task, "review-session.json"), JSON.stringify(state) + "\n", !previous);
     }
-    if (active.discussion) {
-      await storage(dir).publish(path.join(dir, "discussion.key"), discussionKey);
-      discussion = createDiscussion(active.discussion, saved);
+    if (agent) {
+      const endpoint = { session_id: id, port: agent.port, key: discussionKey, pid: process.pid };
+      await storage(dir).publish(path.join(dir, "discussion.json"), JSON.stringify(endpoint));
     }
     checkGrant = setInterval(() => { void (discussion ? refresh() : grantFor(root, id)).catch(() => close()); }, 1000);
   } catch (error) { await close(); throw error; }

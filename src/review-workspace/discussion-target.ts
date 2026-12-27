@@ -1,4 +1,20 @@
+import type { ReviewWorkspaceItem } from "./contracts.js";
 import { checkTextAnchorSpan, documentSide, getFlowGroup, type SpanBlock, type SpanDocument, type TextSpanAnchor } from "./flow-span.js";
+
+export const MAX_DISCUSSION_TARGETS = 4;
+export const MAX_DISCUSSION_NOTES = 12000;
+export const MAX_DISCUSSION_QUESTION = 4000;
+
+type Position = DiscussionTarget & { snapshot_id: string; mark?: unknown };
+
+// Prefix and suffix describe the surrounding text, not the position.
+export function sameDiscussionPosition(a: Position, b: Position) {
+  if (a.kind !== b.kind || a.snapshot_id !== b.snapshot_id || a.block_id !== b.block_id) return false;
+  if (a.kind === "text" && b.kind === "text")
+    return a.end_block_id === b.end_block_id && a.start === b.start && a.end === b.end;
+  if (a.kind === "image" && b.kind === "image") return JSON.stringify(a.mark) === JSON.stringify(b.mark);
+  return true;
+}
 
 type DiscussionTarget = ({ kind: "text" } & TextSpanAnchor) | { kind: "whole" | "image"; block_id: string };
 
@@ -17,5 +33,34 @@ export function discussionContext(doc: SpanDocument & { blocks: SpanBlock[] }, t
   const side = documentSide(doc, target.block_id);
   let heading = index;
   while (heading >= 0 && doc.blocks[heading]?.kind !== "heading") heading--;
-  return { paragraph, side, label: doc.blocks[heading]?.text || "正文" };
+  return { paragraph, side, label: doc.blocks[heading]?.text.slice(0, 240) || "正文" };
+}
+
+export function resolveAgentLocation(
+  item: ReviewWorkspaceItem,
+  workspace: { document: { blocks: SpanBlock[] } },
+  indexes: {
+    locations: ReadonlyMap<string, { block_id: string; start: number; end: number }>;
+    blockMap: ReadonlyMap<string, SpanBlock>;
+  },
+): { blockId: string; start: number; end: number } | null {
+  const explicit = indexes.locations.get(item.item_id);
+  if (explicit) return { blockId: explicit.block_id, start: explicit.start, end: explicit.end };
+  const target = item.target;
+  if (target.kind === "quote") {
+    const quoted = indexes.blockMap.get(target.block_id);
+    if (!quoted) return null;
+    const start = quoted.text.indexOf(target.exact_quote);
+    if (start === -1) return null;
+    return { blockId: quoted.id, start, end: start + target.exact_quote.length };
+  }
+  if (target.kind === "block") {
+    const block = indexes.blockMap.get(target.block_id);
+    return block ? { blockId: block.id, start: 0, end: block.text.length } : null;
+  }
+  if (target.kind === "section") {
+    const heading = workspace.document.blocks.find((candidate) => candidate.kind === "heading" && candidate.text === target.heading);
+    return heading ? { blockId: heading.id, start: 0, end: heading.text.length } : null;
+  }
+  return null;
 }

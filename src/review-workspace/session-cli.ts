@@ -5,14 +5,15 @@ import { publishReviewSnapshot, resumeReviewSession, reviewDiscussionCommand, re
 async function main() {
   const { values } = parseArgs({ options: {
     "project-root": { type: "string" }, workspace: { type: "string" }, asset: { type: "string" }, wait: { type: "boolean" },
-    scope: { type: "string" }, address: { type: "string" }, session: { type: "string" },
+    scope: { type: "string" }, discussion: { type: "string" }, address: { type: "string" }, session: { type: "string" },
     resume: { type: "boolean" }, publish: { type: "boolean" }, revoke: { type: "boolean" }, help: { type: "boolean" },
     "wait-once": { type: "boolean" }, after: { type: "string" }, "timeout-ms": { type: "string" },
     "wait-discussion": { type: "boolean" }, reply: { type: "string" }, "end-discussion": { type: "boolean" },
   } });
   if (values.help) return console.log(JSON.stringify({
     root: "--project-root ROOT",
-    start: "--workspace WORKSPACE_JSON --asset HTML --scope local|lan [--address PRIVATE_IPV4] [--wait]",
+    start: "--workspace WORKSPACE_JSON --asset HTML --scope local|lan [--address PRIVATE_IPV4] [--discussion on|off] [--wait]",
+    access: "New generic LAN grants only: discussion defaults to off. HTTP is unencrypted. Anyone with access to the link can read later drafts and submit feedback. With discussion on they can also read replies, ask questions and spend model quota. Revoke before changing access.",
     resume: "--session ID --resume [--wait]",
     publish: "--session ID --publish --workspace WORKSPACE_JSON --asset HTML",
     wait: "--session ID --wait-once [--after CURSOR] [--timeout-ms 600000]",
@@ -28,7 +29,7 @@ async function main() {
     throw new Error("--after requires a one-shot wait. --timeout-ms requires --wait-once.");
   }
   if (values.wait && id && !values.resume) throw new Error("--wait requires a listener.");
-  if (actions.length !== (id ? 1 : 0) || (id && (values.scope || values.address))) {
+  if (actions.length !== (id ? 1 : 0) || (id && (values.scope !== undefined || values.address !== undefined || values.discussion !== undefined))) {
     throw new Error("Use --session ID with exactly one session action. Network selection is only for a new grant.");
   }
   if (id && (values["wait-discussion"] || values.reply !== undefined || values["end-discussion"])) {
@@ -60,9 +61,10 @@ async function main() {
     const receipt = await waitForReviewSubmission(root, id, Number(values.after ?? 0), Number(values["timeout-ms"] ?? 600000));
     return console.log(JSON.stringify({ event: "review_saved", session_id: id, ...receipt }));
   }
+  if (values.discussion !== undefined && values.discussion !== "on" && values.discussion !== "off") throw new Error("Expected --discussion on|off.");
   if (!id && values.scope !== "local" && values.scope !== "lan") throw new Error("Choose --scope local|lan [--address PRIVATE_IPV4] for this task.");
   const session = id ? await resumeReviewSession(root, id)
-    : await startReviewSession({ projectRoot: root, ...source(), scope: values.scope === "lan" ? "lan" : "local", address: values.address });
+    : await startReviewSession({ projectRoot: root, ...source(), scope: values.scope === "lan" ? "lan" : "local", address: values.address, discussion: values.discussion });
   console.log(JSON.stringify({ event: "review_ready", session_id: session.sessionId, cursor: session.cursor,
     url: session.url, result_path: session.resultPath, history_dir: session.historyDir, discussion: session.discussion }));
   const controller = new AbortController();

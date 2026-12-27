@@ -46,7 +46,7 @@ import { ToastViewport } from "../../kit/ToastViewport";
 import { TooltipButton } from "../../kit/TooltipButton";
 import { AnnotationRail } from "./AnnotationRail";
 import { DiscussionPanel } from "./DiscussionPanel";
-import { useDiscussion, type DiscussionTarget } from "./discussion";
+import { MAX_DISCUSSION_NOTES, MAX_DISCUSSION_TARGETS, useDiscussion, type DiscussionTarget } from "./discussion";
 import type { RenderedMark } from "./BlockView";
 import { rangeForTextAnchor, rangeOffset, selectionRect } from "./dom-range";
 import { InfoDialog } from "./InfoDialog";
@@ -127,7 +127,7 @@ export function App() {
   const [discussing, setDiscussing] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const chat = useDiscussion(workspace);
-  const { target, setTarget, setUnread } = chat;
+  const { targets: discussionTargets, target: discussionTarget, setUnread } = chat;
   const canDiscuss = chat.available && (chat.status === "online" || chat.status === "reconnecting");
   const [infoOpen, setInfoOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -218,16 +218,23 @@ export function App() {
     };
   }, [isNarrow, discussing, rightOpen]);
 
-  const startDiscussion = useCallback((anchor: CommentAnchor, annotation?: string) => {
+  const startDiscussion = useCallback((anchor: CommentAnchor, meta?: Pick<DiscussionTarget, "item_id" | "user_note" | "annotation">) => {
     if (!workspace) return;
-    setTarget({ anchor, annotation, ...discussionContext(workspace.document, anchor) });
+    const target: DiscussionTarget = { anchor, ...discussionContext(workspace.document, anchor), ...meta };
+    const result = chat.addReference(target);
+    if (result === "duplicate") {
+      notifyToast("该位置已在当前引用中。");
+      return;
+    }
+    if (result === "full") notifyToast(`一次最多引用 ${MAX_DISCUSSION_TARGETS} 处，请先移除一处。`);
+    if (result === "too_large") notifyToast(`所选批注合计超过 ${MAX_DISCUSSION_NOTES} 字，请移除部分引用。`);
     setPendingSelection(null);
     window.getSelection()?.removeAllRanges();
     setDiscussing(true);
     setRightOpen(true);
     if (isNarrow) setLeftOpen(false);
     requestAnimationFrame(() => document.getElementById("discussion-question")?.focus({ preventScroll: true }));
-  }, [workspace, isNarrow, setPendingSelection, setTarget]);
+  }, [workspace, isNarrow, setPendingSelection, chat.addReference]);
 
   const discussBlock = useCallback((id: string) => {
     const block = indexes?.blockMap.get(id);
@@ -255,7 +262,10 @@ export function App() {
     if (!block) return;
     const anchor = entry.comment?.anchor ?? makeFlowTextAnchor(workspace.document.blocks, blockId, start, blockId, end, workspace.snapshot_id)
       ?? makeWholeAnchor(block, workspace.snapshot_id);
-    startDiscussion(anchor, entry.body);
+    const meta = entry.origin === "agent" && entry.item
+      ? { item_id: entry.item.item_id, annotation: entry.item.recommendation.action }
+      : entry.comment ? { user_note: entry.comment.body } : undefined;
+    startDiscussion(anchor, meta);
   }, [workspace, indexes, startDiscussion]);
 
   const isVisibleEntry = useCallback(
@@ -322,15 +332,17 @@ export function App() {
       });
       map.set(entry.location.blockId, list);
     }
-    if (target && canDiscuss) {
-      for (const slice of expandAnchorToBlockSlices(workspace.document.blocks, target.anchor)) {
-        const list = map.get(slice.blockId) ?? [];
-        list.push({ ...slice, id: "", discussion: true, active: false, mine: false });
-        map.set(slice.blockId, list);
+    if (discussionTargets.length && canDiscuss) {
+      for (const item of discussionTargets) {
+        for (const slice of expandAnchorToBlockSlices(workspace.document.blocks, item.anchor)) {
+          const list = map.get(slice.blockId) ?? [];
+          list.push({ ...slice, id: "", discussion: true, active: false, mine: false });
+          map.set(slice.blockId, list);
+        }
       }
     }
     return map;
-  }, [allEntries, activeId, workspace, target, canDiscuss]);
+  }, [allEntries, activeId, workspace, discussionTargets, canDiscuss]);
 
   const searchHitBlocks = useMemo(() => {
     const q = docSearch.trim().toLowerCase();
@@ -356,7 +368,6 @@ export function App() {
   );
 
   const locateDiscussion = (where: DiscussionTarget) => {
-    setTarget(where);
     const id = where.anchor.block_id;
     if (workspace?.document.comparison) {
       if (where.side === "左稿") setShowComparison(true);
@@ -557,7 +568,7 @@ export function App() {
           event.preventDefault();
           setDiscussing(false);
           if (isNarrow) setRightOpen(false);
-          const anchor = chat.target?.anchor;
+          const anchor = discussionTarget?.anchor;
           if (anchor) blockElsRef.current.get(anchor.block_id)?.querySelector<HTMLElement>("[data-text-target]")?.focus({ preventScroll: true });
           return;
         }
@@ -629,7 +640,7 @@ export function App() {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [
-    confirmEnd, discussing, chat.target, canDiscuss, discussBlock, activateSelection, setComposerReselecting,
+    confirmEnd, discussing, discussionTarget, canDiscuss, discussBlock, activateSelection, setComposerReselecting,
     infoOpen,
     shortcutsOpen,
     imageModal,
@@ -1033,12 +1044,14 @@ export function App() {
               discussion={chat.available ? {
                 open: discussing, unread: chat.unread, toggle: setDiscussing, start: canDiscuss ? discussEntry : undefined,
                 panel: <DiscussionPanel
-                  target={target} turns={chat.turns} status={chat.status} busy={chat.busy}
-                  onAsk={chat.ask} onTarget={setTarget} onLocate={locateDiscussion}
-                  onSave={(turn, body) => {
-                    if (!saveComposer({ anchor: turn.target.anchor, body })) return false;
+                  targets={chat.targets} parentId={chat.parentId} turns={chat.turns}
+                  status={chat.status} waiting={chat.waiting} busy={chat.busy} sending={chat.sending} sendFailed={chat.sendFailed}
+                  onAsk={chat.ask} onLocate={locateDiscussion}
+                  onRemoveTarget={chat.removeTarget} onNewTopic={chat.clearTopic} onFollowUp={chat.followUp}
+                  onSave={(savedTarget, body) => {
+                    if (!saveComposer({ anchor: savedTarget.anchor, body })) return false;
                     setDiscussing(false);
-                    locateDiscussion(turn.target);
+                    locateDiscussion(savedTarget);
                     notifyToast("已保存为我的批注");
                     return true;
                   }}

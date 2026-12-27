@@ -85,7 +85,7 @@
     {
       "capability_id": "check-paper-humanization-review",
       "source_path": "check-paper-humanization-review",
-      "manifest_sha256": "6cafa0d32f38e1559ddc1119488274e5707ba98f0d6eae894727b1dca011ff4e"
+      "manifest_sha256": "47b8869386eb71d21fa14b86995b0840f185292c2f3e61b9799ead691d2c033c"
     },
     {
       "capability_id": "check-paper-humanization-verification",
@@ -195,7 +195,7 @@
     {
       "capability_id": "design-review-response-workboard-planning",
       "source_path": "design-review-response-workboard-planning",
-      "manifest_sha256": "ee93efd049d42197af52f491f4e3b23f8422af48b3eccab91cb5d8d097eb77a5"
+      "manifest_sha256": "d3573bbe9954263385cb3102f3c90050da2b5ffcb89b43ed7f9eb35a9f2f3272"
     },
     {
       "capability_id": "design-writing-intake",
@@ -285,7 +285,7 @@
     {
       "capability_id": "generation-review-response-round",
       "source_path": "generation-review-response-round",
-      "manifest_sha256": "21be9b79d0f8bb97183b297bbfbeabbb1e76509f19ac69f632238981fc04dcc3"
+      "manifest_sha256": "4d239b2ec0627d2671ecec491bd964999893f5d1a76878054c1749c2cf033bf3"
     },
     {
       "capability_id": "judgment-devils-advocate-stress-test",
@@ -355,7 +355,7 @@
     {
       "capability_id": "transform-paper-humanization-revision",
       "source_path": "transform-paper-humanization-revision",
-      "manifest_sha256": "0a7f179f4e04b3f13bd3a4457f2905bf9177e7f7207d62dd72d2785632951d66"
+      "manifest_sha256": "d4f1a5372bea1f55383fb9fd54d7151efb6f741289a9e99e85fe9361681cf959"
     },
     {
       "capability_id": "transform-patent-docket-revision",

@@ -2,7 +2,11 @@ import type { ServerResponse } from "node:http";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
-import { discussionContext } from "./discussion-target.js";
+import { buildTextAnchorSpan } from "./flow-span.js";
+import {
+  discussionContext, resolveAgentLocation, sameDiscussionPosition,
+  MAX_DISCUSSION_TARGETS, MAX_DISCUSSION_NOTES, MAX_DISCUSSION_QUESTION,
+} from "./discussion-target.js";
 import { ReviewAnchorSchema, reviewAnchorError, type ReviewWorkspaceV2 } from "./v2.js";
 import type { ReviewResultReceipt } from "./session.js";
 
@@ -10,9 +14,12 @@ export class SessionError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
 
-const Ask = z.strictObject({
-  action: z.literal("ask"), id: z.uuid(), anchor: ReviewAnchorSchema,
-  annotation: z.string().max(12000).optional(), question: z.string().trim().min(1).max(4000),
+const Target = z.strictObject({
+  anchor: ReviewAnchorSchema, item_id: z.string().min(1).optional(), user_note: z.string().max(MAX_DISCUSSION_NOTES).optional(),
+});
+const Ask = Target.extend({
+  action: z.literal("ask"), id: z.uuid(), question: z.string().trim().min(1).max(MAX_DISCUSSION_QUESTION),
+  references: z.array(Target).max(MAX_DISCUSSION_TARGETS - 1).optional(), parent_id: z.uuid().optional(),
 });
 const Browser = z.discriminatedUnion("action", [
   Ask, z.strictObject({
@@ -36,8 +43,26 @@ interface Turn {
   answeredAt?: number;
 }
 
-export function createDiscussion(workspace: ReviewWorkspaceV2, receipts: ReviewResultReceipt[]) {
-  const channel = randomUUID();
+export function createDiscussion(workspace: ReviewWorkspaceV2, receipts: ReviewResultReceipt[], channel = randomUUID()) {
+  const { document } = workspace;
+  const blockMap = new Map(document.blocks.map(block => [block.id, block]));
+  const locations = new Map(document.item_locations?.map(loc => [loc.item_id, loc]));
+  const items = new Map(workspace.items.map(item => [item.item_id, item]));
+  function context({ anchor, item_id, user_note }: z.infer<typeof Target>) {
+    const block = blockMap.get(anchor.block_id);
+    if (!block || reviewAnchorError(workspace, anchor, block) ||
+        (anchor.kind !== "text" && (anchor.prefix || anchor.suffix))) throw new SessionError(400, "invalid_discussion_anchor");
+    const resolved = { anchor, ...discussionContext(document, anchor) };
+    if (!item_id) return { ...resolved, user_note };
+    const item = items.get(item_id);
+    const loc = item && resolveAgentLocation(item, workspace, { blockMap, locations });
+    if (!item || !loc || user_note !== undefined || loc.blockId !== block.id) throw new SessionError(400, "invalid_discussion_item");
+    const span = buildTextAnchorSpan(document.blocks, block.id, loc.start, block.id, loc.end);
+    if (span ? anchor.kind !== "text" || anchor.start !== span.start || anchor.end !== span.end || anchor.end_block_id
+      : anchor.kind !== "whole") throw new SessionError(400, "invalid_discussion_item");
+    return { ...resolved, item_id, annotation: item.recommendation.action };
+  }
+
   const turns: Turn[] = [];
   let status: "online" | "ended" | "expired" = "online";
   let waiter: { after: number; response: ServerResponse } | undefined;
@@ -60,9 +85,10 @@ export function createDiscussion(workspace: ReviewWorkspaceV2, receipts: ReviewR
     else if (receipt) event = { event: "review_saved", ...receipt };
     else if (last && !last.answer) {
       last.receivedAt ??= Date.now();
-      const { question, anchor, annotation } = last.ask;
-      event = { event: "discussion_question", id: last.questionId, question, anchor, annotation, workspace_id: workspace.workspace_id,
-        ...discussionContext(workspace.document, anchor) };
+      const { question, references, parent_id } = last.ask;
+      event = { event: "discussion_question", id: last.questionId, question, workspace_id: workspace.workspace_id,
+        ...context(last.ask), references: references?.map(context),
+        parent_id: parent_id && turns.find(t => t.ask.id === parent_id)?.questionId };
     } else return;
     waiter.response.end(JSON.stringify(event));
     waiter = undefined;
@@ -77,9 +103,9 @@ export function createDiscussion(workspace: ReviewWorkspaceV2, receipts: ReviewR
     if (data.action === "state") {
       const turn = turns[data.after];
       if (turn && !turn.answer && data.pending?.id === turn.ask.id && data.pending.received === Boolean(turn.receivedAt)) {
-        return { channel, status, turns: [] };
+        return { channel, status, waiting: Boolean(waiter), turns: [] };
       }
-      return { channel, status, turns: turns.slice(data.after) };
+      return { channel, status, waiting: Boolean(waiter), turns: turns.slice(data.after) };
     }
     if (data.action === "end") {
       end();
@@ -92,15 +118,24 @@ export function createDiscussion(workspace: ReviewWorkspaceV2, receipts: ReviewR
       const last = turns.at(-1);
       if (last && !last.answer) throw new SessionError(409, "discussion_busy");
       if (turns.length >= 200) throw new SessionError(409, "discussion_full");
-      const block = workspace.document.blocks.find(b => b.id === data.anchor.block_id);
-      if (reviewAnchorError(workspace, data.anchor, block)) throw new SessionError(400, "invalid_discussion_anchor");
-      const context = discussionContext(workspace.document, data.anchor);
-      if (context.paragraph.length > 32000) throw new SessionError(413, "context_too_large");
+      if (data.parent_id && !turns.some(t => t.ask.id === data.parent_id && t.answer)) throw new SessionError(400, "invalid_parent");
+      const targets = [data, ...(data.references ?? [])];
+      let paragraphs = 0;
+      let notes = 0;
+      for (const [index, target] of targets.entries()) {
+        if (targets.slice(0, index).some(other => sameDiscussionPosition(other.anchor, target.anchor)))
+          throw new SessionError(400, "duplicate_discussion_target");
+        const resolved = context(target);
+        paragraphs += resolved.paragraph.length;
+        notes += ("annotation" in resolved ? resolved.annotation : resolved.user_note)?.length ?? 0;
+        if (paragraphs > 32000 || notes > MAX_DISCUSSION_NOTES) throw new SessionError(413, "context_too_large");
+      }
       // A browser retry id can be reused on another publication. Never route replies by it.
       turns.push({ questionId: randomUUID(), ask: data, sentAt: Date.now() });
       wake();
     }
-    return { id: data.id };
+    const turn = prior ?? turns.at(-1)!;
+    return { id: data.id, received: Boolean(turn.receivedAt), answered: Boolean(turn.answer) };
   }
 
   function coordinator(input: unknown, response: ServerResponse) {

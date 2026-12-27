@@ -1,3 +1,4 @@
+import { resolveAgentLocation } from "../../../../src/review-workspace/discussion-target";
 import { create } from "zustand";
 import { computeWorkspaceComparisonDiffs, type DiffRange } from "../../core/diff";
 import { expandAnchorToBlockSlices } from "../../core/flow-anchor";
@@ -230,32 +231,6 @@ function buildIndexes(workspace: ReviewWorkspaceV2): DerivedIndexes {
   }
   const { rangesByBlock, changedRowCount, changedBlockIds } = computeWorkspaceComparisonDiffs(workspace);
   return { bibliography, before, blockMap, assetMap, positions, sections, locations, diffRanges: rangesByBlock, changedRowCount, changedBlockIds };
-}
-
-export function resolveAgentLocation(
-  item: ReviewItem,
-  workspace: ReviewWorkspaceV2,
-  indexes: DerivedIndexes,
-): { blockId: string; start: number; end: number } | null {
-  const explicit = indexes.locations.get(item.item_id);
-  if (explicit) return { blockId: explicit.block_id, start: explicit.start, end: explicit.end };
-  const target = item.target;
-  if (target.kind === "quote") {
-    const quoted = indexes.blockMap.get(target.block_id);
-    if (!quoted) return null;
-    const start = quoted.text.indexOf(target.exact_quote);
-    if (start === -1) return null;
-    return { blockId: quoted.id, start, end: start + target.exact_quote.length };
-  }
-  if (target.kind === "block") {
-    const block = indexes.blockMap.get(target.block_id);
-    return block ? { blockId: block.id, start: 0, end: block.text.length } : null;
-  }
-  if (target.kind === "section") {
-    const heading = workspace.document.blocks.find((candidate) => candidate.kind === "heading" && candidate.text === target.heading);
-    return heading ? { blockId: heading.id, start: 0, end: heading.text.length } : null;
-  }
-  return null;
 }
 
 export function resolveUserLocation(

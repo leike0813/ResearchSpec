@@ -10,6 +10,7 @@ import { promisify } from "node:util";
 
 import { reviewWorkspacePreviewSamples } from "../harness/review-workspace-preview.js";
 import { startReviewSession, validateReviewResultAgainstWorkspace, validateRevisionMasterResult } from "../src/review-workspace.js";
+import { reviewDiscussionCommand } from "../src/review-workspace/session.js";
 import { revisionMasterFixture } from "./helpers/revision-master.js";
 
 const exec = promisify(execFile);
@@ -519,10 +520,16 @@ for (const width of [1280, 390]) {
     const root = await mkdtemp(path.join(tmpdir(), "rs-selection-"));
     const workspace = reviewWorkspacePreviewSamples().empty;
     const block = workspace.document.blocks[1]!;
-    block.text = "First sentence words repeated across the manuscript, selecting lines and reading. ".repeat(6);
+    block.text = width === 390
+      ? "Abstract: speed doubled across the manuscript, selecting lines and reading. ".repeat(6)
+      : "First sentence words repeated across the manuscript, selecting lines and reading. ".repeat(6);
     block.runs = [{ text: block.text, marks: [] }];
     for (let i = 0; i < 30; ++i) workspace.document.blocks.push({ ...block, id: "long-" + i });
+    const results = workspace.document.blocks.at(-1)!;
+    results.text = "Experimental results: speed improved by 30%.";
+    results.runs = [{ text: results.text, marks: [] }];
     const assetPath = path.resolve("review-workspace/index.html");
+    let live: Awaited<ReturnType<typeof startReviewSession>> | undefined;
     let url: string;
     if (width === 390) {
       await mkdir(path.join(root, "review"));
@@ -530,6 +537,7 @@ for (const width of [1280, 390]) {
       await writeFile(workspacePath, JSON.stringify(workspace));
       const session = await startReviewSession({ projectRoot: root, workspacePath, assetPath, scope: "local" });
       t.after(() => session.close());
+      live = session;
       url = session.url;
     } else {
       const page = path.join(root, "offline.html");
@@ -629,8 +637,12 @@ for (const width of [1280, 390]) {
     if (width === 1280) {
       const outside = await evaluate("document.getElementById('paper').getBoundingClientRect().right + 8") as number;
       assert.ok(outside < width);
-      const release = { x: outside, y: start.y };
-      await mouse("mousePressed", start);
+      // Start a fresh selection rather than dragging the previous highlighted text.
+      await evaluate("getSelection().removeAllRanges()");
+      await until("action.hidden");
+      const reflowed = await evaluate("point(4)") as {x: number; y: number};
+      const release = { x: outside, y: reflowed.y };
+      await mouse("mousePressed", reflowed);
       await mouse("mouseMoved", release);
       await mouse("mouseReleased", release);
       await until("!action.hidden && !getSelection().isCollapsed");
@@ -648,6 +660,72 @@ for (const width of [1280, 390]) {
       await key("Enter", 13);
       await until("!!document.getElementById('discussion-question')");
       assert.equal(await evaluate("document.querySelector('.discussion-source').textContent.includes(" + JSON.stringify(quote) + ")"), true);
+      const agent = (data: unknown) => reviewDiscussionCommand(root, live!.sessionId, data);
+      await evaluate(`
+        window.el = selector => document.querySelector(selector);
+        window.question = el('#discussion-question');
+        window.addBlock = id => el('[data-block-wrap="' + id + '"] .discuss-whole').click();
+        addBlock('long-1')`);
+      await until("document.querySelectorAll('.discussion-target').length === 2");
+      await evaluate("el('.discussion-target:last-child button[aria-label]').click()");
+      await until("document.querySelectorAll('.discussion-target').length === 1");
+      await evaluate("addBlock('long-29')");
+      await until("el('.discussion-source').textContent.includes('Experimental results')");
+      await evaluate(`
+        Object.defineProperty(navigator, 'clipboard', {value: undefined});
+        const realFetch = window.fetch;
+        window.attempts = [];
+        window.fetch = async (url, options) => {
+          if (url === '/discussion') {
+            const message = JSON.parse(options.body);
+            if (message.action === 'ask') attempts.push(message.id);
+            if (window.offline) throw new TypeError('offline');
+          }
+          return realFetch(url, options);
+        };
+        el('.discussion-quick button').click()`);
+      await until("question.value && attempts.length === 0");
+      await evaluate("question.select()");
+      await send("Input.insertText", { text: "摘要和结果一致吗？" });
+      await evaluate("window.offline = true; el('.discussion-send').click()");
+      await until("!!el('.discussion-notice button')");
+      assert.equal(await evaluate("question.value"), "摘要和结果一致吗？");
+      await evaluate("window.offline = false; el('.discussion-notice button').click()");
+      await until("!el('.discussion-send').disabled");
+      await evaluate("el('.discussion-send').click()");
+      await until("attempts.length === 2 && !!el('.discussion-turn')");
+      assert.equal(await evaluate("attempts[0] === attempts[1]"), true);
+      const first = await agent({ action: "wait", after: 0 });
+      assert.equal(first.question, "摘要和结果一致吗？");
+      assert.equal((first.references as { paragraph: string }[])[0]?.paragraph, results.text);
+      assert.ok(!JSON.stringify(first).includes("long-14"));
+      await until("el('.discussion-status').textContent.includes('已接收')");
+      await agent({ action: "reply", id: first.id, answer: "请核对增幅。" });
+      await until("!!el('.discussion-actions')");
+      await evaluate("el('.discussion-actions button:nth-child(2)').click()");
+      await until("el('.discussion-copy-fallback textarea')?.value === '请核对增幅。'");
+      await evaluate("el('.discussion-actions button').click(); question.focus()");
+      await send("Input.insertText", { text: "具体改哪一处？" });
+      await evaluate("el('.discussion-send').click()");
+      const follow = await agent({ action: "wait", after: 0 });
+      assert.equal(follow.parent_id, first.id);
+      assert.deepEqual(follow.references, first.references);
+      await agent({ action: "reply", id: follow.id, answer: "核对摘要。" });
+      await until("document.querySelectorAll('.discussion-actions').length === 2");
+      await evaluate("el('.discussion-actions .discuss-card').click()");
+      await until("el('.discussion-edit .btn-primary')?.disabled");
+      await evaluate("document.querySelectorAll('.discussion-edit input')[1].click(); el('#discussion-note').select()");
+      await send("Input.insertText", { text: "核对实验结果中的百分比。" });
+      await evaluate("el('.discussion-edit .btn-primary').click()");
+      await until("!el('.discussion-edit')");
+      await evaluate("el('#export').click()");
+      await live!.waitForResult({ timeoutMs: 3000 });
+      const exported = await readFile(live!.resultPath, "utf8");
+      const { comments } = JSON.parse(exported);
+      assert.equal(comments.length, 1);
+      assert.equal(comments[0].anchor.block_id, results.id);
+      assert.equal(comments[0].body, "核对实验结果中的百分比。");
+      assert.doesNotMatch(exported, /摘要和结果一致吗|请核对增幅|具体改哪一处/);
     } else {
       await key("Enter", 13);
       await until("document.querySelectorAll('#composer').length === 1");

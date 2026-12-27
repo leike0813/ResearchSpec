@@ -357,22 +357,35 @@ Reviewer 获得独立上下文；producer 只在隔离或并行确有帮助时�
 
 通用审阅的稿件身份只在当前项目内有效。主 Agent 从已有材料、README 或交接记录核对明确关联，改名、修订、换格式和同稿另开审阅时沿用已确认的前驱。首次绑定项目主稿时可读取实际稿件规格，独立新研究由程序分配身份。只在关系仍有歧义时询问是否延续原稿。准备后在适用的工作记录中保留稿件引用与工作区相对路径，供下一次核实。稿件身份不延续草稿、网络授权或处理状态，不能替代源文件核对或正式确认。
 
-两套工作台使用相同的任务授权和回执机制，各自保留会话。任务首次创建审阅会话时，主 Agent 询问仅本机还是可信
-局域网并等待选择。本机只监听 `127.0.0.1`。局域网只绑定一个本机私网 IPv4 地址。Agent 须说明 HTTP
+两套工作台使用相同的任务授权和回执机制，各自保留会话。任务首次创建审阅会话时，主 Agent 一次说明仅本机、
+可信局域网以及通用局域网可选的讨论开关并等待选择。本机只监听 `127.0.0.1`。通用本机审阅默认开启选段讨论，
+且不接受 `--discussion`。
+局域网只绑定一个本机私网 IPv4 地址，首次启动使用 `--scope lan --address PRIVATE_IPV4`。Agent 须说明 HTTP
 未加密，地址、链接和授权跨暂停、重启、刷新及后续发布保留，持有局域网链接且网络可达的人也能读取
 后来发布的冻结稿件并提交反馈，直到撤销。
 
-首次 `session_args` 加 `--scope local|lan [--address IP]` 后输出 `review_ready` 的 `session_id`、
-`url` 和 `cursor`。暂停或重启使用 `--project-root ROOT --session ID --resume`。新准备
-`session_args` 加 `--session ID --publish` 在同一固定地址发布当前冻结稿。仅等待结果时使用独立后台
-`--session ID --wait-once [--after CURSOR]`，输出 `review_saved` 后退出并给出下一游标。只有宿主能在
-后台命令完成时唤醒 Agent 才使用该等待方式，否则在用户返回后直接读取固定文件。完成审阅或改变网络、
-地址前执行 `--session ID --revoke` 并丢弃链接。网络变化必须重新取得选择并创建新授权。
+通用 `review-workspace.v2` 的局域网首启还可选 `--discussion on|off`，与网络范围在同一次选择中告知。
+新授权未明确选择时默认仅审阅，旧局域网授权保持仅审阅。启用前须说明持链接且网络可达者还能提问、读取回复并消耗模型额度或费用。
+只有通用审阅接受该参数，Revision Master 禁止显式传入 `--discussion`，也不提供浏览器讨论。恢复、刷新或发布
+不能更改讨论范围，改变网络、地址或讨论范围前须执行 `--session ID --revoke` 并重新取得选择。
 
-本机通用审阅支持[选段讨论](review-workspace.md#选段讨论)。当 `review_ready.discussion` 为真，主 Agent 用一次
-`--session ID --wait-discussion --after CURSOR` 同时等待提问和提交回执。优先使用宿主后台完成通知，
-无法唤醒时在当前会话保持阻塞等待。问答只用于解释和形成修改意见，仅显式保存的批注进入审阅结果。
-结束讨论或所有页面断联 15 分钟后，审阅授权继续有效。换稿或重启服务后重新开始讨论。
+首次 `session_args` 加 `--scope local|lan [--address IP]`（通用局域网另可加 `[--discussion on|off]`）后输出
+`review_ready` 的 `session_id`、`url`、`cursor` 与 `discussion`，其中 `discussion` 反映实际可用性。暂停或重启
+使用 `--project-root ROOT --session ID --resume`。新准备 `session_args` 加 `--session ID --publish`
+在同一固定地址发布当前冻结稿。仅等待结果时使用独立后台 `--session ID --wait-once [--after CURSOR]`，
+输出 `review_saved` 后退出并给出下一游标。只有宿主能在后台命令完成时唤醒 Agent 才使用该等待方式，否则在
+用户返回后直接读取固定文件。完成审阅或改变网络、地址前执行 `--session ID --revoke` 并丢弃链接。
+网络或范围变化必须重新取得选择并创建新授权。
+
+本机通用审阅和显式开启讨论的可信局域网通用审阅支持[选段讨论](review-workspace.md#选段讨论)。当
+`review_ready.discussion` 为真，主 Agent 用一次 `--session ID --wait-discussion --after CURSOR` 同时等待提问和提交回执。
+优先使用宿主后台完成通知，无法唤醒时在当前会话保持阻塞等待。联合提问可同时引用最多三处额外同发布定位，
+并可通过 `parent_id` 延续当前议题；`user_note` 只是未验证的用户草稿，不代替已保存的批注。只有处理
+`review_saved` 才推进游标，提问、回复、重连或 `discussion_ended` 都不推进。问答只用于解释和形成修改意见，
+仅显式选择目标并保存的批注进入审阅结果，聊天记录不随结果提交。协调命令只在本机回环可达，浏览器没有
+Agent 凭据。结束讨论或所有页面断联 15 分钟后，审阅授权继续有效，撤销授权会结束等待并使旧链接失效。
+换稿或重启服务后重新开始讨论。离线文件、仅审阅的局域网会话和 Revision Master 不提供讨论，但保留原有
+批注、提交或离线导出。
 
 通用 `review-workspace.v2` 与独立的
 `revision-master-review-workspace.v1` 都无需手动导入 JSON。通用工作区先保存为 `workspace.json` 再

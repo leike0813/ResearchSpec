@@ -46,7 +46,7 @@ const help = {
   text_formats: ReviewTextFormatSchema.options,
   output: "review_prepared returns workspace_path, asset_path, session_args and warnings. Generic review also returns manuscript. Retain that reference and the project-relative workspace path. --inspect returns blocks_path. On failure read review_error on stderr.",
   prerequisites: "HTML, DOCX and LaTeX use sandboxed Pandoc or Quarto. PDF uses pdftotext and scanned pages use pdftoppm.",
-  next: "Choose local|trusted LAN once for the first task grant, then run session_args with --scope local|lan [--address IPV4] [--wait]. Reuse --session ID with --resume, --publish (with --workspace and --asset), --wait-discussion (when review_ready.discussion is true) or --wait-once [--after CURSOR], or --revoke without selecting the network again.",
+  next: "Choose local|trusted LAN once for the first task grant, then run session_args with --scope local|lan [--address IPV4] [--wait]. Generic LAN only: offer --discussion on|off (default off). Explain unencrypted HTTP, access to future drafts and submissions, and that enabling discussion lets link holders ask, read answers and spend model quota. Reuse --session ID with --resume, --publish (with --workspace and --asset), --wait-discussion (when review_ready.discussion is true) or --wait-once [--after CURSOR], or --revoke without selecting the network again.",
 };
 
 function argumentsForReview() {
