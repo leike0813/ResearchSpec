@@ -62,6 +62,37 @@ export function rangeForTextAnchor(
   return range;
 }
 
+/** Keep the moving end near the action, even when the other end is off screen. */
+export function selectionRect(range: Range, reader: HTMLElement, backwards: boolean, touch: boolean): DOMRect | null {
+  const bounds = reader.getBoundingClientRect();
+  const view = window.visualViewport;
+  const left = Math.max(bounds.left, view?.offsetLeft ?? 0);
+  const top = Math.max(bounds.top, view?.offsetTop ?? 0);
+  const right = Math.min(bounds.right, (view?.offsetLeft ?? 0) + (view?.width ?? innerWidth));
+  const bottom = Math.min(bounds.bottom, (view?.offsetTop ?? 0) + (view?.height ?? innerHeight));
+  if (!touch) {
+    // The caret gives the logical edge even in mixed left-to-right and right-to-left runs.
+    const caret = range.cloneRange();
+    caret.collapse(backwards);
+    const edge = caret.getBoundingClientRect();
+    if (edge.height && edge.left >= left && edge.left < right && edge.top >= top && edge.bottom <= bottom) {
+      return new DOMRect(edge.left, edge.top, 1, edge.height);
+    }
+  }
+  const fragments = range.getClientRects();
+  for (let n = 0; n < fragments.length; n++) {
+    const rect = fragments[backwards ? n : fragments.length - 1 - n]!;
+    const y = Math.max(rect.top, top);
+    const h = Math.min(rect.bottom, bottom) - y;
+    if (h <= 0 || rect.width <= 0 || rect.right <= left || rect.left >= right) continue;
+    // Dock opposite native touch handles and the system selection menu.
+    if (touch) return new DOMRect((left + right) / 2, y < (top + bottom) / 2 ? bottom - 2 : top + 1, 1, 1);
+    const x = backwards ? Math.max(left, rect.left) : Math.min(right, rect.right);
+    return new DOMRect(x, y, 1, h);
+  }
+  return null;
+}
+
 export function caretRect(target: HTMLElement, offset: number, end: boolean): DOMRect {
   const position = pointAtOffset(target, offset);
   const range = document.createRange();

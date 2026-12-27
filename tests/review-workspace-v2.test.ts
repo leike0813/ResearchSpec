@@ -27,9 +27,13 @@ import {
   reviewBlocksFromHostLatex,
   reviewBlocksFromHostHtml,
   reviewResponseReviewWorkspaceV2,
+  validateFlowTextAnchorSpan,
+  validateReviewTextAnchorSpan,
   validateReviewResultAgainstWorkspace,
   RevisionMasterFeedbackSchema,
 } from "../src/review-workspace.js";
+import { discussionContext } from "../src/review-workspace/discussion-target.js";
+import { buildTextAnchorSpan, checkTextAnchorSpan, type SpanBlock } from "../src/review-workspace/flow-span.js";
 
 void test("frozen source capture compares included files and images without changing originals", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "researchspec-review-"));
@@ -388,7 +392,7 @@ void test("unchanged unique quote is ready and a new round gets separate identit
   assert.notEqual(next.workspace_id, frozen.workspace_id);
 });
 
-void test("same-flow text anchors span inline formulas while rejecting cross-paragraph or split-formula anchors", async () => {
+void test("same-flow text anchors span inline formulas while rejecting forged or split-formula anchors", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "researchspec-inline-math-"));
   const workRoot = path.join(root, "work", "review-workspaces");
   const source = "模型写作 $Y = \\beta_0 + \\beta_1 G$，其中 $G$ 是绿地覆盖率。\n\n另一独立段落。\n";
@@ -432,9 +436,13 @@ void test("same-flow text anchors span inline formulas while rejecting cross-par
       },
     ],
   });
-  assert.equal(validateReviewResultAgainstWorkspace(valid, workspace).comments.length, 1);
+  const validated = validateReviewResultAgainstWorkspace(valid, workspace);
+  assert.equal(validated.comments.length, 1);
+  const sameFlowAnchor = validated.comments[0]?.anchor;
+  assert.ok(sameFlowAnchor?.kind === "text");
+  assert.equal(validateFlowTextAnchorSpan(workspace.document.blocks, sameFlowAnchor), null);
 
-  // Reject crossing into another paragraph
+  // Reject a forged quote crossing another paragraph
   assert.throws(() =>
     createReviewWorkspaceResultV2({
       workspace,
@@ -487,4 +495,185 @@ void test("same-flow text anchors span inline formulas while rejecting cross-par
       ],
     }),
   );
+});
+
+function resultTextAnchor(span: NonNullable<ReturnType<typeof buildTextAnchorSpan>>, snapshotId: string) {
+  return {
+    kind: "text" as const,
+    snapshot_id: snapshotId,
+    block_id: span.block_id,
+    ...(span.end_block_id !== undefined ? { end_block_id: span.end_block_id } : {}),
+    start: span.start,
+    end: span.end,
+    exact_quote: span.exact_quote,
+    prefix: span.prefix,
+    suffix: span.suffix,
+  };
+}
+
+function spanBlock(id: string, kind: string, text: string, extra: Partial<SpanBlock> = {}): SpanBlock {
+  return { id, kind, text, source_path: "paper.md", ...extra };
+}
+
+void test("adjacent prose paragraphs share one verified UTF-16 span contract", () => {
+  const source = "甲乙😀\n\n丙丁\n\n戊己\n";
+  const blocks = reviewBlocksFromMarkdown(source, "paper.md");
+  const workspace = assembleReviewWorkspace({
+    frozen: { workspace_id: "adjacent-prose", entry_path: "paper.md", files: [{ path: "paper.md", sha256: "a".repeat(64) }], capture_limitations: [] },
+    format: "markdown",
+    adapter: "annotation-intake",
+    title: "Adjacent prose",
+    blocks,
+  });
+  const [b0, b1, b2] = workspace.document.blocks;
+  assert.ok(b0 && b1 && b2);
+  assert.deepEqual(workspace.document.blocks.map((block) => block.text), ["甲乙😀", "丙丁", "戊己"]);
+  const options = { allowAdjacentParagraphs: true, document: workspace.document };
+  const span = buildTextAnchorSpan(workspace.document.blocks, b0.id, 1, b2.id, 1, options);
+  assert.ok(span);
+  assert.equal(span.mode, "paragraphs");
+  assert.equal(span.exact_quote, "乙😀\n\n丙丁\n\n戊");
+  assert.equal(span.prefix, "甲");
+  assert.equal(span.suffix, "己");
+  assert.equal(span.paragraph, "甲乙😀\n\n丙丁\n\n戊己");
+  assert.deepEqual(span.slices, [
+    { blockId: b0.id, start: 1, end: 4 },
+    { blockId: b1.id, start: 0, end: 2 },
+    { blockId: b2.id, start: 0, end: 1 },
+  ]);
+  assert.equal(buildTextAnchorSpan(workspace.document.blocks, b0.id, 1, b2.id, 1), null);
+  assert.equal(buildTextAnchorSpan(workspace.document.blocks, b0.id, 3, b2.id, 1, options), null);
+  assert.equal(buildTextAnchorSpan(workspace.document.blocks, b2.id, 1, b0.id, 1, options)?.exact_quote, span.exact_quote);
+
+  const trailing = buildTextAnchorSpan(workspace.document.blocks, b0.id, b0.text.length, b1.id, 1, options);
+  assert.equal(trailing?.block_id, b1.id);
+  assert.equal(trailing?.end_block_id, undefined);
+  assert.equal(trailing?.exact_quote, "丙");
+  const leading = buildTextAnchorSpan(workspace.document.blocks, b0.id, 1, b1.id, 0, options);
+  assert.equal(leading?.block_id, b0.id);
+  assert.equal(leading?.end_block_id, undefined);
+  assert.equal(leading?.exact_quote, "乙😀");
+  assert.equal(buildTextAnchorSpan(workspace.document.blocks, b0.id, b0.text.length, b1.id, 0, options), null);
+
+  const anchor = resultTextAnchor(span, workspace.snapshot_id);
+  const result = createReviewWorkspaceResultV2({
+    workspace,
+    revision: 1,
+    exportedAt: "2026-12-27T10:00:00Z",
+    comments: [{ comment_id: "U1", origin: "user", body: "跨段反馈", anchor }],
+  });
+  assert.equal(validateReviewResultAgainstWorkspace(result, workspace).comments[0]?.anchor.exact_quote, span.exact_quote);
+  assert.equal(validateReviewTextAnchorSpan(workspace.document.blocks, anchor, workspace.document), null);
+  assert.notEqual(validateFlowTextAnchorSpan(workspace.document.blocks, anchor), null);
+  assert.notEqual(validateReviewTextAnchorSpan(workspace.document.blocks, { ...anchor, exact_quote: "乙😀\n\n戊" }, workspace.document), null);
+  assert.equal(ReviewWorkspaceResultV2Schema.safeParse({ ...result, comments: [{ ...result.comments[0], anchor: { ...anchor, start: 3 } }] }).success, false);
+  assert.deepEqual(discussionContext(workspace.document, anchor), { paragraph: "甲乙😀\n\n丙丁\n\n戊己", side: undefined, label: "正文" });
+  assert.equal(discussionContext(workspace.document, { kind: "whole", block_id: b1.id }).paragraph, "丙丁");
+});
+
+void test("cross-paragraph spans join inline atoms without separators and reject unsupported boundaries", () => {
+  const blocks = reviewBlocksFromMarkdown("甲乙 $x^2$ 丙丁\n\n戊己 $y$ 庚辛\n\n# 标题\n\n壬癸\n", "paper.md");
+  const [p0, f0, p0Tail, p1, f1, p1Tail, heading, afterHeading] = blocks;
+  assert.ok(p0 && f0 && p0Tail && p1 && f1 && p1Tail && heading && afterHeading);
+  assert.equal(p0.flow, f0.flow);
+  assert.equal(p0Tail.flow, p0.flow);
+  assert.equal(p1.flow, f1.flow);
+  assert.notEqual(p0.flow, p1.flow);
+  const options = { allowAdjacentParagraphs: true };
+  const items = ["甲乙", "丙丁"].map(c => [{ t: "Plain", c: [{ t: "Str", c }] }]);
+  for (const list of [
+    reviewBlocksFromMarkdown("- 甲乙\n- 丙丁", "paper.md"),
+    reviewBlocksFromPandocAst({ blocks: [{ t: "BulletList", c: items }] }, "paper.md"),
+  ]) {
+    assert.equal(buildTextAnchorSpan(list, list[0].id, 1, list[1].id, 1, options), null);
+    assert.equal(buildTextAnchorSpan(list, list[0].id, 1, list[0].id, 2, options)?.exact_quote, "乙");
+  }
+  const span = buildTextAnchorSpan(blocks, f0.id, 1, p1Tail.id, 1, options);
+  assert.ok(span);
+  assert.equal(span.start, 0);
+  const expected = `${f0.text}${p0Tail.text}\n\n${p1.text}${f1.text}${p1Tail.text.slice(0, 1)}`;
+  assert.equal(span.exact_quote, expected);
+  assert.equal(span.prefix, "");
+  assert.equal(span.suffix, p1Tail.text.slice(1));
+  const anchor = resultTextAnchor(span, "snapshot");
+  assert.equal(checkTextAnchorSpan(blocks, anchor, options).ok, true);
+  assert.equal(checkTextAnchorSpan(blocks, { ...anchor, start: 1 }, options).ok, false);
+  assert.equal(checkTextAnchorSpan(blocks, { ...anchor, exact_quote: expected.replace(f1.text, "") }, options).ok, false);
+  assert.equal(buildTextAnchorSpan(blocks, p0Tail.id, 0, afterHeading.id, 1, options), null);
+  assert.equal(
+    checkTextAnchorSpan(blocks, {
+      block_id: p0Tail.id,
+      end_block_id: afterHeading.id,
+      start: 0,
+      end: 1,
+      exact_quote: `${p0Tail.text}\n\n${afterHeading.text.slice(0, 1)}`,
+      prefix: "",
+      suffix: afterHeading.text.slice(1),
+    }, options).ok,
+    false,
+  );
+
+  const withCitation = [
+    spanBlock("a1", "paragraph", "甲乙 ", { flow: 0 }),
+    spanBlock("cite", "citation", "[@ref]", { flow: 0 }),
+    spanBlock("a2", "paragraph", "丙丁", { flow: 0 }),
+    spanBlock("b", "paragraph", "戊己"),
+  ];
+  assert.equal(buildTextAnchorSpan(withCitation, "a1", 1, "b", 1, options)?.exact_quote, "乙 [@ref]丙丁\n\n戊");
+
+  const disallowed: SpanBlock[] = [
+    spanBlock("mid", "heading", "标题"),
+    spanBlock("mid", "table-cell", "单元格", { table: { id: 0, row: 0, column: 0, header: false } }),
+    spanBlock("mid", "image", "图片"),
+    spanBlock("mid", "formula", "x", { display: true }),
+    spanBlock("mid", "footnote", "1: 注"),
+    spanBlock("mid", "bibliography", "文献"),
+    spanBlock("mid", "code", "code"),
+    spanBlock("mid", "raw-source", "\\raw"),
+    spanBlock("mid", "citation", "[@ref]"),
+  ];
+  const forged = {
+    block_id: "a",
+    end_block_id: "b",
+    start: 1,
+    end: 1,
+    exact_quote: "乙\n\n丙",
+    prefix: "甲",
+    suffix: "丁",
+  };
+  const prose = [spanBlock("a", "paragraph", "甲乙"), spanBlock("b", "paragraph", "丙丁")];
+  assert.equal(checkTextAnchorSpan(prose, forged, options).ok, true);
+  for (const middle of disallowed) {
+    const list = [spanBlock("a", "paragraph", "甲乙"), middle, spanBlock("b", "paragraph", "丙丁")];
+    assert.equal(buildTextAnchorSpan(list, "a", 1, "b", 1, options), null, middle.kind);
+    assert.equal(checkTextAnchorSpan(list, forged, options).ok, false, middle.kind);
+  }
+
+  const crossSource = [spanBlock("a", "paragraph", "甲乙", { source_path: "one.md" }), spanBlock("b", "paragraph", "丙丁", { source_path: "two.md" })];
+  assert.equal(buildTextAnchorSpan(crossSource, "a", 1, "b", 1, options), null);
+  assert.equal(checkTextAnchorSpan(crossSource, forged, options).ok, false);
+  const noSource = [spanBlock("a", "paragraph", "甲乙", { source_path: null }), spanBlock("b", "paragraph", "丙丁", { source_path: null })];
+  assert.equal(buildTextAnchorSpan(noSource, "a", 1, "b", 1, options), null);
+
+  const left0 = spanBlock("l0", "paragraph", "甲乙");
+  const left1 = spanBlock("l1", "paragraph", "戊己");
+  const right0 = spanBlock("r0", "paragraph", "丙丁");
+  const right1 = spanBlock("r1", "paragraph", "庚辛");
+  const comparison = {
+    blocks: [left0, left1, right0, right1],
+    comparison: { rows: [{ before_block_id: "l0", after_block_id: "r0" }, { before_block_id: "l1", after_block_id: "r1" }] },
+  };
+  assert.equal(buildTextAnchorSpan(comparison.blocks, "l0", 1, "r0", 1, { ...options, document: comparison }), null);
+  assert.equal(checkTextAnchorSpan(comparison.blocks, { ...forged, block_id: "l0", end_block_id: "r0", exact_quote: "乙\n\n戊己\n\n丙" }, { ...options, document: comparison }).ok, false);
+  const leftSpan = buildTextAnchorSpan(comparison.blocks, "l0", 1, "l1", 1, { ...options, document: comparison });
+  assert.ok(leftSpan);
+  assert.equal(discussionContext(comparison, resultTextAnchor(leftSpan, "snapshot")).side, "左稿");
+
+  const bilingual = {
+    blocks: [spanBlock("s0", "paragraph", "甲乙"), spanBlock("s1", "paragraph", "戊己"), spanBlock("t0", "paragraph", "丙丁"), spanBlock("t1", "paragraph", "庚辛")],
+    bilingual: { rows: [{ source: ["s0"], translation: ["t0"] }, { source: ["s1"], translation: ["t1"] }] },
+  };
+  assert.equal(buildTextAnchorSpan(bilingual.blocks, "s0", 1, "t0", 1, { ...options, document: bilingual }), null);
+  assert.equal(checkTextAnchorSpan(bilingual.blocks, { ...forged, block_id: "s0", end_block_id: "t0", exact_quote: "乙\n\n戊己\n\n丙" }, { ...options, document: bilingual }).ok, false);
+  assert.equal(discussionContext(bilingual, { kind: "whole", block_id: "t0" }).side, "译文");
 });

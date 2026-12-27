@@ -95,9 +95,11 @@ and the review grant remains. Restarting or publishing replaces the discussion.
 
 The generic page automatically embeds local referenced images, autosaves its
 browser-local draft after a brief pause and every five seconds during continuous
-input, including annotation
-edits, uses compact paragraph spacing, supports reselecting or dragging text
-boundaries within one block, and offers point, rectangle, arrow and freehand
+input, including annotation edits, and uses compact paragraph spacing.
+Generic text annotations may span adjacent prose paragraphs on one source
+and side. Preserve inline atoms and join paragraphs with two LF characters.
+Reselection requires explicit confirmation. Drag handles stay within a
+single flow. The page offers point, rectangle, arrow and freehand
 marks on captured images. An explicit export posts an advisory
 `review-workspace-result.v2` snapshot to a task-local receiver. The receiver
 validates the retained workspace, writes `result.json` beside `workspace.json`,

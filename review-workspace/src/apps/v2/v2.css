@@ -493,6 +493,13 @@
 .review-switch .badge { padding: 0 5px; }
 .discussion-wrapper:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .selection-toolbar { padding: 4px; height: auto; gap: 2px; }
+.cancel-reselect {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+}
 .selection-toolbar button { border-radius: var(--radius-pill); min-height: 28px; }
 .selection-toolbar button:hover { background: var(--inverse-hover); }
 #selection-discuss { background: var(--accent); color: var(--accent-on); }
@@ -704,6 +711,7 @@
 }
 
 @media (max-width: 768px) {
+  .rs-center-pane { height: 100%; }
   .reader-scroll { padding: 12px 10px 48px; }
   .paper-sheet { padding: 20px 18px 36px; }
   .compare-label, .compare-row { grid-template-columns: 1fr; gap: 10px; }

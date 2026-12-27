@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { computeWorkspaceComparisonDiffs, type DiffRange } from "../../core/diff";
-import { expandAnchorToBlockSlices, makeFlowTextAnchor } from "../../core/flow-anchor";
+import { expandAnchorToBlockSlices } from "../../core/flow-anchor";
 import { createEmptyHistory, pushHistory, stepRedo, stepUndo, type HistoryStacks } from "../../core/history";
 import { describeImageAnchor } from "../../core/image-mark-math";
 import {
@@ -25,6 +25,7 @@ import type {
   ReviewItem,
   ReviewResultV2,
   ReviewWorkspaceV2,
+  TextAnchor,
   UserComment,
 } from "../../core/types";
 import {
@@ -71,10 +72,10 @@ export interface ActiveComposerState {
 }
 
 export interface PendingSelection {
-  startBlockId: string;
-  start: number;
-  endBlockId: string;
-  end: number;
+  workspaceId: string;
+  anchor: TextAnchor;
+  backwards: boolean;
+  touch: boolean;
 }
 
 interface HistorySnapshot {
@@ -143,7 +144,7 @@ export interface V2StoreState {
   setPendingSelection(sel: PendingSelection | null): void;
 
   // Composer & comments
-  openComposerForText(startBlockId: string, start: number, endBlockId: string, end: number): void;
+  openComposerForText(anchor: TextAnchor): void;
   openComposerForWhole(blockId: string): void;
   openComposerForEdit(comment: UserComment): void;
   setComposerBody(body: string): void;
@@ -458,7 +459,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
               exportRevision = saved.export_revision;
             }
             if (Array.isArray(saved.comments)) {
-              comments = saved.comments.filter((c) => isUsableComment(c, workspace.document.blocks, workspace.snapshot_id));
+              comments = saved.comments.filter((c) => isUsableComment(c, workspace));
             }
             if (isObject(saved.decisions)) {
               for (const [id, dec] of Object.entries(saved.decisions)) {
@@ -475,7 +476,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
                 }
               }
             }
-            if (isObject(saved.editor) && typeof saved.editor.body === "string" && isDraftAnchorUsable(saved.editor.anchor, workspace.document.blocks, workspace.snapshot_id)) {
+            if (isObject(saved.editor) && typeof saved.editor.body === "string" && isDraftAnchorUsable(saved.editor.anchor, workspace)) {
               const cid = typeof saved.editor.comment_id === "string" ? saved.editor.comment_id : null;
               const existing = cid ? comments.find((c) => c.comment_id === cid) : null;
               if (cid === null || existing) {
@@ -607,14 +608,11 @@ export const useV2Store = create<V2StoreState>((set, get) => {
     },
 
     setPendingSelection(sel) {
-      set({ pendingSelection: sel });
+      if (sel || get().pendingSelection) set({ pendingSelection: sel });
     },
 
-    openComposerForText(startBlockId, start, endBlockId, end) {
-      const { workspace } = get();
-      if (!workspace) return;
-      const anchor = makeFlowTextAnchor(workspace.document.blocks, startBlockId, start, endBlockId, end, workspace.snapshot_id);
-      if (!anchor) return;
+    openComposerForText(anchor) {
+      if (get().composer) return;
       set({
         pendingSelection: null,
         composer: {
@@ -687,7 +685,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
     },
 
     closeComposer(persist = true) {
-      set({ composer: null });
+      set({ composer: null, pendingSelection: null });
       if (persist) saver?.flush();
     },
 
@@ -695,7 +693,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       const { workspace, indexes, composer: editor, comments, history } = get();
       const composer = fromDiscussion ? { ...fromDiscussion, commentId: null } : editor;
       if (!workspace || !indexes || !composer) return null;
-      if (!composer.body.trim() || !isDraftAnchorUsable(composer.anchor, workspace.document.blocks, workspace.snapshot_id)) return null;
+      if (!composer.body.trim() || !isDraftAnchorUsable(composer.anchor, workspace)) return null;
       const existing = composer.commentId ? comments.find((c) => c.comment_id === composer.commentId) : null;
       const changed = !existing || existing.body !== composer.body || JSON.stringify(existing.anchor) !== JSON.stringify(composer.anchor);
       const nextHistory = changed ? pushHistory(history, snapForHistory()) : history;

@@ -28,7 +28,6 @@ interface PaperReaderProps {
   onStepAnnotation(delta: number): void;
   onReturnPosition(): void;
   onScroll(): void;
-  onCaptureSelection(): void;
   onAddWhole(blockId: string): void;
   onDiscussBlock?: (blockId: string) => void;
   onOpenMarks(entries: RenderedMark[], event: React.MouseEvent | React.KeyboardEvent): void;
@@ -67,7 +66,6 @@ export function PaperReader({
   onStepAnnotation,
   onReturnPosition,
   onScroll,
-  onCaptureSelection,
   onAddWhole,
   onDiscussBlock,
   onOpenMarks,
@@ -423,12 +421,6 @@ export function PaperReader({
           className={paperClass}
           id="paper"
           aria-label="审阅文稿"
-          onMouseUp={(event) => {
-            if (!(event.target as Element).closest("button")) onCaptureSelection();
-          }}
-          onKeyUp={(event) => {
-            if (event.shiftKey && event.key.startsWith("Arrow")) onCaptureSelection();
-          }}
         >
           {(!workspace.document.blocks[0] || workspace.document.blocks[0].kind !== "heading") && <h1>{workspace.title}</h1>}
           {workspace.source.capture_limitations.length > 0 && (

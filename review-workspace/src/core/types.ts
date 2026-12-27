@@ -40,6 +40,7 @@ export interface ReviewBlock {
   resource_id: string | null;
   note: string | null;
   flow?: number;
+  list_item?: true;
   table?: TableCoords;
   display?: boolean;
   mathml?: string;

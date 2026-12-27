@@ -121,7 +121,7 @@ The Agent SHALL retain an exact frozen copy of the relevant source files when pr
 - **THEN** the new workspace has a distinct identity and does not carry processed comments into its draft
 
 ### Requirement: Reviewer annotates visible document blocks
-The page SHALL present a document-centered layout with a contents pane, selectable document canvas, and right-hand comment pane. A reviewer SHALL be able to select text within one annotatable block and explicitly start a comment from that selection, or annotate an entire paragraph or object. Text in a table cell, footnote, bibliography entry, code block, or raw-LaTeX fallback SHALL be selectable within that block. Formulas, image objects, and citation markers SHALL support whole-object comments; an image without caption or alt text SHALL retain its asset identity and adjacent context in the export. Cross-block or mixed-object selection SHALL be declined with guidance to comment separately.
+The reader SHALL provide contents, selectable manuscript and right comment rail. Users SHALL be able to explicitly annotate whole paragraphs, formulas, images and citations or select text in a block, including cells, footnotes, bibliography, code and raw LaTeX. It SHALL preserve unlabelled image identity and nearby context, accept whole inline atoms within a flow and adjacent prose on one source and side, and guide users to split unsupported selections.
 
 #### Scenario: Reviewer selects a sentence
 - **WHEN** a reviewer selects a text range inside one paragraph and activates “Add comment”
@@ -132,8 +132,16 @@ The page SHALL present a document-centered layout with a contents pane, selectab
 - **THEN** the result retains the image identity, placeholder label, and adjacent text for Agent verification
 
 #### Scenario: Selection crosses a boundary
-- **WHEN** a selection spans two paragraphs, cells, or a paragraph and a citation marker
+- **WHEN** a selection spans different cells, source files, document sides or a standalone object and surrounding prose
 - **THEN** the page does not create a combined annotation and prompts separate comments
+
+#### Scenario: 连续段落
+- **WHEN** 从正文段尾划至下一自然段中部，经过完整行内公式或引用
+- **THEN** 只生成一条可编辑批注，导出能重建段落边界、两端上下文和中间内容，讨论可定位相同目标
+
+#### Scenario: 篡改跨度
+- **WHEN** 引用文本碰巧相同，但范围跳过中间段落、截断原子对象或跨越不可选块
+- **THEN** 浏览器与接收端均拒绝该锚点，不截短或挪到邻段
 
 ### Requirement: Comments remain discoverable and editable
 The right pane SHALL display Agent items and user comments in document order with visible origin labels, explicit expand/collapse controls, and editing controls for user drafts. The contents pane SHALL support at least three heading levels, folding, and section filtering; document and comment navigation SHALL work in both directions. Overlapping highlights SHALL let the reviewer choose the intended comment. Filtering or folding SHALL keep comments reachable, including items without a resolved document location. Keyboard users SHALL be able to create a whole-block comment and return focus predictably after editing.
@@ -192,7 +200,7 @@ A paper-humanizer v2 workspace MAY contain a paired, frozen direct base and veri
 - **THEN** the existing one-document review and export path remains available
 
 ### Requirement: Selection tools follow the active annotation selection
-The page SHALL clear a pending text anchor and hide selection annotation tools when selection is cancelled, collapsed, cleared, or dismissed with Escape. Activation of the annotation tool itself SHALL preserve the valid selection long enough to create the annotation.
+The reader SHALL dismiss pending tools and anchors on cancellation, collapse, clearing or Escape, except that focus transfer to and activation of annotation or discussion controls SHALL retain the valid target through that action.
 
 #### Scenario: Reviewer cancels without annotating
 - **WHEN** a reviewer selects text and clicks blank space to cancel the selection
@@ -201,6 +209,38 @@ The page SHALL clear a pending text anchor and hide selection annotation tools w
 #### Scenario: Reviewer activates the selection tool
 - **WHEN** a reviewer selects valid text and activates its annotation tool
 - **THEN** the selected range remains available and the annotation is created normally
+
+#### Scenario: 焦点切换
+- **WHEN** 鼠标松开或键盘扩选后按 Tab，再用 Enter 激活，原生选区因焦点切换收起
+- **THEN** 只打开一个对应编辑器并保留原引用，取消后无空记录
+
+#### Scenario: 新选区取代旧选区
+- **WHEN** 快速由甲段改选乙段，或从正文拖出后在外侧松开
+- **THEN** 仅可操作最后有效范围，无效选择不沿用甲段，取消后迟到事件不复活工具栏
+
+#### Scenario: 保留在编辑草稿
+- **WHEN** 编辑中普通划选其他文字，随后显式进入重选并确认新范围
+- **THEN** 普通划选不改写草稿，重选成功保留内容，放弃重选保留原目标
+
+### Requirement: Selection action placement follows the active end
+The reader SHALL position actions by the visible moving end of the selection, keep them accessible after layout changes and avoid blocking native selection adjustment.
+
+#### Scenario: 反向跨行
+- **WHEN** 从第六行向上选到第二行，随后改变栏宽或缩放
+- **THEN** 按钮靠近第二行的实际结束点，避开工具栏与屏幕边缘，批注引用仍按文档顺序
+
+#### Scenario: 滚出视口
+- **WHEN** 选区离开阅读视口又返回，期间未取消选择
+- **THEN** 离屏时不留下悬空操作，返回后能继续对原选区操作
+
+#### Scenario: 触屏或笔调整范围
+- **WHEN** 长按后移动系统手柄，系统菜单占据选区附近
+- **THEN** 可以完成调整并使用无遮挡的操作入口，只有最终有效范围被采用
+
+#### Scenario: 字体回退后重新定位
+- **WHEN** 在缺少首选字体的电脑反向选择多行正文，保底字体就绪后换行改变
+- **THEN** 操作仍指向原范围并靠近实际端点，激活只生成一次批注，不调用 Agent
+
 ### Requirement: Substantive Revision Proactively Offers Review Choice
 
 The coordinating Agent SHALL proactively offer browser annotation and dialogue when substantive manuscript revision needs user judgment. It SHALL prepare a browser workspace only after the user selects it, reuse an applicable task preference, and simplify minor wording edits. Browser availability SHALL remain optional; review feedback SHALL retain the existing source validation and authorization boundaries.

@@ -62,7 +62,7 @@ export function createDiscussion(workspace: ReviewWorkspaceV2, receipts: ReviewR
       last.receivedAt ??= Date.now();
       const { question, anchor, annotation } = last.ask;
       event = { event: "discussion_question", id: last.questionId, question, anchor, annotation, workspace_id: workspace.workspace_id,
-        ...discussionContext(workspace.document, anchor.block_id) };
+        ...discussionContext(workspace.document, anchor) };
     } else return;
     waiter.response.end(JSON.stringify(event));
     waiter = undefined;
@@ -94,7 +94,7 @@ export function createDiscussion(workspace: ReviewWorkspaceV2, receipts: ReviewR
       if (turns.length >= 200) throw new SessionError(409, "discussion_full");
       const block = workspace.document.blocks.find(b => b.id === data.anchor.block_id);
       if (reviewAnchorError(workspace, data.anchor, block)) throw new SessionError(400, "invalid_discussion_anchor");
-      const context = discussionContext(workspace.document, data.anchor.block_id);
+      const context = discussionContext(workspace.document, data.anchor);
       if (context.paragraph.length > 32000) throw new SessionError(413, "context_too_large");
       // A browser retry id can be reused on another publication. Never route replies by it.
       turns.push({ questionId: randomUUID(), ask: data, sentAt: Date.now() });

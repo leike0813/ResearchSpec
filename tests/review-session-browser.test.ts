@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
 import { reviewWorkspacePreviewSamples } from "../harness/review-workspace-preview.js";
@@ -65,6 +66,7 @@ for (const revisionMaster of [false, true]) {
           return w.nextNode();
         }
         async function select(target = paragraph) {
+          target.scrollIntoView({ block: 'start', behavior: 'instant' });
           const range = document.createRange();
           const tNode = firstText(target);
           assert(tNode, 'text node exists');
@@ -334,6 +336,13 @@ void test("selections spanning inline formulas annotate, highlight, adjust, and 
       };
       try {
         await delay(150);
+        const separatePs = Array.from(document.querySelectorAll('#paper > .review-block.paragraph [data-text-target]'));
+        if (document.querySelector('.card.user')) {
+          check(document.querySelectorAll('.card.user').length === 2, 'one card per saved comment after restart');
+          check(separatePs.slice(0, 2).every(p => p.querySelector('mark.mine')), 'both highlights restored');
+          document.title = 'INLINE-MATH-RESTORED';
+          return;
+        }
         // Locate the paragraph containing inline formula: "模型写作 $Y = β_0 + β_1 G + ε$，其中 G 是绿地覆盖率。"
         const flowP = Array.from(document.querySelectorAll('#paper .paper-flow-p')).find(p => p.querySelector('.review-block.formula.inline') && p.textContent.includes('模型写作'));
         check(flowP, 'inline formula flow paragraph found');
@@ -400,17 +409,50 @@ void test("selections spanning inline formulas annotate, highlight, adjust, and 
         for (let n = 0; n < 100 && !document.getElementById('submit-banner-path').textContent; n++) await delay();
         check(document.getElementById('submit-banner-path').textContent.includes(window.researchspecReviewSession.resultPath), 'submitted inline-math result');
 
-        // 5. Selecting across two separate paragraphs is still rejected
-        const separatePs = Array.from(document.querySelectorAll('#paper > .review-block.paragraph [data-text-target]'));
-        check(separatePs.length >= 2, 'two separate paragraphs exist');
+        // Reselecting adjacent paragraphs preserves the draft and creates one comment.
+        separatePs[0].scrollIntoView({ block: 'start', behavior: 'instant' });
+        const first = document.createTreeWalker(separatePs[0], NodeFilter.SHOW_TEXT).nextNode();
+        const second = document.createTreeWalker(separatePs[1], NodeFilter.SHOW_TEXT).nextNode();
+        const selectThrough = async (node) => {
+          sel.setBaseAndExtent(first, 1, node, 3);
+          document.getElementById('paper').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+          await delay();
+        };
+        await selectThrough(first);
+        action.click();
+        await delay();
+        setTextarea(document.getElementById('body'), '跨段意见');
+        await delay();
+        await selectThrough(second);
+        check(action.hidden && document.getElementById('excerpt').textContent === first.data.slice(1, 3), 'ordinary selection keeps original target');
+        document.getElementById('composer-reselect').click();
+        await selectThrough(second);
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await delay();
+        check(document.getElementById('body').value === '跨段意见' && document.getElementById('excerpt').textContent === first.data.slice(1, 3), 'cancel restores original target and text');
+        document.getElementById('composer-reselect').click();
+        await selectThrough(second);
+        const confirmRange = document.getElementById('selection-action');
+        check(!confirmRange.hidden, 'confirm range available');
+        confirmRange.click();
+        await delay();
+        check(document.getElementById('excerpt').textContent === first.data.slice(1) + '\\n\\n' + second.data.slice(0, 3), 'paragraph boundaries preserved');
+        check(document.getElementById('range-handles').hidden, 'no drag across paragraphs');
+        document.getElementById('confirm').click();
+        await delay();
+        check(separatePs.slice(0, 2).every(p => p.querySelector('mark.mine')), 'highlight both paragraphs');
+        document.getElementById('export').click();
+        for (let n = 0; n < 100 && document.getElementById('export').disabled; n++) await delay();
+
+        // Crossing the next heading is still invalid.
         const rCross = document.createRange();
         rCross.setStart(separatePs[0], 0);
-        rCross.setEnd(separatePs[1], separatePs[1].childNodes.length);
+        rCross.setEnd(separatePs[2], separatePs[2].childNodes.length);
         sel.removeAllRanges();
         sel.addRange(rCross);
         document.getElementById('paper').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
         await delay();
-        check(action.hidden && document.getElementById('toast').textContent.includes('跨越'), 'cross-paragraph selection still rejected');
+        check(document.getElementById('selection-action').hidden && !document.getElementById('toast').hidden, 'heading boundary rejected');
 
         document.title = 'INLINE-MATH-PASS';
       } catch (error) {
@@ -422,16 +464,152 @@ void test("selections spanning inline formulas annotate, highlight, adjust, and 
   await writeFile(assetPath, source.replace("</body>", () => probe + "</body>"));
   const session = await startReviewSession({ projectRoot: root, workspacePath, assetPath, scope: "local" });
   t.after(() => session.close());
-  const { stdout } = await exec(
-    chrome,
-    ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"), "--virtual-time-budget=12000", "--dump-dom", session.url],
-    { maxBuffer: 16 * 1024 * 1024, timeout: 35_000 },
-  );
-  assert.ok(stdout.includes("<title>INLINE-MATH-PASS</title>"), stdout.match(/<title>[^<]*<\/title>/)?.[0]);
+  for (const expected of ["INLINE-MATH-PASS", "INLINE-MATH-RESTORED"]) {
+    const { stdout }: { stdout: string } = await exec(
+      chrome,
+      ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"), "--virtual-time-budget=12000", "--dump-dom", session.url],
+      { maxBuffer: 16 * 1024 * 1024, timeout: 35_000 },
+    );
+    assert.equal(stdout.match(/<title>([^<]*)<\/title>/)?.[1], expected);
+  }
   const saved: unknown = JSON.parse(await readFile(session.resultPath, "utf8"));
   const validated = validateReviewResultAgainstWorkspace(saved, workspace);
-  assert.equal(validated.comments.length, 1);
+  assert.equal(validated.comments.length, 2);
+  const span = validated.comments[1]?.anchor;
+  assert.ok(span?.kind === "text" && span.end_block_id && span.exact_quote.includes("\n\n"));
+  assert.equal(validated.comments[1]?.body, "跨段意见");
   const anchor = validated.comments[0]?.anchor;
   assert.ok(anchor && anchor.kind === "text" && anchor.end_block_id && anchor.end_block_id !== anchor.block_id);
   assert.ok(anchor.exact_quote.includes("β_0"));
 });
+
+// Drive Chrome's native selection and focus defaults, which dispatchEvent cannot exercise.
+for (const width of [1280, 390]) {
+  void test(`real drag, reflow and keyboard activation at ${width}px`, { timeout: 25000 }, async (t) => {
+    const chrome = await chromeBinary();
+    if (!chrome) {
+      assert.notEqual(process.env.REQUIRE_REVIEW_BROWSER, "1");
+      return t.skip("No installed Chrome");
+    }
+    const root = await mkdtemp(path.join(tmpdir(), "rs-selection-"));
+    const workspace = reviewWorkspacePreviewSamples().empty;
+    const block = workspace.document.blocks[1]!;
+    block.text = "First sentence words repeated across the manuscript, selecting lines and reading. ".repeat(6);
+    block.runs = [{ text: block.text, marks: [] }];
+    const assetPath = path.resolve("review-workspace/index.html");
+    let url: string;
+    if (width === 390) {
+      await mkdir(path.join(root, "review"));
+      const workspacePath = path.join(root, "review", "workspace.json");
+      await writeFile(workspacePath, JSON.stringify(workspace));
+      const session = await startReviewSession({ projectRoot: root, workspacePath, assetPath, scope: "local" });
+      t.after(() => session.close());
+      url = session.url;
+    } else {
+      const page = path.join(root, "offline.html");
+      const bridge = `<script>window.researchspecReviewSession = {workspace:${JSON.stringify(workspace)}, uuid: () => crypto.randomUUID()}</script>`;
+      await writeFile(page, (await readFile(assetPath, "utf8")).replace("<script>", () => bridge + "<script>"));
+      url = pathToFileURL(page).href;
+    }
+    const browser = spawn(chrome, ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run",
+      "--remote-debugging-port=0", "--user-data-dir=" + path.join(root, "profile"), "about:blank"], { stdio: "ignore" });
+    t.after(() => { browser.kill(); });
+    const portFile = path.join(root, "profile", "DevToolsActivePort");
+    let port = "";
+    for (let n = 0; n < 100 && !port; n++) {
+      await delay(50);
+      port = (await readFile(portFile, "utf8").catch(() => "")).split("\n")[0]!;
+    }
+    assert.ok(port, "Chrome debugging port available");
+    const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json() as { type: string; webSocketDebuggerUrl: string }[];
+    const socket = new WebSocket(pages.find(page => page.type === "page")!.webSocketDebuggerUrl);
+    t.after(() => socket.close());
+    await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+    let id = 0;
+    // Commands are serialized. Ignore unsolicited page events.
+    function send(method: string, params: object) {
+      return new Promise<unknown>((resolve, reject) => {
+        socket.onmessage = event => {
+          const message = JSON.parse(String(event.data));
+          if (message.id !== id) return;
+          if (message.error || message.result.exceptionDetails) reject(new Error(JSON.stringify(message)));
+          else resolve(message.result.result?.value);
+        };
+        socket.send(JSON.stringify({ id: ++id, method, params }));
+      });
+    }
+    const evaluate = (expression: string) => send("Runtime.evaluate", { expression, returnByValue: true });
+    const until = async (expression: string) => {
+      for (let i = 0; i < 80; i++) {
+        if (await evaluate(expression)) return;
+        await delay(40);
+      }
+      assert.fail("Timed out waiting for " + expression);
+    };
+    const mouse = (type: string, point: object) => send("Input.dispatchMouseEvent",
+      { type, ...point, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
+    const key = async (key: string, windowsVirtualKeyCode: number, modifiers = 0) => {
+      for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", {
+        type, key, code: key, windowsVirtualKeyCode, modifiers, text: key === "Enter" && type === "keyDown" ? "\r" : undefined,
+      });
+    };
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 820, mobile: width === 390, deviceScaleFactor: 1 });
+    await send("Page.navigate", { url });
+    await until("!!document.querySelector('#paper p[data-text-target]')");
+    await evaluate(`
+      window.p = document.querySelector('#paper p[data-text-target]');
+      window.action = document.getElementById('selection-action');
+      window.nearFocus = () => {
+        const r = getSelection().getRangeAt(0).getClientRects()[0];
+        const b = action.getBoundingClientRect();
+        return action.checkVisibility({visibilityProperty:true}) && b.left >= 0 && b.right <= innerWidth &&
+          b.top >= 0 && b.bottom <= innerHeight && Math.abs(b.top - r.top) < 60;
+      };
+      window.point = i => {
+        const node = document.createTreeWalker(p, NodeFilter.SHOW_TEXT).nextNode();
+        const range = new Range();
+        range.setStart(node, i);
+        range.setEnd(node, i+1);
+        const rect = range.getBoundingClientRect();
+        return {x: rect.left+1, y: rect.top+rect.height/2};
+      }; void 0`);
+    const start = await evaluate("point(4)") as {x: number; y: number};
+    const end = await evaluate(width === 390 ? "point(65)" : "point(210)") as {x: number; y: number};
+    assert.ok(end.y > start.y);
+    await mouse("mousePressed", end);
+    await mouse("mouseMoved", start);
+    await mouse("mouseReleased", start);
+    await until("!getSelection().isCollapsed && nearFocus()");
+    await evaluate("p.style.fontFamily = 'MissingReviewFont, monospace'; void 0");
+    await until("nearFocus()");
+    if (width === 1280) {
+      const outside = await evaluate("document.getElementById('paper').getBoundingClientRect().right + 8") as number;
+      assert.ok(outside < width);
+      const release = { x: outside, y: start.y };
+      await mouse("mousePressed", start);
+      await mouse("mouseMoved", release);
+      await mouse("mouseReleased", release);
+      await until("!action.hidden && !getSelection().isCollapsed");
+      const previous = await evaluate("getSelection().toString()");
+      await key("ArrowRight", 39, 8);
+      await until(`getSelection().toString() !== ${JSON.stringify(previous)}`);
+    }
+    const quote = await evaluate("getSelection().toString()");
+    await key("Tab", 9);
+    await until("document.activeElement === action");
+    await evaluate("getSelection().removeAllRanges()");
+    if (width === 390) {
+      await key("Tab", 9);
+      await until("document.activeElement.id === 'selection-discuss'");
+      await key("Enter", 13);
+      await until("!!document.getElementById('discussion-question')");
+      assert.equal(await evaluate("document.querySelector('.discussion-source').textContent.includes(" + JSON.stringify(quote) + ")"), true);
+    } else {
+      await key("Enter", 13);
+      await until("document.querySelectorAll('#composer').length === 1");
+      assert.equal(await evaluate("document.getElementById('excerpt').textContent"), quote);
+      await key("Escape", 27);
+      await until("!document.getElementById('composer') && action.hidden");
+    }
+  });
+}

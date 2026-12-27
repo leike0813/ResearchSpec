@@ -231,6 +231,7 @@ export function reviewBlocksFromMarkdown(source: string, sourcePath: string, ima
   const state: FlowState = { nextFlow: 0, nextTable: 0 };
   const extracted = extractMarkdownFootnotes(source);
   const tokens = markdown.parse(extracted.source, {});
+  let listDepth = 0;
   let kind: BlockKind | null = null;
   let level: number | null = null;
   let tableId: number | null = null;
@@ -239,6 +240,8 @@ export function reviewBlocksFromMarkdown(source: string, sourcePath: string, ima
   let inHeader = false;
   let tableCell: TableCell | undefined;
   for (const token of tokens) {
+    if (token.type === "list_item_open") { listDepth++; continue; }
+    if (token.type === "list_item_close") { listDepth--; continue; }
     if (token.type === "table_open") { tableId = state.nextTable++; tableRow = -1; tableColumn = 0; inHeader = false; continue; }
     if (token.type === "thead_open") { inHeader = true; continue; }
     if (token.type === "tbody_open" || token.type === "thead_close") { inHeader = false; continue; }
@@ -259,7 +262,11 @@ export function reviewBlocksFromMarkdown(source: string, sourcePath: string, ima
       blocks.push(block(nextId(blocks), "formula", token.content, sourcePath, { display: true, mathml: safe.mathml, note: safe.note }));
       continue;
     }
-    if (token.type === "inline" && kind) emitPieces(state, blocks, markdownInline(token.children ?? []), kind, sourcePath, imageIds, imageBase, level, kind === "table-cell" ? tableCell : undefined);
+    if (token.type === "inline" && kind) {
+      const first = blocks.length;
+      emitPieces(state, blocks, markdownInline(token.children ?? []), kind, sourcePath, imageIds, imageBase, level, kind === "table-cell" ? tableCell : undefined);
+      if (listDepth) for (let i = first; i < blocks.length; i++) blocks[i].list_item = true;
+    }
   }
   for (const item of extracted.footnotes) blocks.push(block(nextId(blocks), "footnote", `${item.id}: ${item.text}`, sourcePath));
   if (blocks.length === 0) blocks.push(block("b1", "raw-source", source, sourcePath, { note: "未能解析正文" }));
@@ -344,7 +351,11 @@ export function reviewBlocksFromPandocAst(ast: unknown, sourcePath: string, imag
     if (node.t === "CodeBlock") { blocks.push(block(nextId(blocks), "code", asString(value[1]), sourcePath, { table })); return; }
     if (node.t === "RawBlock") { blocks.push(block(nextId(blocks), "raw-source", asString(value[1]), sourcePath, { note: "原始内容", table })); return; }
     if (node.t === "Table") { walkTable(value); return; }
+    const first = blocks.length;
     for (const child of value) walk(child, table);
+    if (node.t === "OrderedList" || node.t === "BulletList" || node.t === "DefinitionList") {
+      for (let i = first; i < blocks.length; i++) blocks[i].list_item = true;
+    }
   };
   const walkTable = (value: unknown[]) => {
     const tableId = state.nextTable++;

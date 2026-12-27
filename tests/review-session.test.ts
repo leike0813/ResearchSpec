@@ -21,7 +21,7 @@ async function fixture(revisionMaster = false) {
   await mkdir(dir, { recursive: true });
   const generic = assembleReviewWorkspace({
     frozen: { workspace_id: "review", entry_path: "paper.md", files: [{ path: "paper.md", sha256: "a".repeat(64) }], capture_limitations: [] },
-    format: "markdown", adapter: "annotation-intake", title: "Review", blocks: reviewBlocksFromMarkdown("# Review\n\nVisible selection text.\n", "paper.md"),
+    format: "markdown", adapter: "annotation-intake", title: "Review", blocks: reviewBlocksFromMarkdown("# Review\n\nVisible selection text.\n\nSecond paragraph.\n", "paper.md"),
   });
   const revision = revisionMasterFixture();
   const workspace = revisionMaster ? revision : generic;
@@ -70,8 +70,9 @@ void test("discussion authenticates separate roles, retries one frozen question 
   const state = { action: "state", after: 0 };
   assert.equal(f.workspace.schema_version, "2");
   const block = f.workspace.document.blocks[1];
-  const anchor = { kind: "text", snapshot_id: f.workspace.snapshot_id, block_id: block.id,
-    start: 0, end: 7, exact_quote: "Visible", prefix: "", suffix: "" };
+  const second = f.workspace.document.blocks[2];
+  const anchor = { kind: "text", snapshot_id: f.workspace.snapshot_id, block_id: block.id, end_block_id: second.id,
+    start: 8, end: 6, exact_quote: "selection text.\n\nSecond", prefix: "Visible ", suffix: " paragraph." };
   const ask = { action: "ask", id: randomUUID(), question: "Explain this.", anchor };
   assert.equal((await f.discuss(wait, "discussion-agent")).status, 403);
   assert.equal((await f.discuss({ ...ask, anchor: { ...anchor, exact_quote: "Changed" } })).status, 400);
@@ -81,7 +82,7 @@ void test("discussion authenticates separate roles, retries one frozen question 
   assert.equal((await f.discuss({ ...ask, question: "Conflict" })).status, 409);
   assert.equal((await f.discuss({ ...ask, id: randomUUID() })).status, 409);
   const event = await question;
-  assert.equal(event.paragraph, block.text);
+  assert.equal(event.paragraph, block.text + "\n\n" + second.text);
   assert.deepEqual(await agent(wait), event);
   const reply = { action: "reply", id: event.id, answer: "A suggestion" };
   await assert.rejects(agent({ ...reply, id: ask.id }));

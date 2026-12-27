@@ -23,6 +23,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   expandAnchorToBlockSlices,
+  getFlowGroup,
   isFlowInlineAtomic,
   makeFlowTextAnchor,
   makeWholeFlowTextAnchor,
@@ -47,7 +48,7 @@ import { AnnotationRail } from "./AnnotationRail";
 import { DiscussionPanel } from "./DiscussionPanel";
 import { useDiscussion, type DiscussionTarget } from "./discussion";
 import type { RenderedMark } from "./BlockView";
-import { rangeForTextAnchor, rangeOffset } from "./dom-range";
+import { rangeForTextAnchor, rangeOffset, selectionRect } from "./dom-range";
 import { InfoDialog } from "./InfoDialog";
 import { PaperReader } from "./PaperReader";
 import { RangeHandles } from "./RangeHandles";
@@ -220,7 +221,7 @@ export function App() {
 
   const startDiscussion = useCallback((anchor: CommentAnchor, annotation?: string) => {
     if (!workspace) return;
-    setTarget({ anchor, annotation, ...discussionContext(workspace.document, anchor.block_id) });
+    setTarget({ anchor, annotation, ...discussionContext(workspace.document, anchor) });
     setPendingSelection(null);
     window.getSelection()?.removeAllRanges();
     setDiscussing(true);
@@ -235,12 +236,18 @@ export function App() {
       ?? makeWholeAnchor(block, workspace.snapshot_id));
   }, [indexes, workspace, startDiscussion]);
 
-  const discussSelection = useCallback(() => {
-    if (!pendingSelection || !workspace) return;
-    const { startBlockId, start, endBlockId, end } = pendingSelection;
-    const anchor = makeFlowTextAnchor(workspace.document.blocks, startBlockId, start, endBlockId, end, workspace.snapshot_id);
-    if (anchor) startDiscussion(anchor);
-  }, [pendingSelection, workspace, startDiscussion]);
+  const activateSelection = useCallback((discuss = false) => {
+    const state = useV2Store.getState();
+    if (!pendingSelection || pendingSelection !== state.pendingSelection || !state.workspace) return;
+    const { anchor, workspaceId } = pendingSelection;
+    setPendingSelection(null);
+    window.getSelection()?.removeAllRanges();
+    if (state.workspace.workspace_id !== workspaceId ||
+        !isDraftAnchorUsable(anchor, state.workspace)) return;
+    if (state.composer?.reselecting) setComposerAnchor(anchor);
+    else if (discuss) startDiscussion(anchor);
+    else openComposerForText(anchor);
+  }, [pendingSelection, setPendingSelection, setComposerAnchor, startDiscussion, openComposerForText]);
 
   const discussEntry = useCallback((entry: (typeof allEntries)[number]) => {
     if (!entry.location || !workspace) return;
@@ -427,12 +434,15 @@ export function App() {
     [shownEntries, activeId, activateAnnotation],
   );
 
-  // Selection capture & selectionchange cleanup (supports single-block and same-flow spans across inline math/citations)
-  const captureSelection = useCallback(() => {
+  const captureSelection = useCallback((touch: boolean, reportInvalid: boolean) => {
     const state = useV2Store.getState();
-    if (!state.workspace || !state.indexes) return;
+    if (!state.workspace || !state.indexes || (state.composer && !state.composer.reselecting)) return;
     const selection = window.getSelection();
-    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+    if (!selection || selection.isCollapsed || selection.rangeCount !== 1) {
+      if (!document.activeElement?.closest("#selection-action, .selection-toolbar")) setPendingSelection(null);
+      return;
+    }
+    if (!paperRef.current?.contains(selection.anchorNode) || !paperRef.current.contains(selection.focusNode)) {
       setPendingSelection(null);
       return;
     }
@@ -455,13 +465,13 @@ export function App() {
     const endWrap = resolveWrap(range.endContainer, range.endOffset, true);
     if (!startWrap || !endWrap) {
       setPendingSelection(null);
-      notifyToast("选区跨越了不同内容块，请在单个段落或单元格内选择。");
+      if (reportInvalid) notifyToast("选区跨越了不相邻的正文或不同对象，请分别批注。");
       return;
     }
 
     const startBlock = state.indexes.blockMap.get(startWrap.dataset.blockId ?? "");
     const endBlock = state.indexes.blockMap.get(endWrap.dataset.blockId ?? "");
-    if (!startBlock || !endBlock) return;
+    if (!startBlock || !endBlock) return setPendingSelection(null);
 
     const computeOffsetInWrap = (wrap: HTMLElement, block: ReviewBlock, container: Node, offset: number, isEnd: boolean): number => {
       if (isFlowInlineAtomic(block)) return isEnd ? block.text.length : 0;
@@ -473,7 +483,7 @@ export function App() {
 
     if (startBlock.id === endBlock.id && WHOLE_KINDS.has(startBlock.kind) && !isFlowInlineAtomic(startBlock)) {
       setPendingSelection(null);
-      notifyToast("公式、图片和引用请点击对象进行整体批注。");
+      if (reportInvalid) notifyToast("公式、图片和引用请点击对象进行整体批注。");
       return;
     }
 
@@ -486,57 +496,77 @@ export function App() {
       endBlock.id,
       last,
       state.workspace.snapshot_id,
+      { allowAdjacentParagraphs: true, document: state.workspace.document },
     );
 
-    if (!anchor) {
+    // Paired rows can interleave another side or omit unchanged paragraphs.
+    const crossesSides = state.showComparison && startWrap.closest(".compare-side") !== endWrap.closest(".compare-side");
+    if (!anchor || crossesSides) {
       setPendingSelection(null);
-      if (startBlock.id !== endBlock.id) {
-        notifyToast("选区跨越了不同内容块，请在单个段落或单元格内选择。");
+      if (reportInvalid && startBlock.id !== endBlock.id) {
+        notifyToast("选区跨越了不相邻的正文或不同对象，请分别批注。");
       }
       return;
     }
-
-    if (state.composer) {
-      setPendingSelection(null);
-      if (state.composer.reselecting) {
-        setComposerAnchor(anchor, true);
-      }
-      return;
-    }
-    setPendingSelection({
-      startBlockId: anchor.block_id,
-      start: anchor.start,
-      endBlockId: anchor.end_block_id ?? anchor.block_id,
-      end: anchor.end,
-    });
-  }, [setPendingSelection, setComposerAnchor]);
+    const backwards = selection.focusNode === range.startContainer && selection.focusOffset === range.startOffset;
+    const previous = state.pendingSelection;
+    if (previous && previous.backwards === backwards && previous.touch === touch &&
+        previous.anchor.block_id === anchor.block_id && previous.anchor.end_block_id === anchor.end_block_id &&
+        previous.anchor.start === anchor.start && previous.anchor.end === anchor.end) return;
+    setPendingSelection({ workspaceId: state.workspace.workspace_id, anchor, backwards, touch });
+  }, [setPendingSelection]);
 
   useEffect(() => {
-    const onSelectionChange = () => {
-      const sel = window.getSelection();
-      if (isNarrow && sel && !sel.isCollapsed && paperRef.current?.contains(sel.anchorNode)) {
-        const st = useV2Store.getState();
-        if (!st.composer || st.composer.reselecting) captureSelection();
-      }
-      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
-        if (!document.activeElement?.closest("#selection-action, .selection-toolbar")) {
-          setPendingSelection(null);
-        }
+    let pointer: number | null = null;
+    let touch = false;
+    const controls = "#selection-action, .selection-toolbar";
+    const onDown = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      const target = event.target as Element;
+      if (target.closest(controls + ", .rs-grip, #plus, #minus, #zoom")) return;
+      setPendingSelection(null);
+      if (paperRef.current?.contains(target) && !target.closest("button")) {
+        pointer = event.pointerId;
+        touch = event.pointerType === "touch" || event.pointerType === "pen";
       }
     };
-    const onDocClick = (event: MouseEvent) => {
-      const target = event.target as Element | null;
-      if (useV2Store.getState().pendingSelection && !target?.closest("#selection-action, .selection-toolbar, [data-text-target], [data-block-wrap]")) {
+    const onUp = (event: PointerEvent) => {
+      if (pointer !== event.pointerId) return;
+      pointer = null;
+      if (event.type === "pointercancel") {
+        window.getSelection()?.removeAllRanges();
         setPendingSelection(null);
+      } else if (touch || !paperRef.current?.contains(event.target as Node)) captureSelection(touch, true);
+    };
+    const onChange = () => {
+      if (pointer === null) captureSelection(touch, false);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.shiftKey && /^(Arrow|Home|End|Page)/.test(event.key)) {
+        touch = false;
+        captureSelection(false, true);
       }
     };
-    document.addEventListener("selectionchange", onSelectionChange);
-    document.addEventListener("click", onDocClick);
-    return () => {
-      document.removeEventListener("selectionchange", onSelectionChange);
-      document.removeEventListener("click", onDocClick);
+    const onMouseUp = (event: MouseEvent) => {
+      if (!touch && paperRef.current?.contains(event.target as Node) && !(event.target as Element).closest("button")) {
+        captureSelection(false, true);
+      }
     };
-  }, [isNarrow, captureSelection, setPendingSelection]);
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("pointerup", onUp, true);
+    document.addEventListener("pointercancel", onUp, true);
+    document.addEventListener("selectionchange", onChange);
+    document.addEventListener("mouseup", onMouseUp);
+    document.addEventListener("keyup", onKeyUp);
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("pointerup", onUp, true);
+      document.removeEventListener("pointercancel", onUp, true);
+      document.removeEventListener("selectionchange", onChange);
+      document.removeEventListener("mouseup", onMouseUp);
+      document.removeEventListener("keyup", onKeyUp);
+    };
+  }, [workspace, captureSelection, setPendingSelection]);
 
   // Global keyboard shortcuts
   useEffect(() => {
@@ -544,6 +574,16 @@ export function App() {
       if (infoOpen || shortcutsOpen || imageModal || formulaSourceBlockId || confirmEnd || event.isComposing) return;
       const target = event.target as HTMLElement | null;
       const inInput = Boolean(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable));
+
+      if (event.key === "Tab" && !event.shiftKey && pendingSelection && !inInput &&
+          (target === document.body || paperRef.current?.contains(target))) {
+        const action = document.getElementById("selection-action");
+        if (action?.getClientRects().length && getComputedStyle(action).visibility !== "hidden") {
+          event.preventDefault();
+          action.focus({ preventScroll: true });
+        }
+        return;
+      }
 
       if (event.key === "Escape") {
         if (discussing && target?.closest(".rs-right-pane")) {
@@ -556,7 +596,10 @@ export function App() {
         }
         if (composer) {
           event.preventDefault();
-          closeComposer(true);
+          window.getSelection()?.removeAllRanges();
+          setPendingSelection(null);
+          if (composer.reselecting) setComposerReselecting(false);
+          else closeComposer(true);
           return;
         }
         if (menuState.open) {
@@ -596,7 +639,7 @@ export function App() {
         requestAnimationFrame(() => cardSearchInputRef.current?.focus());
       } else if (canDiscuss && event.key.toLowerCase() === "d") {
         const id = target?.closest<HTMLElement>("[data-block-wrap]")?.dataset.blockId;
-        if (pendingSelection) discussSelection();
+        if (pendingSelection) activateSelection(true);
         else if (id) discussBlock(id);
       } else if (event.key === "?") {
         event.preventDefault();
@@ -619,7 +662,7 @@ export function App() {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [
-    confirmEnd, discussing, chat.target, canDiscuss, discussBlock, discussSelection,
+    confirmEnd, discussing, chat.target, canDiscuss, discussBlock, activateSelection, setComposerReselecting,
     infoOpen,
     shortcutsOpen,
     imageModal,
@@ -707,25 +750,12 @@ export function App() {
 
   // Virtual reference rects for Floating UI
   const getSelectionRect = useCallback((): DOMRect | null => {
-    if (!pendingSelection || !indexes || !workspace) return null;
-    const anchor = makeFlowTextAnchor(
-      workspace.document.blocks,
-      pendingSelection.startBlockId,
-      pendingSelection.start,
-      pendingSelection.endBlockId,
-      pendingSelection.end,
-      workspace.snapshot_id,
-    );
-    if (anchor) {
-      try {
-        const r = rangeForTextAnchor(getBlockWrap, indexes.blockMap, anchor);
-        if (r) return r.getBoundingClientRect();
-      } catch {
-        /* fallback */
-      }
-    }
-    return getBlockWrap(pendingSelection.startBlockId)?.getBoundingClientRect() ?? null;
-  }, [pendingSelection, indexes, workspace, getBlockWrap]);
+    const reader = scrollRef.current;
+    if (!pendingSelection || !indexes || !reader) return null;
+    const { anchor, backwards, touch } = pendingSelection;
+    const range = rangeForTextAnchor(getBlockWrap, indexes.blockMap, anchor);
+    return range && selectionRect(range, reader, backwards, touch);
+  }, [pendingSelection, indexes, getBlockWrap]);
 
   const getComposerRect = useCallback((): DOMRect | null => {
     if (!composer || !indexes) return null;
@@ -769,7 +799,10 @@ export function App() {
   const isFocusMode = !leftOpen && !isNarrow;
 
   const composerBlock = composer && indexes ? indexes.blockMap.get(composer.anchor.block_id) : null;
-  const composerValid = Boolean(composer && workspace && isDraftAnchorUsable(composer.anchor, workspace.document.blocks, workspace.snapshot_id));
+  const endBlockId = composer?.anchor.kind === "text" && composer.anchor.end_block_id;
+  const multiParagraph = Boolean(workspace && composerBlock && endBlockId &&
+    !getFlowGroup(workspace.document.blocks, composerBlock.id).some(block => block.id === endBlockId));
+  const composerValid = Boolean(composer && workspace && isDraftAnchorUsable(composer.anchor, workspace));
   const composerSectionLabel =
     composerBlock && indexes
       ? (indexes.blockMap.get(indexes.sections.get(composerBlock.id) ?? "")?.text ?? composerBlock.kind)
@@ -1006,7 +1039,6 @@ export function App() {
                 if (prevY !== null && scrollRef.current) scrollRef.current.scrollTop = prevY;
               }}
               onScroll={updateScrollTracking}
-              onCaptureSelection={captureSelection}
               onAddWhole={openComposerForWhole}
               onDiscussBlock={canDiscuss ? discussBlock : undefined}
               onOpenMarks={handleOpenMarks}
@@ -1087,27 +1119,27 @@ export function App() {
 
       <FloatingSelectionBar
         id="selection-action"
-        onDiscuss={canDiscuss ? discussSelection : undefined}
-        open={Boolean(pendingSelection && !composer)}
+        contextElement={paperRef.current}
+        label={composer?.reselecting ? "确认范围" : "添加批注"}
+        onDiscuss={canDiscuss && !composer?.reselecting ? () => activateSelection(true) : undefined}
+        open={Boolean(pendingSelection && (!composer || composer.reselecting) && !(isNarrow && (leftOpen || rightOpen)))}
         getReferenceRect={getSelectionRect}
-        onActivate={() => {
-          if (pendingSelection) {
-            openComposerForText(
-              pendingSelection.startBlockId,
-              pendingSelection.start,
-              pendingSelection.endBlockId,
-              pendingSelection.end,
-            );
-          }
-        }}
+        onActivate={() => activateSelection()}
         onBlurEmpty={() => {
           const sel = window.getSelection();
           if (!sel || sel.isCollapsed || sel.rangeCount === 0) setPendingSelection(null);
         }}
       />
 
+      {composer?.reselecting && (
+        <button type="button" className="btn btn-surface cancel-reselect" onClick={() => {
+          window.getSelection()?.removeAllRanges();
+          setPendingSelection(null);
+          setComposerReselecting(false);
+        }}>取消重选</button>
+      )}
       <FloatingComposer
-        open={Boolean(composer)}
+        open={Boolean(composer && !composer.reselecting)}
         locationLabel={composerSectionLabel}
         quote={composer?.anchor.exact_quote ?? ""}
         body={composer?.body ?? ""}
@@ -1116,15 +1148,13 @@ export function App() {
           composer && composerBlock
             ? {
                 visible: !WHOLE_KINDS.has(composerBlock.kind) || composer.anchor.kind === "text",
-                statusText: composer.reselecting
-                  ? "请在单个段落内重新划选文字"
-                  : composerValid
+                statusText: composerValid
                     ? composer.anchor.kind === "whole"
                       ? `整段 · ${composer.anchor.exact_quote.length} 字`
                       : `选区 · ${composer.anchor.exact_quote.length} 字`
                     : "范围无效",
-                showDragTip: composer.anchor.kind === "text" && !composer.reselecting,
-                canWhole:
+                showDragTip: composer.anchor.kind === "text" && !multiParagraph,
+                canWhole: !multiParagraph &&
                   composer.anchor.kind !== "whole" &&
                   !(
                     workspace &&
@@ -1140,8 +1170,9 @@ export function App() {
                   setComposerAnchor(wholeFlow ?? makeWholeAnchor(composerBlock, workspace.snapshot_id), true);
                 },
                 onReselect: () => {
+                  window.getSelection()?.removeAllRanges();
                   setComposerReselecting(true);
-                  notifyToast("请在正文段落内重新划选文字。");
+                  notifyToast("重新划选正文后，点击「确认范围」。");
                 },
                 onReset: () => setComposerAnchor(composer.originalAnchor, true),
               }
@@ -1159,7 +1190,7 @@ export function App() {
         }}
       />
 
-      <RangeHandles getBlockWrap={getBlockWrap} scrollContainer={scrollRef.current} />
+      <RangeHandles multiParagraph={multiParagraph} getBlockWrap={getBlockWrap} scrollContainer={scrollRef.current} />
 
       <FloatingOverlapMenu
         open={menuState.open}

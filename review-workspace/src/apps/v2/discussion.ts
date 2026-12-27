@@ -69,7 +69,7 @@ export function useDiscussion(workspace: ReviewWorkspaceV2 | null) {
         if (updates.length && old === saved.current) {
           const next = updates.map(({ask, ...times}) => ({
             id: ask.id, question: ask.question, ...times,
-            target: { anchor: ask.anchor, annotation: ask.annotation, ...discussionContext(workspace.document, ask.anchor.block_id) },
+            target: { anchor: ask.anchor, annotation: ask.annotation, ...discussionContext(workspace.document, ask.anchor) },
           }));
           saved.current = old.slice(0, after).concat(next);
           setTurns(saved.current);

@@ -25,7 +25,7 @@ export const DISPOSITIONS: readonly ReviewDisposition[] = ["pending", "include",
 const FORMAL_ACTIONS = ["none", "gate", "decision"] as const;
 const TARGET_KINDS = ["document", "section", "block", "quote", "locator"] as const;
 const WORKSPACE_KEYS = ["schema_version", "workspace_id", "snapshot_id", "adapter", "title", "source", "document", "assets", "items", "workflow"] as const;
-const BLOCK_KEYS = ["id", "kind", "text", "runs", "level", "source_path", "resource_id", "note", "flow", "table", "display", "mathml"] as const;
+const BLOCK_KEYS = ["id", "kind", "text", "runs", "level", "source_path", "resource_id", "note", "flow", "table", "display", "mathml", "list_item"] as const;
 const REQUIRED_BLOCK_KEYS = ["id", "kind", "text", "level", "source_path", "resource_id", "note"] as const;
 
 export const WHOLE_KINDS: ReadonlySet<string> = new Set(["formula", "image", "citation"]);
@@ -165,6 +165,7 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
       if (typeof block.kind !== "string" || !(BLOCK_KINDS as readonly string[]).includes(block.kind)) errors.push(`${p}.kind 不受支持。`);
       if (typeof block.text !== "string") errors.push(`${p}.text 必须是字符串。`);
       if (block.flow !== undefined && !validIndex(block.flow)) errors.push(`${p} 段落标识无效`);
+      if (block.list_item !== undefined && block.list_item !== true) errors.push(`${p} 列表标识无效`);
       if (block.table !== undefined) {
         const t = block.table;
         if (!isObject(t) || ![t.id, t.row, t.column].every(validIndex) || typeof t.header !== "boolean") {
@@ -480,14 +481,10 @@ export function makeWholeAnchor(block: ReviewBlock, snapshotId: string): WholeAn
   };
 }
 
-export function isDraftAnchorUsable(
-  anchor: unknown,
-  blocks: ReadonlyMap<string, ReviewBlock> | readonly ReviewBlock[],
-  snapshotId: string,
-): anchor is CommentAnchor {
+export function isDraftAnchorUsable(anchor: unknown, workspace: ReviewWorkspaceV2): anchor is CommentAnchor {
+  const { snapshot_id: snapshotId, document } = workspace;
   if (!isObject(anchor) || anchor.snapshot_id !== snapshotId || typeof anchor.block_id !== "string") return false;
-  const blockList: readonly ReviewBlock[] = blocks instanceof Map ? Array.from(blocks.values()) : (blocks as readonly ReviewBlock[]);
-  const block = blocks instanceof Map ? blocks.get(anchor.block_id) : blockList.find((b) => b.id === anchor.block_id);
+  const block = document.blocks.find(b => b.id === anchor.block_id);
   if (!block) return false;
   if (anchor.kind === "image") return isValidImageAnchor(anchor, block, snapshotId);
   if (anchor.kind === "whole") return anchor.exact_quote === block.text;
@@ -495,18 +492,12 @@ export function isDraftAnchorUsable(
   if (typeof anchor.start !== "number" || typeof anchor.end !== "number" || !isNonEmpty(anchor.exact_quote)) return false;
   if (typeof anchor.prefix !== "string" || typeof anchor.suffix !== "string") return false;
   if (anchor.end_block_id !== undefined && !isId(anchor.end_block_id)) return false;
-  return validateFlowTextAnchor(blockList, anchor as unknown as TextAnchor, snapshotId) === null;
+  return validateFlowTextAnchor(document.blocks, anchor as unknown as TextAnchor, snapshotId, { allowAdjacentParagraphs: true, document }) === null;
 }
 
-export function isUsableComment(
-  comment: unknown,
-  blocks: ReadonlyMap<string, ReviewBlock> | readonly ReviewBlock[],
-  snapshotId: string,
-): comment is UserComment {
-  if (!isObject(comment) || !isId(comment.comment_id) || comment.origin !== "user" || typeof comment.body !== "string") return false;
-  if (!isObject(comment.anchor) || !isId(comment.anchor.block_id) || typeof comment.anchor.exact_quote !== "string") return false;
-  if (comment.anchor.kind === "image" || comment.anchor.kind === "text") return isDraftAnchorUsable(comment.anchor, blocks, snapshotId);
-  return comment.anchor.kind === "whole";
+export function isUsableComment(comment: unknown, workspace: ReviewWorkspaceV2): comment is UserComment {
+  return isObject(comment) && isId(comment.comment_id) && comment.origin === "user" &&
+    typeof comment.body === "string" && isDraftAnchorUsable(comment.anchor, workspace);
 }
 
 export function buildResult(
@@ -551,6 +542,7 @@ function validateAnchor(
   blocks: Record<string, ReviewBlock>,
   blockList: readonly ReviewBlock[],
   snapshotId: string,
+  document: ReviewWorkspaceV2["document"],
   errors: string[],
 ): void {
   if (!isObject(anchor)) {
@@ -583,7 +575,7 @@ function validateAnchor(
     return;
   }
   if (anchor.kind === "text") {
-    const flowError = validateFlowTextAnchor(blockList, anchor as unknown as TextAnchor, snapshotId);
+    const flowError = validateFlowTextAnchor(blockList, anchor as unknown as TextAnchor, snapshotId, { allowAdjacentParagraphs: true, document });
     if (flowError) errors.push(`${path} ${flowError}`);
   } else {
     if (anchor.exact_quote !== block.text) errors.push(`${path} 整体批注文本必须等于块文本。`);
@@ -651,7 +643,7 @@ export function validateResult(result: unknown): ReviewResultV2 {
       else commentIds.push(comment.comment_id);
       if (comment.origin !== "user") errors.push(`${p}.origin 必须为 "user"。`);
       if (!isNonEmpty(comment.body)) errors.push(`${p}.body 必须是非空字符串。`);
-      validateAnchor(comment.anchor, `${p}.anchor`, blocks, workspace.document.blocks, workspace.snapshot_id, errors);
+      validateAnchor(comment.anchor, `${p}.anchor`, blocks, workspace.document.blocks, workspace.snapshot_id, workspace.document, errors);
     });
     if (new Set(commentIds).size !== commentIds.length) errors.push("comments 存在重复 comment_id。");
   }
