@@ -73,6 +73,16 @@ referenced by the manuscript inside the project and outside `researchspec/`.
 Pass included files and Revision Master images with `--source`. Inspect warnings
 before launch. Prepared offline HTML remains usable. Preparation returns the
 retained `workspace_path`, warnings and `session_args` and never starts a listener.
+For generic review, use `--continue-from PROJECT_RELATIVE_WORKSPACE_JSON` for
+an established manuscript across revisions, format changes or separate reviews.
+Use `--manuscript-spec` for an explicit initial binding to the current project's
+manuscript spec. Omit both for a new independent study. Retain the returned
+`manuscript` and project-relative workspace path in the applicable work record
+or handoff. Ask only about unresolved continuity. Never infer it from a title,
+digest or matching project template, or use it to grant access to history.
+Old v2 workspaces remain readable without an identity. Start tracking only
+on a new confirmed baseline. Revision Master retains its own task identity.
+
 The first `session_args` run plus `--scope local|lan [--address IP]` returns
 `review_ready` with `session_id`, `url`, `result_path`, `history_dir` and
 `cursor`. Pause or restart resumes the same fixed URL with

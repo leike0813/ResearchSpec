@@ -1,3 +1,4 @@
+import { STABLE_ID, STANDALONE_MANUSCRIPT_ID } from "../../../src/core/contracts/identifiers";
 import { validateFlowTextAnchor } from "./flow-anchor";
 import { isValidImageAnchor } from "./image-mark-math";
 import type {
@@ -106,8 +107,15 @@ function normalizeWorkspace(value: ReviewWorkspaceV2): ReviewWorkspaceV2 {
 export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
   const errors: string[] = [];
   if (!isObject(value)) throw new Error("工作区必须是一个 JSON 对象。");
-  rejectUnknown(value, WORKSPACE_KEYS, "workspace", errors);
+  rejectUnknown(value, [...WORKSPACE_KEYS, "manuscript"], "workspace", errors);
   requireKeys(value, WORKSPACE_KEYS, "workspace", errors);
+  if (value.manuscript !== undefined) {
+    if (!isObject(value.manuscript)) throw new Error("稿件引用必须是对象。");
+    rejectUnknown(value.manuscript, ["origin", "manuscript_id"], "manuscript", errors);
+    const { origin, manuscript_id: id } = value.manuscript;
+    if (typeof id !== "string" || !(origin === "spec" ? STABLE_ID.test(id) && !id.includes("..")
+      : origin === "standalone" && STANDALONE_MANUSCRIPT_ID.test(id))) errors.push("稿件来源或标识无效。");
+  }
   if (value.schema_version !== "2") errors.push('schema_version 必须为 "2"。');
   if (!isId(value.workspace_id)) errors.push("workspace_id 无效。");
   if (!isId(value.snapshot_id)) errors.push("snapshot_id 无效。");

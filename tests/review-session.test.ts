@@ -144,6 +144,10 @@ void test("session rejects altered snapshots, unexpected origins, paths and over
   const altered = structuredClone(body);
   altered.result.workspace.title = "Different candidate";
   assert.equal((await f.post(altered)).status, 400);
+  for (const manuscript of [undefined, { origin: "standalone", manuscript_id: "ms-" + randomUUID() }]) {
+    const result = { ...body.result, workspace: { ...body.result.workspace, manuscript } };
+    assert.equal((await f.post({ ...body, result })).status, 400);
+  }
   assert.equal((await fetch(f.session.url + "workspace.json")).status, 404);
   assert.equal((await fetch(f.session.url + "result?path=paper.md")).status, 404);
   assert.equal((await f.post({ ...body, padding: "x".repeat(64 * 1024 * 1024) })).status, 413);

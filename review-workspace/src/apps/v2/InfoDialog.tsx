@@ -53,6 +53,12 @@ export function InfoDialog({ open, onOpenChange }: InfoDialogProps) {
             </div>
             <div className="rs-dialog-body" style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "13px" }}>
               <div>
+                {workspace.manuscript && (
+                  <div style={{ marginBottom: 10 }}>
+                    <div className="rs-meta">稿件标识 · {workspace.manuscript.origin === "spec" ? "项目规格" : "独立稿件"}</div>
+                    <code style={{ userSelect: "all", overflowWrap: "anywhere" }}>{workspace.manuscript.manuscript_id}</code>
+                  </div>
+                )}
                 <div className="rs-meta">冻结快照</div>
                 <div>
                   <code>{workspace.snapshot_id}</code> · 已导出 {exportRevision} 次

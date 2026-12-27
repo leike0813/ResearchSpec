@@ -873,7 +873,7 @@ export function App() {
 
           <TooltipButton
             id="details"
-            className="icon-btn hide-narrow"
+            className="icon-btn"
             label="审阅信息"
             disabled={!workspace}
             onClick={() => setInfoOpen(true)}

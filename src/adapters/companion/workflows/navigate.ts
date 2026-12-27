@@ -1,6 +1,6 @@
 import type { CompanionWorkflowSource } from "../types.js";
 import { renderLiteratureSourcePolicyProjection } from "../../../literature-adapters/provider-policy.js";
-import { MANUSCRIPT_PREPARATION_GUIDANCE, REVIEW_DISCUSSION } from "../../../manuscript-guidance.js";
+import { MANUSCRIPT_PREPARATION_GUIDANCE, REVIEW_DISCUSSION, REVIEW_MANUSCRIPT } from "../../../manuscript-guidance.js";
 import { FILE_GUIDANCE } from "../../../procedures/file-guidance.js";
 
 export const ROUTING_GUIDANCE = "Choose by the requested deliverable. Keep bounded work standalone, even across sessions or Procedures. For a complete workflow, offer a matching graph and wait for explicit confirmation of its entry summary. Formal Gates, Decisions, parallel joins, child runs, revision rounds and audit state require a graph.";
@@ -197,8 +197,10 @@ Apply the review choice in Prepare Manuscript Work in standalone and graph tasks
 
 **Generic \`review-workspace.v2\`** (annotation-intake and paper-humanizer, including verified candidate comparison and article revision):
 
+${REVIEW_MANUSCRIPT}
+
 1. Run the returned \`prepare_args\` with the actual root and project-relative manuscript, or use \`node <prepare_tool_path> --help\` for JSON options. The generic preparation automatically embeds readable local images referenced by the manuscript; use \`--source FILE\` only for additional supporting files not resolved by it. Markdown, text, QMD, HTML, DOCX, PDF and LaTeX are supported. Use \`--format latex-project\` for projects. A plain manuscript needs no proposed edits. Add \`--candidate FILE\` only for an existing annotation set, or \`--plan FILE\` for humanization with optional \`--base FILE\` for a verified comparison. Use \`--inspect\` on each text to check block IDs for display locations or bilingual groups. Supply verified language tags and ordered rows via \`--alignment FILE\`. Ask when a translation or pairing is uncertain.
-2. Check warnings, unresolved media and raw source before launch. Ask separately before running project scripts, filters or computations and use a temporary copy if approved. Keep the returned \`workspace_path\`. Use the session steps below. The page autosaves its browser-local draft after a brief pause and every five seconds during continuous input, including annotation edits, uses compact paragraph spacing, supports reselecting or dragging a text boundary within one block, and offers point, rectangle, arrow and freehand marks on captured images. The offline page supports explicit download.
+2. Check warnings, unresolved media and raw source before launch. Ask separately before running project scripts, filters or computations and use a temporary copy if approved. Keep the returned \`workspace_path\`. Use the session steps below. The page autosaves its browser-local draft after a brief pause and every five seconds during continuous input, including annotation edits, uses compact paragraph spacing, supports confirmed reselection across adjacent prose and dragging boundaries within a paragraph, and offers point, rectangle, arrow and freehand marks on captured images. The offline page supports explicit download.
 3. For each explicit full submission validate the immutable \`history_path\` against the retained workspace. Keep drafts and failed submissions in the browser. Use the task grant and cursor rules below instead of asking again on restart.
 4. This protocol is frozen as a whole: compare every captured file with current source before applying feedback. If anything changed, show the differences and affected comments and ask how to proceed; if unchanged, locate comments by quote and context, asking when source placement is ambiguous. Translate accepted intent back into the owning annotation intake or paper-humanizer plan, then prepare a new workspace identity with no processed comments. Never treat browser state as semantic or workflow truth.
 

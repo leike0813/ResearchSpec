@@ -63,6 +63,22 @@ node "$PREPARE_TOOL" --entry main.tex --format latex-project --source methods.te
 失败时进程非零退出并在 stderr 输出 `review_error`、错误码和原因。若转换过程中出错，捕获目录中
 可能留有冻结的原件，不应将它当作审阅快照。
 
+#### 通用稿件身份
+
+新建通用工作区时，`review_prepared.manuscript`、`workspace.json` 顶层的 `manuscript`、完整结果的 `workspace.manuscript` 和 `inspectReviewHandoff` 的返回值一致。引用只包含 `origin` 和 `manuscript_id` 两个字段。
+
+| 准备方式 | 引用示例 | 核验依据 |
+| --- | --- | --- |
+| 首次独立准备，不附加身份参数 | `{"origin":"standalone","manuscript_id":"ms-20caafbb-23ff-4988-951b-e7edffdaf6ef"}` | 主机在组装时生成小写 UUID v4，前缀为 `ms-` |
+| `--manuscript-spec` | `{"origin":"spec","manuscript_id":"manuscript"}` | 读取当前项目 `researchspec/specs/manuscript.yaml`，按 `ManuscriptSpecV2Schema` 校验。标识沿用 `StableIdSchema`，首字符为 ASCII 字母或数字，其余可含点、下划线和短横线，禁止连续两点 |
+| `--continue-from work/reviews/<id>/workspace.json` | 原样继承前驱的两个字段 | 主机只读取明确给出的项目相对路径，校验保留的 v2 工作区。改名、转换格式和另开审阅均可沿用 |
+
+在受信任的项目根内按来源类别和完整标识核对，不能据同名文件、相同内容、模板 ID 或导入文件自行认定项目关系。双语稿与候选稿的引用描述本次主稿，各侧保留原文件与区块证据。独立稿后续关联规格时，在已有工作记录说明关系，接续仍用原工作区。程序调用可将 `resolveManuscriptReference(projectRoot, { continueFrom })` 返回的引用作为 `manuscriptRef` 传给组装函数或通用适配器。
+
+两个身份参数互斥，均不用于 `--inspect` 或 Revision Master 的 `--context`。参数冲突、越界或符号链接、规格无效、前驱损坏或缺少身份都会在冻结前返回 `review_error`。路径错误沿用 `boundary_*` 或文件系统错误码，普通参数及契约错误为 `review_preparation_failed`，依据具体原因处理，不能自动改走首次分配。旧 v2 允许缺省该字段，导出保留缺省。作者确认开启追踪后仅在新冻结件建立身份。
+
+内容摘要仍取自 `source`、`document`、`assets`。接收端比对完整保留件，身份被增删或替换时拒收且不写结果。稿件身份不决定草稿键、历史访问、源文件新鲜度、批注位置、会话授权或 Graph 决定。
+
 | 用途 | 参数 | 输入约定 |
 | --- | --- | --- |
 | 只供作者批注 | `--entry FILE` | 可不提供任何 Agent 项 |

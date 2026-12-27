@@ -6,6 +6,7 @@ import { compareReviewSources, readFrozenSource, type FrozenSourceSet } from "./
 import { validateReviewResultAgainstWorkspace, type ReviewWorkspaceV2 } from "./v2.js";
 
 export interface ReviewHandoffCheck {
+  manuscript?: ReviewWorkspaceV2["manuscript"];
   status: "ready" | "source-changed" | "needs-location";
   changed_files: Array<{ path: string; status: "changed" | "missing"; frozen_text: string | null; current_text: string | null }>;
   affected_comment_ids: string[];
@@ -26,6 +27,7 @@ export async function inspectReviewHandoff(input: {
 }): Promise<ReviewHandoffCheck> {
   const result = validateReviewResultAgainstWorkspace(input.result, input.retainedWorkspace);
   const workspace = result.workspace;
+  const identity = workspace.manuscript ? { manuscript: workspace.manuscript } : {};
   if (input.frozen.workspace_id !== workspace.workspace_id || input.frozen.entry_path !== workspace.source.entry_path || JSON.stringify(input.frozen.files) !== JSON.stringify(workspace.source.files)) {
     throw new Error("Retained frozen source manifest does not match the review workspace.");
   }
@@ -40,6 +42,7 @@ export async function inspectReviewHandoff(input: {
     return { path: item.path, status: item.status, frozen_text: textOrNull(frozen), current_text: current ? textOrNull(current) : null };
   }));
   if (changedFiles.length > 0) return {
+    ...identity,
     status: "source-changed", changed_files: changedFiles,
     affected_comment_ids: result.comments.map((comment) => comment.comment_id),
     ambiguous_comment_ids: [], capture_limitations: input.frozen.capture_limitations,
@@ -57,6 +60,7 @@ export async function inspectReviewHandoff(input: {
     if (source.includes(context) && source.split(context).length > 2) ambiguous.push(comment.comment_id);
   }
   return {
+    ...identity,
     status: ambiguous.length > 0 || input.frozen.capture_limitations.length > 0 ? "needs-location" : "ready",
     changed_files: [], affected_comment_ids: [], ambiguous_comment_ids: ambiguous,
     capture_limitations: input.frozen.capture_limitations,

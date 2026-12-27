@@ -186,6 +186,7 @@ export function reviewWorkspacePreviewSamples(): Record<ReviewPreviewCase, Revie
     const annotationIds = ["A-001", "A-002", "A-003", "A-004", "A-005", "A-006"];
     const annotationPhrases = ["横断面设计", "没有收集夜间噪声", "部分跨越零", "没有完成预注册", "可推广性", "图 1（虚构样稿）"];
     cases[articleId] = annotationCandidateReviewWorkspaceV2({
+      manuscriptRef: { origin: "spec", manuscript_id: "preview-article" },
       workspaceId: `preview-${articleId}`, title: raw ? "文章修订 · 来源回退" : "文章修订 · 排版审阅", manuscript: { path: "paper.md", content: article },
       frozen: frozen(articleId, "paper.md", { "paper.md": article, [imagePath]: png }),
       blocks: articleBlocks, assets: raw ? [] : [imageAsset],
@@ -202,6 +203,7 @@ export function reviewWorkspacePreviewSamples(): Record<ReviewPreviewCase, Revie
     const phrases = ["显著改善", "没有测量轮班工作", "没有完成夜间噪声", "适用于所有城市人群"];
     const locations = plan.items.map((item, index) => place(baseBlocks, item.item_id, phrases[index]));
     cases[planId] = paperHumanizerReviewWorkspaceV2({
+      manuscriptRef: { origin: "spec", manuscript_id: "preview-humanizer" },
       workspaceId: `preview-${planId}`, title: raw ? "语言润色方案 · 来源回退" : "语言润色方案 · 排版审阅", selector: "gate:preview/plan", formalAction: "gate",
       manuscript: { path: "base.qmd", content: base, format: "quarto" }, frozen: frozen(planId, "base.qmd", { "base.qmd": base }),
       blocks: baseBlocks, itemLocations: locations, plan,
@@ -211,6 +213,7 @@ export function reviewWorkspacePreviewSamples(): Record<ReviewPreviewCase, Revie
     const candidateBlocks = raw ? fallback(candidate, "candidate.qmd") : rendered(candidate, "candidate.qmd");
     const comparePhrases = ["横断面资料尚不足", "轮班工作", "尚未完成", "尚不能支持干预效果"];
     cases[compareId] = paperHumanizerComparisonReviewWorkspaceV2({
+      manuscriptRef: { origin: "spec", manuscript_id: "preview-humanizer" },
       workspaceId: `preview-${compareId}`, title: raw ? "候选稿逐段比较 · 来源回退" : "候选稿逐段比较 · 排版审阅", selector: "node:preview/revision", formalAction: "none",
       manuscript: { path: "candidate.qmd", content: candidate, format: "quarto" }, base: { path: "base.qmd", content: base, format: "quarto" },
       frozen: frozen(compareId, "candidate.qmd", { "base.qmd": base, "candidate.qmd": candidate }),
@@ -242,12 +245,13 @@ $$Y_i = \beta_0 + \beta_1 G_i + \varepsilon_i$$
     rows: sourceBlocks.map((block, index) => ({ source: [block.id], translation: [translationBlocks[index].id] })),
   });
   cases.bilingual = assembleReviewWorkspace({
+    manuscriptRef: { origin: "spec", manuscript_id: "preview-bilingual" },
     frozen: frozen("bilingual", "paper.en.md", { "paper.en.md": bilingualSource, "paper.zh.md": bilingualTranslation }),
     format: "markdown", adapter: "annotation-intake", title: "双语逐段对照 · 离线样稿",
     blocks: paired.blocks, assets: paired.assets, bilingual: paired.bilingual,
   });
   const emptyText = "# 空白审阅\n\n这份 Markdown 审阅件没有预置 Agent 项。请选中正文中的词语，添加一条自己的批注并导出。\n";
-  cases.empty = assembleReviewWorkspace({ frozen: frozen("empty", "blank.md", { "blank.md": emptyText }), format: "markdown", adapter: "annotation-intake", title: "空白 Markdown 批注", blocks: rendered(emptyText, "blank.md") });
+  cases.empty = assembleReviewWorkspace({ manuscriptRef: { origin: "standalone", manuscript_id: "ms-20caafbb-23ff-4988-951b-e7edffdaf6ef" }, frozen: frozen("empty", "blank.md", { "blank.md": emptyText }), format: "markdown", adapter: "annotation-intake", title: "空白 Markdown 批注", blocks: rendered(emptyText, "blank.md") });
   return Object.fromEntries(REVIEW_PREVIEW_CASES.map(({ id }) => [id, cases[id]])) as Record<ReviewPreviewCase, ReviewWorkspaceV2>;
 }
 

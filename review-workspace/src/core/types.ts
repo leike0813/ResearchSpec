@@ -100,6 +100,7 @@ export interface BilingualRow {
 
 export interface ReviewWorkspaceV2 {
   schema_version: "2";
+  manuscript?: { origin: "spec" | "standalone"; manuscript_id: string };
   workspace_id: string;
   snapshot_id: string;
   adapter: ReviewAdapter;

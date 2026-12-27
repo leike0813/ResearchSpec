@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
+import { STANDALONE_MANUSCRIPT_ID } from "../core/contracts/identifiers.js";
+import { StableIdSchema } from "../core/contracts/stable-specs.js";
 import {
   ReviewDispositionSchema,
   ReviewWorkspaceAdapterSchema,
@@ -126,8 +128,16 @@ export const ReviewAlignmentSchema = z.strictObject({
 export const ReviewTextFormatSchema = z.enum(["markdown", "quarto", "latex", "latex-project", "plain"]);
 export const ReviewDocumentFormatSchema = z.enum([...ReviewTextFormatSchema.options, "qmd", "html", "docx", "pdf"]);
 
+const ManuscriptReferenceSchema = z.discriminatedUnion("origin", [
+  z.strictObject({ origin: z.literal("spec"), manuscript_id: StableIdSchema }),
+  z.strictObject({ origin: z.literal("standalone"), manuscript_id: z.string().regex(STANDALONE_MANUSCRIPT_ID) }),
+]);
+
+export type ManuscriptReference = z.infer<typeof ManuscriptReferenceSchema>;
+
 export const ReviewWorkspaceV2Schema = z.strictObject({
   schema_version: z.literal("2"),
+  manuscript: ManuscriptReferenceSchema.optional(),
   workspace_id: Id,
   snapshot_id: Id,
   adapter: ReviewWorkspaceAdapterSchema,

@@ -9,7 +9,7 @@ import { resolveBoundaryPath } from "../core/runtime/boundary-path.js";
 import { annotationCandidateReviewWorkspaceV2, paperHumanizerComparisonReviewWorkspaceV2, paperHumanizerReviewWorkspaceV2, PaperHumanizerPlanSchema } from "./adapters.js";
 import { discoverReviewSourceFiles, prepareReviewDocument, type ReviewDocumentFormat, type ReviewSourceDocument } from "./formats.js";
 import { reviewSessionTool, reviewTemplate } from "./instructions.js";
-import { assembleReviewWorkspace, captureReviewSources, compareReviewSources, pairReviewDocuments, readFrozenSource } from "./prepare.js";
+import { assembleReviewWorkspace, captureReviewSources, compareReviewSources, pairReviewDocuments, readFrozenSource, resolveManuscriptReference } from "./prepare.js";
 import { prepareWorkbench } from "./prepare-workbench.js";
 import { ReviewAlignmentSchema, ReviewDocumentFormatSchema, ReviewTextFormatSchema, ReviewItemLocationSchema, type ReviewBlock } from "./v2.js";
 
@@ -21,6 +21,7 @@ const extensions: Record<string, ReviewDocumentFormat> = {
 const string = { type: "string" } as const;
 const options = {
   "project-root": string, entry: string, title: string, format: string,
+  "manuscript-spec": { type: "boolean" }, "continue-from": string,
   source: { type: "string", multiple: true }, inspect: { type: "boolean" },
   alignment: string, candidate: string, plan: string, base: string, locations: string,
   context: string, help: { type: "boolean" },
@@ -31,6 +32,8 @@ const help = {
   paths: "Use project-relative paths with / under ROOT (default current directory). Generic review captures referenced local images automatically. Pass included documents and Revision Master images via --source. No directory scan, download or network listener.",
   formats: ReviewDocumentFormatSchema.options, extensions,
   modes: {
+    "--manuscript-spec": "Bind the current project manuscript specification explicitly. Otherwise a new independent manuscript is assigned by default.",
+    "--continue-from FILE": "Reuse the manuscript of a retained project-relative workspace.json after renaming, revising, converting or starting a separate review. Excludes --manuscript-spec. Neither option applies to --inspect or --context.",
     "--format FORMAT": "Override extension detection. Use latex-project for a multi-file TeX entry.",
     "--inspect": "Write block identities and text to a local inventory for checking locations or bilingual groups. No workspace.",
     "--alignment FILE": "JSON with source_language, translation_language, translation_path and ordered rows. Use original IDs from each document.",
@@ -41,7 +44,7 @@ const help = {
   },
   alignment_example: { source_language: "en", translation_language: "zh-Hans", translation_path: "zh.md", rows: [{ source: ["b1"], translation: ["b1"] }] },
   text_formats: ReviewTextFormatSchema.options,
-  output: "review_prepared returns workspace_path, asset_path, session_args and warnings. --inspect returns blocks_path. On failure read review_error on stderr.",
+  output: "review_prepared returns workspace_path, asset_path, session_args and warnings. Generic review also returns manuscript. Retain that reference and the project-relative workspace path. --inspect returns blocks_path. On failure read review_error on stderr.",
   prerequisites: "HTML, DOCX and LaTeX use sandboxed Pandoc or Quarto. PDF uses pdftotext and scanned pages use pdftoppm.",
   next: "Choose local|trusted LAN once for the first task grant, then run session_args with --scope local|lan [--address IPV4] [--wait]. Reuse --session ID with --resume, --publish (with --workspace and --asset), --wait-discussion (when review_ready.discussion is true) or --wait-once [--after CURSOR], or --revoke without selecting the network again.",
 };
@@ -59,6 +62,7 @@ function argumentsForReview() {
   if (!values.entry) throw new Error(help.usage);
   const { candidate, plan, base, locations, context, inspect, alignment, format } = values;
   if ([candidate, plan, context, inspect].filter(Boolean).length > 1
+    || ((context || inspect) && (values["manuscript-spec"] || values["continue-from"]))
     || (base && !plan) || (locations && !candidate && !plan)
     || (alignment && (base || inspect || context)) || (context && format)) {
     throw new Error("Conflicting preparation options. See --help for supported modes.");
@@ -114,6 +118,9 @@ async function prepare(args: Options) {
       unresolved_count: result.workspace.unresolved.length, ...diagnostics(blocks) };
   }
 
+  const manuscriptRef = await resolveManuscriptReference(projectRoot, {
+    manuscriptSpec: args["manuscript-spec"], continueFrom: args["continue-from"]?.replace(/^\.\//, ""),
+  });
   const candidate = args.candidate ? AnnotationSetCandidateSchema.parse(await json(args.candidate)) : undefined;
   const plan = args.plan ? PaperHumanizerPlanSchema.parse(await json(args.plan)) : undefined;
   const itemLocations = args.locations ? z.array(ReviewItemLocationSchema).parse(await json(args.locations)) : undefined;
@@ -150,12 +157,12 @@ async function prepare(args: Options) {
   const doc = alignment ? pairReviewDocuments(original, await render(alignment.translation_path, documentFormat(alignment.translation_path)), alignment) : original;
 
   async function project() {
-    if (!typedFormat) return assembleReviewWorkspace({ frozen, format, title, adapter: "annotation-intake", ...doc });
+    if (!typedFormat) return assembleReviewWorkspace({ frozen, manuscriptRef, format, title, adapter: "annotation-intake", ...doc });
     const manuscript = async (file: string) => ({
       path: file, format: typedFormat,
       content: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await readFrozenSource(workRoot, frozen.workspace_id, file)),
     });
-    const input = { ...doc, frozen, workspaceId: frozen.workspace_id, title, manuscript: await manuscript(entryPath), itemLocations };
+    const input = { ...doc, frozen, manuscriptRef, workspaceId: frozen.workspace_id, title, manuscript: await manuscript(entryPath), itemLocations };
     if (candidate) return annotationCandidateReviewWorkspaceV2({ ...input, candidate });
     if (!plan) throw new Error("Expected a humanization plan.");
     if (!base) return paperHumanizerReviewWorkspaceV2({ ...input, plan });
@@ -170,7 +177,7 @@ async function prepare(args: Options) {
   await stat(reviewTemplate);
   const output = ready(workspacePath, reviewTemplate);
   await writeFile(workspacePath, JSON.stringify(workspace) + "\n", { flag: "wx" });
-  return { ...output, adapter: workspace.adapter, format: workspace.source.format, item_count: workspace.items.length, ...diagnostics(workspace.document.blocks) };
+  return { ...output, manuscript: workspace.manuscript, adapter: workspace.adapter, format: workspace.source.format, item_count: workspace.items.length, ...diagnostics(workspace.document.blocks) };
 
   function ready(workspacePath: string, assetPath: string) {
     return { event: "review_prepared", workspace_path: workspacePath, asset_path: assetPath,

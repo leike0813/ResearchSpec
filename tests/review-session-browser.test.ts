@@ -201,12 +201,18 @@ void test("text handles, range edits and unfinished drafts survive browser resta
         el.dispatchEvent(new Event('input', { bubbles: true }));
       };
       const bytes = Uint8Array.from(atob('${encoded}'), c => c.charCodeAt(0));
-      const transfer = new DataTransfer();
-      transfer.items.add(new File([bytes], 'empty.json', { type: 'application/json' }));
-      const picker = document.getElementById('file');
-      picker.files = transfer.files;
-      picker.dispatchEvent(new Event('change', { bubbles: true }));
-      await delay(150);
+      const sample = JSON.parse(new TextDecoder().decode(bytes));
+      const load = async workspace => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([JSON.stringify(workspace)], 'empty.json', { type: 'application/json' }));
+        const picker = document.getElementById('file');
+        picker.files = transfer.files;
+        picker.dispatchEvent(new Event('change', { bubbles: true }));
+        for (let n = 0; n < 100 && picker.files.length; n++) await delay(20);
+        check(!picker.files.length, 'file import completed');
+        await delay();
+      };
+      await load(sample);
 
       const paragraph = document.querySelector('#paper p[data-text-target]');
       check(paragraph, 'paragraph loaded');
@@ -257,6 +263,21 @@ void test("text handles, range edits and unfinished drafts survive browser resta
       clearInterval(typing);
       const saved = JSON.parse(localStorage.getItem('researchspec-review-v2:${sample.workspace_id}:${sample.snapshot_id}'));
       check(saved && saved.editor && saved.editor.body === 'unfinished', 'periodic save during continuous input');
+      await load({ ...sample, workspace_id: 'second-review' });
+      check(!document.querySelector('.card.user, #composer'), 'same manuscript in a new review has no inherited draft');
+      const twin = { ...sample, workspace_id: 'twin', manuscript: { origin: 'spec', manuscript_id: 'twin-paper' } };
+      await load(twin);
+      check(document.getElementById('doc').textContent === sample.title && !document.querySelector('.card.user, #composer'), 'same title stays isolated');
+      document.getElementById('details').click();
+      await delay();
+      check(document.getElementById('info').textContent.includes(twin.manuscript.manuscript_id), 'identity in review details');
+      document.getElementById('closeInfo').click();
+      await delay();
+      await load({ ...twin, title: 'invalid', manuscript: { origin: 'spec', manuscript_id: 'a..b' } });
+      check(document.getElementById('doc').textContent === sample.title, 'reject invalid reference');
+      const { manuscript, ...legacy } = twin;
+      await load({ ...legacy, title: 'legacy' });
+      check(document.getElementById('doc').textContent === 'legacy', 'legacy workspace still readable');
       document.title = 'saved';
     })().catch(error => { document.title = 'ERR:' + error.message; });
   </script>`;
@@ -264,7 +285,7 @@ void test("text handles, range edits and unfinished drafts survive browser resta
   for (const expected of ["saved", "restored"]) {
     const { stdout }: { stdout: string } = await exec(
       chrome,
-      ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"), "--window-size=1280,900", "--virtual-time-budget=8000", "--dump-dom", pathToFileURL(file).href],
+      ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"), "--window-size=1280,900", "--virtual-time-budget=18000", "--dump-dom", pathToFileURL(file).href],
       { maxBuffer: 8 * 1024 * 1024, timeout: 25_000 },
     );
     assert.equal(stdout.match(/<title>([^<]*)<\/title>/)?.[1], expected);

@@ -10,10 +10,13 @@ import {
   discoverReviewSourceFiles,
   pairReviewDocuments,
   prepareReviewDocument,
+  resolveManuscriptReference,
+  reviewPreparationTool,
   reviewWorkspaceInstruction,
   ReviewWorkspaceV2Schema,
 } from "../src/review-workspace.js";
 import { ReviewAssetSchema, ReviewBlockSchema } from "../src/review-workspace/v2.js";
+import { writeBaseWorkspace } from "./helpers/graph-workspace.js";
 
 const hasPandoc = commandAvailable("pandoc");
 const hasQuartoPandoc = commandAvailable("quarto");
@@ -79,19 +82,23 @@ void test("installed preparation arguments deliver a retained bilingual review w
   function run(...flags: string[]) {
     const result = spawnSync(process.execPath, [...args, ...flags], { cwd: root, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
-    return JSON.parse(result.stdout) as { workspace_path: string; blocks_path: string; session_args: string[]; warning_count: number };
+    return JSON.parse(result.stdout) as { workspace_path: string; blocks_path: string; session_args: string[]; warning_count: number; manuscript?: unknown };
   }
   const degraded = run();
   assert.equal(degraded.warning_count, 1);
   const inventory = run("--inspect");
+  assert.equal(inventory.manuscript, undefined);
   const blocks = JSON.parse(await readFile(inventory.blocks_path, "utf8")) as { id: string }[];
   await writeFile(path.join(root, "pairs.json"), JSON.stringify({
     source_language: "en", translation_language: "zh-Hans", translation_path: "zh.md",
     rows: [{ source: blocks.map(b => b.id), translation: ["b1", "b2", "b3"] }],
   }));
-  const ready = run("--alignment", "pairs.json");
+  const ready = run("--alignment", "pairs.json", "--continue-from", path.relative(root, degraded.workspace_path).split(path.sep).join("/"));
   assert.notEqual(ready.workspace_path, degraded.workspace_path);
   const workspace = ReviewWorkspaceV2Schema.parse(JSON.parse(await readFile(ready.workspace_path, "utf8")));
+  assert.ok(degraded.manuscript);
+  assert.deepEqual(ready.manuscript, degraded.manuscript);
+  assert.deepEqual(workspace.manuscript, ready.manuscript);
   assert.equal(ready.warning_count, 2);
   assert.equal(workspace.document.bilingual?.translation_language, "zh-Hans");
   assert.equal(workspace.assets.length, 2);
@@ -102,6 +109,88 @@ void test("installed preparation arguments deliver a retained bilingual review w
   assert.ok(hint.session_tool_path && ready.session_args.includes(hint.session_tool_path));
   assert.ok(!ready.session_args.includes("--scope"));
   assert.ok(!(await readdir(path.dirname(ready.workspace_path))).includes("review-session.json"));
+});
+
+void test("preparation inherits only an explicit project-local manuscript across formats", async t => {
+  const { root } = await temporaryProject();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const managed = await writeBaseWorkspace(root);
+  const spec = path.join(managed, "specs", "manuscript.yaml");
+  const original = await readFile(spec, "utf8");
+  const run = (entry: string, ...flags: string[]) =>
+    spawnSync(process.execPath, [reviewPreparationTool, "--entry", entry, ...flags], { cwd: root, encoding: "utf8" });
+  async function prepare(entry: string, ...flags: string[]) {
+    const result = run(entry, ...flags);
+    assert.equal(result.status, 0, result.stderr);
+    const ready = JSON.parse(result.stdout);
+    const file = path.relative(root, ready.workspace_path).split(path.sep).join("/");
+    const workspace = ReviewWorkspaceV2Schema.parse(JSON.parse(await readFile(ready.workspace_path, "utf8")));
+    assert.deepEqual(ready.manuscript, workspace.manuscript);
+    assert.equal(workspace.source.entry_path, entry);
+    return { file, workspace };
+  }
+  await writeFile(path.join(root, "draft.md"), "One paragraph.");
+  const first = await prepare("draft.md");
+  const independent = await prepare("draft.md");
+  assert.equal(first.workspace.manuscript?.origin, "standalone");
+  assert.notDeepEqual(independent.workspace.manuscript, first.workspace.manuscript);
+  assert.equal(independent.workspace.snapshot_id, first.workspace.snapshot_id);
+  const bound = await prepare("draft.md", "--manuscript-spec");
+  assert.deepEqual(bound.workspace.manuscript, { origin: "spec", manuscript_id: "manuscript" });
+  const baseline = await readFile(path.join(root, first.file), "utf8");
+  const { manuscript, ...legacy } = first.workspace;
+  await writeFile(path.join(root, "workspace.json"), JSON.stringify(legacy));
+  await assert.rejects(resolveManuscriptReference(root, { continueFrom: "workspace.json" }), /no manuscript identity/);
+  await writeFile(path.join(root, "workspace.json"), JSON.stringify({ ...legacy, manuscript: { ...manuscript, origin: "unknown" } }));
+  await assert.rejects(resolveManuscriptReference(root, { continueFrom: "workspace.json" }));
+  await assert.rejects(resolveManuscriptReference(path.dirname(root), { continueFrom: path.basename(root) + "/" + first.file }));
+  const files: [string, string | Buffer, string][] = [["renamed.md", "A revision.", "markdown"]];
+  if (hasPandoc || hasQuartoPandoc) files.push(["main.tex", "\\documentclass{article}\\begin{document}Revision.\\end{document}", "latex"]);
+  if (hasPdftotext) files.push(["delivery.pdf", reviewPdf(false), "pdf"]);
+  let prior = first;
+  for (const [name, content, format] of files) {
+    await writeFile(path.join(root, name), content);
+    const next = await prepare(name, "--continue-from", prior.file);
+    assert.deepEqual(next.workspace.manuscript, first.workspace.manuscript);
+    assert.equal(next.workspace.source.format, format);
+    assert.notEqual(next.workspace.workspace_id, prior.workspace.workspace_id);
+    prior = next;
+  }
+  const secondReview = await prepare("draft.md", "--continue-from", first.file);
+  assert.deepEqual(secondReview.workspace.manuscript, first.workspace.manuscript);
+  assert.notEqual(secondReview.workspace.workspace_id, first.workspace.workspace_id);
+  assert.equal(secondReview.workspace.snapshot_id, first.workspace.snapshot_id);
+  const before = await readdir(path.join(root, "work/reviews"));
+  for (const flags of [["--manuscript-spec", "--continue-from", first.file], ["--continue-from", first.file, "--continue-from", bound.file],
+    ["--inspect", "--manuscript-spec"], ["--context", "x.json", "--continue-from", first.file]]) {
+    assert.equal(run("draft.md", ...flags).status, 1);
+  }
+  assert.deepEqual(await readdir(path.join(root, "work/reviews")), before);
+  assert.equal(await readFile(path.join(root, first.file), "utf8"), baseline);
+  assert.equal(await readFile(path.join(root, "draft.md"), "utf8"), "One paragraph.");
+  assert.equal(await readFile(spec, "utf8"), original);
+});
+
+void test("identical spec IDs in separate projects cannot resolve each other's paths or invalid predecessors", async t => {
+  const { root } = await temporaryProject();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const a = path.join(root, "a"), b = path.join(root, "b");
+  await writeBaseWorkspace(a);
+  await writeBaseWorkspace(b);
+  for (const project of [a, b]) {
+    assert.deepEqual(await resolveManuscriptReference(project, { manuscriptSpec: true }), { origin: "spec", manuscript_id: "manuscript" });
+  }
+  await symlink(a, path.join(b, "link"), "junction");
+  for (const continueFrom of ["../a/workspace.json", path.join(a, "workspace.json"), "link/workspace.json", "missing/workspace.json"]) {
+    await assert.rejects(resolveManuscriptReference(b, { continueFrom }));
+  }
+  const legacy = { schema_version: "2", workspace_id: "old", snapshot_id: "old", title: "Old" };
+  for (const data of ["{", JSON.stringify(legacy)]) {
+    await writeFile(path.join(b, "workspace.json"), data);
+    await assert.rejects(resolveManuscriptReference(b, { continueFrom: "workspace.json" }));
+  }
+  await writeFile(path.join(b, "researchspec/specs/manuscript.yaml"), "manuscript_id: invalid..id");
+  await assert.rejects(resolveManuscriptReference(b, { manuscriptSpec: true }));
 });
 
 void test("review dependency discovery uses explicit documents, sandboxed HTML, and project-local paths", async (context) => {

@@ -115,11 +115,35 @@ void test("v2 image anchors carry normalized point, rectangle, arrow, and freeha
   assert.equal(ReviewWorkspaceResultV2Schema.safeParse({ ...result, comments: [{ ...first, anchor: { ...first.anchor, block_id: blocks[0]?.id } }] }).success, false);
 });
 
+void test("manuscript references are strict, independent of content and optional for retained v2", () => {
+  const input = {
+    frozen: { workspace_id: "first", entry_path: "a.md", files: [{ path: "a.md", sha256: "a".repeat(64) }], capture_limitations: [] },
+    format: "markdown" as const, adapter: "annotation-intake" as const, title: "Same title", blocks: reviewBlocksFromMarkdown("Text", "a.md"),
+  };
+  const first = assembleReviewWorkspace(input);
+  const other = assembleReviewWorkspace({ ...input, frozen: { ...input.frozen, workspace_id: "second" } });
+  assert.equal(first.manuscript?.origin, "standalone");
+  assert.notDeepEqual(first.manuscript, other.manuscript);
+  assert.equal(first.snapshot_id, other.snapshot_id);
+  const { manuscript, ...legacy } = first;
+  const result = (workspace: typeof first) => createReviewWorkspaceResultV2({ workspace, revision: 1, exportedAt: new Date().toISOString() });
+  assert.deepEqual(validateReviewResultAgainstWorkspace(result(legacy), legacy).workspace, legacy);
+  assert.throws(() => validateReviewResultAgainstWorkspace(result(other), first));
+  assert.throws(() => validateReviewResultAgainstWorkspace(result(legacy), first));
+  const spec = { origin: "spec", manuscript_id: "Thesis_1." + "x".repeat(130) };
+  assert.deepEqual(ReviewWorkspaceV2Schema.parse({ ...first, manuscript: spec }).manuscript, spec);
+  for (const bad of [null, {}, { ...spec, origin: "file" }, { ...spec, project: "external" },
+    { ...spec, manuscript_id: "a..b" }, { ...spec, manuscript_id: "a:b" }, { ...manuscript, manuscript_id: "ms-invalid" }]) {
+    assert.equal(ReviewWorkspaceV2Schema.safeParse({ ...first, manuscript: bad }).success, false);
+  }
+});
+
 void test("all three v2 projections retain original Agent evidence against one frozen source", () => {
   const manuscript = "# Intro\n\nUnicode 雪\n";
   const digest = createHash("sha256").update(manuscript).digest("hex");
   const shared = {
     workspaceId: "projection", title: "Review", manuscript: { path: "paper.md", content: manuscript },
+    manuscriptRef: { origin: "spec" as const, manuscript_id: "thesis" },
     frozen: { workspace_id: "projection", entry_path: "paper.md", files: [{ path: "paper.md", sha256: digest }], capture_limitations: [] },
     blocks: reviewBlocksFromMarkdown(manuscript, "paper.md"),
   };
@@ -136,6 +160,7 @@ void test("all three v2 projections retain original Agent evidence against one f
   assert.equal(ReviewWorkspaceV2Schema.safeParse({ ...humanizer, items: [...humanizer.items, ...humanizer.items] }).success, false);
   const response = reviewResponseReviewWorkspaceV2({ ...shared, workboard: { items: [{ comment_id: "R1", title: "Check", source_text: "Comment", source_pointer: "/1", target_locations: ["Intro"], status: "open", priority: "high", evidence_gap: "", user_confirmation_needed: false, next_action: "Check" }] } });
   assert.equal(response.items[0]?.source_text, "Comment");
+  for (const workspace of [annotation, humanizer, response]) assert.deepEqual(workspace.manuscript, shared.manuscriptRef);
   assert.throws(() => annotationCandidateReviewWorkspaceV2({ ...shared, manuscript: { ...shared.manuscript, content: manuscript + "changed" }, candidate }), /hash/);
 });
 
@@ -147,6 +172,7 @@ void test("item placement and humanizer comparison bind both frozen sources with
   const itemLocations = [{ item_id: "H1", block_id: blocks[1].id, start: 0, end: 19 }];
   const input = {
     workspaceId: "comparison", title: "Candidate review", manuscript: { path: "after.md", content: candidateText },
+    manuscriptRef: { origin: "spec" as const, manuscript_id: "thesis" },
     base: { path: "before.md", content: baseText }, baseBlocks, blocks, itemLocations,
     frozen: { workspace_id: "comparison", entry_path: "after.md", files: [
       { path: "after.md", sha256: createHash("sha256").update(candidateText).digest("hex") },
@@ -157,6 +183,7 @@ void test("item placement and humanizer comparison bind both frozen sources with
     ] },
   };
   const workspace = paperHumanizerComparisonReviewWorkspaceV2(input);
+  assert.deepEqual(workspace.manuscript, input.manuscriptRef);
   assert.equal(workspace.items[0]?.target.kind, "locator");
   assert.equal(workspace.items[0]?.source_pointer, "Results paragraph");
   assert.deepEqual(workspace.items[0]?.metadata.paragraph_edit, input.plan.items[0].paragraph_edit);
@@ -374,6 +401,7 @@ void test("handoff asks before changed source and marks ambiguous unchanged quot
   await writeFile(path.join(root, "paper.md"), "Changed manuscript.\n");
   const changed = await inspectReviewHandoff({ result, retainedWorkspace: workspace, frozen, projectRoot: root, workRoot });
   assert.equal(changed.status, "source-changed");
+  assert.deepEqual(changed.manuscript, workspace.manuscript);
   assert.deepEqual(changed.affected_comment_ids, ["C1"]);
   assert.equal(changed.changed_files[0]?.frozen_text, text);
 });

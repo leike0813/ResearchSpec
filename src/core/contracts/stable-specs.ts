@@ -1,9 +1,10 @@
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
+import { STABLE_ID } from "./identifiers.js";
 import { CURRENT_WORKSPACE_SCHEMA_VERSION } from "./workspace-format.js";
 
-export const StableIdSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/)
+export const StableIdSchema = z.string().regex(STABLE_ID)
   .refine((value) => !value.includes(".."), "ID cannot contain '..'");
 const ExtensionsSchema = z.record(z.string(), z.unknown()).optional();
 
