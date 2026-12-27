@@ -45,14 +45,19 @@ export async function deliverPdf(dir: string, templatePath: string, workspace: R
 
 // Only the declared frozen page rasters may enter the served page, never arbitrary sibling files.
 export async function embedSessionPdf(root: string, dir: string, template: string, workspace: ReviewWorkspaceV2) {
+  const images = await frozenPageImages(root, dir, workspace);
+  return images ? embed(template, workspace, images, false) : template;
+}
+
+export async function frozenPageImages(root: string, dir: string, workspace: ReviewWorkspaceV2) {
   const pdf = workspace.document.pdf;
-  if (!pdf) return template;
+  if (!pdf) return;
   const file = path.join(dir, IMAGES);
   await assertPathWithinRoot(root, file);
   const info = await lstat(file).catch((error: unknown) => {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   });
-  if (!info) return template;
+  if (!info) return;
   if (!info.isFile() || info.size > 97 * MIB) throw new Error("Invalid PDF page bundle.");
   const input: unknown = JSON.parse(await readFile(file, "utf8"));
   if (!input || typeof input !== "object") throw new Error("Invalid PDF page bundle.");
@@ -65,5 +70,5 @@ export async function embedSessionPdf(root: string, dir: string, template: strin
       throw new Error("Frozen PDF image mismatch on page " + String(page.number));
     images[page.image_id] = bytes.toString("base64");
   }
-  return embed(template, workspace, images, false);
+  return images;
 }

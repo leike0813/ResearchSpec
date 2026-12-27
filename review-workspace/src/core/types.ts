@@ -1,7 +1,7 @@
-import type { PdfDocument } from "../../../src/review-workspace/pdf-contract";
-import type { Assessment, ReviewRound } from "../../../src/review-workspace/round-contract";
+import type { PdfDocument } from "../../../src/review-workspace/pdf-contract.js";
+import type { Assessment, ReviewRound } from "../../../src/review-workspace/round-contract.js";
 
-export type { PdfDocument, PdfPage, PdfWord } from "../../../src/review-workspace/pdf-contract";
+export type { PdfDocument, PdfPage, PdfWord } from "../../../src/review-workspace/pdf-contract.js";
 
 export type ReviewAdapter = "annotation-intake" | "paper-humanizer" | "review-response";
 export type ReviewFormat = "markdown" | "quarto" | "latex" | "latex-project" | "plain" | "qmd" | "html" | "docx" | "pdf";
@@ -368,7 +368,17 @@ export interface ReviewSessionReceipt {
   cursor: number;
 }
 
+export interface EditionLabel { edition_id: string; ordinal: number }
+export interface EditionView extends EditionLabel {
+  blocks: ReviewBlock[];
+  images: Record<string, string>;
+  sides: { role: string; language: string; offset: number }[];
+  pages: { image_id: string; number: number }[];
+}
+
 export interface ReviewSessionBridge {
+  history(id: undefined, signal: AbortSignal): Promise<EditionLabel[]>;
+  history(id: string, signal: AbortSignal): Promise<EditionView>;
   uuid(): string;
   discuss?(message: unknown, signal: AbortSignal): Promise<unknown>;
   workspace: unknown;

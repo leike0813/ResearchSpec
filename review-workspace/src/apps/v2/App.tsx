@@ -54,6 +54,7 @@ import { rangeForTextAnchor, rangeOffset, selectionRect } from "./dom-range";
 import { InfoDialog } from "./InfoDialog";
 import { PaperReader } from "./PaperReader";
 import { RangeHandles } from "./RangeHandles";
+import { RevisionComparison } from "./RevisionComparison";
 import { ROUND_STATE_LABEL } from "./round";
 import { RoundSubmissionPreview } from "./RoundPreview";
 import { computeUnifiedEntries, type ReadingPoint, useV2Store } from "./store";
@@ -609,6 +610,7 @@ export function App() {
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.target as Element | null)?.closest?.("#revision-comparison")) return;
       if (infoOpen || shortcutsOpen || previewMode || imageModal || formulaSourceBlockId || confirmEnd || event.isComposing) return;
       const target = event.target as HTMLElement | null;
       const inInput = Boolean(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable));
@@ -925,6 +927,8 @@ export function App() {
             </span>
           )}
 
+          {sessionBridge && workspace?.round && workspace.round.ordinal > 1 &&
+            <RevisionComparison key={workspace.round.edition_id} bridge={sessionBridge} round={workspace.round} />}
           {workspace && <button id="focus" type="button" className="btn btn-surface btn-sm" aria-pressed={reading} onClick={toggleReading}>
             <BookOpen size={14} />{reading ? "审阅" : "阅读"}
           </button>}

@@ -12,7 +12,7 @@ import { promisify } from "node:util";
 import { reviewWorkspacePreviewSamples } from "../harness/review-workspace-preview.js";
 import { createReviewWorkspaceResultV2, ReviewWorkspaceV2Schema, reviewPreparationTool, startReviewSession, validateReviewResultAgainstWorkspace, validateRevisionMasterResult } from "../src/review-workspace.js";
 import { roundSummary } from "../src/review-workspace/rounds.js";
-import { publishReviewSnapshot, revokeReviewSession, reviewDiscussionCommand } from "../src/review-workspace/session.js";
+import { shareReviewEditions, publishReviewSnapshot, revokeReviewSession, reviewDiscussionCommand } from "../src/review-workspace/session.js";
 import { revisionMasterFixture } from "./helpers/revision-master.js";
 
 const exec = promisify(execFile);
@@ -834,13 +834,15 @@ void test("edition preview cancels without a receipt and requires explicit corre
     const { stdout } = await exec(process.execPath, [reviewPreparationTool, ...args], { cwd: root });
     const { workspace_path, asset_path } = JSON.parse(stdout) as { workspace_path: string; asset_path: string };
     const workspace = ReviewWorkspaceV2Schema.parse(JSON.parse(await readFile(workspace_path, "utf8")));
-    return { workspacePath: workspace_path, assetPath: asset_path, workspace };
+    assert.ok(workspace.round);
+    return { workspacePath: workspace_path, assetPath: asset_path, workspace, edition: workspace.round.edition_id };
   }
-  await writeFile(path.join(root, "paper.md"), "# 睡眠质量\n\n300 m 估计值为 0.21。");
+  const draft = (value: string) => "# 睡眠质量\n\n300 m 估计值为 " + value + "。\n\n复算方法\n\n" + "重复测量。\n\n".repeat(200);
+  await writeFile(path.join(root, "paper.md"), draft("0.24"));
   const first = await prepare("--entry", "paper.md", "--start-series");
   const session = await startReviewSession({ projectRoot: root, scope: "local", ...first });
   t.after(async () => { await session.close(); await revokeReviewSession(root, session.sessionId); });
-  const { evaluate, until, send } = await openPage(t, chrome, root, 1360, session.url);
+  const { evaluate, until, send, key } = await openPage(t, chrome, root, 1360, session.url);
   await until("window.researchspecReviewSession?.workspace?.round?.ordinal === 1");
   const bind = () => evaluate("window.el=s=>document.querySelector(s); void 0");
   await bind();
@@ -854,10 +856,14 @@ void test("edition preview cancels without a receipt and requires explicit corre
   await evaluate("void window.researchspecReviewSession.submit(" + JSON.stringify(initial) + ")");
   const saved = await session.waitForResult({ timeoutMs: 4000 });
   const summary = await roundSummary(root, first.workspacePath, [saved.submission_id]);
-  const answers = summary.open.slice(0, 15).map(({ issue_id, revision }) =>
-    ({ issue_id, revision, action: "declined", change: "none", explanation: "估计值与原表一致" }));
+  const answers = summary.open.slice(0, 15).map(({ issue_id, revision }, i) =>
+    i === 6 || i === 7 ? { issue_id, revision, action: "accepted", change: "modify", explanation: "已复算",
+      before: { block_id: block.id, quote: i === 6 ? "0.24" : "估计值" },
+      after: { block_id: block.id, quote: i === 6 ? "0.21" : "估计值" } }
+    : { issue_id, revision, action: "declined", change: "none", explanation: "估计值与原表一致" });
+  await writeFile(path.join(root, "two.md"), draft("0.21"));
   await writeFile(path.join(root, "answers.json"), JSON.stringify(answers));
-  const second = await prepare("--entry", "paper.md", "--round-from", path.relative(root, first.workspacePath).split(path.sep).join("/"),
+  const second = await prepare("--entry", "two.md", "--round-from", path.relative(root, first.workspacePath).split(path.sep).join("/"),
     "--submission", saved.submission_id, "--responses", "answers.json");
   await publishReviewSnapshot(root, session.sessionId, second);
   await send("Page.reload", {});
@@ -867,7 +873,16 @@ void test("edition preview cancels without a receipt and requires explicit corre
   await until("document.querySelectorAll('.card.round').length===3");
   await evaluate("el('[data-round-state=all]').click()");
   await until("document.querySelectorAll('[data-disp=resolve]').length===15");
-  await evaluate("el('[data-disp=resolve]').click()");
+  await shareReviewEditions(root, session.sessionId, [first.edition, second.edition]);
+  await evaluate("el('#compare-editions').focus()");
+  await key("Enter", 13);
+  await until("!!el('.edition-scroll')");
+  await key("Tab", 9);
+  assert.equal(await evaluate("!!document.activeElement.closest('#revision-comparison')"), true);
+  await key("Escape", 27);
+  await until("document.activeElement.id==='compare-editions'");
+  await evaluate(`el('[data-assess-group="${summary.open[0].issue_id}"] [data-disp=resolve]').click()`);
+  await until("!!el('[data-disp=resolve][aria-pressed=true]')");
   await evaluate("el('#export').click()");
   await until("!!el('#preview-cancel')");
   assert.equal(await evaluate("document.querySelectorAll('[data-preview-kind=issue]').length"), 18);
@@ -898,4 +913,64 @@ void test("edition preview cancels without a receipt and requires explicit corre
   await evaluate("el('#preview-confirm').click()");
   const corrected = await session.waitForResult({ after: receipt.submission_id, timeoutMs: 4000 });
   assert.equal((await read(corrected.history_path)).assessments?.[0].decision, "return");
+  await writeFile(path.join(root, "three.md"), draft("0.17"));
+  const third = await prepare("--entry", "three.md", "--round-from", path.relative(root, second.workspacePath).split(path.sep).join("/"),
+    "--submission", receipt.submission_id, "--submission", corrected.submission_id);
+  await publishReviewSnapshot(root, session.sessionId, third);
+  await shareReviewEditions(root, session.sessionId, [first, second, third].map(v => v.edition));
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 820, mobile: true, deviceScaleFactor: 1 });
+  await send("Page.reload", {});
+  await until("window.researchspecReviewSession?.workspace?.round?.ordinal === 3 && !!document.querySelector('#compare-editions')");
+  await bind();
+  await evaluate(`{
+    const request = window.fetch;
+    window.questions = 0;
+    window.fetch = (url, init) => {
+      if (url === "/discussion" && JSON.parse(init.body).action === "ask") window.questions++;
+      return request(url, init);
+    };
+  }`);
+  await evaluate("el('#compare-editions').click()");
+  await until("!!el('.edition-scroll')");
+  const choose = async (name: string, index: number) => {
+    await evaluate(`{ const sel=el('select[aria-label="${name}"]'); sel.selectedIndex=${String(index)}; sel.dispatchEvent(new Event('change',{bubbles:true})); }`);
+  };
+  const hasText = (text: string) => until("el('.edition-scroll')?.innerText.includes(" + JSON.stringify(text) + ")");
+  await evaluate(`{
+    const session = window.researchspecReviewSession;
+    const load = session.history;
+    session.history = async (id, signal) => {
+      const data = await load(id, signal);
+      if (id && data.ordinal === 2 && !window.releaseEdition)
+        await new Promise(done => { window.releaseEdition = done; });
+      return data;
+    };
+  }`);
+  await choose("基准版本", 0);
+  await hasText("0.24");
+  await choose("基准版本", 1);
+  await until("!!window.releaseEdition");
+  await choose("基准版本", 0);
+  await hasText("0.24");
+  await hasText("0.17");
+  await evaluate("window.releaseEdition()");
+  await key("Tab", 9);
+  assert.equal(await evaluate("el('.edition-scroll').innerText.includes('0.21')"), false);
+  assert.equal(await evaluate("el('.edition-panes').lastElementChild.offsetTop > el('.edition-panes').firstElementChild.offsetTop"), true);
+  assert.equal(await evaluate("!!el('#revision-comparison textarea, #revision-comparison [contenteditable]')"), false);
+  await choose("按意见核查", 7);
+  await hasText("0.21");
+  assert.equal(await evaluate("el('.edition-scroll').innerText.includes('0.17')"), false);
+  await choose("按意见核查", 8);
+  await until("el('.edition-tools strong')?.innerText.includes('未改')");
+  await choose("按意见核查", 0);
+  await hasText("0.17");
+  await evaluate("el('.edition-tools button').click()");
+  await until("el('.edition-text small')?.innerText.includes('3')");
+  await evaluate("document.querySelectorAll('.edition-tools input').forEach(input=>input.click())");
+  await until("!!el('.edition-scroll del') && !!el('.edition-scroll ins')");
+  await key("Escape", 27);
+  await until("!el('#revision-comparison')");
+  assert.equal(await evaluate("window.questions"), 0);
+  assert.equal(session.cursor, 3);
 });

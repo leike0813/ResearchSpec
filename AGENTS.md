@@ -106,6 +106,13 @@ publish through the same grant. Never infer a parent from result.json or time.
 Only submitted author assessments settle replies. These advisory editions
 do not advance graph rounds, candidate dispositions, Gates or Decisions.
 
+Before sharing historical full texts, identify the editions and explain that
+any link holder can retain copies. Require separate approval for the precise
+set. On the session tool repeat `--share-edition UUID` for each approved
+published edition including the current one. Publication ends that scope.
+Use `--hide-history` to stop sharing. Comparison stays read-only and local.
+Return to the active edition for comments, questions and assessments.
+
 The first `session_args` run plus `--scope local` or `--scope lan --address
 PRIVATE_IPV4 [--discussion on|off]` (the discussion option only for generic
 LAN) returns `review_ready` with `session_id`, `url`, `result_path`,

@@ -1,11 +1,12 @@
 import { parseArgs } from "node:util";
 
-import { publishReviewSnapshot, resumeReviewSession, reviewDiscussionCommand, revokeReviewSession, startReviewSession, waitForReviewSubmission } from "./session.js";
+import { shareReviewEditions, publishReviewSnapshot, resumeReviewSession, reviewDiscussionCommand, revokeReviewSession, startReviewSession, waitForReviewSubmission } from "./session.js";
 
 async function main() {
   const { values } = parseArgs({ options: {
     "project-root": { type: "string" }, workspace: { type: "string" }, asset: { type: "string" }, wait: { type: "boolean" },
     scope: { type: "string" }, discussion: { type: "string" }, address: { type: "string" }, session: { type: "string" },
+    "share-edition": { type: "string", multiple: true }, "hide-history": { type: "boolean" },
     resume: { type: "boolean" }, publish: { type: "boolean" }, revoke: { type: "boolean" }, help: { type: "boolean" },
     "wait-once": { type: "boolean" }, after: { type: "string" }, "timeout-ms": { type: "string" },
     "wait-discussion": { type: "boolean" }, reply: { type: "string" }, "end-discussion": { type: "boolean" },
@@ -14,6 +15,7 @@ async function main() {
     root: "--project-root ROOT",
     start: "--workspace WORKSPACE_JSON --asset HTML --scope local|lan [--address PRIVATE_IPV4] [--discussion on|off] [--wait]",
     access: "New generic LAN grants only: discussion defaults to off. HTTP is unencrypted. Anyone with access to the link can read later drafts and submit feedback. With discussion on they can also read replies, ask questions and spend model quota. Revoke before changing access.",
+    history: "--session ID --share-edition OLD_UUID --share-edition CURRENT_UUID (repeat for each approved full text, replaces scope until publication) | --hide-history. All link holders can retain copies.",
     resume: "--session ID --resume [--wait]",
     publish: "--session ID --publish --workspace WORKSPACE_JSON --asset HTML",
     wait: "--session ID --wait-once [--after CURSOR] [--timeout-ms 600000]",
@@ -23,7 +25,7 @@ async function main() {
   }));
   const root = values["project-root"];
   if (!root) throw new Error("Required: --project-root ROOT");
-  const actions = [values.resume, values.publish, values.revoke, values["wait-once"], values["wait-discussion"], values.reply !== undefined, values["end-discussion"]].filter(Boolean);
+  const actions = [values["share-edition"], values["hide-history"], values.resume, values.publish, values.revoke, values["wait-once"], values["wait-discussion"], values.reply !== undefined, values["end-discussion"]].filter(Boolean);
   const id = values.session;
   if ((!values["wait-once"] && !values["wait-discussion"] && values.after !== undefined) || (!values["wait-once"] && values["timeout-ms"] !== undefined)) {
     throw new Error("--after requires a one-shot wait. --timeout-ms requires --wait-once.");
@@ -31,6 +33,10 @@ async function main() {
   if (values.wait && id && !values.resume) throw new Error("--wait requires a listener.");
   if (actions.length !== (id ? 1 : 0) || (id && (values.scope !== undefined || values.address !== undefined || values.discussion !== undefined))) {
     throw new Error("Use --session ID with exactly one session action. Network selection is only for a new grant.");
+  }
+  if (id && (values["share-edition"] || values["hide-history"])) {
+    const editions = await shareReviewEditions(root, id, values["share-edition"] ?? []);
+    return console.log(JSON.stringify({ event: "review_sharing", session_id: id, editions }));
   }
   if (id && (values["wait-discussion"] || values.reply !== undefined || values["end-discussion"])) {
     let answer = "";

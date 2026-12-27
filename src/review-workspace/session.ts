@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { link, lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
@@ -13,6 +13,7 @@ import { Coordinator, createDiscussion, SessionError } from "./discussion.js";
 import { renderRevisionMasterHtml } from "./revision-master-prepare.js";
 import { RevisionMasterWorkspaceSchema, validateRevisionMasterResult } from "./revision-master.js";
 import { ReviewWorkspaceV2Schema, validateReviewResultAgainstWorkspace } from "./v2.js";
+import { EditionIds, HistoryRequest, PublishedEdition, editionDigest, projectEdition, publication, type Published } from "./comparison.js";
 import { verifyEdition } from "./rounds.js";
 import { embedSessionPdf, inlineJson, MAX_SUBMISSION } from "./pdf-delivery.js";
 
@@ -91,6 +92,13 @@ function bridge(workspace: unknown, resultPath: string, token: string, discussio
     }, 10000);
     return {
       uuid,
+      async history(edition_id, signal) {
+        const response = await fetch('/history', {method:'POST', signal, cache:'no-store',
+          headers:{'Content-Type':'application/json','X-Review-Token':${inlineJson(token)}}, body: JSON.stringify({edition_id})});
+        if (response.status === 409) warn();
+        if (!response.ok) throw new Error('history_unavailable');
+        return response.json();
+      },
       ${discussion ? `async discuss(message, signal) {
         const response = await fetch('/discussion', {method:'POST', signal, headers:{'Content-Type':'application/json','X-Discussion-Channel':${inlineJson(discussion)},'X-Review-Token':${inlineJson(token)}}, body: JSON.stringify(message)});
         const data = await response.json();
@@ -118,13 +126,15 @@ function bridge(workspace: unknown, resultPath: string, token: string, discussio
   </script>`;
 }
 
-function send(response: ServerResponse, status: number, body: unknown, html = false): void {
+function send(response: ServerResponse, status: number, body: unknown, html = false, maxBytes?: number): void {
+  const payload = html ? body as string : JSON.stringify(body);
+  if (maxBytes && Buffer.byteLength(payload) > maxBytes) throw new SessionError(413, "edition_too_large");
   response.writeHead(status, {
     "Content-Type": html ? "text/html; charset=utf-8" : "application/json; charset=utf-8",
     "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
     "Content-Security-Policy": "frame-ancestors 'none'",
   });
-  response.end(html ? body : JSON.stringify(body));
+  response.end(payload);
 }
 
 async function readBody(request: IncomingMessage, limit: number): Promise<unknown> {
@@ -142,7 +152,7 @@ async function readBody(request: IncomingMessage, limit: number): Promise<unknow
 
 type Source = { workspacePath: string; assetPath: string };
 const Publication = z.strictObject({
-  edition: z.string().optional(),
+  edition: z.string().optional(), history: z.array(PublishedEdition).max(63).optional(),
   workspacePath: z.string(), assetPath: z.string(), workspace_id: z.string(), snapshot_id: z.string(), task_id: z.string().nullable(), token: z.string(),
 });
 const Endpoint = z.strictObject({
@@ -209,7 +219,7 @@ function storage(root: string) {
   return { readOptional, publish };
 }
 
-async function snapshot(root: string, input: Source & { token?: string }, grant?: z.infer<typeof Grant>) {
+async function snapshot(root: string, input: Source & { token?: string; history?: Published[] }, grant?: z.infer<typeof Grant>) {
   const workspacePath = path.resolve(input.workspacePath);
   await assertPathWithinRoot(root, workspacePath);
   const artifactRoot = path.dirname(workspacePath);
@@ -243,8 +253,8 @@ async function snapshot(root: string, input: Source & { token?: string }, grant?
 
   if (generic.success) html = await embedSessionPdf(root, artifactRoot, html, generic.data);
   const parent = generic.success && generic.data.round ? await verifyEdition(root, generic.data, workspacePath) : null;
-  const source = { ...(generic.success && generic.data.round ? {
-    edition: createHash("sha256").update(JSON.stringify(generic.data)).digest("hex"),
+  const source: z.infer<typeof Publication> = { ...(input.history && { history: input.history }), ...(generic.success && generic.data.round ? {
+    edition: editionDigest(generic.data),
   } : {}), workspacePath, assetPath: path.resolve(input.assetPath), workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id,
     task_id: "context" in workspace ? workspace.context.task_id : null, token };
   return { source, html, parent, workspace: generic.success ? generic.data : null, generic: generic.success, token, resultPath, historyDir, validate, discussion, channel };
@@ -331,6 +341,7 @@ export async function publishReviewSnapshot(projectRoot: string, id: string, inp
       if (!isDeepStrictEqual(prior.source, current) || !prior.workspace ||
           !isDeepStrictEqual(prior.workspace.manuscript, next.workspace?.manuscript))
         throw new Error("Frozen parent or manuscript changed.");
+      if (current.edition) next.source.history = [...current.history ?? [], publication(prior.workspace, current.edition)];
       const saved = await readEvents(root, events(grant.task, id));
       const ids = saved.filter(e => e.result_path === prior.resultPath).map(e => e.submission_id);
       if (current.edition && !isDeepStrictEqual(ids, round.submissions))
@@ -339,6 +350,31 @@ export async function publishReviewSnapshot(projectRoot: string, id: string, inp
     const dir = privateDirectory(id);
     await storage(dir).publish(path.join(dir, "current.json"), JSON.stringify(next.source));
     return published;
+  });
+}
+
+const Sharing = z.strictObject({ current: z.uuid(), ids: EditionIds });
+
+export async function shareReviewEditions(projectRoot: string, id: string, ids: string[]) {
+  const root = await realpath(projectRoot);
+  const dir = privateDirectory(id);
+  await grantFor(root, id);
+  return exclusive(id, async () => {
+    await grantFor(root, id);
+    const source = await readPublication(id);
+    const file = path.join(dir, "sharing.json");
+    if (!ids.length) {
+      await storage(dir).publish(file, "null");
+      return [];
+    }
+    const workspace = await snapshot(root, source);
+    const current = workspace.workspace?.round?.edition_id;
+    const allowed = new Set(source.history?.map(e => e.edition_id));
+    if (!current || !isDeepStrictEqual(workspace.source, source) || !ids.includes(current) ||
+        new Set(ids).size !== ids.length || ids.some(key => key !== current && !allowed.has(key)))
+      throw new Error("Select the current edition and distinct earlier editions published in this session.");
+    await storage(dir).publish(file, JSON.stringify(Sharing.parse({ current, ids })));
+    return ids;
   });
 }
 
@@ -517,6 +553,20 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
     for (const wake of waiters) wake();
     return receipt;
   };
+  const sharing = storage(dir);
+  const shared = async (token: string) => {
+    const view = await refresh();
+    if (view.token !== token) throw new SessionError(409, "stale_review");
+    const raw = await sharing.readOptional(path.join(dir, "sharing.json"));
+    const grant = raw && Sharing.nullable().parse(JSON.parse(raw));
+    const workspace = view.workspace;
+    if (!workspace?.round || !view.source.edition || !grant || grant.current !== workspace.round.edition_id)
+      throw new SessionError(403, "history_unavailable");
+    const entries = [...view.source.history ?? [], publication(workspace, view.source.edition)]
+      .filter(e => grant.ids.includes(e.edition_id));
+    if (entries.length !== grant.ids.length) throw new SessionError(403, "history_unavailable");
+    return { workspace, entries };
+  };
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     if (request.headers.host !== new URL(origin).host) throw new SessionError(403, "invalid_host");
     if (request.method === "GET" && request.url === page) return send(response, 200, (await refresh()).html, true);
@@ -530,12 +580,22 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
       return send(response, request.headers["x-review-token"] === (await refresh()).token ? 200 : 409, {});
     }
     if (request.method !== "POST") throw new SessionError(404, "unknown_review_route");
-    if (request.url !== "/result" && !(discussion && request.url === "/discussion")) throw new SessionError(404, "unknown_review_route");
+    if (request.url !== "/result" && request.url !== "/history" && !(discussion && request.url === "/discussion")) throw new SessionError(404, "unknown_review_route");
     if (request.headers.origin !== origin || typeof request.headers["x-review-token"] !== "string" || request.headers["content-type"] !== "application/json") {
       throw new SessionError(403, "review_request_forbidden");
     }
     const token = request.headers["x-review-token"];
     if (!/^[a-f0-9]{48}$/.test(token)) throw new SessionError(403, "review_request_forbidden");
+    if (request.url === "/history") {
+      const { edition_id } = HistoryRequest.parse(await readBody(request, 512));
+      const { workspace, entries } = await shared(token);
+      if (!edition_id) return send(response, 200, entries.map(({ edition_id, ordinal }) => ({ edition_id, ordinal })));
+      const entry = entries.find(e => e.edition_id === edition_id);
+      if (!entry) throw new SessionError(403, "history_unavailable");
+      const data = await projectEdition(root, workspace, entry).catch(() => { throw new SessionError(404, "history_unavailable"); });
+      if (!isDeepStrictEqual(entries, (await shared(token)).entries)) throw new SessionError(403, "history_unavailable");
+      return send(response, 200, data, false, 160 * 1024 * 1024);
+    }
     if (request.url === "/discussion" && discussion) {
       const body = await readBody(request, 256 * 1024);
       const current = await refresh();

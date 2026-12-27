@@ -123,7 +123,7 @@ function directory(root: string, id: string) {
   return path.join(root, "work", "reviews", z.uuid().parse(id));
 }
 
-async function retained(root: string, file: string) {
+export async function retained(root: string, file: string) {
   const workspace = edition(ReviewWorkspaceV2Schema.parse(await readBounded(root, file, { remaining: 64 * 1024 * 1024 })));
   if (file !== path.join(directory(root, workspace.workspace_id), "workspace.json")) throw new Error("Unexpected series workspace directory.");
   return workspace;

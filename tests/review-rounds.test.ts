@@ -35,6 +35,17 @@ void test("three editions isolate grants, replay complete submissions and bind e
   const session = await startReviewSession({ projectRoot: root, scope: "local", ...first });
   const id = session.sessionId;
   t.after(async () => { await session.close(); await revokeReviewSession(root, id); });
+  const history = async () => {
+    const token = (await (await fetch(session.url)).text()).match(/'X-Review-Token':"([a-f0-9]+)"/)?.[1];
+    assert.ok(token);
+    return (body: unknown, origin = new URL(session.url).origin) => fetch(session.url + "history", {
+      method: "POST", headers: { Origin: origin, "X-Review-Token": token, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  };
+  const share = (...ids: string[]) => execute(process.execPath, [reviewSessionTool, "--project-root", root, "--session", id,
+    ...ids.length ? ids.flatMap(key => ["--share-edition", key]) : ["--hide-history"]]);
+  const old = await history();
   async function page() {
     const html = await (await fetch(session.url)).text();
     const token = html.match(/'X-Review-Token':"([a-f0-9]+)"/)?.[1];
@@ -100,6 +111,34 @@ void test("three editions isolate grants, replay complete submissions and bind e
     "--publish", "--workspace", second.workspacePath, "--asset", reviewTemplate]);
   await Promise.all([publish(), publish()]);
   assert.equal((await post(b, revised)).status, 409);
+  const compare = await history();
+  const from = first.round.edition_id, to = second.round.edition_id;
+  assert.equal((await compare({})).status, 403);
+  for (const foreign of [twin, other]) await assert.rejects(share(foreign.round.edition_id, to));
+  await share(from, to);
+  assert.equal((await old({ edition_id: from })).status, 409);
+  assert.equal((await compare({}, "http://example.invalid")).status, 403);
+  assert.equal((await compare({ path: first.file })).status, 400);
+  assert.equal((await compare({ edition_id: twin.round.edition_id })).status, 403);
+  assert.deepEqual(await (await compare({})).json(), [{ edition_id: from, ordinal: 1 }, { edition_id: to, ordinal: 2 }]);
+  const historical = await compare({ edition_id: from });
+  assert.equal(historical.headers.get("Cache-Control"), "no-store");
+  const data = await historical.json() as { blocks: { text: string; source_path: null }[] };
+  assert.equal(data.blocks[1].text, first.workspace.document.blocks[1].text);
+  assert.ok(data.blocks.every(b => b.source_path === null));
+  assert.deepEqual(Object.keys(data).sort(), ["blocks", "edition_id", "images", "ordinal", "pages", "sides"]);
+  // Even a valid workspace from the same manuscript cannot replace a published file.
+  await rename(first.workspacePath, first.workspacePath + ".saved");
+  await rename(twin.workspacePath, first.workspacePath);
+  try {
+    assert.equal((await compare({ edition_id: from })).status, 404);
+  } finally {
+    await rename(first.workspacePath, twin.workspacePath);
+    await rename(first.workspacePath + ".saved", first.workspacePath);
+  }
+  await share();
+  assert.equal((await compare({ edition_id: from })).status, 403);
+  await share(from, to);
   const review = await page();
   const assessments = second.round.issues.slice(0, 15).map(({ issue_id, response }, i) => {
     assert.ok(response);
@@ -136,6 +175,11 @@ void test("three editions isolate grants, replay complete submissions and bind e
   await publishReviewSnapshot(root, id, third);
   const resumed = await resumeReviewSession(root, id);
   t.after(() => resumed.close());
+  assert.equal((await (await history())({})).status, 403);
+  await share(from, third.round.edition_id);
+  const latest = await history();
+  assert.equal((await latest({ edition_id: to })).status, 403);
+  assert.equal((await latest({ edition_id: from })).status, 200);
   assert.equal(resumed.url, session.url);
   assert.equal(resumed.cursor, 4);
   assert.equal(resumed.resultPath, path.join(path.dirname(third.workspacePath), "result.json"));
