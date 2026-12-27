@@ -10,8 +10,9 @@ import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
 import { reviewWorkspacePreviewSamples } from "../harness/review-workspace-preview.js";
-import { ReviewWorkspaceV2Schema, reviewPreparationTool, startReviewSession, validateReviewResultAgainstWorkspace, validateRevisionMasterResult } from "../src/review-workspace.js";
-import { reviewDiscussionCommand } from "../src/review-workspace/session.js";
+import { createReviewWorkspaceResultV2, ReviewWorkspaceV2Schema, reviewPreparationTool, startReviewSession, validateReviewResultAgainstWorkspace, validateRevisionMasterResult } from "../src/review-workspace.js";
+import { roundSummary } from "../src/review-workspace/rounds.js";
+import { publishReviewSnapshot, revokeReviewSession, reviewDiscussionCommand } from "../src/review-workspace/session.js";
 import { revisionMasterFixture } from "./helpers/revision-master.js";
 
 const exec = promisify(execFile);
@@ -820,4 +821,81 @@ void test("native PDF retains page evidence after selection, zoom, image marks a
   assert.ok(anchor.kind === "image" && anchor.mark.kind === "point");
   assert.equal(anchor.block_id, scan.image_id);
   assert.ok(Math.abs(anchor.mark.x - 0.5) < 0.02 && Math.abs(anchor.mark.y - 0.5) < 0.02);
+});
+
+void test("edition preview cancels without a receipt and requires explicit correction", { timeout: 35000 }, async t => {
+  const chrome = await chromeBinary();
+  if (!chrome) {
+    assert.notEqual(process.env.REQUIRE_REVIEW_BROWSER, "1");
+    return t.skip("No Chrome");
+  }
+  const root = await mkdtemp(path.join(tmpdir(), "rs-edition-"));
+  async function prepare(...args: string[]) {
+    const { stdout } = await exec(process.execPath, [reviewPreparationTool, ...args], { cwd: root });
+    const { workspace_path, asset_path } = JSON.parse(stdout) as { workspace_path: string; asset_path: string };
+    const workspace = ReviewWorkspaceV2Schema.parse(JSON.parse(await readFile(workspace_path, "utf8")));
+    return { workspacePath: workspace_path, assetPath: asset_path, workspace };
+  }
+  await writeFile(path.join(root, "paper.md"), "# 睡眠质量\n\n300 m 估计值为 0.21。");
+  const first = await prepare("--entry", "paper.md", "--start-series");
+  const session = await startReviewSession({ projectRoot: root, scope: "local", ...first });
+  t.after(async () => { await session.close(); await revokeReviewSession(root, session.sessionId); });
+  const { evaluate, until, send } = await openPage(t, chrome, root, 1360, session.url);
+  await until("window.researchspecReviewSession?.workspace?.round?.ordinal === 1");
+  const bind = () => evaluate("window.el=s=>document.querySelector(s); void 0");
+  await bind();
+  const block = first.workspace.document.blocks[1];
+  const initial = createReviewWorkspaceResultV2({ workspace: first.workspace, revision: 1, exportedAt: new Date().toISOString(),
+    comments: Array.from({ length: 18 }, (_, i) => ({
+      comment_id: "U-" + String(i), origin: "user", body: "核对 " + String(i),
+      anchor: { kind: "whole", snapshot_id: first.workspace.snapshot_id, block_id: block.id,
+        exact_quote: block.text, resource_id: null, prefix: "", suffix: "" },
+    })) });
+  await evaluate("void window.researchspecReviewSession.submit(" + JSON.stringify(initial) + ")");
+  const saved = await session.waitForResult({ timeoutMs: 4000 });
+  const summary = await roundSummary(root, first.workspacePath, [saved.submission_id]);
+  const answers = summary.open.slice(0, 15).map(({ issue_id, revision }) =>
+    ({ issue_id, revision, action: "declined", change: "none", explanation: "估计值与原表一致" }));
+  await writeFile(path.join(root, "answers.json"), JSON.stringify(answers));
+  const second = await prepare("--entry", "paper.md", "--round-from", path.relative(root, first.workspacePath).split(path.sep).join("/"),
+    "--submission", saved.submission_id, "--responses", "answers.json");
+  await publishReviewSnapshot(root, session.sessionId, second);
+  await send("Page.reload", {});
+  await until("!!document.querySelector('button[data-round-state=pending]')");
+  await bind();
+  await evaluate("el('[data-round-state=pending]').click()");
+  await until("document.querySelectorAll('.card.round').length===3");
+  await evaluate("el('[data-round-state=all]').click()");
+  await until("document.querySelectorAll('[data-disp=resolve]').length===15");
+  await evaluate("el('[data-disp=resolve]').click()");
+  await evaluate("el('#export').click()");
+  await until("!!el('#preview-cancel')");
+  assert.equal(await evaluate("document.querySelectorAll('[data-preview-kind=issue]').length"), 18);
+  await evaluate("el('#preview-cancel').click()");
+  await until("!el('#preview-cancel')");
+  assert.equal(session.cursor, 1);
+  await evaluate("el('#export').click()");
+  await until("!!el('#preview-confirm')");
+  await evaluate("el('#preview-confirm').click()");
+  const receipt = await session.waitForResult({ after: saved.submission_id, timeoutMs: 4000 });
+  const read = async (file: string) => validateReviewResultAgainstWorkspace(JSON.parse(await readFile(file, "utf8")), second.workspace);
+  assert.equal((await read(receipt.history_path)).assessments?.[0].decision, "resolve");
+  await until("!el('#preview-confirm')");
+  await send("Page.reload", {});
+  await until("!window.el && !!document.querySelector('[data-disp=resolve][aria-pressed=true]')");
+  await bind();
+  await evaluate("el('[data-disp=resolve][aria-pressed=true]').closest('.card').querySelector('[data-disp=return]').click()");
+  await until("!!el('[id^=assess-reason-]')");
+  await evaluate("el('#export').click()");
+  assert.equal(await evaluate("!!el('#preview-confirm')"), false);
+  await evaluate("el('[id^=assess-reason-]').focus()");
+  await send("Input.insertText", { text: "请提供复算日志" });
+  await evaluate("el('#export').click()");
+  await until("!!el('#preview-confirm-corrections')");
+  assert.equal(await evaluate("el('#preview-confirm').disabled"), true);
+  await evaluate("el('#preview-confirm-corrections').click()");
+  assert.equal(session.cursor, 2);
+  await evaluate("el('#preview-confirm').click()");
+  const corrected = await session.waitForResult({ after: receipt.submission_id, timeoutMs: 4000 });
+  assert.equal((await read(corrected.history_path)).assessments?.[0].decision, "return");
 });

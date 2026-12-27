@@ -97,6 +97,15 @@ digest or matching project template, or use it to grant access to history.
 Old v2 workspaces remain readable without an identity. Start tracking only
 on a new confirmed baseline. Revision Master retains its own task identity.
 
+For explicitly selected multi-edition review, explain that link holders see
+prior feedback excerpts. Start with `--start-series`. Use `--round-summary FILE`
+and `--round-from FILE` with the current retained workspace and each actual
+`--submission UUID` in receipt order. Pass coordinator replies via
+`--responses FILE`. Check omissions and evidence, preserve unsent drafts and
+publish through the same grant. Never infer a parent from result.json or time.
+Only submitted author assessments settle replies. These advisory editions
+do not advance graph rounds, candidate dispositions, Gates or Decisions.
+
 The first `session_args` run plus `--scope local` or `--scope lan --address
 PRIVATE_IPV4 [--discussion on|off]` (the discussion option only for generic
 LAN) returns `review_ready` with `session_id`, `url`, `result_path`,

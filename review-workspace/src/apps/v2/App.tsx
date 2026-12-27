@@ -9,6 +9,7 @@ import {
   Download,
   Info,
   Keyboard,
+  Layers,
   ListTree,
   Lock,
   MessageCircle,
@@ -53,6 +54,8 @@ import { rangeForTextAnchor, rangeOffset, selectionRect } from "./dom-range";
 import { InfoDialog } from "./InfoDialog";
 import { PaperReader } from "./PaperReader";
 import { RangeHandles } from "./RangeHandles";
+import { ROUND_STATE_LABEL } from "./round";
+import { RoundSubmissionPreview } from "./RoundPreview";
 import { computeUnifiedEntries, type ReadingPoint, useV2Store } from "./store";
 import { useReading } from "./reading";
 import { TocRail } from "./TocRail";
@@ -73,10 +76,13 @@ export function App() {
   const indexes = useV2Store((s) => s.indexes);
   const comments = useV2Store((s) => s.comments);
   const decisions = useV2Store((s) => s.decisions);
+  const assessments = useV2Store((s) => s.assessments);
+  const lastSubmittedAssessments = useV2Store((s) => s.lastSubmittedAssessments);
   const activeId = useV2Store((s) => s.activeId);
   const forcedId = useV2Store((s) => s.forcedId);
   const originFilter = useV2Store((s) => s.originFilter);
   const dispositionFilter = useV2Store((s) => s.dispositionFilter);
+  const roundStateFilter = useV2Store((s) => s.roundStateFilter);
   const cardSearch = useV2Store((s) => s.cardSearch);
   const docSearch = useV2Store((s) => s.docSearch);
   const docHitIndex = useV2Store((s) => s.docHitIndex);
@@ -117,6 +123,7 @@ export function App() {
   const dismissSubmittedBanner = useV2Store((s) => s.dismissSubmittedBanner);
   const downloadResult = useV2Store((s) => s.downloadResult);
   const submitResult = useV2Store((s) => s.submitResult);
+  const prepareValidatedResult = useV2Store((s) => s.prepareValidatedResult);
   const flushDraftNow = useV2Store((s) => s.flushDraftNow);
 
   const sessionBridge = window.researchspecReviewSession ?? null;
@@ -132,6 +139,7 @@ export function App() {
   const canDiscuss = chat.available && (chat.status === "online" || chat.status === "reconnecting");
   const [infoOpen, setInfoOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [previewMode, setPreviewMode] = useState<"submit" | "download" | null>(null);
   const [flashingBlockId, setFlashingBlockId] = useState<string | null>(null);
   const [menuState, setMenuState] = useState<{ open: boolean; title: string; actions: FloatingMenuAction[]; rect: DOMRect | null }>({
     open: false,
@@ -193,7 +201,10 @@ export function App() {
   }, [reading]);
 
   // Derived entries, filters, marks, search hits
-  const allEntries = useMemo(() => computeUnifiedEntries(workspace, indexes, comments), [workspace, indexes, comments]);
+  const allEntries = useMemo(
+    () => computeUnifiedEntries(workspace, indexes, comments, assessments, lastSubmittedAssessments),
+    [workspace, indexes, comments, assessments, lastSubmittedAssessments],
+  );
 
   useEffect(() => {
     if (chat.unread && rightOpen && discussing) setUnread(false);
@@ -271,12 +282,33 @@ export function App() {
   const isVisibleEntry = useCallback(
     (entry: (typeof allEntries)[number]) => {
       if (originFilter !== "all" && entry.origin !== originFilter) return false;
+      if (roundStateFilter !== "all") {
+        if (entry.origin !== "round" || entry.round?.state !== roundStateFilter) return false;
+      }
       if (dispositionFilter !== "all") {
         if (entry.origin !== "agent" || (decisions[entry.id]?.disposition ?? "pending") !== dispositionFilter) return false;
       }
       const q = cardSearch.trim().toLowerCase();
       if (!q) return true;
-      const sectionText = entry.section ? (indexes?.blockMap.get(entry.section)?.text ?? "") : "";
+      const sectionText = entry.section ? (indexes?.blockMap.get(entry.section)?.text ?? "") : (entry.sectionLabel ?? "");
+      const roundText = entry.round
+        ? [
+            entry.round.issue.origin.comment_id,
+            entry.round.issue.origin.side,
+            entry.round.issue.origin.quote,
+            entry.round.issue.body,
+            entry.round.issue.section,
+            entry.round.issue.reason ?? "",
+            entry.round.response?.explanation ?? "",
+            entry.round.response?.before?.quote ?? "",
+            entry.round.response?.after?.quote ?? "",
+            entry.round.response?.missing ?? "",
+            entry.round.assessment?.reason ?? "",
+            entry.round.lastSubmitted?.reason ?? "",
+            ROUND_STATE_LABEL[entry.round.state],
+            String(entry.round.ordinal),
+          ].join(" ")
+        : "";
       const haystack = [
         entry.id,
         entry.title,
@@ -284,12 +316,13 @@ export function App() {
         entry.quote,
         sectionText,
         entry.item?.recommendation.rationale ?? "",
+        roundText,
       ]
         .join(" ")
         .toLowerCase();
       return haystack.includes(q);
     },
-    [originFilter, dispositionFilter, cardSearch, decisions, indexes],
+    [originFilter, roundStateFilter, dispositionFilter, cardSearch, decisions, indexes],
   );
 
   const { shownEntries, isForcedShown } = useMemo(() => {
@@ -403,6 +436,30 @@ export function App() {
       }
     },
     [allEntries, isNarrow, jumpToBlock, openImageModal, setActiveId],
+  );
+
+  const requestExport = useCallback(
+    (mode: "submit" | "download") => {
+      const state = useV2Store.getState();
+      if (!state.workspace) return;
+      if (state.workspace.round) {
+        if (!prepareValidatedResult()) return;
+        setPreviewMode(mode);
+      } else if (mode === "submit") {
+        void submitResult();
+      } else {
+        downloadResult();
+      }
+    },
+    [prepareValidatedResult, submitResult, downloadResult],
+  );
+
+  const handlePreviewCorrect = useCallback(
+    (id: string | null) => {
+      setPreviewMode(null);
+      if (id) activateAnnotation(id, true);
+    },
+    [activateAnnotation],
   );
 
   const stepAnnotation = useCallback(
@@ -552,7 +609,7 @@ export function App() {
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (infoOpen || shortcutsOpen || imageModal || formulaSourceBlockId || confirmEnd || event.isComposing) return;
+      if (infoOpen || shortcutsOpen || previewMode || imageModal || formulaSourceBlockId || confirmEnd || event.isComposing) return;
       const target = event.target as HTMLElement | null;
       const inInput = Boolean(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable));
 
@@ -646,6 +703,7 @@ export function App() {
     confirmEnd, discussing, discussionTarget, canDiscuss, discussBlock, activateSelection, setComposerReselecting,
     infoOpen,
     shortcutsOpen,
+    previewMode,
     imageModal,
     formulaSourceBlockId,
     composer,
@@ -676,7 +734,11 @@ export function App() {
         const item = allEntries.find((e) => e.id === entry.id);
         return {
           id: entry.id,
-          badge: { text: item?.origin === "agent" ? "Agent" : "我的批注", tone: item?.origin === "agent" ? "agent" : "user" },
+          badge: item?.origin === "agent"
+            ? { text: "Agent", tone: "agent" as const }
+            : item?.origin === "round"
+              ? { text: "跨轮意见", tone: "warm" as const }
+              : { text: "我的批注", tone: "user" as const },
           meta: entry.id,
           label: item?.body ?? entry.id,
           onSelect: () => activateAnnotation(entry.id, true),
@@ -717,7 +779,11 @@ export function App() {
         if (item) {
           actions.push({
             id: `jump-${m.id}`,
-            badge: { text: item.origin === "agent" ? "Agent" : "我的批注", tone: item.origin === "agent" ? "agent" : "user" },
+            badge: item.origin === "agent"
+              ? { text: "Agent", tone: "agent" as const }
+              : item.origin === "round"
+                ? { text: "跨轮意见", tone: "warm" as const }
+                : { text: "我的批注", tone: "user" as const },
             meta: m.id,
             label: item.body.slice(0, 32),
             onSelect: () => activateAnnotation(m.id, true),
@@ -833,6 +899,16 @@ export function App() {
                 <span>冻结</span>
               </span>
             )}
+            {workspace?.round && (
+              <span
+                className="badge badge-warm hide-narrow"
+                id="round-pill"
+                title={`第 ${workspace.round.ordinal} 版 · 系列 ${workspace.round.series_id} · 版次 ${workspace.round.edition_id}`}
+              >
+                <Layers size={11} aria-hidden="true" />
+                <span>第 {workspace.round.ordinal} 版</span>
+              </span>
+            )}
           </div>
           <span className="grow rs-grow" />
         </div>
@@ -913,7 +989,7 @@ export function App() {
             aria-label="备用下载"
             id="download"
             disabled={!workspace || submitting}
-            onClick={downloadResult}
+            onClick={() => requestExport("download")}
           >
             <Download size={13} aria-hidden="true" />
             <span className="hide-narrow">备用下载</span>
@@ -925,7 +1001,7 @@ export function App() {
               className="btn btn-primary btn-sm"
               id="export"
               disabled={!workspace || submitting}
-              onClick={() => void submitResult()}
+              onClick={() => requestExport("submit")}
             >
               <Send size={13} aria-hidden="true" />
               <span>{submitting ? "提交中…" : "提交结果"}</span>
@@ -941,7 +1017,7 @@ export function App() {
             <span id="banner-text">当前浏览器存储不可用，草稿仅暂存于内存；仍可直接提交或下载备用结果。</span>
           </div>
           <div className="status-banner-actions">
-            <button type="button" className="btn btn-surface btn-xs" id="banner-download" onClick={downloadResult}>
+            <button type="button" className="btn btn-surface btn-xs" id="banner-download" onClick={() => requestExport("download")}>
               下载备用结果
             </button>
           </div>
@@ -1240,6 +1316,11 @@ export function App() {
         description="结束后不能继续提问。已有回复仍可转为批注，审阅结果不会自动提交。"
         confirmLabel="结束讨论" onConfirm={() => void chat.end()} />
       <InfoDialog open={infoOpen} onOpenChange={setInfoOpen} />
+      {previewMode && <RoundSubmissionPreview
+        mode={previewMode}
+        onOpenChange={(open) => { if (!open) setPreviewMode(null); }}
+        onCorrect={handlePreviewCorrect}
+      />}
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} shortcuts={canDiscuss
         ? [...V2_SHORTCUTS, { action: "讨论选区或当前段落", keys: "d" }, { action: "发送问题", keys: "Ctrl/⌘Enter" }]
         : V2_SHORTCUTS} />

@@ -1,5 +1,6 @@
 import { STABLE_ID, STANDALONE_MANUSCRIPT_ID } from "../../../src/core/contracts/identifiers";
 import { pdfContractErrors } from "../../../src/review-workspace/pdf-contract";
+import { assessmentErrors, reviewRoundErrors, type Assessment } from "../../../src/review-workspace/round-contract";
 import { validateFlowTextAnchor } from "./flow-anchor";
 import { isValidImageAnchor } from "./image-mark-math";
 import type {
@@ -108,7 +109,7 @@ function normalizeWorkspace(value: ReviewWorkspaceV2): ReviewWorkspaceV2 {
 export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
   const errors: string[] = [];
   if (!isObject(value)) throw new Error("工作区必须是一个 JSON 对象。");
-  rejectUnknown(value, [...WORKSPACE_KEYS, "manuscript"], "workspace", errors);
+  rejectUnknown(value, [...WORKSPACE_KEYS, "manuscript", "round"], "workspace", errors);
   requireKeys(value, WORKSPACE_KEYS, "workspace", errors);
   if (value.manuscript !== undefined) {
     if (!isObject(value.manuscript)) throw new Error("稿件引用必须是对象。");
@@ -120,6 +121,14 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
   if (value.schema_version !== "2") errors.push('schema_version 必须为 "2"。');
   if (!isId(value.workspace_id)) errors.push("workspace_id 无效。");
   if (!isId(value.snapshot_id)) errors.push("snapshot_id 无效。");
+  if (value.round !== undefined) {
+    errors.push(...reviewRoundErrors(value.round, {
+      blocks: isObject(value.document) ? value.document.blocks : undefined,
+      hasManuscript: value.manuscript !== undefined,
+      workspaceId: typeof value.workspace_id === "string" ? value.workspace_id : undefined,
+      snapshotId: typeof value.snapshot_id === "string" ? value.snapshot_id : undefined,
+    }));
+  }
   if (typeof value.adapter !== "string" || !(ADAPTERS as readonly string[]).includes(value.adapter)) errors.push("adapter 不受支持。");
   if (!isNonEmpty(value.title)) errors.push("title 必须是非空字符串。");
 
@@ -537,6 +546,7 @@ export function buildResult(
     overall_note: string;
     decisions: Record<string, ItemDecisionDraft>;
     comments: UserComment[];
+    assessments?: Assessment[];
   },
   exportedAt: string,
 ): ReviewResultV2 {
@@ -549,7 +559,7 @@ export function buildResult(
       proposed_text: decision && "proposed_text" in decision ? decision.proposed_text : item.recommendation.proposed_text,
     };
   });
-  return {
+  const result: ReviewResultV2 = {
     schema_version: "2",
     workspace,
     snapshot_id: workspace.snapshot_id,
@@ -564,6 +574,8 @@ export function buildResult(
     overall_note: typeof draft.overall_note === "string" ? draft.overall_note : "",
     exported_at: exportedAt,
   };
+  if (workspace.round) result.assessments = draft.assessments ?? [];
+  return result;
 }
 
 function validateAnchor(
@@ -618,7 +630,7 @@ function validateAnchor(
 export function validateResult(result: unknown): ReviewResultV2 {
   const errors: string[] = [];
   if (!isObject(result)) throw new Error("审阅结果必须是对象。");
-  rejectUnknown(result, ["schema_version", "workspace", "snapshot_id", "export_revision", "decisions", "comments", "overall_note", "exported_at"], "result", errors);
+  rejectUnknown(result, ["schema_version", "workspace", "snapshot_id", "export_revision", "decisions", "comments", "assessments", "overall_note", "exported_at"], "result", errors);
   requireKeys(result, ["schema_version", "workspace", "snapshot_id", "export_revision", "decisions", "comments", "overall_note", "exported_at"], "result", errors);
   if (result.schema_version !== "2") errors.push('result.schema_version 必须为 "2"。');
   if (typeof result.export_revision !== "number" || !Number.isInteger(result.export_revision) || result.export_revision < 1) {
@@ -630,6 +642,7 @@ export function validateResult(result: unknown): ReviewResultV2 {
 
   const workspace = validateWorkspace(result.workspace);
   if (result.snapshot_id !== workspace.snapshot_id) errors.push("snapshot_id 必须与工作区一致。");
+  errors.push(...assessmentErrors(result.assessments, { round: workspace.round, present: Object.hasOwn(result, "assessments") }));
 
   const expected = workspace.items.map((item) => item.item_id);
   if (!Array.isArray(result.decisions)) {

@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { link, lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
@@ -13,6 +13,7 @@ import { Coordinator, createDiscussion, SessionError } from "./discussion.js";
 import { renderRevisionMasterHtml } from "./revision-master-prepare.js";
 import { RevisionMasterWorkspaceSchema, validateRevisionMasterResult } from "./revision-master.js";
 import { ReviewWorkspaceV2Schema, validateReviewResultAgainstWorkspace } from "./v2.js";
+import { verifyEdition } from "./rounds.js";
 import { embedSessionPdf, inlineJson, MAX_SUBMISSION } from "./pdf-delivery.js";
 
 const Submission = z.strictObject({ submission_id: z.uuid(), result: z.unknown() });
@@ -141,6 +142,7 @@ async function readBody(request: IncomingMessage, limit: number): Promise<unknow
 
 type Source = { workspacePath: string; assetPath: string };
 const Publication = z.strictObject({
+  edition: z.string().optional(),
   workspacePath: z.string(), assetPath: z.string(), workspace_id: z.string(), snapshot_id: z.string(), task_id: z.string().nullable(), token: z.string(),
 });
 const Endpoint = z.strictObject({
@@ -240,9 +242,12 @@ async function snapshot(root: string, input: Source & { token?: string }, grant?
     .replace("<script>", () => `${bridge(generic.success ? workspace : null, resultPath, token, channel)}<script>`);
 
   if (generic.success) html = await embedSessionPdf(root, artifactRoot, html, generic.data);
-  const source = { workspacePath, assetPath: path.resolve(input.assetPath), workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id,
+  const parent = generic.success && generic.data.round ? await verifyEdition(root, generic.data, workspacePath) : null;
+  const source = { ...(generic.success && generic.data.round ? {
+    edition: createHash("sha256").update(JSON.stringify(generic.data)).digest("hex"),
+  } : {}), workspacePath, assetPath: path.resolve(input.assetPath), workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id,
     task_id: "context" in workspace ? workspace.context.task_id : null, token };
-  return { source, html, generic: generic.success, token, resultPath, historyDir, validate, discussion, channel };
+  return { source, html, parent, workspace: generic.success ? generic.data : null, generic: generic.success, token, resultPath, historyDir, validate, discussion, channel };
 }
 
 export async function reviewDiscussionCommand(projectRoot: string, id: string, input: unknown) {
@@ -267,19 +272,74 @@ export async function reviewDiscussionCommand(projectRoot: string, id: string, i
   return data;
 }
 
+// A listener and a publishing CLI can be separate processes. Publish the complete
+// owner record by hard link so a crash cannot leave a half-written PID.
+async function exclusive<T>(id: string, operation: () => Promise<T>): Promise<T> {
+  const dir = privateDirectory(id);
+  const file = path.join(dir, "writer.json");
+  const { readOptional, publish } = storage(dir);
+  const owner = JSON.stringify({ pid: process.pid, token: randomUUID() });
+  for (let attempt = 0; attempt < 100; attempt++) {
+    try {
+      await publish(file, owner, true);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      const raw = await readOptional(file);
+      if (!raw) continue;
+      const previous = z.strictObject({ pid: z.number().int().positive(), token: z.uuid() }).parse(JSON.parse(raw));
+      try { process.kill(previous.pid, 0); }
+      catch (cause) {
+        if ((cause as NodeJS.ErrnoException).code !== "ESRCH") throw cause;
+        const claim = path.join(dir, previous.token + ".recover");
+        try { await link(file, claim); }
+        catch (failure) {
+          if (["EEXIST", "ENOENT"].includes((failure as NodeJS.ErrnoException).code ?? "")) continue;
+          throw failure;
+        }
+        try { if (await readOptional(file) === raw) await unlink(file); }
+        finally { await unlink(claim); }
+        continue;
+      }
+      await delay(30);
+      continue;
+    }
+    try { return await operation(); }
+    finally { await unlink(file); }
+  }
+  throw new SessionError(409, "review_writer_busy");
+}
+
 export async function publishReviewSnapshot(projectRoot: string, id: string, input: Source) {
   if ("discussion" in input) throw new Error("Cannot change access during publication.");
   const root = await realpath(projectRoot);
   await grantFor(root, id);
-  const current = await readPublication(id);
   const next = await snapshot(root, { workspacePath: input.workspacePath, assetPath: input.assetPath });
-  if (current.task_id !== next.source.task_id) throw new Error("Cannot switch review tasks or protocols within a session.");
-  if (current.workspacePath === next.source.workspacePath || current.workspace_id === next.source.workspace_id) {
-    throw new Error("Publish a new frozen workspace in a separate directory.");
-  }
-  const dir = privateDirectory(id);
-  await storage(dir).publish(path.join(dir, "current.json"), JSON.stringify(next.source));
-  return { result_path: next.resultPath, workspace_path: next.source.workspacePath };
+  return exclusive(id, async () => {
+    const grant = await grantFor(root, id);
+    const current = await readPublication(id);
+    const published = { result_path: next.resultPath, workspace_path: next.source.workspacePath };
+    if (current.task_id !== next.source.task_id) throw new Error("Cannot switch review tasks or protocols within a session.");
+    const round = next.workspace?.round;
+    if (current.edition && !round) throw new Error("Cannot detach a published review series.");
+    if (round && current.edition === next.source.edition && current.workspacePath === next.source.workspacePath) return published;
+    if (current.workspacePath === next.source.workspacePath || current.workspace_id === next.source.workspace_id)
+      throw new Error("Publish a new frozen workspace in a separate directory.");
+    if (round) {
+      if (next.parent !== current.workspacePath || Boolean(current.edition) !== (round.ordinal > 1))
+        throw new Error("Expected the current review edition as parent.");
+      const prior = await snapshot(root, current);
+      if (!isDeepStrictEqual(prior.source, current) || !prior.workspace ||
+          !isDeepStrictEqual(prior.workspace.manuscript, next.workspace?.manuscript))
+        throw new Error("Frozen parent or manuscript changed.");
+      const saved = await readEvents(root, events(grant.task, id));
+      const ids = saved.filter(e => e.result_path === prior.resultPath).map(e => e.submission_id);
+      if (current.edition && !isDeepStrictEqual(ids, round.submissions))
+        throw new Error("Review submissions changed. Reconcile all current receipts and prepare again.");
+    }
+    const dir = privateDirectory(id);
+    await storage(dir).publish(path.join(dir, "current.json"), JSON.stringify(next.source));
+    return published;
+  });
 }
 
 export async function revokeReviewSession(projectRoot: string, id: string) {
@@ -396,6 +456,7 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
     return next;
   };
   let active = await load(input);
+  if (!resume && active.workspace?.round && active.workspace.round.ordinal > 1) throw new Error("Publish the next edition through its original session.");
   if (previous && (previous.workspace_id !== active.source.workspace_id || previous.snapshot_id !== active.source.snapshot_id)) {
     throw new Error("Review session belongs to a different frozen snapshot.");
   }
@@ -484,7 +545,7 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
     }
     if (token !== (await refresh()).token) throw new SessionError(409, "stale_review");
     const submission = Submission.parse(await readBody(request, MAX_SUBMISSION));
-    const operation = queue.then(() => receive(submission, token));
+    const operation = queue.then(() => exclusive(id, () => receive(submission, token)));
     queue = operation.catch(() => undefined);
     send(response, 200, await operation);
   };

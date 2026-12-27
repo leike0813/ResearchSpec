@@ -1,0 +1,142 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { mkdtemp, readFile, rename, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { promisify } from "node:util";
+import { reviewPreparationTool, reviewSessionTool, reviewTemplate } from "../src/review-workspace/instructions.js";
+import { collectIssues, roundSummary } from "../src/review-workspace/rounds.js";
+import { publishReviewSnapshot, resumeReviewSession, revokeReviewSession, startReviewSession } from "../src/review-workspace/session.js";
+import { createReviewWorkspaceResultV2, ReviewWorkspaceV2Schema, ReviewWorkspaceResultV2Schema, type ReviewWorkspaceV2 } from "../src/review-workspace/v2.js";
+
+function comment(workspace: ReviewWorkspaceV2, id: number, index = 1) {
+  const block = workspace.document.blocks[index];
+  return { comment_id: "U-" + String(id), origin: "user" as const, body: "核对估计值 " + String(id),
+    anchor: { kind: "whole" as const, block_id: block.id, snapshot_id: workspace.snapshot_id,
+      resource_id: block.resource_id, exact_quote: block.text, prefix: "", suffix: "" } };
+}
+
+const execute = promisify(execFile);
+void test("three editions isolate grants, replay complete submissions and bind every assessment", { timeout: 60000 }, async t => {
+  const root = await mkdtemp(path.join(tmpdir(), "rs-rounds-"));
+  const prepare = async (entry: string, ...args: string[]) => {
+    const output = await execute(process.execPath, [reviewPreparationTool, "--entry", entry, ...args], { cwd: root });
+    const { workspace_path: workspacePath } = JSON.parse(output.stdout) as { workspace_path: string };
+    const workspace = ReviewWorkspaceV2Schema.parse(JSON.parse(await readFile(workspacePath, "utf8")));
+    assert.ok(workspace.round);
+    return { workspace, round: workspace.round, workspacePath, assetPath: reviewTemplate,
+      file: path.relative(root, workspacePath).split(path.sep).join("/") };
+  };
+  for (const [name, value] of [["one", "0.24"], ["two", "0.21"], ["three", "0.17"]])
+    await writeFile(path.join(root, name + ".md"), "# 城市绿地与睡眠质量\n\n300 m 敏感性分析 " + value + "\n\n300 m 敏感性分析 " + value);
+  const first = await prepare("one.md", "--start-series");
+  const session = await startReviewSession({ projectRoot: root, scope: "local", ...first });
+  const id = session.sessionId;
+  t.after(async () => { await session.close(); await revokeReviewSession(root, id); });
+  async function page() {
+    const html = await (await fetch(session.url)).text();
+    const token = html.match(/'X-Review-Token':"([a-f0-9]+)"/)?.[1];
+    assert.ok(token);
+    return (submission_id: string, result: unknown) => fetch(session.url + "result", {
+      method: "POST", headers: { Origin: new URL(session.url).origin, "X-Review-Token": token, "Content-Type": "application/json" },
+      body: JSON.stringify({ submission_id, result }),
+    });
+  }
+  const post = await page();
+  const base = { workspace: first.workspace, revision: 1, exportedAt: new Date().toISOString(), assessments: [] };
+  const comments = Array.from({ length: 18 }, (_, i) => comment(first.workspace, i));
+  const a = randomUUID(), b = randomUUID();
+  const result = createReviewWorkspaceResultV2({ ...base, comments });
+  const revised = createReviewWorkspaceResultV2({ ...base, revision: 2, comments });
+  revised.comments[0].body = "核对复算日志";
+  const replay = [ { id: a, result }, { id: b, result: revised } ];
+  const moved = collectIssues(first.workspace, [...replay, { id: randomUUID(), result: { ...result, comments: [comment(first.workspace, 0, 2)] } }]);
+  assert.equal(moved.filter(i => i.state === "withdrawn").length, 18);
+  assert.notEqual(moved[0].issue_id, moved.at(-1)?.issue_id);
+  const rebuilt = collectIssues(first.workspace, [...replay, { id: randomUUID(), result: { ...result, comments: [] } },
+    { id: randomUUID(), result }]);
+  assert.equal(new Set(rebuilt.map(i => i.issue_id)).size, 36);
+  assert.equal((await post(a, result)).status, 200);
+  const stale = await prepare("two.md", "--round-from", first.file, "--submission", a);
+  assert.equal((await post(b, revised)).status, 200);
+  assert.equal((await post(b, revised)).status, 200);
+  await assert.rejects(publishReviewSnapshot(root, id, stale), /submissions/);
+  await assert.rejects(roundSummary(root, first.workspacePath, [a, a]));
+  await assert.rejects(roundSummary(root, first.workspacePath, [randomUUID()]));
+  const summary = await roundSummary(root, first.workspacePath, [a, b]);
+  assert.equal(summary.open.length, 18);
+  assert.equal(summary.open[0].revision, 2);
+  const responses = summary.open.slice(0, 15).map(({ issue_id, revision }, i) => ({
+    issue_id, revision, explanation: "核对 300 m 复算记录",
+    ...(i === 1 ? { action: "declined", change: "none" } : { action: i === 0 ? "partial" : "accepted", change: "modify",
+      before: { block_id: comments[0].anchor.block_id, quote: "0.24" },
+      after: { block_id: comments[0].anchor.block_id, quote: i === 14 ? "不存在" : "0.21" } }),
+  }));
+  await writeFile(path.join(root, "answers.json"), JSON.stringify(responses));
+  const second = await prepare("two.md", "--round-from", first.file, "--submission", a, "--submission", b, "--responses", "answers.json");
+  assert.ok(second.round.issues[14].response?.missing);
+  const altered = structuredClone(second.workspace);
+  const evidence = altered.round?.issues[0].response?.after;
+  assert.ok(evidence);
+  evidence.quote = "不存在";
+  assert.equal(ReviewWorkspaceV2Schema.safeParse(altered).success, false);
+  const twin = await prepare("one.md", "--start-series", "--continue-from", first.file);
+  assert.equal(first.workspace.snapshot_id, twin.workspace.snapshot_id);
+  assert.deepEqual(first.workspace.manuscript, twin.workspace.manuscript);
+  assert.notEqual(first.round.series_id, twin.round.series_id);
+  const other = await prepare("one.md", "--start-series");
+  assert.notDeepEqual(first.workspace.manuscript, other.workspace.manuscript);
+  for (const parent of [twin, other]) {
+    const foreign = await prepare("two.md", "--round-from", parent.file);
+    await assert.rejects(publishReviewSnapshot(root, id, foreign));
+  }
+  await rename(second.workspacePath, second.workspacePath + ".held");
+  await assert.rejects(publishReviewSnapshot(root, id, second));
+  await rename(second.workspacePath + ".held", second.workspacePath);
+  assert.equal((await post(b, revised)).status, 200);
+  const publish = () => execute(process.execPath, [reviewSessionTool, "--project-root", root, "--session", id,
+    "--publish", "--workspace", second.workspacePath, "--asset", reviewTemplate]);
+  await Promise.all([publish(), publish()]);
+  assert.equal((await post(b, revised)).status, 409);
+  const review = await page();
+  const assessments = second.round.issues.slice(0, 15).map(({ issue_id, response }, i) => {
+    assert.ok(response);
+    return { issue_id, response_id: response.response_id, edition_id: second.round.edition_id,
+      decision: i < 12 ? "resolve" as const : "return" as const, reason: i < 12 ? "" : "复算未完成" };
+  });
+  const judged = createReviewWorkspaceResultV2({ ...base, workspace: second.workspace, assessments });
+  const checked = assessments[0];
+  for (const invalid of [[checked, checked], [{ ...checked, response_id: randomUUID() }],
+    [{ ...checked, edition_id: first.round.edition_id }], [{ ...checked, state: "resolved" }],
+    [{ ...checked, decision: "return" }], [{ ...assessments[14], decision: "resolve" }]]) {
+    assert.equal(ReviewWorkspaceResultV2Schema.safeParse({ ...judged, assessments: invalid }).success, false);
+  }
+  const c = randomUUID(), d = randomUUID();
+  assert.equal((await review(c, { ...judged, assessments: [] })).status, 200);
+  assert.equal((await review(d, judged)).status, 200);
+  assert.equal((await review(d, judged)).status, 200);
+  const report = await execute(process.execPath, [reviewPreparationTool, "--round-summary", second.file,
+    "--submission", c, "--submission", d], { cwd: root });
+  const verified = JSON.parse(report.stdout) as Awaited<ReturnType<typeof roundSummary>>;
+  assert.deepEqual(verified.counts, { resolved: 12, rework: 3, pending: 3, awaiting: 0, withdrawn: 0 });
+  const back = second.round.issues[12];
+  await writeFile(path.join(root, "revised.json"), JSON.stringify([{ issue_id: back.issue_id, revision: back.revision,
+    action: "accepted", change: "modify", explanation: "已复算", before: { block_id: comments[0].anchor.block_id, quote: "0.21" },
+    after: { block_id: comments[0].anchor.block_id, quote: "0.17" } }]));
+  const third = await prepare("three.md", "--round-from", second.file, "--submission", c, "--submission", d, "--responses", "revised.json");
+  assert.equal(third.round.issues[12].state, "awaiting");
+  assert.notEqual(third.round.issues[12].response?.response_id, back.response?.response_id);
+  assert.equal(ReviewWorkspaceResultV2Schema.safeParse({ ...judged, workspace: third.workspace, snapshot_id: third.workspace.snapshot_id }).success, false);
+  await session.close();
+  const interrupted = await resumeReviewSession(root, id);
+  assert.equal(interrupted.cursor, 4);
+  await interrupted.close();
+  await publishReviewSnapshot(root, id, third);
+  const resumed = await resumeReviewSession(root, id);
+  t.after(() => resumed.close());
+  assert.equal(resumed.url, session.url);
+  assert.equal(resumed.cursor, 4);
+  assert.equal(resumed.resultPath, path.join(path.dirname(third.workspacePath), "result.json"));
+});

@@ -1,4 +1,5 @@
 import type { PdfDocument } from "../../../src/review-workspace/pdf-contract";
+import type { Assessment, ReviewRound } from "../../../src/review-workspace/round-contract";
 
 export type { PdfDocument, PdfPage, PdfWord } from "../../../src/review-workspace/pdf-contract";
 
@@ -105,6 +106,7 @@ export interface BilingualRow {
 export interface ReviewWorkspaceV2 {
   schema_version: "2";
   manuscript?: { origin: "spec" | "standalone"; manuscript_id: string };
+  round?: ReviewRound;
   workspace_id: string;
   snapshot_id: string;
   adapter: ReviewAdapter;
@@ -210,6 +212,7 @@ export interface ReviewResultV2 {
   export_revision: number;
   decisions: ItemDecisionExport[];
   comments: UserComment[];
+  assessments?: Assessment[];
   overall_note: string;
   exported_at: string;
 }

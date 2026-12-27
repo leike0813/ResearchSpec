@@ -63,6 +63,18 @@ export function InfoDialog({ open, onOpenChange }: InfoDialogProps) {
                 <div>
                   <code>{workspace.snapshot_id}</code> · 已导出 {exportRevision} 次
                 </div>
+                {workspace.round && (
+                  <div style={{ marginTop: 10 }}>
+                    <div className="rs-meta">审阅版本</div>
+                    <div>
+                      第 {workspace.round.ordinal} 版 · {workspace.round.parent_edition_id ? "承接上一版" : "首版"} · 依据{" "}
+                      {workspace.round.submissions.length} 次提交
+                    </div>
+                    <div className="rs-meta">
+                      系列 <code>{workspace.round.series_id}</code> · 版次 <code>{workspace.round.edition_id}</code>
+                    </div>
+                  </div>
+                )}
               </div>
               <div>
                 <div className="rs-meta">源稿与协议</div>

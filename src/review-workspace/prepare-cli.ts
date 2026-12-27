@@ -8,6 +8,7 @@ import { AnnotationSetCandidateSchema } from "../core/contracts/annotation.js";
 import { resolveBoundaryPath } from "../core/runtime/boundary-path.js";
 import { annotationCandidateReviewWorkspaceV2, paperHumanizerComparisonReviewWorkspaceV2, paperHumanizerReviewWorkspaceV2, PaperHumanizerPlanSchema } from "./adapters.js";
 import { discoverReviewSourceFiles, prepareReviewDocument, type ReviewDocumentFormat, type ReviewSourceDocument } from "./formats.js";
+import { prepareRound, roundSummary } from "./rounds.js";
 import { checkPdfBudget, deliverPdf } from "./pdf-delivery.js";
 import { reviewSessionTool, reviewTemplate } from "./instructions.js";
 import { assembleReviewWorkspace, captureReviewSources, compareReviewSources, pairReviewDocuments, readFrozenSource, resolveManuscriptReference } from "./prepare.js";
@@ -25,6 +26,8 @@ const options = {
   "manuscript-spec": { type: "boolean" }, "continue-from": string,
   source: { type: "string", multiple: true }, inspect: { type: "boolean" },
   alignment: string, candidate: string, plan: string, base: string, locations: string,
+  "start-series": { type: "boolean" }, "round-from": string, "round-summary": string,
+  submission: { type: "string", multiple: true }, responses: string,
   "linked-pdf": string, "pdf-text": { type: "boolean" },
   context: string, help: { type: "boolean" },
 } as const;
@@ -34,6 +37,9 @@ const help = {
   paths: "Use project-relative paths with / under ROOT (default current directory). Generic review captures referenced local images automatically. Pass included documents and Revision Master images via --source. No directory scan, download or network listener.",
   formats: ReviewDocumentFormatSchema.options, extensions,
   modes: {
+    "--start-series": "Explicitly start an independent review series. Explain that subsequent editions expose prior feedback excerpts to link holders.",
+    "--round-from FILE": "Continue from the current workspace.json. Repeat --submission UUID in receipt order for ALL current edition results. Optional --responses FILE contains coordinator responses. Preserve unsent drafts before publishing.",
+    "--round-summary FILE": "Read a retained series workspace instead of --entry. Repeat --submission UUID in order. Returns changed feedback and an open issue index.",
     "--manuscript-spec": "Bind the current project manuscript specification explicitly. Otherwise a new independent manuscript is assigned by default.",
     "--continue-from FILE": "Reuse the manuscript of a retained project-relative workspace.json after renaming, revising, converting or starting a separate review. Excludes --manuscript-spec. Neither option applies to --inspect or --context.",
     "--format FORMAT": "Override extension detection. Use latex-project for a multi-file TeX entry.",
@@ -58,12 +64,20 @@ function argumentsForReview() {
   const seen = new Set<string>();
   for (const token of tokens) {
     if (token.kind !== "option") continue;
-    if (seen.has(token.name) && token.name !== "source") throw new Error("Repeated option: --" + token.name);
+    if (seen.has(token.name) && !["source", "submission"].includes(token.name)) throw new Error("Repeated option: --" + token.name);
     if (token.value !== undefined && !token.value.trim()) throw new Error("Empty option: --" + token.name);
     seen.add(token.name);
   }
   if (values.help) return null;
-  if (!values.entry) throw new Error(help.usage);
+  const summary = values["round-summary"];
+  const parent = values["round-from"];
+  if (summary && [...seen].some(key => !["project-root", "round-summary", "submission"].includes(key)))
+    throw new Error("--round-summary only accepts --project-root and --submission.");
+  if ((parent && (values["start-series"] || values["continue-from"] || values["manuscript-spec"])) ||
+      (!parent && (values.responses || (values.submission && !summary))) ||
+      ((parent || values["start-series"]) && (values.context || values.inspect)))
+    throw new Error("Conflicting review series options.");
+  if (!summary && !values.entry) throw new Error(help.usage);
   const { candidate, plan, base, locations, context, inspect, alignment, format } = values;
   if ([candidate, plan, context, inspect].filter(Boolean).length > 1
     || ((context || inspect) && (values["manuscript-spec"] || values["continue-from"]))
@@ -71,7 +85,7 @@ function argumentsForReview() {
     || (alignment && (base || inspect || context)) || (context && format)) {
     throw new Error("Conflicting preparation options. See --help for supported modes.");
   }
-  return { ...values, entry: values.entry };
+  return { ...values, entry: values.entry ?? "" };
 }
 
 type Options = NonNullable<ReturnType<typeof argumentsForReview>>;
@@ -108,6 +122,8 @@ async function prepare(args: Options) {
     return JSON.parse(await readFile(path.join(projectRoot, await localFile(file)), "utf8"));
   }
 
+  if (args["round-summary"]) return roundSummary(projectRoot, path.join(projectRoot, await localFile(args["round-summary"])), args.submission ?? []);
+  const parent = args["round-from"] && await localFile(args["round-from"]);
   const entryPath = await localFile(args.entry);
   const format = documentFormat(entryPath, args.format);
   const linked = args["linked-pdf"] && await localFile(args["linked-pdf"]);
@@ -130,7 +146,7 @@ async function prepare(args: Options) {
   }
 
   const manuscriptRef = await resolveManuscriptReference(projectRoot, {
-    manuscriptSpec: args["manuscript-spec"], continueFrom: args["continue-from"]?.replace(/^\.\//, ""),
+    manuscriptSpec: args["manuscript-spec"], continueFrom: parent || args["continue-from"]?.replace(/^\.\//, ""),
   });
   const candidate = args.candidate ? AnnotationSetCandidateSchema.parse(await json(args.candidate)) : undefined;
   const plan = args.plan ? PaperHumanizerPlanSchema.parse(await json(args.plan)) : undefined;
@@ -187,17 +203,25 @@ async function prepare(args: Options) {
     return paperHumanizerComparisonReviewWorkspaceV2({ ...input, plan, assets, base: await manuscript(base), baseBlocks: before.blocks });
   }
 
-  const workspace = await project();
+  const prepared = await project();
+  const workspace = parent || args["start-series"] ? await prepareRound(projectRoot, prepared, {
+    parent: parent && path.join(projectRoot, parent), baseline: args["continue-from"],
+    submissions: args.submission, responses: args.responses ? await json(args.responses) : undefined,
+  }) : prepared;
   if ((await compareReviewSources(projectRoot, frozen)).length) throw new Error("Manuscript sources changed during preparation. Retry with current files.");
   const workspacePath = path.join(dir, "workspace.json");
   await stat(reviewTemplate);
   const output = ready(workspacePath, reviewTemplate);
   const serialized = JSON.stringify(workspace);
   if (format === "pdf" || linked || alignment?.translation_path.toLowerCase().endsWith(".pdf")) checkPdfBudget(serialized);
+  if (workspace.round && Buffer.byteLength(serialized) > 56 * 1024 * 1024) throw new Error("Review edition too large. Reduce the frozen material.");
   const offline_path = workspace.document.pdf && pages.pdfImages
     ? await deliverPdf(dir, reviewTemplate, workspace, pages.pdfImages) : undefined;
   await writeFile(workspacePath, serialized + "\n", { flag: "wx" });
-  return { ...output, offline_path, manuscript: workspace.manuscript, adapter: workspace.adapter, format: workspace.source.format, item_count: workspace.items.length, ...diagnostics(workspace.document.blocks, original.pdfWarning) };
+  const round = workspace.round;
+  return { ...output, ...(round && { series_id: round.series_id, edition_id: round.edition_id, ordinal: round.ordinal,
+    feedback_count: round.issues.length, missing_evidence: round.issues.filter(i => i.response?.missing).map(i => i.issue_id) }),
+    offline_path, manuscript: workspace.manuscript, adapter: workspace.adapter, format: workspace.source.format, item_count: workspace.items.length, ...diagnostics(workspace.document.blocks, original.pdfWarning) };
 
   function ready(workspacePath: string, assetPath: string) {
     return { event: "review_prepared", workspace_path: workspacePath, asset_path: assetPath,

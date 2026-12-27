@@ -134,6 +134,52 @@ node "$SESSION_TOOL" --project-root ROOT --session ID --wait-once [--after CURSO
 它收到一条结果后输出 `review_saved` 并退出，`cursor` 持续递增。从 0 开始，后续使用上次已处理的 `cursor`，重启后继续使用它。`--timeout-ms` 默认为 600000，超时后用原游标重新等待。宿主不能
 唤醒主 Agent 时，用户返回后直接读取固定结果或历史文件。按参数数组执行，避免将文件名拼入 shell。
 
+### 多轮审阅的准备和恢复
+
+先确认作者选择逐版核对，说明持链者会看到旧意见、摘录及答复。沿用项目中的准备工具和会话工具，以下命令从项目根目录运行。只有通用 v2 可启用，工作区目录为 `work/reviews/<workspace_id>/`。同一稿件可有多个独立系列。只延续稿件身份用 `--continue-from`，另起系列加 `--start-series`。
+
+```bash
+node "$PREPARE_TOOL" --entry manuscript/v1.md --start-series
+```
+
+按返回的 `session_args` 选定网络范围，保留授权 ID 和本版 `workspace.json` 项目相对路径 `V1`。也可从当前有稿件标识的普通会话开始，准备时加 `--start-series --continue-from "$CURRENT"` 并在原会话发布。首版从空意见集开始，不导入授权之前的历史。无标识旧稿经确认后单独建立新基线。
+
+假设本版收到两条 `review_saved` 回执，按游标顺序取实际 `submission_id` 为 `A`、`B`。先执行只读汇总。
+
+```bash
+node "$PREPARE_TOOL" --round-summary "$V1" --submission "$A" --submission "$B"
+```
+
+工具逐个验证本版 `results/<UUID>.json` 和其中的工作区。每次提交都是完整集合，不能只给末次提交。离线交回的完整结果也须从明确确认的工作区出发，在其 `results/` 中按独立 UUID 不覆盖地保留原文件并记录顺序。离线记录没有会话回执，不能作为在线授权的回执。汇总只重放指定记录，不按文件时间或 `result.json` 选择基线。
+
+先读 `changed`、`open` 和章节统计。按需用 `origin.workspace_id`、`submission_id`、`comment_id` 核对原始批注、侧别、范围和图形。改文增加修订，删除后重新提出形成新意见。Agent 预置项的处置、总体说明和讨论不会自动形成批注。核实当前源稿后另行完成获准的修改。
+
+答复文件是数组，下面的 ID 和位置仅为示例。使用汇总里的真实 `issue_id`、`revision`，用 `--inspect` 或冻结块核对文字位置。不能用 PDF 重排清单的编号代替原页块。
+
+```json
+[{
+  "issue_id": "c72b44f2-fbaa-4a06-82e6-51b83d348901",
+  "revision": 2,
+  "action": "partial",
+  "change": "modify",
+  "explanation": "已更正估计值，分组结果仍待核实。",
+  "before": {"block_id": "b2", "quote": "提高 0.21 分"},
+  "after": {"block_id": "b2", "quote": "平均提高 0.19 分"}
+}]
+```
+
+`accepted` 与 `partial` 分别表示采纳和部分采纳。修改给前后两处，插入用 `insert` 和 `after`，删除用 `delete` 和 `before`。引文须在所指块内唯一。无法举证可用 `missing` 说明，缺证只能退回。未采纳用 `declined`、`none` 和具体理由。位置匹配仅供复核，作者负责判断是否真正解决。
+
+```bash
+node "$PREPARE_TOOL" --entry manuscript/v2.md --round-from "$V1" \
+  --submission "$A" --submission "$B" --responses work/answers.json
+node "$SESSION_TOOL" --project-root . --session "$ID" --publish --workspace "$V2" --asset "$ASSET"
+```
+
+`V2` 和 `ASSET` 来自此次准备。发布前先提醒作者保留未提交草稿，检查 `missing_evidence`。不带答复时省略 `--responses`。发布工具核对父版和当前版的全部回执，新增提交后须重新汇总、准备。准备失败不换稿。发布中断可重试同一工作区，已发布时沿用原令牌。监听停止后用 `--session "$ID" --resume`，按原游标继续。保留各版的 `round-source.json`、冻结件、完整结果和回执。版本链最多 64 版，单次最多读取 100 个结果、合计 256 MiB。
+
+作者本版核对通过 `assessments` 交回，每项绑定本次版号和答复。后续完整提交可以更正，历史原件仍在。第三版改用 `--round-from "$V2"`，只给第二版提交。退回后再次答复产生新的答复标识，旧判断不能套用。正式工作流仍由原有权限链处理。
+
 ### 选段讨论
 
 通用审阅在本机会话或显式开启讨论的可信局域网会话中提供讨论。当 `review_ready.discussion` 为真，保持

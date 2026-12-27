@@ -11,6 +11,7 @@ import {
 } from "./contracts.js";
 import { checkTextAnchorSpan, type SpanDocument } from "./flow-span.js";
 import { pdfContractErrors } from "./pdf-contract.js";
+import { assessmentErrors, reviewRoundErrors, type Assessment, type ReviewRound } from "./round-contract.js";
 
 export { pdfContractErrors, pdfSpanError } from "./pdf-contract.js";
 export type { PdfDocument, PdfPage, PdfWord } from "./pdf-contract.js";
@@ -169,6 +170,7 @@ export type ManuscriptReference = z.infer<typeof ManuscriptReferenceSchema>;
 export const ReviewWorkspaceV2Schema = z.strictObject({
   schema_version: z.literal("2"),
   manuscript: ManuscriptReferenceSchema.optional(),
+  round: z.custom<ReviewRound>((value) => typeof value === "object" && value !== null && !Array.isArray(value)).optional(),
   workspace_id: Id,
   snapshot_id: Id,
   adapter: ReviewWorkspaceAdapterSchema,
@@ -196,6 +198,14 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
   }),
 }).superRefine((workspace, context) => {
   const unique = (values: string[]) => new Set(values).size === values.length;
+  if (workspace.round !== undefined) {
+    for (const message of reviewRoundErrors(workspace.round, {
+      blocks: workspace.document.blocks,
+      hasManuscript: workspace.manuscript !== undefined,
+      workspaceId: workspace.workspace_id,
+      snapshotId: workspace.snapshot_id,
+    })) context.addIssue({ code: "custom", message, path: ["round"] });
+  }
   if (!unique(workspace.source.files.map((file) => file.path))) context.addIssue({ code: "custom", message: "Duplicate source path.", path: ["source", "files"] });
   if (workspace.source.files.some((file, index) => index > 0 && (workspace.source.files[index - 1]?.path ?? "") > file.path)) context.addIssue({ code: "custom", message: "Source paths must be sorted.", path: ["source", "files"] });
   if (!workspace.source.files.some((file) => file.path === workspace.source.entry_path)) context.addIssue({ code: "custom", message: "Entry path missing from source set.", path: ["source", "entry_path"] });
@@ -405,11 +415,15 @@ export const ReviewWorkspaceResultV2Schema = z.strictObject({
   export_revision: z.number().int().min(1),
   decisions: z.array(ReviewWorkspaceDecisionSchema),
   comments: z.array(ReviewUserCommentSchema),
+  assessments: z.custom<Assessment[]>((value) => Array.isArray(value)).optional(),
   overall_note: z.string(),
   exported_at: z.iso.datetime({ offset: true }),
 }).superRefine((result, context) => {
   const workspace = result.workspace;
   if (result.snapshot_id !== workspace.snapshot_id) context.addIssue({ code: "custom", message: "Snapshot mismatch.", path: ["snapshot_id"] });
+  for (const message of assessmentErrors(result.assessments, { round: workspace.round, present: Object.hasOwn(result, "assessments") })) {
+    context.addIssue({ code: "custom", message, path: ["assessments"] });
+  }
   const expected = new Set(workspace.items.map((item) => item.item_id));
   const actual = result.decisions.map((decision) => decision.item_id);
   if (actual.length !== expected.size || new Set(actual).size !== actual.length || actual.some((id) => !expected.has(id))) context.addIssue({ code: "custom", message: "Decisions must cover Agent items once.", path: ["decisions"] });
@@ -435,6 +449,7 @@ export function createReviewWorkspaceResultV2(input: {
   revision: number;
   decisions?: Array<{ item_id: string; disposition: z.infer<typeof ReviewDispositionSchema>; note: string; proposed_text: string | null }>;
   comments?: Array<z.infer<typeof ReviewUserCommentSchema>>;
+  assessments?: Assessment[];
   overallNote?: string;
   exportedAt: string;
 }): ReviewWorkspaceResultV2 {
@@ -443,7 +458,9 @@ export function createReviewWorkspaceResultV2(input: {
   return ReviewWorkspaceResultV2Schema.parse({
     schema_version: "2", workspace, snapshot_id: workspace.snapshot_id, export_revision: input.revision,
     decisions: workspace.items.map((item) => decisions.get(item.item_id) ?? { item_id: item.item_id, disposition: item.initial_disposition, note: "", proposed_text: item.recommendation.proposed_text }),
-    comments: input.comments ?? [], overall_note: input.overallNote ?? "", exported_at: input.exportedAt,
+    comments: input.comments ?? [],
+    ...(workspace.round ? { assessments: input.assessments ?? [] } : {}),
+    overall_note: input.overallNote ?? "", exported_at: input.exportedAt,
   });
 }
 

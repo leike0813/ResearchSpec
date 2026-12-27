@@ -1,4 +1,13 @@
 import { resolveAgentLocation } from "../../../../src/review-workspace/discussion-target";
+import { issueState } from "../../../../src/review-workspace/round-contract";
+import type {
+  Assessment,
+  Evidence,
+  IssueState,
+  ReviewRound,
+  RoundIssue,
+  RoundResponse,
+} from "../../../../src/review-workspace/round-contract";
 import { create } from "zustand";
 import { computeWorkspaceComparisonDiffs, type DiffRange } from "../../core/diff";
 import { expandAnchorToBlockSlices } from "../../core/flow-anchor";
@@ -40,6 +49,14 @@ import {
   validateWorkspace,
 } from "../../core/v2-contract";
 import { notifyToast } from "../../kit/toast";
+import {
+  assessmentForRound,
+  canAssessIssue,
+  canResolveIssue,
+  collectAssessments,
+  sameAssessment,
+  validStoredAssessment,
+} from "./round";
 
 const embedded = typeof document === "undefined" ? null : document.getElementById("pdf-pages");
 const pdfBundle = embedded ? JSON.parse(embedded.textContent!) as {
@@ -65,13 +82,26 @@ export interface DerivedIndexes {
   changedBlockIds: Set<string>;
 }
 
+export interface RoundEntryView {
+  issue: RoundIssue;
+  response?: RoundResponse;
+  assessment?: Assessment;
+  lastSubmitted?: Assessment;
+  state: IssueState;
+  canResolve: boolean;
+  sectionLabel: string;
+  ordinal: number;
+}
+
 export interface UnifiedReviewEntry {
   id: string;
-  origin: "agent" | "user";
+  origin: "agent" | "user" | "round";
   item?: ReviewItem;
   comment?: UserComment;
+  round?: RoundEntryView;
   location: { blockId: string; start: number; end: number } | null;
   section: string | null;
+  sectionLabel?: string;
   title: string;
   body: string;
   quote: string;
@@ -95,6 +125,7 @@ export interface PendingSelection {
 interface HistorySnapshot {
   comments: UserComment[];
   decisions: Record<string, ItemDecisionDraft>;
+  assessments: Record<string, Assessment>;
   activeId: string | null;
 }
 
@@ -103,6 +134,9 @@ export interface V2StoreState {
   indexes: DerivedIndexes | null;
   comments: UserComment[];
   decisions: Record<string, ItemDecisionDraft>;
+  assessments: Record<string, Assessment>;
+  lastSubmittedAssessments: Record<string, Assessment>;
+  commentSeq: number;
   overallNote: string;
   exportRevision: number;
   activeId: string | null;
@@ -111,8 +145,9 @@ export interface V2StoreState {
   collapsedGroups: Record<string, boolean>;
 
   // Filter & Search
-  originFilter: "all" | "agent" | "user";
+  originFilter: "all" | "agent" | "user" | "round";
   dispositionFilter: "all" | ReviewDisposition;
+  roundStateFilter: "all" | IssueState;
   cardSearch: string;
   docSearch: string;
   docHitIndex: number;
@@ -149,7 +184,12 @@ export interface V2StoreState {
   setActiveId(id: string | null, opts?: { forceVisible?: boolean }): void;
   toggleExpanded(id: string, forceOpen?: boolean): void;
   toggleGroupCollapsed(key: string, collapsed: boolean): void;
-  setFilters(patch: { originFilter?: "all" | "agent" | "user"; dispositionFilter?: "all" | ReviewDisposition; cardSearch?: string }): void;
+  setFilters(patch: {
+    originFilter?: "all" | "agent" | "user" | "round";
+    dispositionFilter?: "all" | ReviewDisposition;
+    roundStateFilter?: "all" | IssueState;
+    cardSearch?: string;
+  }): void;
   resetCardFilters(): void;
   setDocSearch(query: string): void;
   setDocHitIndex(index: number): void;
@@ -182,6 +222,9 @@ export interface V2StoreState {
   setItemDisposition(itemId: string, disposition: ReviewDisposition): void;
   setItemNote(itemId: string, note: string): void;
   setItemProposedText(itemId: string, proposedText: string | null): void;
+  setAssessment(issueId: string, decision: Assessment["decision"] | null): void;
+  setAssessmentReason(issueId: string, reason: string): void;
+  revertAssessment(issueId: string): void;
   removeComment(commentId: string): void;
   setOverallNote(value: string): void;
   undo(): void;
@@ -189,8 +232,8 @@ export interface V2StoreState {
   clearDraft(): void;
   dismissSubmittedBanner(): void;
   prepareValidatedResult(): ReviewResultV2 | null;
-  downloadResult(): void;
-  submitResult(): Promise<void>;
+  downloadResult(): boolean;
+  submitResult(): Promise<boolean>;
   flushDraftNow(): boolean;
 }
 
@@ -269,10 +312,48 @@ export function resolveUserLocation(
   return { blockId: first.blockId, start: first.start, end: first.end };
 }
 
+function locateEvidenceInWorkspace(
+  evidence: Evidence | undefined,
+  indexes: DerivedIndexes,
+): { blockId: string; start: number; end: number } | null {
+  if (!evidence?.block_id || !evidence.quote) return null;
+  const block = indexes.blockMap.get(evidence.block_id);
+  if (!block) return null;
+  const start = block.text.indexOf(evidence.quote);
+  if (start < 0) return null;
+  return { blockId: block.id, start, end: start + evidence.quote.length };
+}
+
+function resolveRoundLocation(
+  issue: RoundIssue,
+  round: ReviewRound,
+  workspace: ReviewWorkspaceV2,
+  indexes: DerivedIndexes,
+): { blockId: string; start: number; end: number } | null {
+  const response = issue.response;
+  if (response?.after && response.target_id === round.edition_id) {
+    const location = locateEvidenceInWorkspace(response.after, indexes);
+    if (location) return location;
+  }
+  if (response?.before && response.baseline_id === round.edition_id) {
+    const location = locateEvidenceInWorkspace(response.before, indexes);
+    if (location) return location;
+  }
+  if (issue.origin.workspace_id === workspace.workspace_id) {
+    return locateEvidenceInWorkspace(
+      { block_id: issue.origin.block_id, quote: issue.origin.quote },
+      indexes,
+    );
+  }
+  return null;
+}
+
 export function computeUnifiedEntries(
   workspace: ReviewWorkspaceV2 | null,
   indexes: DerivedIndexes | null,
   comments: UserComment[],
+  assessments: Record<string, Assessment> = {},
+  lastSubmittedAssessments: Record<string, Assessment> = {},
 ): UnifiedReviewEntry[] {
   if (!workspace || !indexes) return [];
   const list: UnifiedReviewEntry[] = [];
@@ -306,6 +387,37 @@ export function computeUnifiedEntries(
           : comment.anchor.exact_quote,
     });
   }
+  const round = workspace.round;
+  if (round) {
+    for (const issue of round.issues) {
+      const assessment = assessmentForRound(round, issue, assessments[issue.issue_id]);
+      const lastSubmitted = assessmentForRound(round, issue, lastSubmittedAssessments[issue.issue_id]);
+      const location = resolveRoundLocation(issue, round, workspace, indexes);
+      const headingId = location ? (indexes.sections.get(location.blockId) ?? null) : null;
+      const headingText = headingId ? (indexes.blockMap.get(headingId)?.text ?? "") : "";
+      const sectionLabel = issue.section?.trim() || headingText;
+      list.push({
+        id: issue.issue_id,
+        origin: "round",
+        round: {
+          issue,
+          response: issue.response,
+          assessment,
+          lastSubmitted,
+          state: issueState(issue, assessment),
+          canResolve: canResolveIssue(issue),
+          sectionLabel: headingText || sectionLabel,
+          ordinal: round.ordinal,
+        },
+        location,
+        section: headingId,
+        sectionLabel: headingText || sectionLabel,
+        title: issue.origin.comment_id ? "原意见 " + issue.origin.comment_id : "跨轮意见",
+        body: issue.body,
+        quote: issue.origin.quote,
+      });
+    }
+  }
   list.sort((a, b) => {
     const ai = a.location ? (indexes.positions.get(a.location.blockId) ?? Infinity) : Infinity;
     const bi = b.location ? (indexes.positions.get(b.location.blockId) ?? Infinity) : Infinity;
@@ -331,14 +443,26 @@ export function getHeadingBlocks(workspace: ReviewWorkspaceV2): ReviewBlock[] {
 let retryResultCache: ReviewResultV2 | null = null;
 let saver: DualChannelSaver | null = null;
 
-function nextCommentId(workspace: ReviewWorkspaceV2, comments: UserComment[]): string {
-  const used = new Set<string>([
-    ...workspace.items.map((item) => item.item_id),
-    ...comments.map((comment) => comment.comment_id),
-  ]);
-  let idx = 1;
-  while (used.has(`U-${String(idx).padStart(3, "0")}`)) idx += 1;
-  return `U-${String(idx).padStart(3, "0")}`;
+function commentSeqFromId(id: string): number {
+  const match = /^U-(\d+)$/.exec(id);
+  return match && Number.isSafeInteger(Number(match[1])) ? Number(match[1]) : 0;
+}
+
+function maxUsedCommentSeq(workspace: ReviewWorkspaceV2, comments: UserComment[]): number {
+  let max = 0;
+  for (const item of workspace.items) max = Math.max(max, commentSeqFromId(item.item_id));
+  for (const comment of comments) max = Math.max(max, commentSeqFromId(comment.comment_id));
+  for (const issue of workspace.round?.issues ?? []) max = Math.max(max, commentSeqFromId(issue.origin.comment_id));
+  return max;
+}
+
+function nextCommentId(
+  workspace: ReviewWorkspaceV2,
+  comments: UserComment[],
+  seq: number,
+): { id: string; seq: number } {
+  const idx = Math.max(seq, maxUsedCommentSeq(workspace, comments)) + 1;
+  return { id: `U-${String(idx).padStart(3, "0")}`, seq: idx };
 }
 
 export const useV2Store = create<V2StoreState>((set, get) => {
@@ -362,6 +486,8 @@ export const useV2Store = create<V2StoreState>((set, get) => {
         overall_note: state.overallNote,
         decisions: state.decisions,
         comments: state.comments,
+        ...(state.workspace.round && { assessments: state.assessments, last_submitted_assessments: state.lastSubmittedAssessments }),
+        comment_seq: state.commentSeq,
         editor,
         saved_at: savedAt,
       });
@@ -388,7 +514,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
 
   const snapForHistory = (): HistorySnapshot => {
     const s = get();
-    return { comments: s.comments, decisions: s.decisions, activeId: s.activeId };
+    return { comments: s.comments, decisions: s.decisions, assessments: s.assessments, activeId: s.activeId };
   };
 
   const initialPrefs = loadUiPrefs("v2");
@@ -398,6 +524,9 @@ export const useV2Store = create<V2StoreState>((set, get) => {
     indexes: null,
     comments: [],
     decisions: {},
+    assessments: {},
+    lastSubmittedAssessments: {},
+    commentSeq: 0,
     overallNote: "",
     exportRevision: 0,
     activeId: null,
@@ -407,6 +536,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
 
     originFilter: "all",
     dispositionFilter: "all",
+    roundStateFilter: "all",
     cardSearch: "",
     docSearch: "",
     docHitIndex: 0,
@@ -460,6 +590,9 @@ export const useV2Store = create<V2StoreState>((set, get) => {
         };
       }
       let comments: UserComment[] = [];
+      const assessments: Record<string, Assessment> = {};
+      const lastSubmittedAssessments: Record<string, Assessment> = {};
+      let commentSeq = maxUsedCommentSeq(workspace, []);
       let overallNote = "";
       let exportRevision = 0;
       let lastSavedAt: string | null = null;
@@ -481,6 +614,10 @@ export const useV2Store = create<V2StoreState>((set, get) => {
             if (Array.isArray(saved.comments)) {
               comments = saved.comments.filter((c) => isUsableComment(c, workspace));
             }
+            commentSeq = maxUsedCommentSeq(workspace, comments);
+            if (typeof saved.comment_seq === "number" && Number.isSafeInteger(saved.comment_seq) && saved.comment_seq >= 0) {
+              commentSeq = Math.max(commentSeq, saved.comment_seq);
+            }
             if (isObject(saved.decisions)) {
               for (const [id, dec] of Object.entries(saved.decisions)) {
                 const base = decisions[id];
@@ -495,6 +632,19 @@ export const useV2Store = create<V2StoreState>((set, get) => {
                   };
                 }
               }
+            }
+            if (workspace.round) {
+              const round = workspace.round;
+              const issues = new Map(round.issues.map((issue) => [issue.issue_id, issue]));
+              const restore = (raw: unknown, target: Record<string, Assessment>) => {
+                if (!isObject(raw)) return;
+                for (const value of Object.values(raw)) {
+                  const valid = validStoredAssessment(value, round, issues);
+                  if (valid) target[valid.issue_id] = valid;
+                }
+              };
+              restore(saved.assessments, assessments);
+              restore(saved.last_submitted_assessments, lastSubmittedAssessments);
             }
             if (isObject(saved.editor) && typeof saved.editor.body === "string" && isDraftAnchorUsable(saved.editor.anchor, workspace)) {
               const cid = typeof saved.editor.comment_id === "string" ? saved.editor.comment_id : null;
@@ -520,6 +670,9 @@ export const useV2Store = create<V2StoreState>((set, get) => {
         indexes,
         comments,
         decisions,
+        assessments,
+        lastSubmittedAssessments,
+        commentSeq,
         overallNote,
         exportRevision,
         activeId: null,
@@ -528,6 +681,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
         collapsedGroups: {},
         originFilter: "all",
         dispositionFilter: "all",
+        roundStateFilter: "all",
         cardSearch: "",
         docSearch: "",
         docHitIndex: 0,
@@ -556,7 +710,13 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       set((state) => {
         const nextCollapsed = { ...state.collapsedGroups };
         if (id && opts?.forceVisible && state.workspace && state.indexes) {
-          const entry = computeUnifiedEntries(state.workspace, state.indexes, state.comments).find((e) => e.id === id);
+          const entry = computeUnifiedEntries(
+            state.workspace,
+            state.indexes,
+            state.comments,
+            state.assessments,
+            state.lastSubmittedAssessments,
+          ).find((e) => e.id === id);
           if (entry) nextCollapsed[entry.section ?? "top"] = false;
         }
         return {
@@ -581,16 +741,22 @@ export const useV2Store = create<V2StoreState>((set, get) => {
     },
 
     setFilters(patch) {
-      set((state) => ({
-        originFilter: patch.originFilter ?? state.originFilter,
-        dispositionFilter: patch.dispositionFilter ?? state.dispositionFilter,
-        cardSearch: patch.cardSearch ?? state.cardSearch,
-        forcedId: null,
-      }));
+      set((state) => {
+        const originFilter = patch.originFilter ?? state.originFilter;
+        const roundStateFilter = patch.roundStateFilter
+          ?? (patch.originFilter && patch.originFilter !== "round" ? "all" : state.roundStateFilter);
+        return {
+          originFilter,
+          dispositionFilter: patch.dispositionFilter ?? state.dispositionFilter,
+          roundStateFilter,
+          cardSearch: patch.cardSearch ?? state.cardSearch,
+          forcedId: null,
+        };
+      });
     },
 
     resetCardFilters() {
-      set({ originFilter: "all", dispositionFilter: "all", cardSearch: "", forcedId: null });
+      set({ originFilter: "all", dispositionFilter: "all", roundStateFilter: "all", cardSearch: "", forcedId: null });
     },
 
     setDocSearch(query) {
@@ -715,7 +881,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
     },
 
     saveComposer(fromDiscussion) {
-      const { workspace, indexes, composer: editor, comments, history } = get();
+      const { workspace, indexes, composer: editor, comments, history, commentSeq } = get();
       const composer = fromDiscussion ? { ...fromDiscussion, commentId: null } : editor;
       if (!workspace || !indexes || !composer) return null;
       if (!composer.body.trim() || !isDraftAnchorUsable(composer.anchor, workspace)) return null;
@@ -724,12 +890,15 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       const nextHistory = changed ? pushHistory(history, snapForHistory()) : history;
       let saved: UserComment;
       let nextComments: UserComment[];
+      let nextSeq = commentSeq;
       if (existing) {
         saved = { ...existing, body: composer.body, anchor: structuredClone(composer.anchor) };
         nextComments = comments.map((c) => (c.comment_id === existing.comment_id ? saved : c));
       } else {
+        const allocated = nextCommentId(workspace, comments, commentSeq);
+        nextSeq = allocated.seq;
         saved = {
-          comment_id: nextCommentId(workspace, comments),
+          comment_id: allocated.id,
           origin: "user",
           body: composer.body,
           anchor: structuredClone(composer.anchor),
@@ -738,6 +907,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       }
       set({
         comments: nextComments,
+        commentSeq: nextSeq,
         history: nextHistory,
         composer: fromDiscussion ? editor : null,
         activeId: saved.comment_id,
@@ -756,7 +926,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
     },
 
     createImageMarkComment(blockId, mark, body) {
-      const { workspace, indexes, comments, history } = get();
+      const { workspace, indexes, comments, history, commentSeq } = get();
       if (!workspace || !indexes) return "";
       const block = indexes.blockMap.get(blockId);
       if (!block) return "";
@@ -765,13 +935,15 @@ export const useV2Store = create<V2StoreState>((set, get) => {
         kind: "image",
         mark: structuredClone(mark),
       };
+      const allocated = nextCommentId(workspace, comments, commentSeq);
       const created: UserComment = {
-        comment_id: nextCommentId(workspace, comments),
+        comment_id: allocated.id,
         origin: "user",
         body,
         anchor,
       };
       set({
+        commentSeq: allocated.seq,
         history: pushHistory(history, snapForHistory()),
         comments: [...comments, created],
         activeId: created.comment_id,
@@ -839,6 +1011,93 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       scheduleSave();
     },
 
+    setAssessment(issueId, decision) {
+      const { workspace, assessments, history, expandedIds } = get();
+      const round = workspace?.round;
+      if (!round) return;
+      const issue = round.issues.find((item) => item.issue_id === issueId);
+      if (!issue) return;
+      const current = assessmentForRound(round, issue, assessments[issueId]);
+      if (decision === null) {
+        if (!current) return;
+        const next = { ...assessments };
+        delete next[issueId];
+        set({
+          history: pushHistory(history, snapForHistory()),
+          assessments: next,
+          forcedId: issueId, expandedIds: { ...expandedIds, [issueId]: true },
+        });
+        scheduleSave();
+        return;
+      }
+      if (!canAssessIssue(issue)) return;
+      if (decision === "resolve" && !canResolveIssue(issue)) {
+        notifyToast("证据不足，不能确认解决。");
+        return;
+      }
+      if (current?.decision === decision) return;
+      const nextAssessment: Assessment = current
+        ? { ...current, decision }
+        : {
+            issue_id: issue.issue_id,
+            response_id: issue.response!.response_id,
+            edition_id: round.edition_id,
+            decision,
+            reason: "",
+          };
+      set({
+        history: pushHistory(history, snapForHistory()),
+        assessments: { ...assessments, [issueId]: nextAssessment },
+        forcedId: issueId, expandedIds: { ...expandedIds, [issueId]: true },
+      });
+      scheduleSave();
+    },
+
+    setAssessmentReason(issueId, reason) {
+      const { workspace, assessments, history } = get();
+      const round = workspace?.round;
+      if (!round) return;
+      const issue = round.issues.find((item) => item.issue_id === issueId);
+      const current = issue ? assessmentForRound(round, issue, assessments[issueId]) : undefined;
+      if (!current) return;
+      set({
+        history: pushHistory(history, snapForHistory(), { coalesceKey: `assess:${issueId}` }),
+        assessments: { ...assessments, [issueId]: { ...current, reason } },
+      });
+      scheduleSave();
+    },
+
+    revertAssessment(issueId) {
+      const { workspace, assessments, lastSubmittedAssessments, history, expandedIds } = get();
+      const round = workspace?.round;
+      if (!round) return;
+      const issue = round.issues.find((item) => item.issue_id === issueId);
+      if (!issue) return;
+      const previous = assessmentForRound(round, issue, lastSubmittedAssessments[issueId]);
+      const current = assessments[issueId];
+      if (previous) {
+        if (sameAssessment(current, previous)) return;
+        set({
+          history: pushHistory(history, snapForHistory()),
+          assessments: { ...assessments, [issueId]: previous },
+          forcedId: issueId, expandedIds: { ...expandedIds, [issueId]: true },
+        });
+        scheduleSave();
+        notifyToast("已恢复上次已提交判断", { undo: () => get().undo() });
+        return;
+      }
+      if (!current) return;
+      const next = { ...assessments };
+      delete next[issueId];
+      set({
+        history: pushHistory(history, snapForHistory()),
+        assessments: next,
+        forcedId: issueId, expandedIds: { ...expandedIds, [issueId]: true },
+      });
+      scheduleSave();
+      notifyToast("已撤销本次核对", { undo: () => get().undo() });
+    },
+
     removeComment(commentId) {
       const { comments, history, activeId, forcedId } = get();
       if (!comments.some((c) => c.comment_id === commentId)) return;
@@ -864,6 +1123,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
         history: res.stacks,
         comments: res.value.comments,
         decisions: res.value.decisions,
+        assessments: res.value.assessments,
         activeId: res.value.activeId,
         forcedId: res.value.activeId,
       });
@@ -877,6 +1137,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
         history: res.stacks,
         comments: res.value.comments,
         decisions: res.value.decisions,
+        assessments: res.value.assessments,
         activeId: res.value.activeId,
         forcedId: res.value.activeId,
       });
@@ -884,7 +1145,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
     },
 
     clearDraft() {
-      const { workspace } = get();
+      const { workspace, lastSubmittedAssessments } = get();
       if (!workspace) return;
       saver?.cancel();
       retryResultCache = null;
@@ -900,6 +1161,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
       set({
         comments: [],
         decisions,
+        assessments: lastSubmittedAssessments,
         overallNote: "",
         exportRevision: 0,
         activeId: null,
@@ -927,6 +1189,16 @@ export const useV2Store = create<V2StoreState>((set, get) => {
         set({ activeId: empty.comment_id, forcedId: empty.comment_id });
         return null;
       }
+      let assessmentList: Assessment[] | undefined;
+      if (state.workspace.round) {
+        const incomplete = Object.values(state.assessments).find(a => a.decision === "return" && !a.reason.trim());
+        if (incomplete) {
+          set({ activeId: incomplete.issue_id, forcedId: incomplete.issue_id });
+          notifyToast("请填写退回原因。");
+          return null;
+        }
+        assessmentList = collectAssessments(state.workspace.round, state.assessments);
+      }
       try {
         const result = buildResult(
           state.workspace,
@@ -935,6 +1207,7 @@ export const useV2Store = create<V2StoreState>((set, get) => {
             overall_note: state.overallNote,
             decisions: state.decisions,
             comments: state.comments,
+            ...(assessmentList ? { assessments: assessmentList } : {}),
           },
           new Date().toISOString(),
         );
@@ -947,20 +1220,21 @@ export const useV2Store = create<V2StoreState>((set, get) => {
 
     downloadResult() {
       const { workspace, prepareValidatedResult } = get();
-      if (!workspace) return;
+      if (!workspace) return false;
       const result = prepareValidatedResult();
-      if (!result) return;
+      if (!result) return false;
       downloadJsonFile(result, `${workspace.workspace_id}-review-result-r${result.export_revision}.json`);
       set({ exportRevision: result.export_revision });
       saver?.flush();
       notifyToast(`已发起备用下载（#${result.export_revision}）`);
+      return true;
     },
 
     async submitResult() {
       const bridge = window.researchspecReviewSession;
-      if (!bridge || get().submitting) return;
+      if (!bridge || get().submitting) return false;
       const result = retryResultCache ?? get().prepareValidatedResult();
-      if (!result) return;
+      if (!result) return false;
       retryResultCache = result;
       set({ submitting: true });
       try {
@@ -969,14 +1243,21 @@ export const useV2Store = create<V2StoreState>((set, get) => {
           throw new Error("审阅服务未返回保存路径。");
         }
         retryResultCache = null;
+        const workspace = get().workspace;
+        const submitted = workspace?.round
+          ? Object.fromEntries((result.assessments ?? []).map((item) => [item.issue_id, item]))
+          : get().lastSubmittedAssessments;
         set({
           exportRevision: result.export_revision,
+          lastSubmittedAssessments: submitted,
           submittedBanner: { revision: result.export_revision, path: receipt.result_path },
         });
         saver?.flush();
         notifyToast(`已提交结果 #${result.export_revision} · ${receipt.result_path}`);
+        return true;
       } catch (error) {
         notifyToast(`提交失败，草稿已保留：${error instanceof Error ? error.message : String(error)}`);
+        return false;
       } finally {
         set({ submitting: false });
       }

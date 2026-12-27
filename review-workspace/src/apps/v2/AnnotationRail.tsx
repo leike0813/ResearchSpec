@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReviewDisposition, UserComment } from "../../core/types";
 import { AnnotationCard } from "./AnnotationCard";
 import "./rail.css";
+import { countRoundStates, ROUND_ALL_STATES, ROUND_STATE_LABEL } from "./round";
 import { useV2Store, type UnifiedReviewEntry } from "./store";
 
 interface AnnotationRailProps {
@@ -41,11 +42,13 @@ export function AnnotationRail({
   const workspace = useV2Store((s) => s.workspace);
   const indexes = useV2Store((s) => s.indexes);
   const decisions = useV2Store((s) => s.decisions);
+  const assessments = useV2Store((s) => s.assessments);
   const activeId = useV2Store((s) => s.activeId);
   const expandedIds = useV2Store((s) => s.expandedIds);
   const collapsedGroups = useV2Store((s) => s.collapsedGroups);
   const originFilter = useV2Store((s) => s.originFilter);
   const dispositionFilter = useV2Store((s) => s.dispositionFilter);
+  const roundStateFilter = useV2Store((s) => s.roundStateFilter);
   const cardSearch = useV2Store((s) => s.cardSearch);
   const overallNote = useV2Store((s) => s.overallNote);
   const showComparison = useV2Store((s) => s.showComparison);
@@ -58,6 +61,9 @@ export function AnnotationRail({
   const setItemDisposition = useV2Store((s) => s.setItemDisposition);
   const setItemNote = useV2Store((s) => s.setItemNote);
   const setItemProposedText = useV2Store((s) => s.setItemProposedText);
+  const setAssessment = useV2Store((s) => s.setAssessment);
+  const setAssessmentReason = useV2Store((s) => s.setAssessmentReason);
+  const revertAssessment = useV2Store((s) => s.revertAssessment);
   const openComposerForEdit = useV2Store((s) => s.openComposerForEdit);
   const removeComment = useV2Store((s) => s.removeComment);
   const setOverallNote = useV2Store((s) => s.setOverallNote);
@@ -148,23 +154,30 @@ export function AnnotationRail({
       if (entry.origin === "agent") {
         agent += 1;
         if ((decisions[entry.id]?.disposition ?? "pending") === "pending") pending += 1;
-      } else {
+      } else if (entry.origin === "user") {
         user += 1;
       }
     }
     return { total: allEntries.length, agent, user, pending };
   }, [allEntries, decisions]);
 
+  const roundCounts = useMemo(
+    () => (workspace?.round ? countRoundStates(workspace.round, assessments) : null),
+    [workspace, assessments],
+  );
+
   const selectedTab =
-    originFilter === "user"
-      ? "mine"
-      : originFilter === "agent" && dispositionFilter === "all"
-        ? "agent"
-        : dispositionFilter === "pending" && originFilter === "all"
-          ? "pending"
-          : originFilter === "all" && dispositionFilter === "all"
-            ? "all"
-            : null;
+    originFilter === "round"
+      ? "round"
+      : originFilter === "user"
+        ? "mine"
+        : originFilter === "agent" && dispositionFilter === "all"
+          ? "agent"
+          : dispositionFilter === "pending" && originFilter === "all"
+            ? "pending"
+            : originFilter === "all" && dispositionFilter === "all"
+              ? "all"
+              : null;
 
   const grouped = useMemo(() => {
     const byKey = new Map<string, { key: string; title: string; items: UnifiedReviewEntry[] }>();
@@ -172,14 +185,19 @@ export function AnnotationRail({
       let key: string;
       let title: string;
       if (!entry.location) {
-        key = "unlocated";
-        title = "未定位到正文";
+        if (entry.origin === "round" && entry.sectionLabel) {
+          key = `round:${entry.sectionLabel}`;
+          title = entry.sectionLabel;
+        } else {
+          key = "unlocated";
+          title = "未定位到正文";
+        }
       } else if (entry.section) {
         key = entry.section;
-        title = indexes?.blockMap.get(entry.section)?.text ?? "正文";
+        title = indexes?.blockMap.get(entry.section)?.text ?? entry.sectionLabel ?? "正文";
       } else {
         key = "top";
-        title = "正文";
+        title = entry.sectionLabel || "正文";
       }
       const bucket = byKey.get(key);
       if (bucket) bucket.items.push(entry);
@@ -203,10 +221,11 @@ export function AnnotationRail({
 
   if (!workspace || !indexes) return null;
 
-  const handleTabClick = (tab: "all" | "agent" | "pending" | "mine") => {
+  const handleTabClick = (tab: "all" | "agent" | "pending" | "mine" | "round") => {
     setFilters({
-      originFilter: tab === "mine" ? "user" : tab === "agent" ? "agent" : "all",
+      originFilter: tab === "mine" ? "user" : tab === "agent" ? "agent" : tab === "round" ? "round" : "all",
       dispositionFilter: tab === "pending" ? "pending" : "all",
+      roundStateFilter: "all",
     });
   };
 
@@ -224,7 +243,7 @@ export function AnnotationRail({
       key={entry.id}
       entry={entry}
       adapter={workspace.adapter}
-      sectionLabel={entry.section ? (indexes.blockMap.get(entry.section)?.text ?? "") : ""}
+      sectionLabel={entry.section ? (indexes.blockMap.get(entry.section)?.text ?? entry.sectionLabel ?? "") : (entry.sectionLabel ?? "")}
       sideLabel={entry.location ? sideLabelForBlock(entry.location.blockId) : ""}
       isActive={entry.id === activeId}
       isExpanded={Boolean(expandedIds[entry.id])}
@@ -237,6 +256,9 @@ export function AnnotationRail({
       onProposedChange={setItemProposedText}
       onEditComment={(comment: UserComment) => openComposerForEdit(comment)}
       onDeleteComment={removeComment}
+      onAssessment={setAssessment}
+      onAssessmentReason={setAssessmentReason}
+      onRevertAssessment={revertAssessment}
     />
   );
 
@@ -253,6 +275,7 @@ export function AnnotationRail({
             </button>
           </div> : <div className="rs-row" style={{ gap: "6px" }}>
             <span className="rail-title">批注</span>
+            {workspace.round && <span className="badge badge-warm" id="round-version">第 {workspace.round.ordinal} 版</span>}
             <span className="badge badge-muted" id="rail-count">
               {counts.total}
             </span>
@@ -322,6 +345,17 @@ export function AnnotationRail({
           >
             全部 ({counts.total})
           </button>
+          {roundCounts && (
+            <button
+              type="button"
+              className={`filter-pill${selectedTab === "round" ? " on" : ""}`}
+              data-tab="round"
+              aria-pressed={selectedTab === "round"}
+              onClick={() => handleTabClick("round")}
+            >
+              跨轮 ({roundCounts.total})
+            </button>
+          )}
           <button
             type="button"
             className={`filter-pill${selectedTab === "agent" ? " on" : ""}`}
@@ -350,6 +384,39 @@ export function AnnotationRail({
             我的 ({counts.user})
           </button>
         </div>
+
+        {workspace.round && roundCounts && (
+          <div className="round-filter-block" id="round-filters">
+            {discussion && (
+              <span className="badge badge-warm" id="round-version">第 {workspace.round.ordinal} 版</span>
+            )}
+            {roundCounts.total > 0 && (
+              <div className="filter-pills" role="group" aria-label="跨轮意见状态筛选">
+                <button
+                  type="button"
+                  className={`filter-pill${originFilter === "round" && roundStateFilter === "all" ? " on" : ""}`}
+                  data-round-state="all"
+                  aria-pressed={originFilter === "round" && roundStateFilter === "all"}
+                  onClick={() => setFilters({ originFilter: "round", roundStateFilter: "all", dispositionFilter: "all" })}
+                >
+                  全部 ({roundCounts.total})
+                </button>
+                {ROUND_ALL_STATES.map((state) => (
+                  <button
+                    key={state}
+                    type="button"
+                    className={`filter-pill${state === "withdrawn" ? " is-withdrawn" : ""}${originFilter === "round" && roundStateFilter === state ? " on" : ""}`}
+                    data-round-state={state}
+                    aria-pressed={originFilter === "round" && roundStateFilter === state}
+                    onClick={() => setFilters({ originFilter: "round", roundStateFilter: state, dispositionFilter: "all" })}
+                  >
+                    {ROUND_STATE_LABEL[state]} ({roundCounts[state]})
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="ann-filter-row" id="filters">
           <div className="search-wrap">
@@ -383,7 +450,7 @@ export function AnnotationRail({
             className="select-compact"
             id="disposition-filter"
             aria-label="按 Agent 处理状态筛选"
-            disabled={originFilter === "user"}
+            disabled={originFilter === "user" || originFilter === "round"}
             value={dispositionFilter}
             onChange={(event) => setFilters({ dispositionFilter: event.target.value as "all" | ReviewDisposition })}
           >
