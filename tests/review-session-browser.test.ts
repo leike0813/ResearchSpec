@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
@@ -190,12 +190,9 @@ void test("text handles, range edits and unfinished drafts survive browser resta
     return t.skip("No installed Chrome");
   }
   const root = await mkdtemp(path.join(tmpdir(), "rs-edit-"));
-  const file = path.join(root, "review.html");
-  const source = await readFile("review-workspace/index.html", "utf8");
   const sample = reviewWorkspacePreviewSamples().empty;
   const encoded = Buffer.from(JSON.stringify(sample), "utf8").toString("base64");
-  const probe = `<script>
-    (async () => {
+  const probe = `(async () => {
       const delay = (ms = 60) => new Promise(resolve => setTimeout(resolve, ms));
       const check = (condition, label) => { if (!condition) throw Error(label); };
       const setTextarea = (el, value) => {
@@ -287,16 +284,16 @@ void test("text handles, range edits and unfinished drafts survive browser resta
       await load({ ...legacy, title: 'legacy' }, 'legacy');
       check(document.getElementById('doc').textContent === 'legacy', 'legacy workspace still readable');
       document.title = 'saved';
-    })().catch(error => { document.title = 'ERR:' + error.message; });
-  </script>`;
-  await writeFile(file, source.replace("</body>", () => probe + "</body>"));
+    })().catch(error => { document.title = 'ERR:' + error.message; })`;
   for (const expected of ["saved", "restored"]) {
-    const { stdout }: { stdout: string } = await exec(
-      chrome,
-      ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"), "--window-size=1280,900", "--virtual-time-budget=60000", "--dump-dom", pathToFileURL(file).href],
-      { maxBuffer: 8 * 1024 * 1024, timeout: 30_000 },
-    );
-    assert.equal(stdout.match(/<title>([^<]*)<\/title>/)?.[1], expected);
+    const page = await openPage(t, chrome, root, 1280, pathToFileURL(path.resolve("review-workspace/index.html")).href);
+    try {
+      await page.until("!!document.getElementById('file')");
+      await page.send("Runtime.evaluate", { expression: probe, awaitPromise: true, returnByValue: true });
+      assert.equal(await page.evaluate("document.title"), expected);
+    } finally {
+      await page.close();
+    }
   }
 });
 
@@ -719,17 +716,22 @@ for (const width of [1280, 390]) {
 }
 
 async function openPage(t: TestContext, chrome: string, root: string, width: number, url: string) {
+  const profile = path.join(root, "profile");
+  await rm(path.join(profile, "DevToolsActivePort"), { force: true });
   const browser = spawn(chrome, ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run",
-    "--remote-debugging-port=0", "--user-data-dir=" + path.join(root, "profile"), "about:blank"], { stdio: "ignore" });
-  const refs: { socket?: WebSocket } = {};
-  t.after(async () => {
+    "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"], { stdio: "ignore" });
+  const refs: { socket?: WebSocket; closed?: boolean } = {};
+  const close = async () => {
+    if (refs.closed) return;
+    refs.closed = true;
     refs.socket?.close();
     if (browser.exitCode !== null) return;
     const exited = new Promise<void>(resolve => browser.once("exit", () => resolve()));
     browser.kill();
     await Promise.race([exited, delay(2000)]);
-  });
-  const portFile = path.join(root, "profile", "DevToolsActivePort");
+  };
+  t.after(close);
+  const portFile = path.join(profile, "DevToolsActivePort");
   let port = "";
   for (let n = 0; n < 100 && !port; n++) {
     await delay(50);
@@ -772,7 +774,7 @@ async function openPage(t: TestContext, chrome: string, root: string, width: num
   };
   await send("Emulation.setDeviceMetricsOverride", { width, height: 820, mobile: width === 390, deviceScaleFactor: 1 });
   await send("Page.navigate", { url });
-  return { send, evaluate, until, mouse, key };
+  return { send, evaluate, until, mouse, key, close };
 }
 
 void test("native PDF retains page evidence after selection, zoom, image marks and submission", { timeout: 35000 }, async t => {
