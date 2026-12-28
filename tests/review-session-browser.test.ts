@@ -721,9 +721,9 @@ for (const width of [1280, 390]) {
 async function openPage(t: TestContext, chrome: string, root: string, width: number, url: string) {
   const browser = spawn(chrome, ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run",
     "--remote-debugging-port=0", "--user-data-dir=" + path.join(root, "profile"), "about:blank"], { stdio: "ignore" });
-  let socket: WebSocket | undefined;
+  const refs: { socket?: WebSocket } = {};
   t.after(async () => {
-    socket?.close();
+    refs.socket?.close();
     if (browser.exitCode !== null) return;
     const exited = new Promise<void>(resolve => browser.once("exit", () => resolve()));
     browser.kill();
@@ -740,7 +740,7 @@ async function openPage(t: TestContext, chrome: string, root: string, width: num
   const tab = pages.find(page => page.type === "page");
   assert.ok(tab);
   const ws = new WebSocket(tab.webSocketDebuggerUrl);
-  socket = ws;
+  refs.socket = ws;
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
   let id = 0;
   // Commands are serialized. Ignore unsolicited page events.
@@ -1035,8 +1035,7 @@ void test("draft continuity protects two independent browser profiles and recove
   };
   const a = await device(1360);
   await a.until("phase()==='saved'");
-  await a.evaluate("passage.scrollIntoView({block:'center'})");
-  await a.until("visible()");
+  await a.until("passage.scrollIntoView({block:'center'}), visible()");
   await delay(550);
   await a.evaluate("passage.querySelector('.whole').click()");
   await a.until("!!el('#body')");
