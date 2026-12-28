@@ -7,7 +7,7 @@ import {
 } from "./search-contracts.js";
 import type { ProcedureDefinition } from "./catalog.js";
 import { CONCEPT_EXPANSION_LIMIT, CONCEPT_GROUPS, CONCEPT_TOTAL_LIMIT, STOPWORDS } from "./lexicon.js";
-import { searchSemanticDocuments, semanticErrorCode } from "./runtime.js";
+import { searchSemanticDocuments, semanticErrorCode, type SemanticSearchOptions } from "./runtime.js";
 
 const FIELD_WEIGHTS: Readonly<Record<SearchField, number>> = {
   identity: 4,
@@ -30,6 +30,7 @@ const COVERAGE_BASE = 0.35;
 const FUSION_K = 60;
 const FUSION_BRANCH_LIMIT = 50;
 const LEXICAL_LEAD_RATIO = 1.5;
+const LEXICAL_AGREEMENT_DEPTH = 5;
 
 export const DEFAULT_PROCEDURE_PAGE_SIZE = 10;
 export const DEFAULT_SEMANTIC_TIMEOUT_MS = 10_000;
@@ -37,7 +38,7 @@ export const DEFAULT_SEMANTIC_TIMEOUT_MS = 10_000;
 export type SemanticSearch = (
   documents: readonly ProcedureSearchDocument[],
   query: string,
-  options?: { timeoutMs?: number },
+  options?: Pick<SemanticSearchOptions, "timeoutMs" | "lexicalLeaders">,
 ) => Promise<readonly SemanticHit[]>;
 
 export interface ProcedureSearchOptions {
@@ -137,6 +138,7 @@ export async function searchProcedures(
       options.semanticSearch ?? searchSemanticDocuments,
       documents,
       query,
+      new Set(lexical.slice(0, LEXICAL_AGREEMENT_DEPTH).map(hit => hit.id)),
       options.timeoutMs ?? DEFAULT_SEMANTIC_TIMEOUT_MS,
     );
     if (bounded.ok) {
@@ -317,11 +319,12 @@ async function runBounded(
   runtime: SemanticSearch,
   documents: readonly ProcedureSearchDocument[],
   query: string,
+  lexicalLeaders: ReadonlySet<string>,
   timeoutMs: number,
 ): Promise<BoundedSemantic> {
   let work: Promise<readonly SemanticHit[]>;
   try {
-    work = Promise.resolve(runtime(documents, query, { timeoutMs }));
+    work = Promise.resolve(runtime(documents, query, { timeoutMs, lexicalLeaders }));
   } catch {
     return { ok: false, reason: "semantic_runtime_failed" };
   }

@@ -388,6 +388,40 @@ void test("queries rank the matching candidate and leave the cache untouched", a
   });
 });
 
+void test("a Han query can find a cross-script task despite a shared script signal", async () => {
+  await withCacheRoot(async (cacheRoot) => {
+    const titles = ["起草", "润色", "Review", "Translate"];
+    const documents = titles.map((title, i) => ({
+      id: String(i), fields: { ...DOCUMENTS[0].fields, title: [title] },
+    }));
+    // The first dimension is shared background, the second identifies the task.
+    const passages = [[0.8, 0, 0.6], [0.8, 0, -0.6], [0, 1], [0, -1]];
+    const environment = createEnvironment({
+      runInference({ mode, texts }) {
+        const vectors = texts.map((text) => {
+          const signal = mode === "query" ? [0.8, 0.6] : passages[titles.findIndex(title => text.includes(title))];
+          return Object.assign(new Array<number>(SEMANTIC_EMBEDDING_DIMENSIONS).fill(0), signal);
+        });
+        return Promise.resolve({ vectors });
+      },
+    });
+    const options = { cacheRoot, environment };
+    await prepareSemanticSearch(documents, options);
+    const hits = await searchSemanticDocuments([...documents].reverse(), "评审", options);
+    assert.equal(hits[0].id, "2");
+    const raw = await searchSemanticDocuments(documents, "review", options);
+    assert.equal(raw[0].id, "0");
+    assert.deepEqual(await searchSemanticDocuments(documents, "评审", { ...options, lexicalLeaders: new Set(["0"]) }), raw);
+
+    const small = documents.slice(0, 3);
+    await prepareSemanticSearch(small, options);
+    assert.deepEqual(await searchSemanticDocuments(small, "评审", options), raw.slice(0, 3));
+    const repeated = [...small, { ...documents[2], id: "3" }];
+    await prepareSemanticSearch(repeated, options);
+    assert.deepEqual((await searchSemanticDocuments(repeated, "评审", options)).slice(0, 2), raw.slice(0, 2));
+  });
+});
+
 void test("queries never install, download, or embed when resources are absent", async () => {
   await withCacheRoot(async (cacheRoot) => {
     const environment = createEnvironment();

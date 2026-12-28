@@ -25,6 +25,7 @@ export const SEMANTIC_MAX_TOKENS = 512;
 /** Long inputs stall the tokenizer long before the token budget applies, so passages are bounded by characters first. */
 export const SEMANTIC_MAX_INPUT_CHARACTERS = 4_000;
 export const SEMANTIC_CANDIDATE_LIMIT = 50;
+const HAN_PATTERN = /\p{Script=Han}/u;
 export const SEMANTIC_QUERY_TIMEOUT_MS = 10_000;
 export const SEMANTIC_PREPARE_TIMEOUT_MS = 600_000;
 export const SEMANTIC_INDEX_VERSION = 1;
@@ -143,6 +144,7 @@ export interface SemanticPrepareOptions extends SemanticInspectOptions {
 }
 
 export interface SemanticSearchOptions {
+  lexicalLeaders?: ReadonlySet<string>;
   cacheRoot?: string;
   packageRoot?: string;
   timeoutMs?: number;
@@ -332,18 +334,56 @@ export async function searchSemanticDocuments(
       throw new SemanticSearchError("inference_failed", "Prepared passage vectors are not unit normalized.");
     }
   }
+  const text = query.slice(0, SEMANTIC_MAX_INPUT_CHARACTERS);
   const { vectors } = await runBounded(environment, {
     mode: "query",
     runtime_dir: path.join(cacheRoot, "runtime", metadata.runtime_identity),
     model_dir: path.join(cacheRoot, "model", metadata.model_identity),
-    texts: [query.slice(0, SEMANTIC_MAX_INPUT_CHARACTERS)],
+    texts: [text],
   }, remaining(deadline));
   const probe = validateEmbedding(vectors[0]);
-  return index.ids
-    .map((id, position) => ({ id, score: cosine(probe, index.vectors[position] ?? []) }))
+  const raw = rankSimilarities(index.ids.map((id, i) => ({ id, score: cosine(probe, index.vectors[i]) })));
+  if (!HAN_PATTERN.test(text) || raw.some(hit => options.lexicalLeaders?.has(hit.id))) return raw;
+  return centeredRanking(index, probe, documents) ?? raw;
+}
+
+function rankSimilarities(hits: SemanticHit[]): SemanticHit[] {
+  return hits
     .filter((hit) => Number.isFinite(hit.score))
     .sort((left, right) => right.score - left.score || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0))
     .slice(0, SEMANTIC_CANDIDATE_LIMIT);
+}
+
+function passageText(document: ProcedureSearchDocument): string {
+  return searchDocumentText(document).slice(0, SEMANTIC_MAX_INPUT_CHARACTERS);
+}
+
+function centeredRanking(index: SemanticIndexFile, probe: number[], documents: readonly ProcedureSearchDocument[]): SemanticHit[] | undefined {
+  const han = new Set(documents.filter(doc => HAN_PATTERN.test(passageText(doc))).map(doc => doc.id));
+  const groups: number[][] = [[], []];
+  index.ids.forEach((id, i) => groups[han.has(id) ? 1 : 0].push(i));
+  if (groups.some(group => group.length < 2)) return undefined;
+
+  // Compare both sides relative to the same script background. A zero residual
+  // has no direction, so keep the entire ranking on its original scale.
+  const hits: SemanticHit[] = [];
+  for (const group of groups) {
+    const offset = new Array<number>(probe.length).fill(0);
+    for (const i of group) {
+      const vector = index.vectors[i];
+      for (let j = 0; j < vector.length; j++) offset[j] += vector[j];
+    }
+    const center = (v: number[]) => v.map((value, j) => value - offset[j] / group.length);
+    const query = center(probe);
+    const queryNorm = Math.sqrt(cosine(query, query));
+    for (const i of group) {
+      const passage = center(index.vectors[i]);
+      const scale = queryNorm * Math.sqrt(cosine(passage, passage));
+      if (scale <= Number.EPSILON) return undefined;
+      hits.push({ id: index.ids[i], score: cosine(query, passage) / scale });
+    }
+  }
+  return rankSimilarities(hits);
 }
 
 export function defaultSemanticRuntimeEnvironment(packageRoot = PACKAGE_ROOT): SemanticRuntimeEnvironment {
@@ -420,7 +460,7 @@ async function buildIndex(
   deadline: number,
   onProgress?: (completed: number, total: number) => void,
 ): Promise<string> {
-  const texts = documents.map((document) => searchDocumentText(document).slice(0, SEMANTIC_MAX_INPUT_CHARACTERS));
+  const texts = documents.map(passageText);
   const vectors: number[][] = [];
   for (let offset = 0; offset < texts.length; offset += SEMANTIC_EMBEDDING_BATCH) {
     const batch = texts.slice(offset, offset + SEMANTIC_EMBEDDING_BATCH);
