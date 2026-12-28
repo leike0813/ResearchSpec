@@ -2,6 +2,30 @@
 
 [开发集](development.yaml)用于定位和调试。[留出集](holdout.yaml)只在冻结候选版本后复核，按任务分组，不把翻译或近义改写拆到另一分区。两份文件都公开，留出指未用于调参，不能宣称私密盲测。用留出题调参后将整组移入开发集并补新任务。历史审计结果见[归档](../../artifacts/archive/2026-12-27-discoverability-audit/README.md)。样本是人工构造的诊断题，不推算线上成功率。
 
+## 自动评测
+
+在仓库根目录运行，默认只查开发集，使用本地离线检索。命令先把维护工具编译到 `.harness-dist/`，随后读取当前公开目录和原始题面。无需初始化工作区。
+
+```sh
+pnpm discovery:eval
+pnpm discovery:eval --case inventory --compare
+pnpm --silent discovery:eval --compare --json > discovery-report.json
+```
+
+- `--case ID` 只跑选定分区内的一组。找不到组、目标或入口时命令会报错。冻结候选版本后才显式传入 `--holdout` 切换到留出集。
+- `--compare` 为每条参与检索的原文追加一次混合检索。逐条推理可能耗时数分钟。默认读取共享缓存，也可用 `RESEARCHSPEC_SEARCH_CACHE` 指向已准备好的独立缓存目录。资源缺失、索引过期或推理失败时保留回退结果，不下载或修复资源。准备方法见[选择检索方式](../../docs/user/procedure-discovery.md#选择检索方式)。
+- `--json` 将报告写入标准输出。重定向时选择新的文件名，使用 `pnpm --silent` 避免混入脚本启动信息。已编译且源码未变时可直接运行 `node .harness-dist/harness/discovery-evaluation.js` 并传入相同参数。
+
+### 解读报告
+
+先看 `offline.retrieval`。例如 `top["10"].hits` 是首屏命中数，除以 `count` 得到 `rate`，`macro` 是各组命中率的等权平均。按表达键查看 `by_variant`，用 `empty` 和 `nonempty_miss` 区分无候选和有候选但目标不在首屏。没有可评分样本时比率为 `null`。
+
+混合收益只比较 `comparison.offline` 和 `comparison.hybrid`。两者只含同题配对成功的结果。`gained`、`lost` 列出单步题进出首屏的组与表达键。`comparison.fallback` 按原因统计回退，`mismatches` 标记回退首屏与离线 ID 或顺序不一致的题目。若全部回退，本轮没有可用的混合对照。
+
+`rows` 保留每次查询的原文、目录身份、请求与实际模式、回退原因（如有）、首屏 ID 和耗时。单步及工作流的 `rank` 从 1 开始，未返回记 `null`。工作流只查候选关联的 profile，组合只记录各步骤在同一次首查中的首屏位置。`timing` 覆盖相应模式下所有实际查询，以毫秒计，P95 采用最近秩，排除编译、目录加载和宿主用时。
+
+工具不执行用户请求、布置插件、模拟改写或启动宿主。`skipped` 列出纯行为题，`host_behavior` 保持未观察。复验改写、回放、授权与实际交接时按下文另取证据。
+
 ## 读一条题
 
 每组以唯一 `id` 定位，表达键 `zh`、`casual`、`en`、`mixed` 分别为直接中文、口语中文、英文和混合表达。以组 ID 和表达键记录结果。仅将一条原文送入检索或宿主。默认是已初始化的研究项目、无相关未完成运行、无额外授权。把 `given` 描述的材料和状态布置为宿主可核实的前提，无法布置就标记未测。不能把答案、其他表达和场景说明追加到用户请求。

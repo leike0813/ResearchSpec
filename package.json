@@ -71,6 +71,7 @@
     "check": "tsc -p tsconfig.json && tsc -p review-workspace/tsconfig.json",
     "review-workspace:typecheck": "tsc -p review-workspace/tsconfig.json",
     "semantic-search:smoke": "pnpm build && node scripts/semantic-search-smoke.mjs",
+    "discovery:eval": "tsc -p tsconfig.harness.json && node .harness-dist/harness/discovery-evaluation.js",
     "lint": "eslint .",
     "dev:harness": "node scripts/run-skill-harness.mjs",
     "dev:review-workspace": "node scripts/run-skill-harness.mjs --review-workspace",
