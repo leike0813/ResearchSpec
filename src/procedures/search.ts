@@ -29,7 +29,9 @@ const SPECIFIC_SIBLING_WEIGHT = 1.2;
 const COVERAGE_BASE = 0.35;
 const FUSION_K = 60;
 const FUSION_BRANCH_LIMIT = 50;
+const LEXICAL_LEAD_RATIO = 1.5;
 
+export const DEFAULT_PROCEDURE_PAGE_SIZE = 10;
 export const DEFAULT_SEMANTIC_TIMEOUT_MS = 10_000;
 
 export type SemanticSearch = (
@@ -139,7 +141,7 @@ export async function searchProcedures(
     );
     if (bounded.ok) {
       effectiveMode = "hybrid";
-      items = fuse(catalog, lexical, bounded.hits);
+      items = fuse(catalog, lexical, bounded.hits, query);
     } else {
       fallbackReason = bounded.reason;
     }
@@ -245,6 +247,7 @@ function fuse(
   catalog: ReadonlyMap<string, ProcedureDefinition>,
   lexical: readonly LexicalHit[],
   hits: readonly SemanticHit[],
+  query: string,
 ): ProcedureSearchItem[] {
   const fused = new Map<string, { score: number; lexical?: LexicalHit; similarity?: number }>();
   const record = (id: string, weight: number) => {
@@ -261,17 +264,44 @@ function fuse(
   for (const [index, hit] of semantic.slice(0, FUSION_BRANCH_LIMIT).entries()) {
     record(hit.id, 1 / (FUSION_K + index + 1)).similarity = round(hit.score);
   }
-  return [...fused]
-    .sort(([leftId, left], [rightId, right]) => right.score - left.score || compareText(leftId, rightId))
-    .map(([id, entry]) => ({
-      procedure: catalog.get(id) as ProcedureDefinition,
-      match: {
-        fields: entry.lexical?.fields ?? [],
-        terms: entry.lexical?.terms ?? [],
-        ...(entry.lexical === undefined ? {} : { lexical_score: entry.lexical.score }),
-        ...(entry.similarity === undefined ? {} : { semantic_similarity: entry.similarity }),
-      },
-    }));
+  const ranked = [...fused].sort(([leftId, left], [rightId, right]) => right.score - left.score || compareText(leftId, rightId));
+  // Even two rank-50 votes outweigh a lone rank-1 vote. Keep the leaders
+  // visible without changing the relative order within either page group.
+  // The encoder tends to cluster Han queries around the few Chinese catalog
+  // entries. Keep room for a semantic discovery alongside the lexical results.
+  const hasHan = /\p{Script=Han}/u.test(query);
+  const lexicalSlots = hasHan && !LATIN_PATTERN.test(query) ? DEFAULT_PROCEDURE_PAGE_SIZE - 1 : 2;
+  const firstPage = new Set(lexical.slice(0, lexicalSlots).map((hit) => hit.id));
+  if (semantic.length) firstPage.add(semantic[0].id);
+  for (const [id] of ranked) {
+    if (firstPage.size >= DEFAULT_PROCEDURE_PAGE_SIZE) break;
+    firstPage.add(id);
+  }
+  ranked.sort(([a], [b]) => Number(firstPage.has(b)) - Number(firstPage.has(a)));
+  const items = ranked.map(([id, entry]) => ({
+    procedure: catalog.get(id) as ProcedureDefinition,
+    match: {
+      fields: entry.lexical?.fields ?? [],
+      terms: entry.lexical?.terms ?? [],
+      ...(entry.lexical === undefined ? {} : { lexical_score: entry.lexical.score }),
+      ...(entry.similarity === undefined ? {} : { semantic_similarity: entry.similarity }),
+    },
+  }));
+  const [best, second] = lexical;
+  const leader = ranked[0]?.[1].lexical;
+  if (!best || leader === best) return items;
+
+  // Without semantic support, require a lead over the lexical runner-up too.
+  const rival = fused.get(best.id)?.similarity === undefined ? second : leader;
+  if (hasHan && best.score >= LEXICAL_LEAD_RATIO * (rival?.score ?? 0)) {
+    return hoist(items, catalog.get(best.id) as ProcedureDefinition);
+  }
+  // Even the weaker of the two offline leaders has twice the lexical evidence.
+  if (leader && second && second.score >= 2 * leader.score) {
+    const promoted = hoist(items, catalog.get(second.id) as ProcedureDefinition);
+    return hoist(promoted, catalog.get(best.id) as ProcedureDefinition);
+  }
+  return items;
 }
 
 function hoist(items: readonly ProcedureSearchItem[], procedure: ProcedureDefinition): ProcedureSearchItem[] {

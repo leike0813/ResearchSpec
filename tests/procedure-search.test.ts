@@ -111,6 +111,36 @@ void test("hybrid retrieval fuses lexical and semantic candidates", async () => 
   assert.equal(result.items.every((item) => item.match.lexical_score !== undefined || item.match.semantic_similarity !== undefined), true);
 });
 
+void test("hybrid discovery keeps branch leaders visible when weaker matches overlap", async () => {
+  const catalog = new Map(fixture());
+  const review = catalog.get("review");
+  assert.ok(review);
+  const overlap = Array.from({ length: 12 }, (_, i) => `shared-${String(i)}`);
+  for (const id of overlap) {
+    catalog.set(id, { ...review, id, selector: `procedure:${id}`, description: "Read alpha. 碑文" });
+  }
+  const hits = ["patent", ...overlap.reverse()].map((id, i) => ({ id, score: 1 - i / 20 }));
+  const options = { mode: "hybrid" as const, semanticSearch: () => Promise.resolve(hits) };
+  const { items } = await searchProcedures(catalog, "Find alpha notes", options);
+  const page = items.slice(0, 10).map(item => item.procedure.id);
+  for (const id of ["alpha", "beta", "patent"]) assert.ok(page.includes(id), id);
+  assert.ok(overlap.includes(page[0]));
+  assert.equal(items.length, overlap.length + 3);
+  assert.deepEqual(new Set(items.map(item => item.procedure.id)), new Set(["alpha", "beta", "patent", ...overlap]));
+
+  const strong = await searchProcedures(catalog, "Alpha notes for tables", options);
+  assert.deepEqual(strong.items.slice(0, 2).map(item => item.procedure.id), ["beta", "alpha"]);
+
+  catalog.set("epigraphy", { ...review, id: "epigraphy", selector: "procedure:epigraphy", title: "碑文拓片校勘" });
+  const query = "校勘这些碑文拓片";
+  const offline = await searchProcedures(catalog, query);
+  const hybrid = await searchProcedures(catalog, query, options);
+  assert.equal(hybrid.items[0].procedure.id, "epigraphy");
+  assert.deepEqual(hybrid.items[0].match, offline.items[0].match);
+  const expected = offline.items.slice(0, 9).map(item => item.procedure.id);
+  assert.deepEqual(new Set(hybrid.items.slice(0, 10).map(item => item.procedure.id)), new Set([...expected, "patent"]));
+});
+
 void test("a failing semantic runtime returns offline candidates with a reason", async () => {
   const semanticSearch = (): Promise<SemanticHit[]> => {
     throw new Error("runtime unavailable");

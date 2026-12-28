@@ -15,7 +15,7 @@ import { CliError, success, type CommandContext, type CommandResult } from "../t
 import { loadProcedureCatalog, procedureCard } from "../../procedures/catalog.js";
 import { procedureReview } from "../../procedures/packet.js";
 import { loadProcedureEligibilityContext, procedureEligibilityContextKey } from "../../procedures/eligibility.js";
-import { ProcedureQueryError, searchProcedures, type ProcedureSearchResult } from "../../procedures/search.js";
+import { DEFAULT_PROCEDURE_PAGE_SIZE, ProcedureQueryError, searchProcedures, type ProcedureSearchResult } from "../../procedures/search.js";
 import type { ProcedureSearchMode } from "../../procedures/search-contracts.js";
 import { TOOLS } from "../../adapters/tools.js";
 
@@ -75,7 +75,7 @@ export async function handleGraphList(type: string | undefined, options: GraphLi
       typeof right.selector === "string" ? right.selector : "",
     ));
   }
-  const limit = options.limit === undefined ? (resolved === "procedures" ? 10 : 20) : Number(options.limit);
+  const limit = options.limit === undefined ? (resolved === "procedures" ? DEFAULT_PROCEDURE_PAGE_SIZE : 20) : Number(options.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new CliError("list_limit_invalid", "List limit must be an integer from 1 to 50.", 2);
   const fingerprint = sha256(JSON.stringify(retrieval ? { query: options.query, catalog_id: retrieval.catalog_id, backend: retrieval.effective_mode, selection, ids: items.map((item) => item.selector) } : items));
   const offset = options.cursor === undefined ? 0 : decodeListCursor(options.cursor, resolved, fingerprint);

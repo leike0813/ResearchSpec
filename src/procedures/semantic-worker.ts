@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
@@ -68,24 +69,20 @@ function isLibrary(value: unknown): value is TransformersLibrary {
   return typeof value === "object" && value !== null && "env" in value && "pipeline" in value;
 }
 
-async function readStdin(): Promise<string> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
-  return Buffer.concat(chunks).toString("utf8");
-}
-
 async function main(): Promise<void> {
-  const request = JSON.parse(await readStdin()) as SemanticWorkerRequest;
+  // Some sandboxes allow pipe I/O but reject Node's socket-backed stdio streams.
+  // This worker handles one request. The parent still enforces the deadline.
+  const request = JSON.parse(readFileSync(0, "utf8")) as SemanticWorkerRequest;
   const modelId = process.env.RESEARCHSPEC_SEMANTIC_MODEL ?? "Xenova/multilingual-e5-small";
   const maxTokens = Number(process.env.RESEARCHSPEC_SEMANTIC_MAX_TOKENS ?? "512");
   const result: SemanticWorkerResult = { vectors: await embed(request, modelId, maxTokens) };
-  process.stdout.write(`${SEMANTIC_WORKER_RESULT_PREFIX}${JSON.stringify(result)}\n`);
+  writeFileSync(1, `${SEMANTIC_WORKER_RESULT_PREFIX}${JSON.stringify(result)}\n`);
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`${SEMANTIC_WORKER_ERROR_PREFIX}${message}\n`);
+    writeFileSync(2, `${SEMANTIC_WORKER_ERROR_PREFIX}${message}\n`);
     process.exitCode = 1;
   });
 }
