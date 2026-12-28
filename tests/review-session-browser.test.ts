@@ -725,7 +725,12 @@ async function openPage(t: TestContext, chrome: string, root: string, width: num
   const close = async () => {
     if (refs.closed) return;
     refs.closed = true;
-    refs.socket?.close();
+    const socket = refs.socket;
+    if (socket) {
+      const closed = new Promise<void>(resolve => socket.addEventListener("close", () => resolve(), { once: true }));
+      socket.close();
+      await Promise.race([closed, delay(1000)]);
+    }
     if (browser.exitCode !== null) return;
     const exited = new Promise<void>(resolve => browser.once("exit", () => resolve()));
     browser.kill();
