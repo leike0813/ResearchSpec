@@ -721,7 +721,14 @@ for (const width of [1280, 390]) {
 async function openPage(t: TestContext, chrome: string, root: string, width: number, url: string) {
   const browser = spawn(chrome, ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run",
     "--remote-debugging-port=0", "--user-data-dir=" + path.join(root, "profile"), "about:blank"], { stdio: "ignore" });
-  t.after(() => { browser.kill(); });
+  let socket: WebSocket | undefined;
+  t.after(async () => {
+    socket?.close();
+    if (browser.exitCode !== null) return;
+    const exited = new Promise<void>(resolve => browser.once("exit", () => resolve()));
+    browser.kill();
+    await Promise.race([exited, delay(2000)]);
+  });
   const portFile = path.join(root, "profile", "DevToolsActivePort");
   let port = "";
   for (let n = 0; n < 100 && !port; n++) {
@@ -732,20 +739,20 @@ async function openPage(t: TestContext, chrome: string, root: string, width: num
   const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json() as { type: string; webSocketDebuggerUrl: string }[];
   const tab = pages.find(page => page.type === "page");
   assert.ok(tab);
-  const socket = new WebSocket(tab.webSocketDebuggerUrl);
-  t.after(() => socket.close());
-  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  const ws = new WebSocket(tab.webSocketDebuggerUrl);
+  socket = ws;
+  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
   let id = 0;
   // Commands are serialized. Ignore unsolicited page events.
   function send(method: string, params: object) {
     return new Promise<unknown>((resolve, reject) => {
-      socket.onmessage = event => {
+      ws.onmessage = event => {
         const message = JSON.parse(String(event.data)) as { id?: number; error?: unknown; result: { exceptionDetails?: unknown; result?: { value?: unknown } } };
         if (message.id !== id) return;
         if (message.error || message.result.exceptionDetails) reject(new Error(JSON.stringify(message)));
         else resolve(message.result.result?.value);
       };
-      socket.send(JSON.stringify({ id: ++id, method, params }));
+      ws.send(JSON.stringify({ id: ++id, method, params }));
     });
   }
   const evaluate = (expression: string) => send("Runtime.evaluate", { expression, returnByValue: true });
