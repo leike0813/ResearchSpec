@@ -166,6 +166,34 @@ function mockModelFetch(t: TestContext, responder: (url: URL) => Response): URL[
   return requests;
 }
 
+void test("the encoder process returns a whole large batch and reports tokenizer failures", async () => {
+  await withCacheRoot(async root => {
+    const library = path.join(root, "node_modules", "@huggingface", "transformers");
+    await mkdir(library, { recursive: true });
+    // Exercise the real pipe and thread with a local encoder that echoes input lengths.
+    await writeFile(path.join(library, "index.js"), `
+      exports.env = {};
+      exports.AutoTokenizer = { from_pretrained: () => texts => {
+        if (!texts.length) throw new Error("empty batch");
+        return { input_ids: { type: "int64", data: BigInt64Array.from(texts, s => BigInt(s.length)), dims: [texts.length, 1] } };
+      }};
+      exports.Tensor = class { constructor(type, data) { this.data = data; } };
+      exports.AutoModel = { from_pretrained: () => inputs => ({ last_hidden_state: inputs.input_ids.data }) };
+      exports.mean_pooling = data => ({ normalize: () => ({
+        tolist: () => Array.from(data, n => Array(384).fill(Number(n) / 1e19))
+      }) });
+    `);
+    const environment = defaultSemanticRuntimeEnvironment();
+    const texts = Array.from({ length: 32 }, (_, i) => "图".repeat(4000 - i));
+    const request = { mode: "passage" as const, runtime_dir: root, model_dir: root, texts };
+    const { vectors } = await environment.runInference(request, SEMANTIC_QUERY_TIMEOUT_MS);
+    assert.deepEqual(vectors, texts.map(text =>
+      Array<number>(SEMANTIC_EMBEDDING_DIMENSIONS).fill(semanticEmbeddingInput("passage", text).length / 1e19)));
+    await assert.rejects(environment.runInference({ ...request, texts: [] }, SEMANTIC_QUERY_TIMEOUT_MS),
+      (error: unknown) => semanticErrorCode(error) === "inference_failed");
+  });
+});
+
 void test("published constants describe the locked runtime and the model download", () => {
   assert.equal(SEMANTIC_RUNTIME.package, "@huggingface/transformers");
   assert.equal(SEMANTIC_RUNTIME.version, "3.8.1");

@@ -1,0 +1,86 @@
+[
+  {
+    "offset": 0,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 2540.142466
+  },
+  {
+    "offset": 32,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 2337.9924020000003
+  },
+  {
+    "offset": 64,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 2754.013862
+  },
+  {
+    "offset": 96,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 2455.833361
+  },
+  {
+    "offset": 128,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 2222.590727999999
+  },
+  {
+    "offset": 160,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 2551.369274999999
+  },
+  {
+    "offset": 192,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 4016.175863000002
+  },
+  {
+    "offset": 224,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 5660.986903999998
+  },
+  {
+    "offset": 256,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 5726.796341000001
+  },
+  {
+    "offset": 288,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 4844.935052999997
+  },
+  {
+    "offset": 320,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 5057.245963999994
+  },
+  {
+    "offset": 352,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 6367.30472
+  },
+  {
+    "offset": 384,
+    "count": 32,
+    "max_difference": 0,
+    "elapsed_ms": 4767.514971999997
+  },
+  {
+    "offset": 416,
+    "count": 22,
+    "max_difference": 0,
+    "elapsed_ms": 2876.8031820000033
+  }
+]

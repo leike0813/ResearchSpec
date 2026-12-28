@@ -1,0 +1,32 @@
+[
+  {
+    "label": "deadline",
+    "code": "deadline_exceeded",
+    "elapsed_ms": 111.52119299999998
+  },
+  {
+    "label": "unavailable",
+    "code": "inference_failed",
+    "elapsed_ms": 57.33343000000002
+  },
+  {
+    "label": "single",
+    "request_bytes": 260,
+    "result_bytes": 8025,
+    "dimensions": [
+      1,
+      384
+    ],
+    "elapsed_ms": 1982.0033199999998
+  },
+  {
+    "label": "batch",
+    "request_bytes": 341324,
+    "result_bytes": 255789,
+    "dimensions": [
+      32,
+      384
+    ],
+    "elapsed_ms": 17087.244237
+  }
+]
