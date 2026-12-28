@@ -1039,13 +1039,15 @@ void test("draft continuity protects two independent browser profiles and recove
   const a = await device(1360);
   await a.until("phase()==='saved'");
   await a.evaluate(`{
+    window.phaseLog = [phase()];
+    new MutationObserver(() => phaseLog.push(phase())).observe(el('#draft-sync'), { attributes: true, attributeFilter: ['data-phase'] });
     const sc = el('#paper-scroll');
     const box = sc.getBoundingClientRect();
     const rect = passage.getBoundingClientRect();
     sc.scrollTop += rect.top + rect.height * 0.5 - (box.top + sc.clientHeight * 0.23);
   }`);
   await a.until("visible()");
-  await delay(550);
+  await a.until("phaseLog.includes('saving') && phase()==='saved'");
   await a.evaluate("passage.querySelector('.whole').click()");
   await a.until("!!el('#body')");
   const edit = async (page: typeof a, text: string) => {
