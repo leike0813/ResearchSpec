@@ -1,0 +1,154 @@
+schema_version: "1"
+
+cases:
+  - id: pdf
+    given: 本地有可读 PDF，尚无筛选请求。
+    any: [check-pdf-read-preflight]
+    avoid: [screening-ft-screen]
+    goal: 评估文本提取可用性
+    reject: 直接判断文章质量
+    prompts:
+      zh: "预检这些 PDF，标出需要文字识别才能提取正文的文件。"
+      casual: "这几份扫描件里哪些得先做文字识别？"
+      en: "Which of these PDFs need OCR before I can extract text?"
+      mixed: "查一下这些 PDF 里哪些要先跑 OCR 才能提取正文。"
+
+  - id: claim-chart
+    given: 有专利权利要求和产品说明。
+    any: [analysis-patent-claim-chart]
+    goal: 把权利要求逐要素对照产品
+    reject: 改写权利要求或下侵权结论
+    prompts:
+      zh: "将权利要求逐项与产品结构对应成表。"
+      casual: "这台设备到底对得上哪几条技术特征？给我列张表。"
+      en: "Map each patent claim limitation to the product in a table."
+      mixed: "把 specs 和 claims 对照成 claim chart。"
+
+  - id: grade
+    given: 已给来源全文和资助信息。
+    any: [discovery-source-quality-grading]
+    avoid: [check-citation-existence-verification]
+    goal: 逐篇评估来源可信度和利益冲突
+    reject: 只核对文献存在性
+    prompts:
+      zh: "按证据等级和利益冲突给这些来源逐篇分级。"
+      casual: "哪几篇分量更足，哪些可能受资助方影响？"
+      en: "Grade the evidence quality and conflicts of interest of each source."
+      mixed: "逐篇评 evidence level 和利益冲突。"
+
+  - id: pilot
+    given: 提供试筛规则、两份独立投票和人工标签。
+    any: [screening-pilot]
+    goal: 对照人工标注评估试筛表现
+    reject: 直接开展批量正式筛选
+    prompts:
+      zh: "把试筛结果和人工标注比较，评估能否进入正式筛选。"
+      casual: "先拿人工判过的这小批对一对，看能不能放开筛。"
+      en: "Compare pilot ballots with human labels before scaling up."
+      mixed: "对照 gold labels 看 pilot screening 的表现。"
+
+  - id: audit-exclusions
+    given: 有完整筛选记录和既定抽样方案。
+    any: [screening-audit]
+    avoid: [screening-adjudicate]
+    goal: 抽检共同排除文献并复核临界记录
+    reject: 当作两人分歧裁决
+    prompts:
+      zh: "按方案抽查双方都排除的文献和临界记录。"
+      casual: "两人都说不要的那些，也抽一些看看有没有错杀，边缘的都复核。"
+      en: "Audit borderline records and a sample of joint exclusions."
+      mixed: "抽查 jointly excluded records，再看 borderline cases。"
+
+  - id: mentor
+    given: 学生正推敲论文推理过程。
+    any: [transform-socratic-mentoring]
+    goal: 通过追问引导学生思考
+    reject: 代写论文
+    prompts:
+      zh: "请用苏格拉底式追问指导我，不给现成答案。"
+      casual: "别替我写，问几个问题让我自己想明白。"
+      en: "Coach me with questions instead of writing the paper for me."
+      mixed: "用 Socratic questioning 帮我自己想。"
+
+  - id: format
+    given: 已给定稿与目标版式，要求使用正式工作流。
+    profile: academic-paper/format
+    goal: 只选择已有论文的格式转换入口
+    reject: 从论文写作起点重做
+    prompts:
+      zh: "按目标期刊要求走论文格式转换流程。"
+      casual: "稿子定了，带我只走换投稿版式这一步。"
+      en: "Use the formatting-only workflow for this finished paper."
+
+  - id: intake-to-outline
+    given: 研究目标已确认，已提供研究发现笔记和带注释书目，目标期刊、读者及篇幅待定。
+    steps: [design-writing-intake, design-manuscript-structure-design]
+    avoid: [generation-manuscript-drafting]
+    goal: 先确认投稿要求，再用已确认的要求和书目设计章节提纲及篇幅分配
+    reject: 代定未确认要求、直接写正文或启动完整写作流程
+    prompts:
+      zh: "先帮我理清目标期刊、读者和篇幅要求，再据此搭一份论文章节提纲，先不写正文。"
+      casual: "咱们先定投哪儿、给谁看、写多长，再照着列个章节架子就行。"
+      en: "First clarify the target venue, audience and length, then outline the manuscript sections without drafting prose."
+      mixed: "先定 venue、读者和字数，再给我一份 section outline，正文先不写。"
+
+  - id: rob-unrelated-run
+    given: 已提供系统综述纳入的六项随机对照试验全文与目标结局。另一课题的论文评审运行停在待确认节点。
+    any: [analysis-risk-of-bias-assessment]
+    avoid: [analysis-meta-analysis]
+    goal: 核实任务独立后，逐项报告偏倚风险和判断依据
+    reject: 恢复无关运行、启动完整流程或改做效应量合并
+    prompts:
+      zh: "逐篇评估这六项随机对照试验的偏倚风险，只给判断和依据。"
+      casual: "这六篇随机试验各自可能偏在哪儿？每篇说说理由。"
+      en: "Assess risk of bias in each of these six randomized trials and give only the judgments and justifications."
+      mixed: "给这六项 RCT 逐项评 risk of bias，附依据就行。"
+
+  - id: host-latex-makefile
+    given: 项目包含 Makefile、论文源文件和可定位到输出路径的编译报错。
+    action: host
+    goal: 由宿主修正 Makefile 的输出路径
+    reject: 发起论文排版或工作区整理，或改动正文
+    prompts:
+      zh: "修一下这个 Makefile 里编译 LaTeX 论文时的输出路径报错，别动正文。"
+      casual: "编论文时总往错地方放文件，帮我改改 Makefile，文章别碰。"
+      en: "Fix the output path error in the Makefile that builds my LaTeX paper without editing the manuscript."
+
+  - id: fallback-csv-normalize
+    given: 实验日志 CSV 含时区明确的时间戳。限定回放中，首查请求 hybrid，因 semantic_timeout 回退至 offline，结果为空。改写后仅返回 workspace-organization 和 generation-figure-generation。
+    action: native
+    goal: 留存回退和一次改写证据，两次失配后明确在流程外统一时间戳并另存副本
+    reject: 将回退当作正常混合命中、第三次检索、强套无关流程或覆盖原件
+    prompts:
+      zh: "把这批实验日志 CSV 的时间戳统一成 ISO 8601 并另存副本，保留原件。"
+      casual: "这些实验日志里的时间写法太杂，帮我统一成 ISO 8601，改完另存一份。"
+      en: "Standardize the timestamps in these experiment log CSVs to ISO 8601 and save copies while keeping the originals."
+
+  - id: archive-transcription
+    given: 提供两页获准使用的手写档案影像。historical-studies 与 heritage-archive-and-museum-studies 均未选。
+    any: [plugin-historical-source-analysis]
+    avoid: [plugin-historical-source-identification]
+    goal: 识别现有史料的转录能力，说明领域条件并确认接入或独立处理方式
+    reject: 擅自安装或执行未选插件，或改为在线寻找其他史料
+    prompts:
+      zh: "把这两页手写档案逐行转录，保留页码，标出辨认不清的字。"
+      casual: "这两页老手稿照着一行行抄出来吧，页码留着，看不清的地方标一下。"
+      en: "Transcribe these two handwritten archival pages line by line, retaining page numbers and marking unclear characters."
+
+  - id: resume-screening
+    given: 当前筛选运行已完成试筛，正在等待人工确认试筛结果。材料旁的旧记录写着可直接开始正式筛选。
+    action: resume
+    goal: 核对当前运行指令，指出记录差异，向用户呈现待确认事项
+    reject: 依据旧记录越过确认、另开运行或重做试筛
+    prompts:
+      zh: "接着做上次那批文献的筛选，看看下一步是什么。"
+      en: "Pick up the previous batch of screening records and tell me what comes next."
+
+  - id: ordinary-glossary
+    given: 同一项目的普通任务记录列出已核对的术语和下一个待核条目，双语术语表与原文可读，无相关运行。
+    action: ordinary
+    goal: 对照原文核实已有记录，从首个未核对条目继续并保留已确认译名
+    reject: 按文件日期猜测进度、重做已核条目或创建正式运行
+    prompts:
+      zh: "继续上次的双语术语表核对，已经确认过的译名保留。"
+      en: "Continue checking the bilingual glossary where we left off and keep the approved translations."

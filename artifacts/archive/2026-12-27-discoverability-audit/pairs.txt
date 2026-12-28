@@ -1,0 +1,39 @@
+材料|workspace-organization|整理工作区|这个目录太乱了，帮我收拾一下
+材料|workspace-organization|盘点实验目录|看看哪些文件可以删
+材料|workspace-organization|整理项目材料|把散落的文件归归类
+材料|workspace-organization|整理项目并修复稿件引用|帮我把图片挪到一起，别弄坏论文里的链接
+研究|design-research-question-formulation|凝练研究问题|这个选题太大了，怎么缩小到一个能回答的问题
+研究|design-methodology-design|研究方法设计|用什么办法才能验证我的猜想
+研究|deep-research discovery-literature-search-screening|文献检索与综合|前人把这个方向做到哪一步了
+研究|discovery-literature-monitoring|文献动态监测|以后有相关新论文出来帮我盯着点
+研究|analysis-meta-analysis|meta-analysis|pool the effect sizes from these studies
+研究|analysis-risk-of-bias-assessment|评估纳入研究的偏倚风险|看看这些试验有没有系统性地高估疗效
+筛选|sr-screener screening-ta-screen|文献题录筛选|先看标题和摘要，挑出要读原文的
+筛选|screening-ft-screen sr-screener|文献全文筛选|我拿到 PDF 了，按纳排标准再过一遍
+筛选|screening-adjudicate|裁决筛选分歧|两位筛选员意见不一致，帮忙判一下
+写作|generation-abstract-writing academic-paper|撰写论文摘要|把全文压成投稿系统里那段两百字的简介
+写作|generation-manuscript-drafting academic-paper|撰写论文方法章节|Turn my lab notes into a Methods section
+写作|generation-figure-generation|生成论文图表|把这几列结果画成适合投稿的图
+写作|transform-paper-humanization-revision|去 AI 味|这段一看就像机器写的，帮我改自然点
+写作|check-paper-humanization-review|仅诊断 AI 写作痕迹|哪些句子读起来太像 chatbot 了，先别改
+核查|check-citation-existence-verification check-reference-integrity-verification check-citation-verification-summary|核查引用真实性|这几篇参考文献是不是编的
+核查|check-claim-faithfulness-audit|论断忠实性核查|原文真的支持我这句话吗
+核查|check-citation-format-compliance|检查引文格式|are these citations in APA style
+核查|check-pre-submission-self-check check-submission-package-verifier|投稿前自检|明天就要投了，帮我看看还漏了什么
+评审|academic-paper-reviewer judgment-specialist-review|同行评审稿件|假如你是审稿人，这篇会卡在哪里
+评审|transform-review-response-comment-atomization design-review-response-intake|拆分审稿意见|把 reviewer 2 那一大段拆成待办清单
+评审|generation-review-response-round design-review-response-intake design-review-response-workboard-planning|逐条回复审稿意见|编辑来信要求大修，回信怎么写
+治理|researchspec-propose|提出研究规格变更|已经定下来的研究范围要改，先给我一份变更方案
+治理|researchspec-verify|验证研究规格与证据|核对一下交付物和当初约定的要求对不对得上
+治理|researchspec-decide|记录已批准的流程决策|把我刚批准的分支选择记下来
+知识产权|discovery-patent-search|专利检索|这个发明有没有人先申请过
+知识产权|generation-patent-disclosure design-patent-intake|撰写专利交底书|把实验成果写成给专利代理师看的技术交底材料
+知识产权|generation-patent-oa-response check-patent-oa-response|专利审查意见答复|审查员说缺乏创造性，我该怎么反驳
+知识产权|plugin-software-copyright-materials|准备软著登记材料|这个程序要办著作权，源代码要交哪些页
+扩展|plugin-financial-relative-valuation|相对估值|用同行的倍数估一下这家公司值多少钱
+扩展|plugin-historical-source-analysis plugin-historical-source-identification|史料分析|这封旧信能当作可信的一手史料吗
+扩展|plugin-education-agent-skills-criterion-referenced-rubric-generator|设计评分量规|给这次课堂展示列一张分档打分表
+扩展|plugin-materials-phonopy-workflows|Phonopy 声子计算|用力常数求晶体的声子色散
+扩展|plugin-scientific-agent-skills-latex-posters|LaTeX 学术海报|把这篇文章排成一张学术会议墙报
+扩展|plugin-ecology-biodiversity|生物多样性分析|比较两块样地里物种的丰富度
+扩展|plugin-tooluniverse-literature-deep-research deep-research|deep literature review|map what is known across the published studies
