@@ -205,6 +205,7 @@ void test("text handles, range edits and unfinished drafts survive browser resta
       };
       const bytes = Uint8Array.from(atob('${encoded}'), c => c.charCodeAt(0));
       const sample = JSON.parse(new TextDecoder().decode(bytes));
+      await delay(120);
       const load = async workspace => {
         const transfer = new DataTransfer();
         transfer.items.add(new File([JSON.stringify(workspace)], 'empty.json', { type: 'application/json' }));
