@@ -1030,7 +1030,7 @@ void test("draft continuity protects two independent browser profiles and recove
     await page.until("!!document.querySelector('#draft-sync')");
     await page.evaluate(`window.el=s=>document.querySelector(s);
       window.phase=()=>el('#draft-sync').dataset.phase;
-      window.passage=el('[data-block-wrap="p-18"]');
+      Object.defineProperty(window, 'passage', { configurable: true, get: () => el('[data-block-wrap="p-18"]') });
       window.visible=()=>passage.getBoundingClientRect().bottom>el('#paper-scroll').getBoundingClientRect().top &&
         passage.getBoundingClientRect().top<el('#paper-scroll').getBoundingClientRect().bottom;
       void 0`);
