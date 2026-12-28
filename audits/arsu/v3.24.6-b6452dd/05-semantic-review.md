@@ -51,6 +51,10 @@ ARS 子模块、提取件与学术流程未变。复核上列模式与差异结�
 
 复核 `audits/own-vendors/paper-humanizer/snapshot-94bf438` 和 `audits/own-vendors/revision-master/snapshot-13e69610` 的语义记录。五个包更新审阅页面，其中两个写作包补充本地讨论指引。通用页面的讨论与 Revision Master 的确认范围保持独立，均未改变图的审批权限。更新能力对照页与图匹配统计后，两组包的规则覆盖率均为 100%，无新增输出缺失。
 
+## 审阅工作区复核（2026-12-28）
+
+`audits/own-vendors/paper-humanizer/snapshot-94bf438` 和 `audits/own-vendors/revision-master/snapshot-13e69610` 的通用审阅页更新为带全屏图件批注画布与视觉证据包的共享模板，Revision Master 保持纯审阅样式同步。ARS 上游、提取件和学术流程未变，既有语义判断沿用。
+
 ## 结论
 
 declared-fit-with-notes。增量义务已映射到上述材料、能力与图。旧有校准实验缺口仍在。离线验证不能证明宿主联网结果、真实编辑判断或特定机器上的 PDF 编译成功。

@@ -9,11 +9,12 @@ import { resolveBoundaryPath } from "../core/runtime/boundary-path.js";
 import { annotationCandidateReviewWorkspaceV2, paperHumanizerComparisonReviewWorkspaceV2, paperHumanizerReviewWorkspaceV2, PaperHumanizerPlanSchema } from "./adapters.js";
 import { discoverReviewSourceFiles, prepareReviewDocument, type ReviewDocumentFormat, type ReviewSourceDocument } from "./formats.js";
 import { prepareRound, roundSummary } from "./rounds.js";
-import { checkPdfBudget, deliverPdf } from "./pdf-delivery.js";
+import { checkPdfBudget, deliverPdf, frozenPageImages } from "./pdf-delivery.js";
+import { materializeImageEvidencePack } from "./image-evidence.js";
 import { reviewSessionTool, reviewTemplate } from "./instructions.js";
 import { assembleReviewWorkspace, captureReviewSources, compareReviewSources, pairReviewDocuments, readFrozenSource, resolveManuscriptReference } from "./prepare.js";
 import { prepareWorkbench } from "./prepare-workbench.js";
-import { ReviewAlignmentSchema, ReviewDocumentFormatSchema, ReviewTextFormatSchema, ReviewItemLocationSchema, type ReviewBlock } from "./v2.js";
+import { ReviewAlignmentSchema, ReviewDocumentFormatSchema, ReviewTextFormatSchema, ReviewItemLocationSchema, ReviewWorkspaceResultV2Schema, type ReviewBlock } from "./v2.js";
 
 const extensions: Record<string, ReviewDocumentFormat> = {
   ".md": "markdown", ".markdown": "markdown", ".txt": "plain", ".qmd": "quarto",
@@ -29,6 +30,7 @@ const options = {
   "start-series": { type: "boolean" }, "round-from": string, "round-summary": string,
   submission: { type: "string", multiple: true }, responses: string,
   "linked-pdf": string, "pdf-text": { type: "boolean" },
+  "image-evidence": string,
   context: string, help: { type: "boolean" },
 } as const;
 
@@ -45,6 +47,7 @@ const help = {
     "--format FORMAT": "Override extension detection. Use latex-project for a multi-file TeX entry.",
     "--linked-pdf FILE": "For plain LaTeX review only. Explicitly confirm this existing PDF corresponds to the entry. No compilation or file-name inference.",
     "--pdf-text": "For PDF input prefer extracted paragraphs. Bilingual alignment and inspection always use these blocks.",
+    "--image-evidence FILE": "Generate Agent-friendly annotated overview, per-comment ROI crops, manifest.json and summary.md beside a validated v2 result JSON.",
     "--inspect": "Write block identities and text to a local inventory for checking locations or bilingual groups. No workspace.",
     "--alignment FILE": "JSON with source_language, translation_language, translation_path and ordered rows. Use original IDs from each document.",
     "--candidate FILE": "Existing annotation-set.v1 JSON for this text manuscript.",
@@ -70,14 +73,17 @@ function argumentsForReview() {
   }
   if (values.help) return null;
   const summary = values["round-summary"];
+  const imageEvidence = values["image-evidence"];
   const parent = values["round-from"];
+  if (imageEvidence && [...seen].some(key => !["project-root", "image-evidence"].includes(key)))
+    throw new Error("--image-evidence only accepts --project-root.");
   if (summary && [...seen].some(key => !["project-root", "round-summary", "submission"].includes(key)))
     throw new Error("--round-summary only accepts --project-root and --submission.");
   if ((parent && (values["start-series"] || values["continue-from"] || values["manuscript-spec"])) ||
       (!parent && (values.responses || (values.submission && !summary))) ||
       ((parent || values["start-series"]) && (values.context || values.inspect)))
     throw new Error("Conflicting review series options.");
-  if (!summary && !values.entry) throw new Error(help.usage);
+  if (!summary && !imageEvidence && !values.entry) throw new Error(help.usage);
   const { candidate, plan, base, locations, context, inspect, alignment, format } = values;
   if ([candidate, plan, context, inspect].filter(Boolean).length > 1
     || ((context || inspect) && (values["manuscript-spec"] || values["continue-from"]))
@@ -122,6 +128,26 @@ async function prepare(args: Options) {
     return JSON.parse(await readFile(path.join(projectRoot, await localFile(file)), "utf8"));
   }
 
+  if (args["image-evidence"]) {
+    const resultRel = await localFile(args["image-evidence"]);
+    const resultAbs = path.join(projectRoot, resultRel);
+    const parsed = ReviewWorkspaceResultV2Schema.parse(JSON.parse(await readFile(resultAbs, "utf8")) as unknown);
+    const resultDir = path.dirname(resultAbs);
+    const outputDir = path.join(resultDir, `${path.basename(resultAbs, ".json")}.image-evidence`);
+    await resolveBoundaryPath(projectRoot, path.relative(projectRoot, outputDir));
+    const pdfImages = parsed.workspace.document.pdf
+      ? await frozenPageImages(projectRoot, resultDir, parsed.workspace).catch(() => undefined)
+      : undefined;
+    const pack = await materializeImageEvidencePack({ result: parsed, outputDir, pdfImages });
+    return {
+      event: "review_image_evidence",
+      manifest_path: pack?.manifestPath ?? null,
+      summary_path: pack?.summaryPath ?? null,
+      figure_count: pack?.digest.figure_count ?? 0,
+      comment_count: pack?.digest.comment_count ?? 0,
+      rasterizer: pack?.digest.rasterizer ?? "none",
+    };
+  }
   if (args["round-summary"]) return roundSummary(projectRoot, path.join(projectRoot, await localFile(args["round-summary"])), args.submission ?? []);
   const parent = args["round-from"] && await localFile(args["round-from"]);
   const entryPath = await localFile(args.entry);

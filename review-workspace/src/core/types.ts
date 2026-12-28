@@ -1,6 +1,48 @@
+import type {
+  ArrowMark,
+  CalloutMark,
+  EllipseMark,
+  FreehandMark,
+  HighlighterMark,
+  ImageMark,
+  ImageMarkColor,
+  ImageMarkGroup,
+  ImageMarkIntent,
+  ImageMarkLineStyle,
+  ImageMarkPrimitive,
+  ImageMarkPrimitiveKind,
+  ImageMarkStrokeWidth,
+  ImageMarkStyle,
+  LineMark,
+  NormalizedPoint,
+  PointMark,
+  PolygonMark,
+  RectangleMark,
+} from "../../../src/review-workspace/image-mark-contract.js";
 import type { PdfDocument } from "../../../src/review-workspace/pdf-contract.js";
 import type { Assessment, ReviewRound } from "../../../src/review-workspace/round-contract.js";
 
+export type {
+  ArrowMark,
+  CalloutMark,
+  EllipseMark,
+  FreehandMark,
+  HighlighterMark,
+  ImageMark,
+  ImageMarkColor,
+  ImageMarkGroup,
+  ImageMarkIntent,
+  ImageMarkLineStyle,
+  ImageMarkPrimitive,
+  ImageMarkPrimitiveKind,
+  ImageMarkStrokeWidth,
+  ImageMarkStyle,
+  LineMark,
+  NormalizedPoint,
+  PointMark,
+  PolygonMark,
+  RectangleMark,
+};
 export type { PdfDocument, PdfPage, PdfWord } from "../../../src/review-workspace/pdf-contract.js";
 
 export type ReviewAdapter = "annotation-intake" | "paper-humanizer" | "review-response";
@@ -141,17 +183,6 @@ export interface ReviewWorkspaceV2 {
     handoff_instruction: string;
   };
 }
-
-export interface NormalizedPoint {
-  x: number;
-  y: number;
-}
-
-export type ImageMark =
-  | { kind: "point"; x: number; y: number }
-  | { kind: "rectangle"; x: number; y: number; width: number; height: number }
-  | { kind: "arrow"; from: NormalizedPoint; to: NormalizedPoint }
-  | { kind: "freehand"; points: NormalizedPoint[] };
 
 export interface TextAnchor {
   kind: "text";

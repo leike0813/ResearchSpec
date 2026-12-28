@@ -17,6 +17,10 @@ PH-KP-04 的「跨节移动须经明确批准」进入 hooks/paper-humanizer/gua
 
 `check-paper-humanization-review` 和 `transform-paper-humanization-revision` 的 `review-workspace/index.html` 均与共享页面逐字节一致。两份 `SKILL.md` 在 `review_ready.discussion` 为真时使用 `--wait-discussion` 接收问题与提交回执。对照 `agents/review.md` 的 `paragraph_edit` 和 `agents/full.md` 的执行范围，判定为 adapted。讨论只供参考，用户明确提交的反馈才进入审阅结果，修订仍须遵守已批准的计划和原文保护要求。
 
+## 审阅工作区复核（2026-12-28）
+
+两个通用审阅页替换为带全屏图件批注画布的共享模板，`review-workspace/index.html` 与根模板逐字节一致。画布、图形组合与视觉证据包只处理用户提交的批注内容，仍不写稿件、`researchspec/`、Gate 或 Decision；对照既有审阅与修订职责，判定为 adapted。`revision-master.html` 只随共享样式令牌更新，保持纯审阅且无图件画布。
+
 ## 结论
 
 declared-fit-with-notes。四个包通过提取、重放和浏览器契约复核。没有验证真实宿主加载。

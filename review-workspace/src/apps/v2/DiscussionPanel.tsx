@@ -240,6 +240,7 @@ export function DiscussionPanel({ request, eligible, revise, targets, parentId, 
               {item.item_id && <div className="rs-meta">Agent 项 · {item.item_id}</div>}
               {item.annotation && <div>批注 · {item.annotation}</div>}
               {item.user_note && <div>我的批注 · {item.user_note}</div>}
+              {item.image_mark_summary && <div>图像标注 · {item.image_mark_summary}</div>}
               <div>{item.paragraph}</div>
             </div>)}
           </div>

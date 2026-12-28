@@ -70,6 +70,9 @@ const V2_SHORTCUTS: readonly ShortcutEntry[] = [
   { action: "在编辑器中保存批注", keys: "⌘Enter" },
   { action: "关闭浮层或取消选区", keys: "Esc" },
   { action: "显示快捷键说明", keys: "?" },
+  { action: "图片画布：选择 / 平移 / 适应窗口 / 1:1 缩放", keys: "V / H / 0 / 1" },
+  { action: "图片画布：点 / 矩形 / 椭圆 / 多边形 / 箭头 / 直线 / 画笔 / 荧光笔 / 引出标签", keys: "P / R / O / G / A / L / B / M / T" },
+  { action: "图片画布：按住临时平移 / 按住预览原图 / 聚焦选中标注", keys: "Space / \\ / F" },
 ];
 
 export function App() {
@@ -1290,12 +1293,18 @@ export function App() {
         initialSelectedId={imageModal?.selectedCommentId ?? null}
         canUndo={canUndo}
         canRedo={canRedo}
+        canDiscuss={chat.available}
         onClose={closeImageModal}
         onUndo={undo}
         onRedo={redo}
         onCreateMarkComment={(mark, body) => (imageModalBlock ? createImageMarkComment(imageModalBlock.id, mark, body) : "")}
         onUpdateMarkComment={updateImageMarkComment}
         onDeleteMarkComment={removeComment}
+        onDiscussComment={(comment) => {
+          if (!workspace || !chat.available) return;
+          closeImageModal();
+          startDiscussion(comment.anchor, { user_note: comment.body });
+        }}
       />
 
       <Dialog.Root open={Boolean(formulaSourceBlock)} onOpenChange={(next) => !next && setFormulaSourceBlockId(null)}>

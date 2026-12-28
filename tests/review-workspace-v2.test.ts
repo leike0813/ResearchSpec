@@ -18,7 +18,11 @@ import {
   captureReviewSources,
   compareReviewSources,
   createReviewWorkspaceResultV2,
+  describeSpatialRegion,
+  extractOverlappingPdfText,
   inspectReviewHandoff,
+  materializeImageEvidencePack,
+  parseImageDimensions,
   paperHumanizerReviewWorkspaceV2,
   paperHumanizerComparisonReviewWorkspaceV2,
   pdfContractErrors,
@@ -931,4 +935,105 @@ void test("PDF discussion follows a verified cross-page quote and rejects uncert
   first.ambiguous = true;
   assert.equal(span(), null);
   assert.ok(pdfSpanError(doc, { block_id: "pdf-p1-1", end_block_id: "pdf-p1-2" }));
+});
+
+void test("extended image mark primitives, composite groups, spatial summaries, and visual evidence packs", async () => {
+  const pngBytes = await readFile(path.resolve("harness/fixtures", "green-space.png"));
+  const dims = parseImageDimensions(pngBytes, "image/png");
+  assert.ok(dims && dims.width > 0 && dims.height > 0);
+  const text = "# Results\n\nBefore figure context.\n\n![Plot caption](plot.png)\n\nAfter figure context.\n";
+  const blocks = reviewBlocksFromMarkdown(text, "paper.md", { "plot.png": "plot" });
+  const image = blocks.find((block) => block.kind === "image" && block.resource_id === "plot");
+  assert.ok(image?.resource_id);
+  const workspace = assembleReviewWorkspace({
+    frozen: { workspace_id: "img-studio", entry_path: "paper.md", files: [{ path: "paper.md", sha256: "a".repeat(64) }], capture_limitations: [] },
+    format: "markdown",
+    adapter: "annotation-intake",
+    title: "Image studio review",
+    blocks,
+    assets: [{ id: "plot", mime: "image/png", base64: pngBytes.toString("base64"), source_path: "paper.md" }],
+  });
+  const baseAnchor = {
+    kind: "image" as const,
+    snapshot_id: workspace.snapshot_id,
+    block_id: image.id,
+    exact_quote: image.text,
+    prefix: "",
+    suffix: "",
+    resource_id: image.resource_id,
+  };
+  const validMarks = [
+    { kind: "ellipse" as const, cx: 0.72, cy: 0.25, rx: 0.12, ry: 0.1, intent: "issue" as const, label: "图例区", style: { color: "red" as const, stroke_width: "thick" as const, line_style: "dashed" as const } },
+    { kind: "polygon" as const, points: [{ x: 0.1, y: 0.1 }, { x: 0.3, y: 0.12 }, { x: 0.25, y: 0.35 }], style: { color: "purple" as const } },
+    { kind: "line" as const, from: { x: 0.1, y: 0.5 }, to: { x: 0.9, y: 0.5 }, style: { color: "blue" as const, line_style: "dashed" as const } },
+    { kind: "arrow" as const, from: { x: 0.15, y: 0.2 }, to: { x: 0.75, y: 0.75 }, double_headed: true, intent: "revise" as const },
+    { kind: "highlighter" as const, points: [{ x: 0.2, y: 0.8 }, { x: 0.5, y: 0.8 }, { x: 0.8, y: 0.8 }], width: 0.03, style: { color: "amber" as const, opacity: 0.36 } },
+    { kind: "callout" as const, target: { x: 0.4, y: 0.4 }, box: { x: 0.6, y: 0.25 }, text: "缺少误差棒", intent: "question" as const },
+    {
+      kind: "group" as const,
+      intent: "revise" as const,
+      label: "配色不一致",
+      marks: [
+        { kind: "rectangle" as const, x: 0.08, y: 0.12, width: 0.28, height: 0.32, style: { color: "red" as const } },
+        { kind: "arrow" as const, from: { x: 0.36, y: 0.28 }, to: { x: 0.68, y: 0.28 }, style: { color: "amber" as const } },
+      ],
+    },
+  ];
+  const comments = validMarks.map((mark, index) => ({
+    comment_id: `IMG-${String(index + 1)}`,
+    origin: "user" as const,
+    body: `Review note ${String(index + 1)}`,
+    anchor: ReviewImageAnchorSchema.parse({ ...baseAnchor, mark }),
+  }));
+  const result = createReviewWorkspaceResultV2({ workspace, revision: 1, exportedAt: "2026-12-28T16:00:00+08:00", comments });
+  const validated = validateReviewResultAgainstWorkspace(result, workspace);
+  assert.equal(validated.comments.length, validMarks.length);
+
+  // Reject invalid shapes and nested groups.
+  assert.equal(ReviewImageMarkSchema.safeParse({ kind: "ellipse", cx: 0.95, cy: 0.5, rx: 0.1, ry: 0.1 }).success, false);
+  assert.equal(ReviewImageMarkSchema.safeParse({ kind: "polygon", points: [{ x: 0.1, y: 0.1 }, { x: 0.2, y: 0.2 }, { x: 0.3, y: 0.3 }] }).success, false);
+  assert.equal(ReviewImageMarkSchema.safeParse({ kind: "callout", target: { x: 0.2, y: 0.2 }, box: { x: 0.3, y: 0.3 }, text: "   " }).success, false);
+  assert.equal(ReviewImageMarkSchema.safeParse({ kind: "group", marks: [{ kind: "point", x: 0.5, y: 0.5 }] }).success, false);
+  assert.equal(ReviewImageMarkSchema.safeParse({
+    kind: "group",
+    marks: [
+      { kind: "point", x: 0.2, y: 0.2 },
+      { kind: "group", marks: [{ kind: "point", x: 0.3, y: 0.3 }, { kind: "point", x: 0.4, y: 0.4 }] },
+    ],
+  }).success, false);
+  assert.equal(ReviewTextOrWholeAnchorSchema.safeParse(comments[comments.length - 1]?.anchor).success, false);
+
+  // Spatial summary + PDF overlapping text extraction + discussion context enrichment.
+  const groupSummary = describeSpatialRegion(validMarks[6], dims);
+  assert.equal(groupSummary.sub_mark_count, 2);
+  assert.ok(groupSummary.bounds_px && groupSummary.bounds_px.width > 0);
+  const ctx = discussionContext(workspace.document, comments[6].anchor);
+  assert.ok("image_mark_summary" in ctx && typeof ctx.image_mark_summary === "string" && ctx.image_mark_summary.includes("复合标记"));
+  const pdfFixture = validPdfFixture();
+  const pdfOverlap = extractOverlappingPdfText(
+    { kind: "rectangle", x: 0.05, y: 0.05, width: 0.5, height: 0.2 },
+    pdfFixture.pdf.pages[0],
+    new Map(pdfFixture.workspace.document.blocks.map((b) => [b.id, b])),
+  );
+  assert.ok(pdfOverlap && pdfOverlap.includes("甲乙"));
+
+  // Host visual evidence pack (SVG-only fallback path verified deterministically).
+  const outDir = await mkdtemp(path.join(os.tmpdir(), "rs-img-evidence-"));
+  const pack = await materializeImageEvidencePack({ result: validated, outputDir: outDir, rasterize: false });
+  assert.ok(pack);
+  assert.equal(pack.digest.schema_version, "image-annotation-digest.v1");
+  assert.equal(pack.digest.rasterizer, "none");
+  assert.equal(pack.digest.figure_count, 1);
+  assert.equal(pack.digest.comment_count, validMarks.length);
+  const fig = pack.digest.figures[0];
+  assert.ok(fig);
+  assert.deepEqual(fig.image_size, dims);
+  assert.ok(fig.visual_files.overview_svg);
+  assert.equal(fig.visual_files.overview_png, null);
+  const overviewSvg = await readFile(path.join(outDir, fig.visual_files.overview_svg), "utf8");
+  assert.match(overviewSvg, /<svg /);
+  assert.match(overviewSvg, /#7a/);
+  const summaryMd = await readFile(pack.summaryPath, "utf8");
+  assert.match(summaryMd, /Image Annotation Evidence Summary/);
+  assert.match(summaryMd, /配色不一致/);
 });

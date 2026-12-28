@@ -204,12 +204,21 @@ model.
 Generic text annotations may span adjacent prose paragraphs on one source
 and side. Preserve inline atoms and join paragraphs with two LF characters.
 Reselection requires explicit confirmation. Drag handles stay within a
-single flow. The page offers point, rectangle, arrow and freehand
-marks on captured images. An explicit export posts an advisory
-`review-workspace-result.v2` snapshot to a task-local receiver. The receiver
-validates the retained workspace, writes `result.json` beside `workspace.json`,
-and preserves every complete submission under `results/`. It does not apply the
-result or fall back to download automatically. The workspace never rerenders
+single flow. The page offers a full-canvas image annotation studio with
+cursor-anchored zoom, pan, read-only rotation, minimap, keyboard shortcuts,
+inline figure overlays, and point, rectangle, ellipse, polygon, arrow, line,
+freehand, highlighter, callout, and flat composite group marks with optional
+style, label, and intent on captured images and PDF pages. An explicit export
+posts an advisory `review-workspace-result.v2` snapshot to a task-local
+receiver. The receiver validates the retained workspace, writes `result.json`
+beside `workspace.json`, preserves every complete submission under `results/`,
+and when image annotations exist, derives a read-only Agent visual evidence
+pack under `results/<submission-id>.image-evidence/` (mirrored to
+`image-evidence/`, referenced by `review_saved.image_evidence_path`) containing
+`manifest.json`, `summary.md`, annotated overview visuals, and per-comment ROI
+crops (PNG when a local rasterizer is available, otherwise SVG). Offline results
+can produce the same pack via `prepare-cli --image-evidence RESULT_JSON`. It
+does not apply the result or fall back to download automatically. The workspace never rerenders
 changed source, relocates annotations, installs host tools, or owns manuscript,
 capture, SQLite, handoff, Gate, Decision, node, or other ResearchSpec workflow
 mutations. Generic manuscript review accepts only v2 workspaces and results.

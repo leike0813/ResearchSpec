@@ -11,6 +11,7 @@ export interface DiscussionTarget {
   revisionSource?: string;
   side?: string;
   paragraph: string;
+  image_mark_summary?: string;
   item_id?: string;
   user_note?: string;
   annotation?: string; // Display only; the server resolves Agent context from item_id.

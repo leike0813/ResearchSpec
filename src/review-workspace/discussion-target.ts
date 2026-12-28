@@ -1,5 +1,13 @@
 import type { ReviewWorkspaceItem } from "./contracts.js";
 import { checkTextAnchorSpan, documentSide, getFlowGroup, type SpanBlock, type SpanDocument, type TextSpanAnchor } from "./flow-span.js";
+import {
+  describeSpatialRegion,
+  extractOverlappingPdfText,
+  IMAGE_INTENT_LABELS,
+  markIntent,
+  type ImageMark,
+} from "./image-mark-contract.js";
+import type { PdfPage } from "./pdf-contract.js";
 
 export const MAX_DISCUSSION_TARGETS = 4;
 export const MAX_DISCUSSION_NOTES = 12000;
@@ -42,10 +50,35 @@ export function sameDiscussionPosition(a: Position, b: Position) {
   return true;
 }
 
-type DiscussionTarget = ({ kind: "text" } & TextSpanAnchor) | { kind: "whole" | "image"; block_id: string };
+type DiscussionTarget =
+  | ({ kind: "text" } & TextSpanAnchor)
+  | { kind: "whole"; block_id: string }
+  | { kind: "image"; block_id: string; mark?: ImageMark };
+
+function buildImageMarkSummary(
+  doc: SpanDocument & { blocks: SpanBlock[]; pdf?: { pages: readonly PdfPage[] } },
+  target: Extract<DiscussionTarget, { kind: "image" }>,
+): string | undefined {
+  if (!target.mark) return undefined;
+  const spatial = describeSpatialRegion(target.mark);
+  const intent = markIntent(target.mark);
+  const parts: string[] = [];
+  if (intent) parts.push(`[${IMAGE_INTENT_LABELS[intent]}]`);
+  parts.push(spatial.summary_zh);
+  const page = doc.pdf?.pages.find((p) => p.image_id === target.block_id);
+  if (page) {
+    const blocksById = new Map(doc.blocks.map((b) => [b.id, b]));
+    const pdfText = extractOverlappingPdfText(target.mark, page, blocksById, 320);
+    if (pdfText) parts.push(`框选区域 PDF 文字：「${pdfText}」`);
+  }
+  return parts.join(" ");
+}
 
 // The browser preview and the coordinator event must quote the same frozen paragraphs.
-export function discussionContext(doc: SpanDocument & { blocks: SpanBlock[] }, target: DiscussionTarget) {
+export function discussionContext(
+  doc: SpanDocument & { blocks: SpanBlock[]; pdf?: { pages: readonly PdfPage[] } },
+  target: DiscussionTarget,
+) {
   const index = doc.blocks.findIndex(block => block.id === target.block_id);
   if (index < 0) throw new Error("Unknown discussion target");
   let paragraph: string;
@@ -56,18 +89,20 @@ export function discussionContext(doc: SpanDocument & { blocks: SpanBlock[] }, t
   } else {
     paragraph = getFlowGroup(doc.blocks, target.block_id).map(block => block.text).join("");
   }
+  const imageSummary = target.kind === "image" ? buildImageMarkSummary(doc, target) : undefined;
+  const extra = imageSummary ? { image_mark_summary: imageSummary } : {};
   if (doc.pdf) {
     const page = doc.pdf.pages.find(p => p.image_id === target.block_id || p.text_ids.includes(target.block_id));
-    if (!page) return { paragraph, side: "LaTeX", label: "源稿" };
+    if (!page) return { paragraph, side: "LaTeX", label: "源稿", ...extra };
     const endId = target.kind === "text" && target.end_block_id;
     const end = endId && doc.pdf.pages.find(p => p.text_ids.includes(endId));
     const range = end && end !== page ? String(page.number) + "–" + String(end.number) : String(page.number);
-    return { paragraph, side: "PDF", label: "第 " + range + " 页", page: page.number, ...(end && end !== page ? { end_page: end.number } : {}) };
+    return { paragraph, side: "PDF", label: "第 " + range + " 页", page: page.number, ...(end && end !== page ? { end_page: end.number } : {}), ...extra };
   }
   const side = documentSide(doc, target.block_id);
   let heading = index;
   while (heading >= 0 && doc.blocks[heading]?.kind !== "heading") heading--;
-  return { paragraph, side, label: doc.blocks[heading]?.text.slice(0, 240) || "正文" };
+  return { paragraph, side, label: doc.blocks[heading]?.text.slice(0, 240) || "正文", ...extra };
 }
 
 export function resolveAgentLocation(

@@ -728,3 +728,95 @@ for (const revision of [false, true]) {
     assert.equal(await fetch(url).then((response) => response.ok, () => false), false);
   });
 }
+
+void test("session submission with image annotations materializes Agent image evidence pack and supports offline CLI", async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "rs-img-session-"));
+  const dir = path.join(root, "reviews", "figures");
+  await mkdir(dir, { recursive: true });
+  const pngBytes = await readFile(path.resolve("harness/fixtures", "green-space.png"));
+  const blocks = reviewBlocksFromMarkdown("# Figures\n\n![Green space plot](plot.png)\n", "paper.md", { "plot.png": "plot" });
+  const imgBlock = blocks.find((b) => b.kind === "image" && b.resource_id === "plot");
+  assert.ok(imgBlock?.resource_id);
+  const workspace = assembleReviewWorkspace({
+    frozen: { workspace_id: "img-session", entry_path: "paper.md", files: [{ path: "paper.md", sha256: "a".repeat(64) }], capture_limitations: [] },
+    format: "markdown",
+    adapter: "annotation-intake",
+    title: "Figure Review",
+    blocks,
+    assets: [{ id: "plot", mime: "image/png", base64: pngBytes.toString("base64"), source_path: "paper.md" }],
+  });
+  const workspacePath = path.join(dir, "workspace.json");
+  await writeFile(workspacePath, JSON.stringify(workspace));
+  const session = await startReviewSession({
+    projectRoot: root,
+    workspacePath,
+    scope: "local",
+    assetPath: path.resolve("review-workspace", "index.html"),
+  });
+  t.after(() => session.close());
+  const html = await (await fetch(session.url)).text();
+  const token = JSON.parse(html.match(/'X-Review-Token':("[a-f0-9]+")/)?.[1] ?? "null") as string;
+  const result = createReviewWorkspaceResultV2({
+    workspace,
+    revision: 1,
+    exportedAt: new Date().toISOString(),
+    comments: [{
+      comment_id: "U1",
+      origin: "user",
+      body: "图例文字与折线重叠",
+      anchor: {
+        kind: "image",
+        snapshot_id: workspace.snapshot_id,
+        block_id: imgBlock.id,
+        exact_quote: imgBlock.text,
+        prefix: "",
+        suffix: "",
+        resource_id: imgBlock.resource_id,
+        mark: {
+          kind: "group",
+          intent: "issue",
+          label: "图例重叠",
+          marks: [
+            { kind: "ellipse", cx: 0.72, cy: 0.25, rx: 0.14, ry: 0.1, style: { color: "red" } },
+            { kind: "arrow", from: { x: 0.45, y: 0.45 }, to: { x: 0.65, y: 0.28 }, style: { color: "amber" } },
+          ],
+        },
+      },
+    }],
+  });
+  const submissionId = randomUUID();
+  const res = await fetch(session.url + "result", {
+    method: "POST",
+    headers: { Origin: new URL(session.url).origin, "Content-Type": "application/json", "X-Review-Token": token },
+    body: JSON.stringify({ submission_id: submissionId, result }),
+  });
+  assert.equal(res.status, 200);
+  const receipt = await waitForReviewSubmission(root, session.sessionId, 0, 5000);
+  assert.equal(receipt.submission_id, submissionId);
+  assert.ok(receipt.image_evidence_path);
+  const manifest = JSON.parse(await readFile(receipt.image_evidence_path, "utf8")) as {
+    schema_version: string;
+    comment_count: number;
+    figures: Array<{ visual_files: { overview_svg: string | null } }>;
+  };
+  assert.equal(manifest.schema_version, "image-annotation-digest.v1");
+  assert.equal(manifest.comment_count, 1);
+  assert.ok(manifest.figures[0]?.visual_files.overview_svg);
+  // Latest mirror beside result.json also exists.
+  const latestManifest = path.join(dir, "image-evidence", "manifest.json");
+  assert.equal((await stat(latestManifest)).isFile(), true);
+
+  // Offline CLI --image-evidence works on a standalone result.json.
+  const offlineResult = path.join(dir, "offline-result.json");
+  await writeFile(offlineResult, JSON.stringify(result));
+  const cliPath = fileURLToPath(new URL("../src/review-workspace/prepare-cli.js", import.meta.url));
+  const cliRun = spawnSync(process.execPath, [cliPath, "--project-root", root, "--image-evidence", "reviews/figures/offline-result.json"], {
+    encoding: "utf8",
+    timeout: 15_000,
+  });
+  assert.equal(cliRun.status, 0, cliRun.stderr);
+  const cliOut = JSON.parse(cliRun.stdout) as { event: string; comment_count: number; manifest_path: string };
+  assert.equal(cliOut.event, "review_image_evidence");
+  assert.equal(cliOut.comment_count, 1);
+  assert.equal((await stat(cliOut.manifest_path)).isFile(), true);
+});

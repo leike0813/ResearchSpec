@@ -1,10 +1,62 @@
 import { CitationPreview } from "./CitationPreview";
 import { Pencil } from "lucide-react";
-import { memo, useEffect, useRef, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DiffRange } from "../../core/diff";
 import { buildSafeMathElement } from "../../core/mathml";
 import type { BlockRun, ReviewAsset, ReviewBlock, TextMarkKind } from "../../core/types";
 import { WHOLE_KINDS } from "../../core/v2-contract";
+import { MarkSvgLayer } from "../../kit/image-annotator/MarkSvgLayer";
+import { useV2Store } from "./store";
+
+function InlineImageFrame({ block, asset }: { block: ReviewBlock; asset: ReviewAsset }) {
+  const comments = useV2Store((s) => s.comments);
+  const openImageModal = useV2Store((s) => s.openImageModal);
+  const [imgSize, setImgSize] = useState({ width: 0, height: 0 });
+  const imgComments = useMemo(
+    () => comments.filter((c) => c.anchor.kind === "image" && c.anchor.block_id === block.id),
+    [comments, block.id],
+  );
+  return (
+    <span
+      className="block-image-frame"
+      onDoubleClick={(event) => {
+        event.stopPropagation();
+        openImageModal(block.id, imgComments[0]?.comment_id ?? null);
+      }}
+    >
+      <img
+        src={`data:${asset.mime};base64,${asset.base64}`}
+        alt={block.text || "图片"}
+        loading="lazy"
+        onLoad={(event) => {
+          const el = event.currentTarget;
+          setImgSize({
+            width: el.naturalWidth || el.clientWidth || 240,
+            height: el.naturalHeight || el.clientHeight || 180,
+          });
+        }}
+      />
+      {imgComments.length > 0 && imgSize.width > 0 && (
+        <span className="block-image-overlay" data-inline-image-overlay={block.id}>
+          <MarkSvgLayer stageSize={imgSize} comments={imgComments} readOnly />
+        </span>
+      )}
+      {imgComments.length > 0 && (
+        <button
+          type="button"
+          className="block-image-badge"
+          title="打开图片标注工作室"
+          onClick={(event) => {
+            event.stopPropagation();
+            openImageModal(block.id, imgComments[0]?.comment_id ?? null);
+          }}
+        >
+          {imgComments.length} 处标记
+        </button>
+      )}
+    </span>
+  );
+}
 
 export interface RenderedMark {
   id: string;
@@ -270,7 +322,7 @@ export const BlockView = memo(function BlockView({
       return (
         <>
           {asset ? (
-            <img src={`data:${asset.mime};base64,${asset.base64}`} alt={block.text || "图片"} loading="lazy" />
+            <InlineImageFrame block={block} asset={asset} />
           ) : (
             <span className="kind-note">无法加载图片</span>
           )}

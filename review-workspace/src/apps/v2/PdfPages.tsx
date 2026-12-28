@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import type { PdfPage } from "../../../../src/review-workspace/pdf-contract";
-import { renderShapeSvg } from "../../kit/ImageAnnotatorModal";
+import { MarkSvgLayer } from "../../kit/image-annotator/MarkSvgLayer";
 import { findSearchRanges, renderSegmentedText } from "./BlockView";
 import type { PaperReaderProps } from "./PaperReader";
 import { useV2Store } from "./store";
@@ -44,6 +44,10 @@ function PageLayer({ page, marksByBlock, registerBlockEl, onOpenMarks, currentHi
   const query = useV2Store(s => s.docSearch.trim());
   const comments = useV2Store(s => s.comments);
   const layout = useMemo(() => textLayout(page, indexes.blockMap), [page, indexes]);
+  const pageImageComments = useMemo(
+    () => comments.filter((c) => c.anchor.kind === "image" && c.anchor.block_id === page.image_id),
+    [comments, page.image_id],
+  );
   const asset = indexes.assetMap.get(page.image_id)!;
   return <>
     <img alt="" draggable={false} src={"data:image/jpeg;base64," + asset.base64} />
@@ -65,10 +69,7 @@ function PageLayer({ page, marksByBlock, registerBlockEl, onOpenMarks, currentHi
         </span>
       </div>;
     })}
-    <svg aria-hidden="true" viewBox={`0 0 ${page.width} ${page.height}`}>
-      {comments.map(({ anchor, comment_id }) => anchor.kind === "image" && anchor.block_id === page.image_id &&
-        <g key={comment_id}>{renderShapeSvg(anchor.mark, page)}</g>)}
-    </svg>
+    {pageImageComments.length > 0 && <MarkSvgLayer stageSize={page} comments={pageImageComments} readOnly />}
   </>;
 }
 

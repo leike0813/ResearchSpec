@@ -57,6 +57,12 @@ export interface ResolvedTextSpan extends TextSpanAnchor {
 
 export type SpanCheck = { ok: true; span: ResolvedTextSpan } | { ok: false; error: string };
 
+function flowBlock(blocks: readonly SpanBlock[], index: number): SpanBlock {
+  const block = blocks[index];
+  if (!block) throw new RangeError("Missing flow block");
+  return block;
+}
+
 const CONTEXT_UNITS = 24;
 const PARAGRAPH_SEPARATOR = "\n\n";
 
@@ -86,7 +92,7 @@ export function isFlowSelectableBlock(block: SpanBlock): boolean {
 export function canSpanFlowRange(group: readonly SpanBlock[], startIdx: number, endIdx: number): boolean {
   if (startIdx < 0 || endIdx < startIdx || endIdx >= group.length) return false;
   for (let i = startIdx; i <= endIdx; i += 1) {
-    if (!isFlowSelectableBlock(group[i]!)) return false;
+    if (!isFlowSelectableBlock(flowBlock(group, i))) return false;
   }
   return true;
 }
@@ -111,8 +117,8 @@ function contextAfter(text: string, offset: number): string {
 function flowBounds(blocks: readonly SpanBlock[], index: number): readonly [number, number] {
   let start = index;
   let end = index;
-  while (start > 0 && sameFlowAdjacent(blocks[start - 1]!, blocks[index]!)) start--;
-  while (end + 1 < blocks.length && sameFlowAdjacent(blocks[end + 1]!, blocks[index]!)) end++;
+  while (start > 0 && sameFlowAdjacent(flowBlock(blocks, start - 1), flowBlock(blocks, index))) start--;
+  while (end + 1 < blocks.length && sameFlowAdjacent(flowBlock(blocks, end + 1), flowBlock(blocks, index))) end++;
   return [start, end];
 }
 
@@ -150,10 +156,10 @@ export function documentSide(doc: SpanDocument, id: string) {
 function isProse(blocks: readonly SpanBlock[], first: number, last: number): boolean {
   let hasText = false;
   for (let i = first; i <= last; i++) {
-    const block = blocks[i]!;
+    const block = flowBlock(blocks, i);
     if (block.table || block.list_item || (block.kind !== "paragraph" && !isFlowInlineAtomic(block))) return false;
     if (block.kind === "paragraph") hasText = true;
-    if (i === last || !sameFlowAdjacent(block, blocks[i + 1]!)) {
+    if (i === last || !sameFlowAdjacent(block, flowBlock(blocks, i + 1))) {
       if (!hasText) return false;
       hasText = false;
     }
@@ -164,8 +170,8 @@ function isProse(blocks: readonly SpanBlock[], first: number, last: number): boo
 function spanText(blocks: readonly SpanBlock[], startIdx: number, endIdx: number, startOffset: number, endOffset: number): string {
   let text = "";
   for (let i = startIdx; i <= endIdx; i += 1) {
-    const block = blocks[i]!;
-    if (i > startIdx && !sameFlowAdjacent(blocks[i - 1]!, block)) text += PARAGRAPH_SEPARATOR;
+    const block = flowBlock(blocks, i);
+    if (i > startIdx && !sameFlowAdjacent(flowBlock(blocks, i - 1), block)) text += PARAGRAPH_SEPARATOR;
     const from = i === startIdx ? startOffset : 0;
     const to = i === endIdx ? endOffset : block.text.length;
     text += block.text.slice(from, to);
@@ -186,35 +192,35 @@ export function buildTextAnchorSpan(
     [a, b] = [b, a];
     [start, end] = [end, start];
   }
-  if (!isUtf16Boundary(blocks[a]!.text, start) || !isUtf16Boundary(blocks[b]!.text, end)) return null;
-  while (a < b && start === blocks[a]!.text.length) {
+  if (!isUtf16Boundary(flowBlock(blocks, a).text, start) || !isUtf16Boundary(flowBlock(blocks, b).text, end)) return null;
+  while (a < b && start === flowBlock(blocks, a).text.length) {
     a++;
     start = 0;
   }
-  while (a < b && !end) end = blocks[--b]!.text.length;
+  while (a < b && !end) end = flowBlock(blocks, --b).text.length;
   if ((a === b && start >= end) || !canSpanFlowRange(blocks, a, b)) return null;
-  const first = blocks[a]!;
-  const last = blocks[b]!;
+  const first = flowBlock(blocks, a);
+  const last = flowBlock(blocks, b);
   const [left, flowEnd] = flowBounds(blocks, a);
   const right = b <= flowEnd ? flowEnd : flowBounds(blocks, b)[1];
   const mode = a === b ? "single" : b <= flowEnd ? "flow" : "paragraphs";
   if (mode === "paragraphs") {
     if (!options.allowAdjacentParagraphs || !first.source_path || !isProse(blocks, left, right)) return null;
-    for (let i = a; i <= b; i++) if (blocks[i]!.source_path !== first.source_path) return null;
+    for (let i = a; i <= b; i++) if (flowBlock(blocks, i).source_path !== first.source_path) return null;
   }
   const doc = options.document;
   if (a !== b && doc?.pdf && pdfSpanError(doc, { block_id: first.id, end_block_id: last.id })) return null;
   if (a !== b && (doc?.comparison || doc?.bilingual)) {
     const side = documentSide(doc, first.id);
     if (!side) return null;
-    for (let i = a + 1; i <= b; i++) if (documentSide(doc, blocks[i]!.id) !== side) return null;
+    for (let i = a + 1; i <= b; i++) if (documentSide(doc, flowBlock(blocks, i).id) !== side) return null;
   }
   if (isFlowInlineAtomic(first)) start = 0;
   if (isFlowInlineAtomic(last)) end = last.text.length;
   const exact_quote = spanText(blocks, a, b, start, end);
   if (!exact_quote.trim()) return null;
   const before = mode === "flow" ? spanText(blocks, left, a, 0, start) : first.text.slice(0, start);
-  const after = mode === "flow" ? spanText(blocks, b, right, end, blocks[right]!.text.length) : last.text.slice(end);
+  const after = mode === "flow" ? spanText(blocks, b, right, end, flowBlock(blocks, right).text.length) : last.text.slice(end);
   const slices = blocks.slice(a, b + 1).map((block, i) => ({
     blockId: block.id, start: i === 0 ? start : 0, end: i + a === b ? end : block.text.length,
   }));
@@ -222,7 +228,7 @@ export function buildTextAnchorSpan(
     mode, block_id: first.id, ...(a !== b ? { end_block_id: last.id } : {}), start, end, exact_quote,
     before, after,
     prefix: contextBefore(before, before.length), suffix: contextAfter(after, 0), slices,
-    paragraph: spanText(blocks, left, right, 0, blocks[right]!.text.length),
+    paragraph: spanText(blocks, left, right, 0, flowBlock(blocks, right).text.length),
   };
 }
 

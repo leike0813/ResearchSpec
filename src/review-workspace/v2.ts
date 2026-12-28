@@ -10,6 +10,19 @@ import {
   ReviewWorkspaceItemSchema,
 } from "./contracts.js";
 import { checkTextAnchorSpan, type SpanDocument } from "./flow-span.js";
+import {
+  IMAGE_MARK_COLORS,
+  IMAGE_MARK_INTENTS,
+  IMAGE_MARK_LINE_STYLES,
+  IMAGE_MARK_STROKE_WIDTHS,
+  MAX_CALLOUT_TEXT_LENGTH,
+  MAX_GROUP_MARKS,
+  MAX_MARK_LABEL_LENGTH,
+  MAX_POLYGON_POINTS,
+  MAX_STROKE_POINTS,
+  MIN_GROUP_MARKS,
+  polygonSignedArea,
+} from "./image-mark-contract.js";
 import { pdfContractErrors } from "./pdf-contract.js";
 import { assessmentErrors, reviewRoundErrors, type Assessment, type ReviewRound } from "./round-contract.js";
 
@@ -323,21 +336,77 @@ const ReviewImagePointSchema = z.strictObject({
   y: z.number().min(0).max(1),
 });
 
-export const ReviewImageMarkSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("point"), x: z.number().min(0).max(1), y: z.number().min(0).max(1) }),
+const ReviewImageMarkStyleSchema = z.strictObject({
+  color: z.enum(IMAGE_MARK_COLORS).optional(),
+  stroke_width: z.enum(IMAGE_MARK_STROKE_WIDTHS).optional(),
+  line_style: z.enum(IMAGE_MARK_LINE_STYLES).optional(),
+  opacity: z.number().min(0.1).max(1).optional(),
+});
+
+const ReviewImageMarkMetaFields = {
+  label: z.string().trim().min(1).max(MAX_MARK_LABEL_LENGTH).optional(),
+  intent: z.enum(IMAGE_MARK_INTENTS).optional(),
+  style: ReviewImageMarkStyleSchema.optional(),
+};
+
+const EPS = 1e-9;
+
+export const ReviewImagePrimitiveMarkSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("point"), x: z.number().min(0).max(1), y: z.number().min(0).max(1), ...ReviewImageMarkMetaFields }),
   z.strictObject({
     kind: z.literal("rectangle"), x: z.number().min(0).max(1), y: z.number().min(0).max(1),
-    width: z.number().positive().max(1), height: z.number().positive().max(1),
+    width: z.number().positive().max(1), height: z.number().positive().max(1), ...ReviewImageMarkMetaFields,
   }).superRefine((mark, context) => {
-    if (mark.x + mark.width > 1 || mark.y + mark.height > 1) context.addIssue({ code: "custom", message: "Image rectangle must stay inside the image." });
+    if (mark.x + mark.width > 1 + EPS || mark.y + mark.height > 1 + EPS) context.addIssue({ code: "custom", message: "Image rectangle must stay inside the image." });
   }),
-  z.strictObject({ kind: z.literal("arrow"), from: ReviewImagePointSchema, to: ReviewImagePointSchema }).superRefine((mark, context) => {
+  z.strictObject({
+    kind: z.literal("ellipse"), cx: z.number().min(0).max(1), cy: z.number().min(0).max(1),
+    rx: z.number().positive().max(0.5), ry: z.number().positive().max(0.5), ...ReviewImageMarkMetaFields,
+  }).superRefine((mark, context) => {
+    if (mark.cx - mark.rx < -EPS || mark.cx + mark.rx > 1 + EPS || mark.cy - mark.ry < -EPS || mark.cy + mark.ry > 1 + EPS) {
+      context.addIssue({ code: "custom", message: "Image ellipse must stay inside the image." });
+    }
+  }),
+  z.strictObject({
+    kind: z.literal("polygon"), points: z.array(ReviewImagePointSchema).min(3).max(MAX_POLYGON_POINTS), ...ReviewImageMarkMetaFields,
+  }).superRefine((mark, context) => {
+    if (polygonSignedArea(mark.points) <= 1e-8) context.addIssue({ code: "custom", message: "Image polygon requires non-zero area." });
+  }),
+  z.strictObject({
+    kind: z.literal("arrow"), from: ReviewImagePointSchema, to: ReviewImagePointSchema,
+    double_headed: z.boolean().optional(), ...ReviewImageMarkMetaFields,
+  }).superRefine((mark, context) => {
     if (mark.from.x === mark.to.x && mark.from.y === mark.to.y) context.addIssue({ code: "custom", message: "Image arrow requires distinct endpoints." });
   }),
   z.strictObject({
-    kind: z.literal("freehand"), points: z.array(ReviewImagePointSchema).min(2).max(2048),
+    kind: z.literal("line"), from: ReviewImagePointSchema, to: ReviewImagePointSchema, ...ReviewImageMarkMetaFields,
+  }).superRefine((mark, context) => {
+    if (mark.from.x === mark.to.x && mark.from.y === mark.to.y) context.addIssue({ code: "custom", message: "Image line requires distinct endpoints." });
+  }),
+  z.strictObject({
+    kind: z.literal("freehand"), points: z.array(ReviewImagePointSchema).min(2).max(MAX_STROKE_POINTS), ...ReviewImageMarkMetaFields,
   }).superRefine((mark, context) => {
     if (mark.points.every((point) => point.x === mark.points[0]?.x && point.y === mark.points[0]?.y)) context.addIssue({ code: "custom", message: "Image freehand mark requires distinct points." });
+  }),
+  z.strictObject({
+    kind: z.literal("highlighter"), points: z.array(ReviewImagePointSchema).min(2).max(MAX_STROKE_POINTS),
+    width: z.number().min(0.005).max(0.12).optional(), ...ReviewImageMarkMetaFields,
+  }).superRefine((mark, context) => {
+    if (mark.points.every((point) => point.x === mark.points[0]?.x && point.y === mark.points[0]?.y)) context.addIssue({ code: "custom", message: "Image highlighter mark requires distinct points." });
+  }),
+  z.strictObject({
+    kind: z.literal("callout"), target: ReviewImagePointSchema, box: ReviewImagePointSchema,
+    text: z.string().trim().min(1).max(MAX_CALLOUT_TEXT_LENGTH), ...ReviewImageMarkMetaFields,
+  }),
+]);
+
+export const ReviewImageMarkSchema = z.discriminatedUnion("kind", [
+  ...ReviewImagePrimitiveMarkSchema.options,
+  z.strictObject({
+    kind: z.literal("group"),
+    marks: z.array(ReviewImagePrimitiveMarkSchema).min(MIN_GROUP_MARKS).max(MAX_GROUP_MARKS),
+    label: z.string().trim().min(1).max(MAX_MARK_LABEL_LENGTH).optional(),
+    intent: z.enum(IMAGE_MARK_INTENTS).optional(),
   }),
 ]);
 

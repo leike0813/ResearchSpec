@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { link, lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
+import { cp, link, lstat, mkdir, readFile, realpath, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 import { homedir, networkInterfaces } from "node:os";
@@ -17,8 +17,9 @@ import { renderRevisionMasterHtml } from "./revision-master-prepare.js";
 import { RevisionMasterWorkspaceSchema, validateRevisionMasterResult } from "./revision-master.js";
 import { ReviewWorkspaceV2Schema, validateReviewResultAgainstWorkspace } from "./v2.js";
 import { EditionIds, HistoryRequest, PublishedEdition, editionDigest, projectEdition, publication, type Published } from "./comparison.js";
+import { materializeImageEvidencePack } from "./image-evidence.js";
 import { verifyEdition } from "./rounds.js";
-import { embedSessionPdf, inlineJson, MAX_SUBMISSION } from "./pdf-delivery.js";
+import { embedSessionPdf, frozenPageImages, inlineJson, MAX_SUBMISSION } from "./pdf-delivery.js";
 
 const Submission = z.strictObject({ submission_id: z.uuid(), result: z.unknown() });
 const SessionState = z.strictObject({
@@ -32,6 +33,7 @@ export interface ReviewResultReceipt {
   result_path: string;
   history_path: string;
   cursor: number;
+  image_evidence_path?: string;
 }
 
 export interface ReviewSession {
@@ -180,6 +182,7 @@ const Grant = z.strictObject({
 });
 const Receipt = z.strictObject({
   submission_id: z.uuid(), result_path: z.string(), history_path: z.string(), cursor: z.number().int().positive(),
+  image_evidence_path: z.string().optional(),
 });
 
 function privateDirectory(id: string) {
@@ -445,6 +448,7 @@ export async function waitForReviewSubmission(projectRoot: string, id: string, a
     if (receipt) {
       await assertPathWithinRoot(root, receipt.history_path);
       await assertPathWithinRoot(root, receipt.result_path);
+      if (receipt.image_evidence_path) await assertPathWithinRoot(root, receipt.image_evidence_path);
       if (receipt.cursor !== after + 1 || path.basename(receipt.history_path) !== receipt.submission_id + ".json") throw new Error("Invalid review event.");
       return receipt;
     }
@@ -572,13 +576,39 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
     const content = JSON.stringify(result, null, 2) + "\n";
     const historyPath = path.join(historyDir, `${id}.json`);
     const receiptPath = path.join(historyDir, `${id}.receipt.json`);
-    const receipt = { submission_id: id, result_path: resultPath, history_path: historyPath, cursor: saved.length + 1 };
     const prior = saved.find((event) => event.submission_id === id);
     if (prior && prior.history_path !== historyPath) throw new SessionError(409, "submission_identity_conflict");
     const existing = await readOptional(historyPath);
     if (existing !== undefined && !isDeepStrictEqual(JSON.parse(existing) as unknown, result)) throw new SessionError(409, "submission_identity_conflict");
     if (prior) return prior;
     if (existing === undefined) await publish(historyPath, content, true);
+    let imageEvidencePath: string | undefined;
+    if (currentSnapshot.generic && "comments" in result && result.comments.some((c) => c.anchor.kind === "image")) {
+      try {
+        const evidenceDir = path.join(historyDir, `${id}.image-evidence`);
+        const latestEvidenceDir = path.join(path.dirname(resultPath), "image-evidence");
+        await assertPathWithinRoot(root, evidenceDir);
+        await assertPathWithinRoot(root, latestEvidenceDir);
+        const pdfImages = currentSnapshot.workspace?.document.pdf
+          ? await frozenPageImages(root, path.dirname(resultPath), currentSnapshot.workspace)
+          : undefined;
+        const pack = await materializeImageEvidencePack({ result, outputDir: evidenceDir, pdfImages });
+        if (pack) {
+          imageEvidencePath = pack.manifestPath;
+          await rm(latestEvidenceDir, { recursive: true, force: true });
+          await cp(evidenceDir, latestEvidenceDir, { recursive: true });
+        }
+      } catch {
+        /* Derived visual evidence is best-effort and must never block saving the validated result. */
+      }
+    }
+    const receipt: ReviewResultReceipt = {
+      submission_id: id,
+      result_path: resultPath,
+      history_path: historyPath,
+      cursor: saved.length + 1,
+      ...(imageEvidencePath ? { image_evidence_path: imageEvidencePath } : {}),
+    };
     if (await readOptional(receiptPath) === undefined) {
       const current = await readOptional(resultPath);
       if (current !== undefined) validate(JSON.parse(current) as unknown);
