@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { z } from "zod";
 
+import { loadRegistryEntries } from "../core/registry-entries.js";
 import { parseRegistryYaml } from "../core/registry-yaml.js";
 import {
   validateGraphAgainstCapabilityRegistry,
@@ -110,16 +111,16 @@ export async function validateGraphProfileRegistry(
   const registry = capabilityRegistry ?? await loadCapabilityRegistry();
   const errors: Diagnostic[] = [];
   const seen = new Set<string>();
-  const profiles = new Map<string, RegisteredGraphProfile>();
 
   const definitions = excludedIds === undefined ? parsed.data : {
     ...parsed.data,
     profiles: parsed.data.profiles.filter((entry) => !excludedIds.has(entry.profile_id)),
   };
-  for (const entry of definitions.profiles) {
+  const profiles = await loadRegistryEntries(definitions.profiles, errors, async (entry, entryErrors) => {
+    // Claim IDs in input order before the first asynchronous read.
     if (seen.has(entry.profile_id)) {
-      errors.push(fatal("graph_profile_registry_id_duplicate", `Duplicate graph profile ID: ${entry.profile_id}`, registryPath));
-      continue;
+      entryErrors.push(fatal("graph_profile_registry_id_duplicate", `Duplicate graph profile ID: ${entry.profile_id}`, registryPath));
+      return;
     }
     seen.add(entry.profile_id);
     const sourcePath = path.join(root, ...entry.source_path.split("/"));
@@ -127,43 +128,43 @@ export async function validateGraphProfileRegistry(
     try {
       projection = await readFile(sourcePath, "utf8");
     } catch {
-      errors.push(fatal("graph_profile_missing", `Graph profile ${entry.profile_id} is missing.`, sourcePath));
-      continue;
+      entryErrors.push(fatal("graph_profile_missing", `Graph profile ${entry.profile_id} is missing.`, sourcePath));
+      return;
     }
     const profileSha256 = sha256(projection);
     if (profileSha256 !== entry.profile_sha256) {
-      errors.push(fatal("graph_profile_hash_mismatch", `Graph profile ${entry.profile_id} hash does not match the registry.`, sourcePath, { expected: entry.profile_sha256, actual: profileSha256 }));
+      entryErrors.push(fatal("graph_profile_hash_mismatch", `Graph profile ${entry.profile_id} hash does not match the registry.`, sourcePath, { expected: entry.profile_sha256, actual: profileSha256 }));
     }
 
     let value: unknown;
     try {
       value = await parseRegistryYaml(projection, profileSha256);
     } catch (error) {
-      errors.push(fatal("graph_profile_invalid", `Cannot parse graph profile ${entry.profile_id}: ${error instanceof Error ? error.message : String(error)}`, sourcePath));
-      continue;
+      entryErrors.push(fatal("graph_profile_invalid", `Cannot parse graph profile ${entry.profile_id}: ${error instanceof Error ? error.message : String(error)}`, sourcePath));
+      return;
     }
     const profileResult = CapabilityGraphProfileSchema.safeParse(value);
     if (!profileResult.success) {
-      errors.push(...profileResult.error.issues.map((issue) =>
+      entryErrors.push(...profileResult.error.issues.map((issue) =>
         fatal("graph_profile_invalid", `Invalid graph profile ${entry.profile_id} at ${issue.path.join(".") || "root"}: ${issue.message}`, sourcePath, issue),
       ));
-      continue;
+      return;
     }
     const profile = profileResult.data;
     if (profile.profile_id !== entry.profile_id) {
-      errors.push(fatal("graph_profile_id_mismatch", `Graph profile registry entry ${entry.profile_id} declares ${profile.profile_id}.`, sourcePath));
+      entryErrors.push(fatal("graph_profile_id_mismatch", `Graph profile registry entry ${entry.profile_id} declares ${profile.profile_id}.`, sourcePath));
     }
     if (profile.profile_version !== entry.profile_version) {
-      errors.push(fatal("graph_profile_version_mismatch", `Graph profile ${entry.profile_id} version does not match the registry.`, sourcePath, { expected: entry.profile_version, actual: profile.profile_version }));
+      entryErrors.push(fatal("graph_profile_version_mismatch", `Graph profile ${entry.profile_id} version does not match the registry.`, sourcePath, { expected: entry.profile_version, actual: profile.profile_version }));
     }
     if (profile.capability_registry_version !== registry.registry.registry_version) {
-      errors.push(fatal("graph_profile_capability_registry_version_mismatch", `Graph profile ${entry.profile_id} expects capability registry ${profile.capability_registry_version}; loaded registry is ${registry.registry.registry_version}.`, sourcePath));
+      entryErrors.push(fatal("graph_profile_capability_registry_version_mismatch", `Graph profile ${entry.profile_id} expects capability registry ${profile.capability_registry_version}; loaded registry is ${registry.registry.registry_version}.`, sourcePath));
     }
     for (const reference of validateGraphAgainstCapabilityRegistry(registry, profile)) {
-      errors.push(fatal(reference.code ?? "graph_profile_capability_unknown", `Graph profile ${entry.profile_id}: ${reference.message}`, sourcePath, reference));
+      entryErrors.push(fatal(reference.code ?? "graph_profile_capability_unknown", `Graph profile ${entry.profile_id}: ${reference.message}`, sourcePath, reference));
     }
-    profiles.set(entry.profile_id, { entry, profile, sourcePath, projection, profileSha256 });
-  }
+    return [entry.profile_id, { entry, profile, sourcePath, projection, profileSha256 }];
+  });
 
   for (const registered of profiles.values()) {
     for (const subgraph of registered.profile.subgraphs) {

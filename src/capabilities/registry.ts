@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { z } from "zod";
 
+import { loadRegistryEntries } from "../core/registry-entries.js";
 import { parseRegistryYaml } from "../core/registry-yaml.js";
 import {
   CapabilityManifestSchema,
@@ -131,8 +132,7 @@ export async function validateCapabilityRegistry(
   const warnings: Diagnostic[] = [];
   uniqueIds(registry.capabilities.map((entry) => entry.capability_id), "capability", errors, registryPath);
 
-  const capabilities = new Map<string, RegisteredCapability>();
-  for (const [index, entry] of registry.capabilities.entries()) {
+  const capabilities = await loadRegistryEntries(registry.capabilities, errors, async (entry, entryErrors, index) => {
     const packageRoot = path.join(capabilityRoot, ...entry.source_path.split("/"));
     const manifestPath = path.join(packageRoot, "manifest.yaml");
     const basePath = ["capabilities", index];
@@ -140,29 +140,29 @@ export async function validateCapabilityRegistry(
     try {
       manifestText = await readFile(manifestPath, "utf8");
     } catch {
-      errors.push(fatal("capability_manifest_missing", `Capability ${entry.capability_id} is missing manifest.yaml.`, manifestPath));
-      continue;
+      entryErrors.push(fatal("capability_manifest_missing", `Capability ${entry.capability_id} is missing manifest.yaml.`, manifestPath));
+      return;
     }
     const manifestSha256 = createHash("sha256").update(manifestText, "utf8").digest("hex");
     if (manifestSha256 !== entry.manifest_sha256) {
-      errors.push(fatal("capability_manifest_hash_mismatch", `Capability ${entry.capability_id} manifest hash does not match the registry.`, manifestPath, { expected: entry.manifest_sha256, actual: manifestSha256 }));
+      entryErrors.push(fatal("capability_manifest_hash_mismatch", `Capability ${entry.capability_id} manifest hash does not match the registry.`, manifestPath, { expected: entry.manifest_sha256, actual: manifestSha256 }));
     }
 
     let manifestValue: unknown;
     try {
       manifestValue = await parseRegistryYaml(manifestText, manifestSha256);
     } catch (error) {
-      errors.push(fatal("capability_manifest_invalid", `Cannot parse manifest.yaml for ${entry.capability_id}: ${error instanceof Error ? error.message : String(error)}`, manifestPath));
-      continue;
+      entryErrors.push(fatal("capability_manifest_invalid", `Cannot parse manifest.yaml for ${entry.capability_id}: ${error instanceof Error ? error.message : String(error)}`, manifestPath));
+      return;
     }
     const manifestResult = CapabilityManifestSchema.safeParse(manifestValue);
     if (!manifestResult.success) {
-      errors.push(...manifestResult.error.issues.map((issue) => fatal("capability_manifest_invalid", `Invalid manifest for ${entry.capability_id} at ${issue.path.join(".") || "root"}: ${issue.message}`, manifestPath, issue)));
-      continue;
+      entryErrors.push(...manifestResult.error.issues.map((issue) => fatal("capability_manifest_invalid", `Invalid manifest for ${entry.capability_id} at ${issue.path.join(".") || "root"}: ${issue.message}`, manifestPath, issue)));
+      return;
     }
     const manifest = manifestResult.data;
     if (manifest.capability_id !== entry.capability_id) {
-      errors.push(fatal("capability_manifest_id_mismatch", `Capability ${entry.capability_id} manifest declares ${manifest.capability_id}.`, manifestPath));
+      entryErrors.push(fatal("capability_manifest_id_mismatch", `Capability ${entry.capability_id} manifest declares ${manifest.capability_id}.`, manifestPath));
     }
 
     const skillPath = path.join(packageRoot, "SKILL.md");
@@ -170,10 +170,10 @@ export async function validateCapabilityRegistry(
     try {
       skillText = await readFile(skillPath, "utf8");
     } catch {
-      errors.push(fatal("capability_skill_missing", `Capability ${entry.capability_id} is missing SKILL.md.`, skillPath));
+      entryErrors.push(fatal("capability_skill_missing", `Capability ${entry.capability_id} is missing SKILL.md.`, skillPath));
     }
     if (skillText && skillText.trim().length === 0) {
-      errors.push(fatal("capability_skill_empty", `Capability ${entry.capability_id} SKILL.md is empty.`, skillPath));
+      entryErrors.push(fatal("capability_skill_empty", `Capability ${entry.capability_id} SKILL.md is empty.`, skillPath));
     }
 
     for (const knowledge of manifest.knowledge_refs) {
@@ -182,19 +182,19 @@ export async function validateCapabilityRegistry(
       try {
         knowledgeBytes = await readFile(knowledgePath);
       } catch {
-        errors.push(fatal("capability_knowledge_missing", `Capability ${entry.capability_id} references missing knowledge file ${knowledge.path}.`, knowledgePath));
+        entryErrors.push(fatal("capability_knowledge_missing", `Capability ${entry.capability_id} references missing knowledge file ${knowledge.path}.`, knowledgePath));
         continue;
       }
       const knowledgeHash = createHash("sha256").update(knowledgeBytes).digest("hex");
       if (knowledgeHash !== knowledge.content_hash) {
-        errors.push(fatal("capability_knowledge_hash_mismatch", `Capability ${entry.capability_id} knowledge file ${knowledge.path} hash does not match the manifest.`, knowledgePath, { expected: knowledge.content_hash, actual: knowledgeHash }));
+        entryErrors.push(fatal("capability_knowledge_hash_mismatch", `Capability ${entry.capability_id} knowledge file ${knowledge.path} hash does not match the manifest.`, knowledgePath, { expected: knowledge.content_hash, actual: knowledgeHash }));
       }
     }
 
     if (options.knownSchemaIds) {
       for (const [roleIndex, role] of [...manifest.inputs.map((item) => item as { role: string; schema_ref: string }), ...manifest.outputs].entries()) {
         if (!options.knownSchemaIds.has(role.schema_ref)) {
-          errors.push(fatal("capability_schema_ref_unknown", `Capability ${entry.capability_id} role ${role.role} references unknown schema ${role.schema_ref}.`, manifestPath, { path: [...basePath, "roles", roleIndex], role: role.role, schema_ref: role.schema_ref }));
+          entryErrors.push(fatal("capability_schema_ref_unknown", `Capability ${entry.capability_id} role ${role.role} references unknown schema ${role.schema_ref}.`, manifestPath, { path: [...basePath, "roles", roleIndex], role: role.role, schema_ref: role.schema_ref }));
         }
       }
     }
@@ -202,19 +202,19 @@ export async function validateCapabilityRegistry(
     if (manifest.provenance.origin === "ars-derived") {
       const artifactIds = manifest.provenance.extraction_artifact_ids ?? [];
       if (artifactIds.length === 0) {
-        errors.push(fatal("capability_provenance_artifacts_required", `ARS-derived capability ${entry.capability_id} must reference extraction artifacts.`, manifestPath));
+        entryErrors.push(fatal("capability_provenance_artifacts_required", `ARS-derived capability ${entry.capability_id} must reference extraction artifacts.`, manifestPath));
       } else if (options.extractionArtifactIds) {
         for (const artifactId of artifactIds) {
           if (!options.extractionArtifactIds.has(artifactId)) {
-            errors.push(fatal("capability_provenance_artifact_unknown", `Capability ${entry.capability_id} references unknown extraction artifact ${artifactId}.`, manifestPath, { artifact_id: artifactId }));
+            entryErrors.push(fatal("capability_provenance_artifact_unknown", `Capability ${entry.capability_id} references unknown extraction artifact ${artifactId}.`, manifestPath, { artifact_id: artifactId }));
           }
         }
       }
     }
 
     const files = await walkPackageFiles(packageRoot);
-    capabilities.set(entry.capability_id, { entry, manifest, packageRoot, manifestPath, manifestSha256, files });
-  }
+    return [entry.capability_id, { entry, manifest, packageRoot, manifestPath, manifestSha256, files }];
+  });
 
   if (errors.length > 0) throw new CapabilityRegistryError(errors);
   return {

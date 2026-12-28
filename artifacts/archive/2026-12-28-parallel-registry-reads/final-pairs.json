@@ -1,0 +1,128 @@
+[
+  {
+    "key": "inventory/zh",
+    "mode": "cold",
+    "order": "ba",
+    "base_ms": 2792.759348,
+    "candidate_ms": 2413.3744789999996
+  },
+  {
+    "key": "inventory/en",
+    "mode": "cold",
+    "order": "ab",
+    "base_ms": 2553.884013,
+    "candidate_ms": 2234.139558
+  },
+  {
+    "key": "inventory/zh",
+    "mode": "offline",
+    "order": "ba",
+    "base_ms": 2047.0290779999996,
+    "candidate_ms": 1343.9860630000003
+  },
+  {
+    "key": "inventory/en",
+    "mode": "offline",
+    "order": "ab",
+    "base_ms": 1784.2739149999998,
+    "candidate_ms": 1334.2534690000011
+  },
+  {
+    "key": "inventory/casual",
+    "mode": "offline",
+    "order": "ba",
+    "base_ms": 1902.7430920000006,
+    "candidate_ms": 1467.916452999998
+  },
+  {
+    "key": "relocate/mixed",
+    "mode": "offline",
+    "order": "ab",
+    "base_ms": 2195.9158979999993,
+    "candidate_ms": 1396.1920040000005
+  },
+  {
+    "key": "mid-review/zh",
+    "mode": "offline",
+    "order": "ba",
+    "base_ms": 2160.577021000001,
+    "candidate_ms": 1503.9225370000022
+  },
+  {
+    "key": "meta/casual",
+    "mode": "offline",
+    "order": "ab",
+    "base_ms": 2267.3000900000006,
+    "candidate_ms": 1492.8202740000015
+  },
+  {
+    "key": "screen-conflict/casual",
+    "mode": "offline",
+    "order": "ba",
+    "base_ms": 1888.4713310000006,
+    "candidate_ms": 1429.4347910000033
+  },
+  {
+    "key": "diagnose/casual",
+    "mode": "offline",
+    "order": "ab",
+    "base_ms": 1784.8688040000052,
+    "candidate_ms": 1423.7617019999961
+  },
+  {
+    "key": "inventory/zh",
+    "mode": "warm",
+    "order": "ab",
+    "base_ms": 1978.4203300000008,
+    "candidate_ms": 1437.0325650000013
+  },
+  {
+    "key": "inventory/en",
+    "mode": "warm",
+    "order": "ba",
+    "base_ms": 2082.147782,
+    "candidate_ms": 1607.8961079999935
+  },
+  {
+    "key": "inventory/casual",
+    "mode": "warm",
+    "order": "ab",
+    "base_ms": 1972.8750730000029,
+    "candidate_ms": 1500.7298190000001
+  },
+  {
+    "key": "relocate/mixed",
+    "mode": "warm",
+    "order": "ba",
+    "base_ms": 1832.9432929999966,
+    "candidate_ms": 1497.5890900000013
+  },
+  {
+    "key": "mid-review/zh",
+    "mode": "warm",
+    "order": "ab",
+    "base_ms": 2264.536193,
+    "candidate_ms": 1599.5510510000022
+  },
+  {
+    "key": "meta/casual",
+    "mode": "warm",
+    "order": "ba",
+    "base_ms": 1813.3411970000016,
+    "candidate_ms": 1451.5923830000029
+  },
+  {
+    "key": "screen-conflict/casual",
+    "mode": "warm",
+    "order": "ab",
+    "base_ms": 1795.5075819999984,
+    "candidate_ms": 1419.3649399999995
+  },
+  {
+    "key": "diagnose/casual",
+    "mode": "warm",
+    "order": "ba",
+    "base_ms": 2324.678713999994,
+    "candidate_ms": 1387.953751000001
+  }
+]
