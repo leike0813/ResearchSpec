@@ -1,0 +1,226 @@
+[
+  {
+    "key": "faithful/casual",
+    "query": "原文真的支持我这句话吗？",
+    "before": [
+      "check-pre-submission-self-check",
+      "judgment-devils-advocate-stress-test",
+      "academic-paper",
+      "check-passport-verifier",
+      "transform-review-response-comment-atomization",
+      "check-citation-format-compliance",
+      "design-review-response-intake",
+      "analysis-risk-of-bias-assessment",
+      "check-collaboration-depth-observer",
+      "check-compliance-check"
+    ],
+    "after": [
+      "check-claim-faithfulness-audit",
+      "check-pre-submission-self-check",
+      "judgment-devils-advocate-stress-test",
+      "academic-paper",
+      "check-passport-verifier",
+      "transform-review-response-comment-atomization",
+      "check-citation-format-compliance",
+      "design-review-response-intake",
+      "analysis-risk-of-bias-assessment",
+      "check-collaboration-depth-observer"
+    ]
+  },
+  {
+    "key": "screen-title/casual",
+    "query": "先看标题和摘要，列出哪些值得找全文。",
+    "before": [
+      "analysis-patent-reading",
+      "generation-patent-application",
+      "check-patent-application",
+      "sr-screener",
+      "analysis-patent-claim-chart",
+      "generation-abstract-writing",
+      "plugin-education-agent-skills-cpa-sequence-designer",
+      "screening-ta-screen",
+      "academic-paper",
+      "plugin-education-agent-skills-progressive-hint-ladder"
+    ],
+    "after": [
+      "screening-ta-screen",
+      "analysis-patent-reading",
+      "generation-patent-application",
+      "check-patent-application",
+      "sr-screener",
+      "analysis-patent-claim-chart",
+      "generation-abstract-writing",
+      "plugin-education-agent-skills-cpa-sequence-designer",
+      "academic-paper",
+      "plugin-education-agent-skills-progressive-hint-ladder"
+    ]
+  },
+  {
+    "key": "abstract/casual",
+    "query": "投稿系统只给两百字介绍这篇文章，帮我写一下。",
+    "before": [
+      "sr-screener",
+      "check-pre-submission-self-check",
+      "check-submission-package-verifier",
+      "discovery-patent-exam-policy",
+      "academic-pipeline",
+      "check-terminal-policy-gate",
+      "academic-paper",
+      "plugin-tooluniverse-sequence-retrieval",
+      "plugin-tooluniverse-clinical-trial-design",
+      "plugin-scientific-agent-skills-venue-templates"
+    ],
+    "after": [
+      "generation-abstract-writing",
+      "sr-screener",
+      "check-pre-submission-self-check",
+      "discovery-patent-exam-policy",
+      "check-submission-package-verifier",
+      "academic-pipeline",
+      "check-terminal-policy-gate",
+      "academic-paper",
+      "plugin-tooluniverse-sequence-retrieval",
+      "plugin-tooluniverse-clinical-trial-design"
+    ]
+  },
+  {
+    "key": "comments/casual",
+    "query": "审稿人这一大段到底让我做几件事？列个单子就行。",
+    "before": [
+      "academic-paper-reviewer",
+      "academic-paper",
+      "transform-revision-roadmap-parsing",
+      "design-review-panel-config",
+      "transform-patent-docket-revision",
+      "judgment-editorial-judgment",
+      "screening-quick",
+      "screening-review-ballot",
+      "transform-review-response-comment-atomization",
+      "judgment-devils-advocate-stress-test"
+    ],
+    "after": [
+      "transform-review-response-comment-atomization",
+      "judgment-editorial-judgment",
+      "transform-revision-roadmap-parsing",
+      "design-review-panel-config",
+      "transform-patent-docket-revision",
+      "academic-paper-reviewer",
+      "academic-paper",
+      "screening-quick",
+      "screening-review-ballot",
+      "judgment-devils-advocate-stress-test"
+    ]
+  },
+  {
+    "key": "valuation/casual",
+    "query": "看看同行都卖几倍，咱这家公司大概值多少？",
+    "before": [
+      "plugin-scientific-agent-skills-relsa-severity-assessment",
+      "check-collaboration-depth-observer",
+      "plugin-tooluniverse-structural-proteomics",
+      "plugin-financial-company-fundamentals",
+      "plugin-tooluniverse-variant-predictor-dms-validation",
+      "plugin-tooluniverse-dose-response",
+      "plugin-tooluniverse-image-analysis",
+      "plugin-tooluniverse-statistical-modeling",
+      "plugin-tooluniverse-microbiome-research",
+      "plugin-tooluniverse-diagnostic-test-evaluation"
+    ],
+    "after": [
+      "plugin-financial-relative-valuation",
+      "plugin-scientific-agent-skills-relsa-severity-assessment",
+      "check-collaboration-depth-observer",
+      "plugin-tooluniverse-structural-proteomics",
+      "plugin-financial-company-fundamentals",
+      "plugin-tooluniverse-variant-predictor-dms-validation",
+      "plugin-tooluniverse-dose-response",
+      "plugin-tooluniverse-image-analysis",
+      "plugin-tooluniverse-statistical-modeling",
+      "plugin-tooluniverse-microbiome-research"
+    ]
+  },
+  {
+    "key": "quick-study/casual",
+    "query": "想按轻量流程做一轮小调研，最后给我简报。",
+    "before": [
+      "discovery-patent-exam-policy",
+      "check-patent-docket",
+      "generation-patent-disclosure",
+      "transform-patent-docket-revision",
+      "analysis-patent-distillation",
+      "analysis-patent-prior-art",
+      "design-patent-protection-layout",
+      "generation-chinese-patent-filing",
+      "check-patent-application",
+      "analysis-patent-claim-chart"
+    ],
+    "after": [
+      "generation-report-compilation",
+      "discovery-patent-exam-policy",
+      "check-patent-docket",
+      "generation-patent-disclosure",
+      "transform-patent-docket-revision",
+      "analysis-patent-distillation",
+      "analysis-patent-prior-art",
+      "design-patent-protection-layout",
+      "generation-chinese-patent-filing",
+      "check-patent-application"
+    ]
+  },
+  {
+    "key": "pipeline/casual",
+    "query": "从查资料开始，一路带我写完、审完、改到最后一版。",
+    "before": [
+      "check-pre-submission-self-check",
+      "check-passport-verifier",
+      "check-temporal-integrity-verification",
+      "check-compliance-check",
+      "check-terminal-policy-gate",
+      "check-claim-faithfulness-audit",
+      "generation-humanization-reference",
+      "academic-paper",
+      "sr-screener",
+      "check-citation-verification-summary"
+    ],
+    "after": [
+      "academic-pipeline",
+      "check-pre-submission-self-check",
+      "check-passport-verifier",
+      "check-temporal-integrity-verification",
+      "check-compliance-check",
+      "check-terminal-policy-gate",
+      "check-claim-faithfulness-audit",
+      "generation-humanization-reference",
+      "academic-paper",
+      "sr-screener"
+    ]
+  },
+  {
+    "key": "relocate/en",
+    "query": "Plan how to collect the figures in one place without breaking manuscript links.",
+    "before": [
+      "workspace-organization",
+      "generation-figure-generation",
+      "academic-paper",
+      "design-manuscript-structure-design",
+      "generation-manuscript-drafting",
+      "generation-format-rendering",
+      "design-review-panel-config",
+      "analysis-review-response-manuscript-analysis",
+      "design-writing-intake",
+      "plugin-scientific-agent-skills-uncertainty-and-units"
+    ],
+    "after": [
+      "workspace-organization",
+      "generation-figure-generation",
+      "academic-paper",
+      "design-manuscript-structure-design",
+      "generation-manuscript-drafting",
+      "generation-format-rendering",
+      "design-review-panel-config",
+      "analysis-review-response-manuscript-analysis",
+      "design-writing-intake",
+      "plugin-scientific-agent-skills-uncertainty-and-units"
+    ]
+  }
+]

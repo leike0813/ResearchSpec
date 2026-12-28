@@ -1,8 +1,14 @@
 import { randomUUID, createHash } from "node:crypto";
-import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { parse as parseYaml } from "yaml";
 
-import type { ReviewBlock, ReviewWorkspaceV2 } from "./v2.js";
+import { ManuscriptSpecV2Schema } from "../core/contracts/graph-workspace.js";
+import { RESEARCH_SPECS } from "../core/contracts/research-schema.js";
+import { resolveBoundaryPath } from "../core/runtime/boundary-path.js";
+import { assertPathWithinRoot } from "../core/workspace/path-boundary.js";
+import type { ManuscriptReference, ReviewBlock, ReviewWorkspaceV2 } from "./v2.js";
 import { ReviewWorkspaceV2Schema } from "./v2.js";
 
 const hash = (bytes: Buffer | string): string => createHash("sha256").update(bytes).digest("hex");
@@ -163,8 +169,36 @@ export function pairReviewDocuments(source: RenderedDocument, translation: Rende
   };
 }
 
+/** Resolve only the binding selected by the host. Never look for similar manuscripts. */
+export async function resolveManuscriptReference(projectRoot: string, options: {
+  manuscriptSpec?: boolean;
+  continueFrom?: string;
+}): Promise<ManuscriptReference | undefined> {
+  if (options.continueFrom !== undefined) {
+    if (options.manuscriptSpec) throw new Error("Choose either --manuscript-spec or --continue-from.");
+    const { absolutePath } = await resolveBoundaryPath(projectRoot, options.continueFrom, "consume-input");
+    if (path.basename(absolutePath) !== "workspace.json") throw new Error("Expected a retained workspace.json.");
+    const root = path.resolve(projectRoot);
+    for (let dir = path.dirname(absolutePath); dir !== root; dir = path.dirname(dir)) {
+      if (existsSync(path.join(dir, "researchspec", "config.yaml"))) throw new Error("Previous workspace belongs to another project.");
+    }
+    const previous = ReviewWorkspaceV2Schema.parse(JSON.parse(await readFile(absolutePath, "utf8")));
+    if (!previous.manuscript) {
+      throw new Error("Previous workspace has no manuscript identity. Confirm a new baseline before preparing without --continue-from.");
+    }
+    return previous.manuscript;
+  }
+  if (!options.manuscriptSpec) return undefined;
+  const file = path.join(projectRoot, RESEARCH_SPECS.manuscript.projectPath);
+  await assertPathWithinRoot(projectRoot, file);
+  if (!(await lstat(file)).isFile()) throw new Error("Expected a regular manuscript specification.");
+  const spec = ManuscriptSpecV2Schema.parse(parseYaml(await readFile(file, "utf8")));
+  return { origin: "spec", manuscript_id: spec.manuscript_id };
+}
+
 export function assembleReviewWorkspace(input: {
   frozen: FrozenSourceSet;
+  manuscriptRef?: ManuscriptReference;
   format: ReviewWorkspaceV2["source"]["format"];
   adapter: ReviewWorkspaceV2["adapter"];
   title: string;
@@ -172,6 +206,7 @@ export function assembleReviewWorkspace(input: {
   assets?: ReviewWorkspaceV2["assets"];
   items?: ReviewWorkspaceV2["items"];
   itemLocations?: NonNullable<ReviewWorkspaceV2["document"]["item_locations"]>;
+  pdf?: ReviewWorkspaceV2["document"]["pdf"];
   comparison?: ReviewWorkspaceV2["document"]["comparison"];
   bilingual?: ReviewWorkspaceV2["document"]["bilingual"];
   workflow?: Partial<ReviewWorkspaceV2["workflow"]>;
@@ -179,6 +214,7 @@ export function assembleReviewWorkspace(input: {
   const source = { format: input.format, entry_path: input.frozen.entry_path, files: input.frozen.files, capture_limitations: input.frozen.capture_limitations };
   const document = {
     blocks: input.blocks,
+    ...(input.pdf ? { pdf: input.pdf } : {}),
     ...(input.itemLocations ? { item_locations: input.itemLocations } : {}),
     ...(input.comparison ? { comparison: input.comparison } : {}),
     ...(input.bilingual ? { bilingual: input.bilingual } : {}),
@@ -187,6 +223,9 @@ export function assembleReviewWorkspace(input: {
   const snapshotId = hash(JSON.stringify({ source, document, assets })).slice(0, 32);
   return ReviewWorkspaceV2Schema.parse({
     schema_version: "2", workspace_id: input.frozen.workspace_id, snapshot_id: snapshotId,
+    manuscript: input.manuscriptRef === undefined
+      ? { origin: "standalone", manuscript_id: `ms-${randomUUID()}` }
+      : input.manuscriptRef,
     adapter: input.adapter, title: input.title, source, document, assets, items: input.items ?? [],
     workflow: {
       selector: input.workflow?.selector ?? null,

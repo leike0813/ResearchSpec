@@ -1,0 +1,82 @@
+{
+  "healthy": [
+    {
+      "capabilities": 78
+    },
+    {
+      "profiles": 15
+    },
+    {
+      "capabilities": 364,
+      "profiles": 356,
+      "domains": 63
+    }
+  ],
+  "damaged": {
+    "capabilities": 360,
+    "profiles": 349,
+    "domains": 63
+  },
+  "diagnostics": {
+    "core": [
+      "capability_manifest_hash_mismatch",
+      "capability_manifest_missing",
+      "capability_manifest_hash_mismatch"
+    ],
+    "profiles": [
+      "graph_profile_hash_mismatch",
+      "graph_profile_registry_id_duplicate",
+      "graph_profile_missing",
+      "graph_profile_subgraph_unknown",
+      "graph_profile_subgraph_unknown"
+    ],
+    "strict": [
+      "plugin_extension_capability_id_duplicate",
+      "plugin_extension_capability_hash_mismatch",
+      "plugin_extension_capability_manifest_missing",
+      "plugin_extension_capability_hash_mismatch",
+      "plugin_extension_profile_hash_mismatch",
+      "plugin_extension_profile_capability_unknown",
+      "plugin_extension_profile_capability_unknown",
+      "plugin_extension_profile_capability_unknown",
+      "plugin_extension_profile_capability_unknown",
+      "plugin_extension_profile_subgraph_unavailable",
+      "plugin_extension_profile_subgraph_unavailable",
+      "plugin_extension_domain_capability_unknown",
+      "plugin_extension_domain_profile_unknown",
+      "plugin_extension_domain_profile_unknown",
+      "plugin_extension_domain_profile_unknown",
+      "plugin_extension_domain_profile_unknown",
+      "plugin_extension_domain_capability_unknown",
+      "plugin_extension_domain_capability_unknown",
+      "plugin_extension_domain_capability_unknown",
+      "plugin_extension_domain_profile_unknown",
+      "plugin_extension_domain_profile_unknown",
+      "plugin_extension_domain_profile_unknown"
+    ],
+    "runtime": [
+      "plugin_extension_capability_id_duplicate",
+      "plugin_extension_capability_hash_mismatch",
+      "plugin_extension_capability_manifest_missing",
+      "plugin_extension_capability_hash_mismatch",
+      "plugin_extension_profile_hash_mismatch",
+      "plugin_extension_profile_capability_unknown",
+      "plugin_extension_profile_capability_unknown",
+      "plugin_extension_profile_capability_unknown",
+      "plugin_extension_profile_capability_unknown",
+      "plugin_extension_profile_subgraph_unavailable",
+      "plugin_extension_profile_subgraph_unavailable",
+      "plugin_extension_domain_capability_unknown",
+      "plugin_extension_domain_profile_unknown",
+      "plugin_extension_domain_profile_unknown",
+      "plugin_extension_domain_profile_unknown",
+      "plugin_extension_domain_profile_unknown",
+      "plugin_extension_domain_capability_unknown",
+      "plugin_extension_domain_capability_unknown",
+      "plugin_extension_domain_capability_unknown",
+      "plugin_extension_domain_profile_unknown",
+      "plugin_extension_domain_profile_unknown",
+      "plugin_extension_domain_profile_unknown"
+    ]
+  }
+}

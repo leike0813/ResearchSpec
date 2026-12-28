@@ -62,6 +62,7 @@ interface ProjectionContext {
   workspaceId: string;
   title: string;
   manuscript: ReviewManuscriptInput;
+  manuscriptRef?: ReviewWorkspaceV2["manuscript"];
   selector?: string;
   formalAction?: ReviewWorkspaceV2["workflow"]["formal_action"];
 
@@ -86,7 +87,7 @@ function project(input: ProjectionContext, adapter: ReviewWorkspaceV2["adapter"]
   if (frozen.workspace_id !== input.workspaceId || frozen.entry_path !== manuscript.path) throw new Error("Frozen source identity does not match the manuscript.");
   checkSource(frozen, manuscript, requiredHash);
   return assembleReviewWorkspace({
-    frozen, format: manuscript.format ?? inferFormat(manuscript.path), adapter, title, blocks, assets,
+    frozen, manuscriptRef: input.manuscriptRef, format: manuscript.format ?? inferFormat(manuscript.path), adapter, title, blocks, assets,
     items, itemLocations, bilingual, comparison,
     workflow: { selector: input.selector, formal_action: input.formalAction },
   });

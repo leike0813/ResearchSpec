@@ -1,6 +1,10 @@
 export * from "./adapters.js";
 export * from "./contracts.js";
+export * from "./image-mark-contract.js";
+export * from "./image-evidence.js";
 export * from "./v2.js";
+export type { Assessment, ReviewRound, RoundIssue, RoundResponse } from "./round-contract.js";
+export { prepareRound, roundSummary } from "./rounds.js";
 export * from "./prepare.js";
 export * from "./render.js";
 export * from "./host.js";

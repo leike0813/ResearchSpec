@@ -40,7 +40,7 @@ export function renderCommand(tool: ToolDefinition, content: CommandContent): st
   const tags = content.tags.map(yamlScalar).join(", ");
   const safeTomlBody = body.replaceAll('"""', String.raw`\"""`);
   switch (tool.command.format) {
-    case "plain": return `${body.trim()}\n`;
+    case "plain": return `${content.description}\n\n${body.trim()}\n`;
     case "plain-heading": return `# ${content.name}\n\n${content.description}\n\n${body.trim()}\n`;
     case "toml": return `description = ${tomlString(content.description)}\nprompt = """\n${safeTomlBody.trim()}\n"""\n`;
     case "description": return `---\ndescription: ${description}\n---\n\n${body.trim()}\n`;

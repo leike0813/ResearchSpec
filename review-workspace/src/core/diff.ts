@@ -1,5 +1,5 @@
 import { diffArrays } from "diff";
-import type { ReviewWorkspaceV2 } from "./types";
+import type { ReviewBlock, ReviewWorkspaceV2 } from "./types.js";
 
 export interface DiffRange {
   start: number;
@@ -140,4 +140,94 @@ export function computeWorkspaceComparisonDiffs(workspace: ReviewWorkspaceV2): {
     }
   }
   return { rangesByBlock, changedRowCount, changedBlockIds };
+}
+
+export interface ComparisonGroup {
+  before: ReviewBlock[];
+  after: ReviewBlock[];
+  kind: "added" | "removed" | "changed" | "equal" | "uncertain";
+  reason?: string;
+  segments?: DiffSegment[];
+}
+
+function indexEdition(blocks: ReviewBlock[]) {
+  let section = "";
+  const positions = new Map<string, number>();
+  const rows = blocks.map((block, i) => {
+    const { kind, text, level, table, resource_id, runs, mathml, display, list_item } = block;
+    if (kind === "heading") section = text.slice(0, 300);
+    const key = JSON.stringify([section, kind, text, level, table, resource_id, runs, mathml, display, list_item]);
+    positions.set(key, positions.has(key) ? -1 : i);
+    return { key, section };
+  });
+  return { rows, positions };
+}
+
+// A unique match is safe only if no other unique match crosses it in either direction.
+export function compareBlocks(left: ReviewBlock[], right: ReviewBlock[]): ComparisonGroup[] {
+  const started = Date.now();
+  const overBudget = () => Date.now() - started > 180;
+  const fallback = "超出精细比较范围，按原文并列";
+  if (left.length + right.length > 20000 ||
+      left.concat(right).reduce((n, b) => n + b.text.length + (b.mathml?.length ?? 0), 0) > 2000000)
+    return [{ before: left, after: right, kind: "uncertain", reason: fallback }];
+  const a = indexEdition(left), b = indexEdition(right);
+  const matches: { i: number; j: number; safe: boolean }[] = [];
+  let max = -1;
+  a.rows.forEach(({ key }, i) => {
+    const j = b.positions.get(key);
+    if (a.positions.get(key) !== i || j === undefined || j < 0) return;
+    matches.push({ i, j, safe: j > max });
+    max = Math.max(max, j);
+  });
+  let min = right.length;
+  for (let k = matches.length - 1; k >= 0; k--) {
+    const match = matches[k]!;
+    match.safe &&= match.j < min;
+    min = Math.min(min, match.j);
+  }
+  const groups: ComparisonGroup[] = [];
+  let l = 0, r = 0;
+  const gap = (i: number, j: number): ComparisonGroup => {
+    const before = left.slice(l, i), after = right.slice(r, j);
+    const group = { before, after };
+    const uncertain = (reason: string): ComparisonGroup => ({ ...group, kind: "uncertain", reason });
+    if (!before.length || !after.length) return { ...group, kind: before.length ? "removed" : "added" };
+    if (overBudget()) return uncertain(fallback);
+    const x = before[0]!, y = after[0]!;
+    if (before.length !== 1 || after.length !== 1 || x.kind !== y.kind ||
+        a.positions.get(a.rows[l]!.key) === -1 || b.positions.get(b.rows[r]!.key) === -1 ||
+        a.rows[l]!.section !== b.rows[r]!.section || b.positions.has(a.rows[l]!.key) || a.positions.has(b.rows[r]!.key))
+      return uncertain("可能重复、移动或拆并，保留两侧原文");
+    if (x.kind === "image") return x.resource_id && y.resource_id
+      ? { ...group, kind: "changed", reason: "图像或图注变化，未细比" } : uncertain("缺少图像，未细比");
+    if (x.table || y.table) {
+      if (!x.table || !y.table || JSON.stringify(x.table) !== JSON.stringify(y.table) ||
+          (x.table.rowspan ?? 1) > 1 || (x.table.colspan ?? 1) > 1) return uncertain("表格结构复杂，未细比");
+    }
+    if (x.text.length + y.text.length > 800) return uncertain(fallback);
+    if (x.table || y.table) return { ...group, kind: "changed", reason: "单元格变化，按原文并列" };
+    if (!["paragraph", "footnote", "bibliography"].includes(x.kind) ||
+        x.text === y.text || x.flow !== undefined || y.flow !== undefined || /[$【［[\\]/u.test(x.text + y.text))
+      return { ...group, kind: "changed", reason: "保留完整内容，未细比" };
+    const parts = diffArrays(tokenize(x.text).map(t => t.text), tokenize(y.text).map(t => t.text));
+    const segments: DiffSegment[] = parts.map(p => ({
+      text: p.value.join(""), kind: p.added ? "added" : p.removed ? "removed" : "equal",
+    }));
+    if (!segments.some(s => s.kind === "equal" && /[\p{L}\p{N}]/u.test(s.text)))
+      return uncertain("缺少可靠的对应文字");
+    return { ...group, kind: "changed", segments };
+  };
+  for (const { i, j, safe } of matches) {
+    if (!safe) continue;
+    if (l !== i || r !== j) groups.push(gap(i, j));
+    const block = left[i]!;
+    const missing = block.kind === "image" && !block.resource_id;
+    groups.push({ before: [block], after: [right[j]!], kind: missing ? "uncertain" : "equal",
+      ...(missing && { reason: "图像不可用" }) });
+    l = i + 1;
+    r = j + 1;
+  }
+  if (l < left.length || r < right.length) groups.push(gap(left.length, right.length));
+  return groups;
 }

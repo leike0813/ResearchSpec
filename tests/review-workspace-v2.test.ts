@@ -18,18 +18,29 @@ import {
   captureReviewSources,
   compareReviewSources,
   createReviewWorkspaceResultV2,
+  describeSpatialRegion,
+  extractOverlappingPdfText,
   inspectReviewHandoff,
+  materializeImageEvidencePack,
+  parseImageDimensions,
   paperHumanizerReviewWorkspaceV2,
   paperHumanizerComparisonReviewWorkspaceV2,
+  pdfContractErrors,
+  pdfSpanError,
   prepareRenderedImages,
   reviewBlocksFromMarkdown,
   reviewBlocksFromPandocAst,
   reviewBlocksFromHostLatex,
   reviewBlocksFromHostHtml,
   reviewResponseReviewWorkspaceV2,
+  validateFlowTextAnchorSpan,
+  validateReviewTextAnchorSpan,
   validateReviewResultAgainstWorkspace,
   RevisionMasterFeedbackSchema,
 } from "../src/review-workspace.js";
+import { discussionContext } from "../src/review-workspace/discussion-target.js";
+import { buildTextAnchorSpan, checkTextAnchorSpan, type SpanBlock } from "../src/review-workspace/flow-span.js";
+import type { PdfDocument } from "../src/review-workspace/pdf-contract.js";
 
 void test("frozen source capture compares included files and images without changing originals", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "researchspec-review-"));
@@ -111,11 +122,35 @@ void test("v2 image anchors carry normalized point, rectangle, arrow, and freeha
   assert.equal(ReviewWorkspaceResultV2Schema.safeParse({ ...result, comments: [{ ...first, anchor: { ...first.anchor, block_id: blocks[0]?.id } }] }).success, false);
 });
 
+void test("manuscript references are strict, independent of content and optional for retained v2", () => {
+  const input = {
+    frozen: { workspace_id: "first", entry_path: "a.md", files: [{ path: "a.md", sha256: "a".repeat(64) }], capture_limitations: [] },
+    format: "markdown" as const, adapter: "annotation-intake" as const, title: "Same title", blocks: reviewBlocksFromMarkdown("Text", "a.md"),
+  };
+  const first = assembleReviewWorkspace(input);
+  const other = assembleReviewWorkspace({ ...input, frozen: { ...input.frozen, workspace_id: "second" } });
+  assert.equal(first.manuscript?.origin, "standalone");
+  assert.notDeepEqual(first.manuscript, other.manuscript);
+  assert.equal(first.snapshot_id, other.snapshot_id);
+  const { manuscript, ...legacy } = first;
+  const result = (workspace: typeof first) => createReviewWorkspaceResultV2({ workspace, revision: 1, exportedAt: new Date().toISOString() });
+  assert.deepEqual(validateReviewResultAgainstWorkspace(result(legacy), legacy).workspace, legacy);
+  assert.throws(() => validateReviewResultAgainstWorkspace(result(other), first));
+  assert.throws(() => validateReviewResultAgainstWorkspace(result(legacy), first));
+  const spec = { origin: "spec", manuscript_id: "Thesis_1." + "x".repeat(130) };
+  assert.deepEqual(ReviewWorkspaceV2Schema.parse({ ...first, manuscript: spec }).manuscript, spec);
+  for (const bad of [null, {}, { ...spec, origin: "file" }, { ...spec, project: "external" },
+    { ...spec, manuscript_id: "a..b" }, { ...spec, manuscript_id: "a:b" }, { ...manuscript, manuscript_id: "ms-invalid" }]) {
+    assert.equal(ReviewWorkspaceV2Schema.safeParse({ ...first, manuscript: bad }).success, false);
+  }
+});
+
 void test("all three v2 projections retain original Agent evidence against one frozen source", () => {
   const manuscript = "# Intro\n\nUnicode 雪\n";
   const digest = createHash("sha256").update(manuscript).digest("hex");
   const shared = {
     workspaceId: "projection", title: "Review", manuscript: { path: "paper.md", content: manuscript },
+    manuscriptRef: { origin: "spec" as const, manuscript_id: "thesis" },
     frozen: { workspace_id: "projection", entry_path: "paper.md", files: [{ path: "paper.md", sha256: digest }], capture_limitations: [] },
     blocks: reviewBlocksFromMarkdown(manuscript, "paper.md"),
   };
@@ -132,6 +167,7 @@ void test("all three v2 projections retain original Agent evidence against one f
   assert.equal(ReviewWorkspaceV2Schema.safeParse({ ...humanizer, items: [...humanizer.items, ...humanizer.items] }).success, false);
   const response = reviewResponseReviewWorkspaceV2({ ...shared, workboard: { items: [{ comment_id: "R1", title: "Check", source_text: "Comment", source_pointer: "/1", target_locations: ["Intro"], status: "open", priority: "high", evidence_gap: "", user_confirmation_needed: false, next_action: "Check" }] } });
   assert.equal(response.items[0]?.source_text, "Comment");
+  for (const workspace of [annotation, humanizer, response]) assert.deepEqual(workspace.manuscript, shared.manuscriptRef);
   assert.throws(() => annotationCandidateReviewWorkspaceV2({ ...shared, manuscript: { ...shared.manuscript, content: manuscript + "changed" }, candidate }), /hash/);
 });
 
@@ -143,6 +179,7 @@ void test("item placement and humanizer comparison bind both frozen sources with
   const itemLocations = [{ item_id: "H1", block_id: blocks[1].id, start: 0, end: 19 }];
   const input = {
     workspaceId: "comparison", title: "Candidate review", manuscript: { path: "after.md", content: candidateText },
+    manuscriptRef: { origin: "spec" as const, manuscript_id: "thesis" },
     base: { path: "before.md", content: baseText }, baseBlocks, blocks, itemLocations,
     frozen: { workspace_id: "comparison", entry_path: "after.md", files: [
       { path: "after.md", sha256: createHash("sha256").update(candidateText).digest("hex") },
@@ -153,6 +190,7 @@ void test("item placement and humanizer comparison bind both frozen sources with
     ] },
   };
   const workspace = paperHumanizerComparisonReviewWorkspaceV2(input);
+  assert.deepEqual(workspace.manuscript, input.manuscriptRef);
   assert.equal(workspace.items[0]?.target.kind, "locator");
   assert.equal(workspace.items[0]?.source_pointer, "Results paragraph");
   assert.deepEqual(workspace.items[0]?.metadata.paragraph_edit, input.plan.items[0].paragraph_edit);
@@ -250,6 +288,15 @@ void test("Markdown layout groups preserve mixed flows, table cells, encoded ima
   })[0];
   assert.equal(ambiguousImage?.kind, "raw-source");
   assert.match(ambiguousImage?.note ?? "", /多个资源/);
+});
+
+void test("Pandoc retains explicit bibliography destinations and leaves grouped citations unresolved", () => {
+  const cite = (...ids: string[]) => ({ t: "Cite", c: [ids.map(citationId => ({ citationId })), [{ t: "Str", c: "[1]" }]] });
+  const blocks = reviewBlocksFromPandocAst({ blocks: [
+    { t: "Para", c: [cite("a"), cite("a", "b")] },
+    { t: "Div", c: [["ref-a", [], []], [{ t: "Para", c: [{ t: "Str", c: "Example" }] }]] },
+  ] }, "paper.qmd");
+  assert.deepEqual(blocks.map(b => [b.kind, b.resource_id]), [["citation", "a"], ["citation", null], ["bibliography", "a"]]);
 });
 
 void test("Pandoc table cells retain row and column identity without joining multiple blocks", () => {
@@ -370,6 +417,7 @@ void test("handoff asks before changed source and marks ambiguous unchanged quot
   await writeFile(path.join(root, "paper.md"), "Changed manuscript.\n");
   const changed = await inspectReviewHandoff({ result, retainedWorkspace: workspace, frozen, projectRoot: root, workRoot });
   assert.equal(changed.status, "source-changed");
+  assert.deepEqual(changed.manuscript, workspace.manuscript);
   assert.deepEqual(changed.affected_comment_ids, ["C1"]);
   assert.equal(changed.changed_files[0]?.frozen_text, text);
 });
@@ -388,7 +436,7 @@ void test("unchanged unique quote is ready and a new round gets separate identit
   assert.notEqual(next.workspace_id, frozen.workspace_id);
 });
 
-void test("same-flow text anchors span inline formulas while rejecting cross-paragraph or split-formula anchors", async () => {
+void test("same-flow text anchors span inline formulas while rejecting forged or split-formula anchors", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "researchspec-inline-math-"));
   const workRoot = path.join(root, "work", "review-workspaces");
   const source = "模型写作 $Y = \\beta_0 + \\beta_1 G$，其中 $G$ 是绿地覆盖率。\n\n另一独立段落。\n";
@@ -432,9 +480,13 @@ void test("same-flow text anchors span inline formulas while rejecting cross-par
       },
     ],
   });
-  assert.equal(validateReviewResultAgainstWorkspace(valid, workspace).comments.length, 1);
+  const validated = validateReviewResultAgainstWorkspace(valid, workspace);
+  assert.equal(validated.comments.length, 1);
+  const sameFlowAnchor = validated.comments[0]?.anchor;
+  assert.ok(sameFlowAnchor?.kind === "text");
+  assert.equal(validateFlowTextAnchorSpan(workspace.document.blocks, sameFlowAnchor), null);
 
-  // Reject crossing into another paragraph
+  // Reject a forged quote crossing another paragraph
   assert.throws(() =>
     createReviewWorkspaceResultV2({
       workspace,
@@ -487,4 +539,501 @@ void test("same-flow text anchors span inline formulas while rejecting cross-par
       ],
     }),
   );
+});
+
+function resultTextAnchor(span: NonNullable<ReturnType<typeof buildTextAnchorSpan>>, snapshotId: string) {
+  return {
+    kind: "text" as const,
+    snapshot_id: snapshotId,
+    block_id: span.block_id,
+    ...(span.end_block_id !== undefined ? { end_block_id: span.end_block_id } : {}),
+    start: span.start,
+    end: span.end,
+    exact_quote: span.exact_quote,
+    prefix: span.prefix,
+    suffix: span.suffix,
+  };
+}
+
+function spanBlock(id: string, kind: string, text: string, extra: Partial<SpanBlock> = {}): SpanBlock {
+  return { id, kind, text, source_path: "paper.md", ...extra };
+}
+
+void test("adjacent prose paragraphs share one verified UTF-16 span contract", () => {
+  const source = "甲乙😀\n\n丙丁\n\n戊己\n";
+  const blocks = reviewBlocksFromMarkdown(source, "paper.md");
+  const workspace = assembleReviewWorkspace({
+    frozen: { workspace_id: "adjacent-prose", entry_path: "paper.md", files: [{ path: "paper.md", sha256: "a".repeat(64) }], capture_limitations: [] },
+    format: "markdown",
+    adapter: "annotation-intake",
+    title: "Adjacent prose",
+    blocks,
+  });
+  const [b0, b1, b2] = workspace.document.blocks;
+  assert.ok(b0 && b1 && b2);
+  assert.deepEqual(workspace.document.blocks.map((block) => block.text), ["甲乙😀", "丙丁", "戊己"]);
+  const options = { allowAdjacentParagraphs: true, document: workspace.document };
+  const span = buildTextAnchorSpan(workspace.document.blocks, b0.id, 1, b2.id, 1, options);
+  assert.ok(span);
+  assert.equal(span.mode, "paragraphs");
+  assert.equal(span.exact_quote, "乙😀\n\n丙丁\n\n戊");
+  assert.equal(span.prefix, "甲");
+  assert.equal(span.suffix, "己");
+  assert.equal(span.paragraph, "甲乙😀\n\n丙丁\n\n戊己");
+  assert.deepEqual(span.slices, [
+    { blockId: b0.id, start: 1, end: 4 },
+    { blockId: b1.id, start: 0, end: 2 },
+    { blockId: b2.id, start: 0, end: 1 },
+  ]);
+  assert.equal(buildTextAnchorSpan(workspace.document.blocks, b0.id, 1, b2.id, 1), null);
+  assert.equal(buildTextAnchorSpan(workspace.document.blocks, b0.id, 3, b2.id, 1, options), null);
+  assert.equal(buildTextAnchorSpan(workspace.document.blocks, b2.id, 1, b0.id, 1, options)?.exact_quote, span.exact_quote);
+
+  const trailing = buildTextAnchorSpan(workspace.document.blocks, b0.id, b0.text.length, b1.id, 1, options);
+  assert.equal(trailing?.block_id, b1.id);
+  assert.equal(trailing?.end_block_id, undefined);
+  assert.equal(trailing?.exact_quote, "丙");
+  const leading = buildTextAnchorSpan(workspace.document.blocks, b0.id, 1, b1.id, 0, options);
+  assert.equal(leading?.block_id, b0.id);
+  assert.equal(leading?.end_block_id, undefined);
+  assert.equal(leading?.exact_quote, "乙😀");
+  assert.equal(buildTextAnchorSpan(workspace.document.blocks, b0.id, b0.text.length, b1.id, 0, options), null);
+
+  const anchor = resultTextAnchor(span, workspace.snapshot_id);
+  const result = createReviewWorkspaceResultV2({
+    workspace,
+    revision: 1,
+    exportedAt: "2026-12-27T10:00:00Z",
+    comments: [{ comment_id: "U1", origin: "user", body: "跨段反馈", anchor }],
+  });
+  assert.equal(validateReviewResultAgainstWorkspace(result, workspace).comments[0]?.anchor.exact_quote, span.exact_quote);
+  assert.equal(validateReviewTextAnchorSpan(workspace.document.blocks, anchor, workspace.document), null);
+  assert.notEqual(validateFlowTextAnchorSpan(workspace.document.blocks, anchor), null);
+  assert.notEqual(validateReviewTextAnchorSpan(workspace.document.blocks, { ...anchor, exact_quote: "乙😀\n\n戊" }, workspace.document), null);
+  assert.equal(ReviewWorkspaceResultV2Schema.safeParse({ ...result, comments: [{ ...result.comments[0], anchor: { ...anchor, start: 3 } }] }).success, false);
+  assert.deepEqual(discussionContext(workspace.document, anchor), { paragraph: "甲乙😀\n\n丙丁\n\n戊己", side: undefined, label: "正文" });
+  assert.equal(discussionContext(workspace.document, { kind: "whole", block_id: b1.id }).paragraph, "丙丁");
+});
+
+void test("cross-paragraph spans join inline atoms without separators and reject unsupported boundaries", () => {
+  const blocks = reviewBlocksFromMarkdown("甲乙 $x^2$ 丙丁\n\n戊己 $y$ 庚辛\n\n# 标题\n\n壬癸\n", "paper.md");
+  const [p0, f0, p0Tail, p1, f1, p1Tail, heading, afterHeading] = blocks;
+  assert.ok(p0 && f0 && p0Tail && p1 && f1 && p1Tail && heading && afterHeading);
+  assert.equal(p0.flow, f0.flow);
+  assert.equal(p0Tail.flow, p0.flow);
+  assert.equal(p1.flow, f1.flow);
+  assert.notEqual(p0.flow, p1.flow);
+  const options = { allowAdjacentParagraphs: true };
+  const items = ["甲乙", "丙丁"].map(c => [{ t: "Plain", c: [{ t: "Str", c }] }]);
+  for (const list of [
+    reviewBlocksFromMarkdown("- 甲乙\n- 丙丁", "paper.md"),
+    reviewBlocksFromPandocAst({ blocks: [{ t: "BulletList", c: items }] }, "paper.md"),
+  ]) {
+    assert.equal(buildTextAnchorSpan(list, list[0].id, 1, list[1].id, 1, options), null);
+    assert.equal(buildTextAnchorSpan(list, list[0].id, 1, list[0].id, 2, options)?.exact_quote, "乙");
+  }
+  const span = buildTextAnchorSpan(blocks, f0.id, 1, p1Tail.id, 1, options);
+  assert.ok(span);
+  assert.equal(span.start, 0);
+  const expected = `${f0.text}${p0Tail.text}\n\n${p1.text}${f1.text}${p1Tail.text.slice(0, 1)}`;
+  assert.equal(span.exact_quote, expected);
+  assert.equal(span.prefix, "");
+  assert.equal(span.suffix, p1Tail.text.slice(1));
+  const anchor = resultTextAnchor(span, "snapshot");
+  assert.equal(checkTextAnchorSpan(blocks, anchor, options).ok, true);
+  assert.equal(checkTextAnchorSpan(blocks, { ...anchor, start: 1 }, options).ok, false);
+  assert.equal(checkTextAnchorSpan(blocks, { ...anchor, exact_quote: expected.replace(f1.text, "") }, options).ok, false);
+  assert.equal(buildTextAnchorSpan(blocks, p0Tail.id, 0, afterHeading.id, 1, options), null);
+  assert.equal(
+    checkTextAnchorSpan(blocks, {
+      block_id: p0Tail.id,
+      end_block_id: afterHeading.id,
+      start: 0,
+      end: 1,
+      exact_quote: `${p0Tail.text}\n\n${afterHeading.text.slice(0, 1)}`,
+      prefix: "",
+      suffix: afterHeading.text.slice(1),
+    }, options).ok,
+    false,
+  );
+
+  const withCitation = [
+    spanBlock("a1", "paragraph", "甲乙 ", { flow: 0 }),
+    spanBlock("cite", "citation", "[@ref]", { flow: 0 }),
+    spanBlock("a2", "paragraph", "丙丁", { flow: 0 }),
+    spanBlock("b", "paragraph", "戊己"),
+  ];
+  assert.equal(buildTextAnchorSpan(withCitation, "a1", 1, "b", 1, options)?.exact_quote, "乙 [@ref]丙丁\n\n戊");
+
+  const disallowed: SpanBlock[] = [
+    spanBlock("mid", "heading", "标题"),
+    spanBlock("mid", "table-cell", "单元格", { table: { id: 0, row: 0, column: 0, header: false } }),
+    spanBlock("mid", "image", "图片"),
+    spanBlock("mid", "formula", "x", { display: true }),
+    spanBlock("mid", "footnote", "1: 注"),
+    spanBlock("mid", "bibliography", "文献"),
+    spanBlock("mid", "code", "code"),
+    spanBlock("mid", "raw-source", "\\raw"),
+    spanBlock("mid", "citation", "[@ref]"),
+  ];
+  const forged = {
+    block_id: "a",
+    end_block_id: "b",
+    start: 1,
+    end: 1,
+    exact_quote: "乙\n\n丙",
+    prefix: "甲",
+    suffix: "丁",
+  };
+  const prose = [spanBlock("a", "paragraph", "甲乙"), spanBlock("b", "paragraph", "丙丁")];
+  assert.equal(checkTextAnchorSpan(prose, forged, options).ok, true);
+  for (const middle of disallowed) {
+    const list = [spanBlock("a", "paragraph", "甲乙"), middle, spanBlock("b", "paragraph", "丙丁")];
+    assert.equal(buildTextAnchorSpan(list, "a", 1, "b", 1, options), null, middle.kind);
+    assert.equal(checkTextAnchorSpan(list, forged, options).ok, false, middle.kind);
+  }
+
+  const crossSource = [spanBlock("a", "paragraph", "甲乙", { source_path: "one.md" }), spanBlock("b", "paragraph", "丙丁", { source_path: "two.md" })];
+  assert.equal(buildTextAnchorSpan(crossSource, "a", 1, "b", 1, options), null);
+  assert.equal(checkTextAnchorSpan(crossSource, forged, options).ok, false);
+  const noSource = [spanBlock("a", "paragraph", "甲乙", { source_path: null }), spanBlock("b", "paragraph", "丙丁", { source_path: null })];
+  assert.equal(buildTextAnchorSpan(noSource, "a", 1, "b", 1, options), null);
+
+  const left0 = spanBlock("l0", "paragraph", "甲乙");
+  const left1 = spanBlock("l1", "paragraph", "戊己");
+  const right0 = spanBlock("r0", "paragraph", "丙丁");
+  const right1 = spanBlock("r1", "paragraph", "庚辛");
+  const comparison = {
+    blocks: [left0, left1, right0, right1],
+    comparison: { rows: [{ before_block_id: "l0", after_block_id: "r0" }, { before_block_id: "l1", after_block_id: "r1" }] },
+  };
+  assert.equal(buildTextAnchorSpan(comparison.blocks, "l0", 1, "r0", 1, { ...options, document: comparison }), null);
+  assert.equal(checkTextAnchorSpan(comparison.blocks, { ...forged, block_id: "l0", end_block_id: "r0", exact_quote: "乙\n\n戊己\n\n丙" }, { ...options, document: comparison }).ok, false);
+  const leftSpan = buildTextAnchorSpan(comparison.blocks, "l0", 1, "l1", 1, { ...options, document: comparison });
+  assert.ok(leftSpan);
+  assert.equal(discussionContext(comparison, resultTextAnchor(leftSpan, "snapshot")).side, "左稿");
+
+  const bilingual = {
+    blocks: [spanBlock("s0", "paragraph", "甲乙"), spanBlock("s1", "paragraph", "戊己"), spanBlock("t0", "paragraph", "丙丁"), spanBlock("t1", "paragraph", "庚辛")],
+    bilingual: { rows: [{ source: ["s0"], translation: ["t0"] }, { source: ["s1"], translation: ["t1"] }] },
+  };
+  assert.equal(buildTextAnchorSpan(bilingual.blocks, "s0", 1, "t0", 1, { ...options, document: bilingual }), null);
+  assert.equal(checkTextAnchorSpan(bilingual.blocks, { ...forged, block_id: "s0", end_block_id: "t0", exact_quote: "乙\n\n戊己\n\n丙" }, { ...options, document: bilingual }).ok, false);
+  assert.equal(discussionContext(bilingual, { kind: "whole", block_id: "t0" }).side, "译文");
+});
+
+function validPdfFixture() {
+  const pdfSha = "1".repeat(64);
+  const texSha = "2".repeat(64);
+  const block = (id: string, kind: "paragraph" | "image", text: string, sourcePath: string, resourceId: string | null = null) => ({
+    id, kind, text, runs: [], level: null, source_path: sourcePath, resource_id: resourceId, note: null,
+  });
+  const pdfPath = "paper.pdf";
+  const blocks = [
+    block("b1", "paragraph", "LaTeX 源稿", "paper.tex"),
+    block("pdf-p1-1", "paragraph", "甲乙 丙", pdfPath),
+    block("pdf-p1-2", "paragraph", "丁😀", pdfPath),
+    block("pdf-p3-1", "paragraph", "戊", pdfPath),
+    block("pdf-p1-img", "image", "第 1 页", pdfPath, "pdf-p1-img"),
+    block("pdf-p2-img", "image", "第 2 页无可选文字。", pdfPath, "pdf-p2-img"),
+    block("pdf-p3-img", "image", "第 3 页", pdfPath, "pdf-p3-img"),
+  ];
+  const rect = { x: 0.1, y: 0.2, width: 0.3, height: 0.05 };
+  const pdf: PdfDocument = {
+    source_path: pdfPath,
+    sha256: pdfSha,
+    pages: [
+      {
+        number: 1, width: 595.28, height: 841.89, crop: [0, 0, 595.28, 841.89], rotation: 0,
+        image_id: "pdf-p1-img", text_ids: ["pdf-p1-1", "pdf-p1-2"],
+        words: [
+          { block_id: "pdf-p1-1", start: 0, end: 2, ...rect },
+          { block_id: "pdf-p1-1", start: 3, end: 4, ...rect },
+          { block_id: "pdf-p1-2", start: 0, end: 3, ...rect },
+        ],
+        ambiguous: false, image_sha256: "a".repeat(64),
+      },
+      {
+        number: 2, width: 841.89, height: 595.28, crop: [0, 0, 595.28, 841.89], rotation: 90,
+        image_id: "pdf-p2-img", text_ids: [], words: [], ambiguous: true, image_sha256: "b".repeat(64),
+      },
+      {
+        number: 3, width: 300, height: 400, crop: [10, 20, 310, 420], rotation: 180,
+        image_id: "pdf-p3-img", text_ids: ["pdf-p3-1"],
+        words: [{ block_id: "pdf-p3-1", start: 0, end: 1, ...rect }],
+        ambiguous: false, image_sha256: "c".repeat(64),
+      },
+    ],
+  };
+  const workspace = assembleReviewWorkspace({
+    frozen: {
+      workspace_id: "pdf-review", entry_path: "paper.tex",
+      files: [{ path: "paper.pdf", sha256: pdfSha }, { path: "paper.tex", sha256: texSha }],
+      capture_limitations: [],
+    },
+    format: "latex", adapter: "annotation-intake", title: "PDF 审阅", blocks, pdf,
+  });
+  return { workspace, pdf, blocks };
+}
+
+void test("Frozen PDF page evidence is strict on both ends and virtual page images need no assets", () => {
+  const { workspace, pdf, blocks } = validPdfFixture();
+  const parsed = ReviewWorkspaceV2Schema.parse(workspace);
+  assert.equal(parsed.document.pdf?.pages.length, 3);
+  assert.deepEqual(pdfContractErrors(pdf, { blocks, files: workspace.source.files, assetIds: [] }), []);
+  const result = createReviewWorkspaceResultV2({
+    workspace, revision: 1, exportedAt: "2026-12-27T10:00:00Z",
+    comments: [
+      { comment_id: "U1", origin: "user", body: "核对原文", anchor: {
+        kind: "text", snapshot_id: workspace.snapshot_id, block_id: "pdf-p1-1", start: 0, end: 2,
+        exact_quote: "甲乙", prefix: "", suffix: " 丙",
+      } },
+      { comment_id: "U2", origin: "user", body: "查看页面图", anchor: {
+        kind: "image", snapshot_id: workspace.snapshot_id, block_id: "pdf-p1-img", exact_quote: "第 1 页",
+        prefix: "", suffix: "", resource_id: "pdf-p1-img", mark: { kind: "point", x: 0.2, y: 0.3 },
+      } },
+    ],
+  });
+  assert.equal(validateReviewResultAgainstWorkspace(result, workspace).comments.length, 2);
+  const altered = structuredClone(result);
+  assert.ok(altered.workspace.document.pdf);
+  altered.workspace.document.pdf.pages[0].words[0].x += 0.1;
+  assert.throws(() => validateReviewResultAgainstWorkspace(altered, workspace));
+  const legacy = assembleReviewWorkspace({
+    frozen: { workspace_id: "legacy-pdf", entry_path: "old.pdf", files: [{ path: "old.pdf", sha256: "3".repeat(64) }], capture_limitations: [] },
+    format: "pdf", adapter: "annotation-intake", title: "Old PDF",
+    blocks: [
+      { id: "b1", kind: "paragraph", text: "旧文本", runs: [], level: null, source_path: "old.pdf", resource_id: null, note: null },
+      { id: "b2", kind: "image", text: "第 1 页", runs: [], level: null, source_path: "old.pdf", resource_id: "page-1", note: null },
+    ],
+    assets: [{ id: "page-1", mime: "image/png", base64: "aGVsbG8=", source_path: "old.pdf" }],
+  });
+  assert.equal(ReviewWorkspaceV2Schema.safeParse(legacy).success, true);
+  assert.equal(legacy.document.pdf, undefined);
+});
+
+type PdfFixtureWorkspace = ReturnType<typeof validPdfFixture>["workspace"];
+
+function fixturePdf(candidate: PdfFixtureWorkspace): PdfDocument {
+  const pdf = candidate.document.pdf;
+  assert.ok(pdf);
+  return pdf;
+}
+
+function fixtureBlock(candidate: PdfFixtureWorkspace, id: string) {
+  const block = candidate.document.blocks.find((entry) => entry.id === id);
+  assert.ok(block);
+  return block;
+}
+
+void test("PDF page contract rejects malformed geometry, ownership, ordering, words, scans and virtual images", () => {
+  const cases: Array<[string, (candidate: PdfFixtureWorkspace) => void]> = [
+    ["missing source file", (c) => { c.source.files = c.source.files.filter((file) => file.path !== "paper.pdf"); }],
+    ["source digest mismatch", (c) => { fixturePdf(c).sha256 = "4".repeat(64); }],
+    ["empty pages", (c) => { fixturePdf(c).pages = []; }],
+    ["page number zero", (c) => { fixturePdf(c).pages[0].number = 0; }],
+    ["duplicate page number", (c) => { fixturePdf(c).pages[2].number = 1; }],
+    ["unordered page numbers", (c) => {
+      const pages = fixturePdf(c).pages;
+      const first = pages[0];
+      pages[0] = pages[1];
+      pages[1] = first;
+    }],
+    ["non-positive page size", (c) => { fixturePdf(c).pages[0].width = 0; }],
+    ["non-finite page size", (c) => { fixturePdf(c).pages[0].height = Number.POSITIVE_INFINITY; }],
+    ["zero-area crop", (c) => { fixturePdf(c).pages[0].crop = [10, 0, 10, 100]; }],
+    ["non-finite crop", (c) => { fixturePdf(c).pages[0].crop = [0, 0, Number.NaN, 100]; }],
+    ["bad rotation", (c) => { (fixturePdf(c).pages[0] as unknown as { rotation: number }).rotation = 45; }],
+    ["non-boolean ambiguous", (c) => { (fixturePdf(c).pages[0] as unknown as { ambiguous: unknown }).ambiguous = "no"; }],
+    ["bad image digest", (c) => { fixturePdf(c).pages[0].image_sha256 = "A".repeat(64); }],
+    ["unknown pdf field", (c) => { (fixturePdf(c) as unknown as Record<string, unknown>).extra = true; }],
+    ["unknown page field", (c) => { (fixturePdf(c).pages[0] as unknown as Record<string, unknown>).extra = true; }],
+    ["unknown word field", (c) => { (fixturePdf(c).pages[0].words[0] as unknown as Record<string, unknown>).extra = true; }],
+    ["text block must be paragraph", (c) => { fixtureBlock(c, "pdf-p1-1").kind = "raw-source"; }],
+    ["text block wrong source", (c) => { fixtureBlock(c, "pdf-p1-1").source_path = "paper.tex"; }],
+    ["image block must be image", (c) => { fixtureBlock(c, "pdf-p1-img").kind = "paragraph"; }],
+    ["image resource must equal image_id", (c) => { fixtureBlock(c, "pdf-p1-img").resource_id = "other"; }],
+    ["image block wrong source", (c) => { fixtureBlock(c, "pdf-p1-img").source_path = "paper.tex"; }],
+    ["virtual image cannot be an asset", (c) => { c.assets.push({ id: "pdf-p1-img", mime: "image/png", base64: "aGVsbG8=", source_path: "paper.pdf" }); }],
+    ["undeclared image block needs asset", (c) => { c.document.blocks.push({ id: "pdf-orphan", kind: "image", text: "x", runs: [], level: null, source_path: "paper.pdf", resource_id: "orphan-asset", note: null }); }],
+    ["orphan PDF paragraph", (c) => { c.document.blocks.push({ id: "pdf-extra", kind: "paragraph", text: "x", runs: [], level: null, source_path: "paper.pdf", resource_id: null, note: null }); }],
+    ["image block before text blocks", (c) => {
+      const [image] = c.document.blocks.splice(4, 1);
+      assert.ok(image);
+      c.document.blocks.splice(1, 0, image);
+    }],
+    ["LaTeX block interleaved in PDF blocks", (c) => {
+      const [latex] = c.document.blocks.splice(0, 1);
+      assert.ok(latex);
+      c.document.blocks.splice(4, 0, latex);
+    }],
+    ["LaTeX block after PDF blocks", (c) => {
+      const [latex] = c.document.blocks.splice(0, 1);
+      assert.ok(latex);
+      c.document.blocks.push(latex);
+    }],
+    ["PDF paragraph block order differs from page order", (c) => {
+      const first = c.document.blocks[1];
+      c.document.blocks[1] = c.document.blocks[2];
+      c.document.blocks[2] = first;
+    }],
+    ["duplicate block ownership", (c) => { fixturePdf(c).pages[0].text_ids.push("pdf-p3-1"); }],
+    ["image id collides with text id", (c) => { fixturePdf(c).pages[1].image_id = "pdf-p1-1"; }],
+    ["words out of block order", (c) => {
+      const words = fixturePdf(c).pages[0].words;
+      fixturePdf(c).pages[0].words = [words[2], words[0], words[1]];
+    }],
+    ["overlapping words", (c) => { fixturePdf(c).pages[0].words[1].start = 1; }],
+    ["unsorted words within block", (c) => {
+      const words = fixturePdf(c).pages[0].words;
+      const first = words[0];
+      words[0] = words[1];
+      words[1] = first;
+    }],
+    ["uncovered non-whitespace character", (c) => { fixturePdf(c).pages[0].words[0].end = 1; }],
+    ["word past block end", (c) => { fixturePdf(c).pages[0].words[1].end = 5; }],
+    ["word splits surrogate pair", (c) => { fixturePdf(c).pages[0].words[2].end = 2; }],
+    ["word refers to another page block", (c) => { fixturePdf(c).pages[0].words[0].block_id = "pdf-p3-1"; }],
+    ["word outside normalized rectangle", (c) => { fixturePdf(c).pages[0].words[0].x = 0.9; }],
+    ["scanned page with words", (c) => {
+      fixturePdf(c).pages[1].words = [{ block_id: "pdf-p2-img", start: 0, end: 1, x: 0.1, y: 0.1, width: 0.1, height: 0.1 }];
+    }],
+  ];
+
+  for (const [label, mutate] of cases) {
+    const base = validPdfFixture();
+    const candidate = structuredClone(base.workspace);
+    mutate(candidate);
+    assert.equal(ReviewWorkspaceV2Schema.safeParse(candidate).success, false, label);
+    const issues = pdfContractErrors(candidate.document.pdf, {
+      blocks: candidate.document.blocks,
+      files: candidate.source.files,
+      assetIds: candidate.assets.map((asset) => asset.id),
+    });
+    assert.ok(issues.length > 0, label + " shared validator");
+  }
+});
+
+void test("PDF discussion follows a verified cross-page quote and rejects uncertain boundaries", () => {
+  const { workspace, pdf } = validPdfFixture();
+  const doc = workspace.document;
+  const span = () => buildTextAnchorSpan(doc.blocks, "pdf-p1-2", 1, "pdf-p3-1", 1,
+    { document: doc, allowAdjacentParagraphs: true });
+  assert.equal(span(), null); // scan between the two text pages
+  assert.ok(pdfSpanError(doc, { block_id: "b1", end_block_id: "pdf-p1-1" }));
+  assert.ok(pdfSpanError(doc, { block_id: "pdf-p1-1", end_block_id: "pdf-p1-img" }));
+  const [first, , last] = pdf.pages;
+  doc.pdf = { ...pdf, pages: [first, { ...last, number: 2 }] };
+  doc.blocks = doc.blocks.filter(b => b.id !== "pdf-p2-img");
+  const selected = span();
+  assert.ok(selected);
+  const context = discussionContext(doc, resultTextAnchor(selected, workspace.snapshot_id));
+  assert.ok("page" in context);
+  assert.equal(context.page, 1);
+  assert.equal(context.end_page, 2);
+  assert.ok(context.paragraph.includes(selected.exact_quote));
+  first.ambiguous = true;
+  assert.equal(span(), null);
+  assert.ok(pdfSpanError(doc, { block_id: "pdf-p1-1", end_block_id: "pdf-p1-2" }));
+});
+
+void test("extended image mark primitives, composite groups, spatial summaries, and visual evidence packs", async () => {
+  const pngBytes = await readFile(path.resolve("harness/fixtures", "green-space.png"));
+  const dims = parseImageDimensions(pngBytes, "image/png");
+  assert.ok(dims && dims.width > 0 && dims.height > 0);
+  const text = "# Results\n\nBefore figure context.\n\n![Plot caption](plot.png)\n\nAfter figure context.\n";
+  const blocks = reviewBlocksFromMarkdown(text, "paper.md", { "plot.png": "plot" });
+  const image = blocks.find((block) => block.kind === "image" && block.resource_id === "plot");
+  assert.ok(image?.resource_id);
+  const workspace = assembleReviewWorkspace({
+    frozen: { workspace_id: "img-studio", entry_path: "paper.md", files: [{ path: "paper.md", sha256: "a".repeat(64) }], capture_limitations: [] },
+    format: "markdown",
+    adapter: "annotation-intake",
+    title: "Image studio review",
+    blocks,
+    assets: [{ id: "plot", mime: "image/png", base64: pngBytes.toString("base64"), source_path: "paper.md" }],
+  });
+  const baseAnchor = {
+    kind: "image" as const,
+    snapshot_id: workspace.snapshot_id,
+    block_id: image.id,
+    exact_quote: image.text,
+    prefix: "",
+    suffix: "",
+    resource_id: image.resource_id,
+  };
+  const validMarks = [
+    { kind: "ellipse" as const, cx: 0.72, cy: 0.25, rx: 0.12, ry: 0.1, intent: "issue" as const, label: "图例区", style: { color: "red" as const, stroke_width: "thick" as const, line_style: "dashed" as const } },
+    { kind: "polygon" as const, points: [{ x: 0.1, y: 0.1 }, { x: 0.3, y: 0.12 }, { x: 0.25, y: 0.35 }], style: { color: "purple" as const } },
+    { kind: "line" as const, from: { x: 0.1, y: 0.5 }, to: { x: 0.9, y: 0.5 }, style: { color: "blue" as const, line_style: "dashed" as const } },
+    { kind: "arrow" as const, from: { x: 0.15, y: 0.2 }, to: { x: 0.75, y: 0.75 }, double_headed: true, intent: "revise" as const },
+    { kind: "highlighter" as const, points: [{ x: 0.2, y: 0.8 }, { x: 0.5, y: 0.8 }, { x: 0.8, y: 0.8 }], width: 0.03, style: { color: "amber" as const, opacity: 0.36 } },
+    { kind: "callout" as const, target: { x: 0.4, y: 0.4 }, box: { x: 0.6, y: 0.25 }, text: "缺少误差棒", intent: "question" as const },
+    {
+      kind: "group" as const,
+      intent: "revise" as const,
+      label: "配色不一致",
+      marks: [
+        { kind: "rectangle" as const, x: 0.08, y: 0.12, width: 0.28, height: 0.32, style: { color: "red" as const } },
+        { kind: "arrow" as const, from: { x: 0.36, y: 0.28 }, to: { x: 0.68, y: 0.28 }, style: { color: "amber" as const } },
+      ],
+    },
+  ];
+  const comments = validMarks.map((mark, index) => ({
+    comment_id: `IMG-${String(index + 1)}`,
+    origin: "user" as const,
+    body: `Review note ${String(index + 1)}`,
+    anchor: ReviewImageAnchorSchema.parse({ ...baseAnchor, mark }),
+  }));
+  const result = createReviewWorkspaceResultV2({ workspace, revision: 1, exportedAt: "2026-12-28T16:00:00+08:00", comments });
+  const validated = validateReviewResultAgainstWorkspace(result, workspace);
+  assert.equal(validated.comments.length, validMarks.length);
+
+  // Reject invalid shapes and nested groups.
+  assert.equal(ReviewImageMarkSchema.safeParse({ kind: "ellipse", cx: 0.95, cy: 0.5, rx: 0.1, ry: 0.1 }).success, false);
+  assert.equal(ReviewImageMarkSchema.safeParse({ kind: "polygon", points: [{ x: 0.1, y: 0.1 }, { x: 0.2, y: 0.2 }, { x: 0.3, y: 0.3 }] }).success, false);
+  assert.equal(ReviewImageMarkSchema.safeParse({ kind: "callout", target: { x: 0.2, y: 0.2 }, box: { x: 0.3, y: 0.3 }, text: "   " }).success, false);
+  assert.equal(ReviewImageMarkSchema.safeParse({ kind: "group", marks: [{ kind: "point", x: 0.5, y: 0.5 }] }).success, false);
+  assert.equal(ReviewImageMarkSchema.safeParse({
+    kind: "group",
+    marks: [
+      { kind: "point", x: 0.2, y: 0.2 },
+      { kind: "group", marks: [{ kind: "point", x: 0.3, y: 0.3 }, { kind: "point", x: 0.4, y: 0.4 }] },
+    ],
+  }).success, false);
+  assert.equal(ReviewTextOrWholeAnchorSchema.safeParse(comments[comments.length - 1]?.anchor).success, false);
+
+  // Spatial summary + PDF overlapping text extraction + discussion context enrichment.
+  const groupSummary = describeSpatialRegion(validMarks[6], dims);
+  assert.equal(groupSummary.sub_mark_count, 2);
+  assert.ok(groupSummary.bounds_px && groupSummary.bounds_px.width > 0);
+  const ctx = discussionContext(workspace.document, comments[6].anchor);
+  assert.ok("image_mark_summary" in ctx && typeof ctx.image_mark_summary === "string" && ctx.image_mark_summary.includes("复合标记"));
+  const pdfFixture = validPdfFixture();
+  const pdfOverlap = extractOverlappingPdfText(
+    { kind: "rectangle", x: 0.05, y: 0.05, width: 0.5, height: 0.2 },
+    pdfFixture.pdf.pages[0],
+    new Map(pdfFixture.workspace.document.blocks.map((b) => [b.id, b])),
+  );
+  assert.ok(pdfOverlap && pdfOverlap.includes("甲乙"));
+
+  // Host visual evidence pack (SVG-only fallback path verified deterministically).
+  const outDir = await mkdtemp(path.join(os.tmpdir(), "rs-img-evidence-"));
+  const pack = await materializeImageEvidencePack({ result: validated, outputDir: outDir, rasterize: false });
+  assert.ok(pack);
+  assert.equal(pack.digest.schema_version, "image-annotation-digest.v1");
+  assert.equal(pack.digest.rasterizer, "none");
+  assert.equal(pack.digest.figure_count, 1);
+  assert.equal(pack.digest.comment_count, validMarks.length);
+  const fig = pack.digest.figures[0];
+  assert.ok(fig);
+  assert.deepEqual(fig.image_size, dims);
+  assert.ok(fig.visual_files.overview_svg);
+  assert.equal(fig.visual_files.overview_png, null);
+  const overviewSvg = await readFile(path.join(outDir, fig.visual_files.overview_svg), "utf8");
+  assert.match(overviewSvg, /<svg /);
+  assert.match(overviewSvg, /#7a/);
+  const summaryMd = await readFile(pack.summaryPath, "utf8");
+  assert.match(summaryMd, /Image Annotation Evidence Summary/);
+  assert.match(summaryMd, /配色不一致/);
 });

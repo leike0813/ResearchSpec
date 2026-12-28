@@ -3,7 +3,7 @@ import path from "node:path";
 import katex from "katex";
 import MarkdownIt from "markdown-it";
 
-import { isSafeReviewMathml, MAX_REVIEW_MATH_TEX_LENGTH, type ReviewBlock } from "./v2.js";
+import { isSafeReviewMathml, MAX_REVIEW_MATH_TEX_LENGTH, ReviewBlockSchema, type ReviewBlock } from "./v2.js";
 
 type BlockKind = ReviewBlock["kind"];
 type ImageIds = Readonly<Record<string, string>>;
@@ -231,6 +231,7 @@ export function reviewBlocksFromMarkdown(source: string, sourcePath: string, ima
   const state: FlowState = { nextFlow: 0, nextTable: 0 };
   const extracted = extractMarkdownFootnotes(source);
   const tokens = markdown.parse(extracted.source, {});
+  let listDepth = 0;
   let kind: BlockKind | null = null;
   let level: number | null = null;
   let tableId: number | null = null;
@@ -239,6 +240,8 @@ export function reviewBlocksFromMarkdown(source: string, sourcePath: string, ima
   let inHeader = false;
   let tableCell: TableCell | undefined;
   for (const token of tokens) {
+    if (token.type === "list_item_open") { listDepth++; continue; }
+    if (token.type === "list_item_close") { listDepth--; continue; }
     if (token.type === "table_open") { tableId = state.nextTable++; tableRow = -1; tableColumn = 0; inHeader = false; continue; }
     if (token.type === "thead_open") { inHeader = true; continue; }
     if (token.type === "tbody_open" || token.type === "thead_close") { inHeader = false; continue; }
@@ -259,7 +262,11 @@ export function reviewBlocksFromMarkdown(source: string, sourcePath: string, ima
       blocks.push(block(nextId(blocks), "formula", token.content, sourcePath, { display: true, mathml: safe.mathml, note: safe.note }));
       continue;
     }
-    if (token.type === "inline" && kind) emitPieces(state, blocks, markdownInline(token.children ?? []), kind, sourcePath, imageIds, imageBase, level, kind === "table-cell" ? tableCell : undefined);
+    if (token.type === "inline" && kind) {
+      const first = blocks.length;
+      emitPieces(state, blocks, markdownInline(token.children ?? []), kind, sourcePath, imageIds, imageBase, level, kind === "table-cell" ? tableCell : undefined);
+      if (listDepth) for (let i = first; i < blocks.length; i++) blocks[i].list_item = true;
+    }
   }
   for (const item of extracted.footnotes) blocks.push(block(nextId(blocks), "footnote", `${item.id}: ${item.text}`, sourcePath));
   if (blocks.length === 0) blocks.push(block("b1", "raw-source", source, sourcePath, { note: "未能解析正文" }));
@@ -314,7 +321,14 @@ function pandocInline(nodes: unknown[], notes: string[] = []): Piece[] {
       return;
     }
     if (node.t === "Image") { const value = asArray(node.c); pieces.push({ kind: "image", text: pandocInline(asArray(value[1]), notes).map((part) => part.text).join(""), resource: asString(asArray(value[2])[0]) }); return; }
-    if (node.t === "Cite") { pieces.push({ kind: "citation", text: pandocInline(asArray(asArray(node.c)[1]), notes).map((part) => part.text).join("") || "[引用]", resource: (asArray(asArray(node.c)[0])[0] as { citationId?: string } | undefined)?.citationId ?? "" }); return; }
+    if (node.t === "Cite") {
+      const [ids, label] = asArray(node.c);
+      const cites = asArray(ids);
+      const key = cites.length === 1 ? (cites[0] as { citationId?: string } | undefined)?.citationId : null;
+      pieces.push({ kind: "citation", text: pandocInline(asArray(label), notes).map(part => part.text).join("") || "[引用]",
+        resource: ReviewBlockSchema.shape.resource_id.safeParse(key).data ?? null });
+      return;
+    }
     if (node.t === "Note") {
       const content = asArray(node.c).filter(isNode).flatMap((item) => pandocInline(asArray(item.c), notes)).map((part) => part.text).join("");
       notes.push(content);
@@ -344,7 +358,17 @@ export function reviewBlocksFromPandocAst(ast: unknown, sourcePath: string, imag
     if (node.t === "CodeBlock") { blocks.push(block(nextId(blocks), "code", asString(value[1]), sourcePath, { table })); return; }
     if (node.t === "RawBlock") { blocks.push(block(nextId(blocks), "raw-source", asString(value[1]), sourcePath, { note: "原始内容", table })); return; }
     if (node.t === "Table") { walkTable(value); return; }
+    const first = blocks.length;
     for (const child of value) walk(child, table);
+    const ref = node.t === "Div" && asString(asArray(value[0])[0]);
+    const key = ref && ref.startsWith("ref-") && ReviewBlockSchema.shape.resource_id.safeParse(ref.slice(4)).data;
+    if (key && blocks.length === first + 1 && blocks[first].kind === "paragraph") {
+      blocks[first].kind = "bibliography";
+      blocks[first].resource_id = key;
+    }
+    if (node.t === "OrderedList" || node.t === "BulletList" || node.t === "DefinitionList") {
+      for (let i = first; i < blocks.length; i++) blocks[i].list_item = true;
+    }
   };
   const walkTable = (value: unknown[]) => {
     const tableId = state.nextTable++;

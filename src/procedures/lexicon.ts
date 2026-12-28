@@ -1,3 +1,6 @@
+const FIGURE_RELOCATION = ["relocate figures", "move figures", "图表 归档", "集中 插图", "集中 figures"];
+const TRACK_PAPERS = "跟踪 论文";
+
 /**
  * Bilingual concept vocabulary for Procedure discovery.
  *
@@ -7,21 +10,28 @@
  */
 export const CONCEPT_GROUPS: readonly (readonly string[])[] = [
   ["research", "study", "studies", "研究", "科研"],
-  ["workspace organization", "organize workspace", "organize project", "organize materials", "工作区整理", "项目整理", "整理工作区", "整理项目", "整理这个项目", "接入既有材料"],
-  ["workspace inventory", "project inventory", "consolidate notes", "盘点", "盘点目录", "历史笔记合并", "合并笔记"],
+  ["workspace organization", "organize workspace", "organize project", "organize materials", "工作区整理", "项目整理", "整理工作区", "整理项目",
+    "整理这个项目", "接入既有材料", "material reorganization", ...FIGURE_RELOCATION,
+    "归拢图片", "图片 散", "链接断", "更新 路径",
+    "referenced files", "files still used", "files still use", "文件 引用", "experiments 引用"],
+  ["workspace inventory", "project inventory", "consolidate notes", "盘点", "盘点目录", "历史笔记合并", "合并笔记",
+    "file inventory", "file usage", "list project files", "目录 乱", "文件夹 乱"],
   ["workspace migration", "migrate workspace", "migrating workspace", "upgrade workspace", "legacy workspace", "工作区迁移", "升级旧工作区", "旧项目升级", "升级研究记录"],
   ["workspace cleanup", "clean up project", "目录清理", "清理旧材料"],
   ["deep research", "深度研究", "深入研究"],
   ["literature review", "literature", "文献综述", "文献回顾", "综述", "文献", "书目"],
   ["literature search", "文献检索", "文献搜索", "文献筛查"],
+  ["literature monitoring", "publication alerts", "new papers", "paper alerts", "文献追踪", "新论文", "新文章", TRACK_PAPERS],
   ["search", "检索", "搜索", "查找"],
   ["screening", "screen", "prisma", "systematic review", "筛选", "初筛", "纳入"],
+  ["screening conflict", "筛选分歧"],
   ["duplicate", "deduplicate", "duplicates", "重复", "去重", "查重"],
   ["synthesis", "synthesize", "综合", "整合", "归纳"],
   ["evidence", "证据", "凭证"],
   ["claim", "论断", "主张", "断言"],
   ["fact check", "事实核查"],
   ["citation", "引用", "引文", "引注"],
+  ["citation format", "citation style", "reference formatting", "apa style", "引文格式", "引用格式", "文末书目", "apa 引用"],
   ["reference", "bibliography", "参考文献", "参考书目", "出处"],
   ["check", "verify", "verification", "audit", "检查", "核验", "校验", "验证", "核查"],
   ["outline", "大纲", "提纲"],
@@ -31,7 +41,9 @@ export const CONCEPT_GROUPS: readonly (readonly string[])[] = [
   ["translation", "译稿", "译文"],
   ["bilingual", "双语"],
   ["draft", "drafting", "write", "writing", "起草", "撰写", "写作", "草稿"],
+  ["manuscript drafting", "methods section", "lab notes", "方法章节", "实验记录", "写成 步骤"],
   ["revision", "revise", "patch", "修订", "修改"],
+  ["project change", "change proposal", "scope change", "scope proposal", "变更提案", "改动方案", "研究范围调整"],
   ["reviewer", "审稿人", "评审人"],
   ["reply", "response", "respond", "回复", "答复", "回应"],
   ["response to reviewers", "review response", "response letter", "审稿回复", "审稿意见回复", "回复审稿人", "回复信"],
@@ -76,6 +88,7 @@ export const CONCEPT_GROUPS: readonly (readonly string[])[] = [
   ["education", "educational", "教育", "教学"],
   ["curriculum", "课程", "课程设计", "教案"],
   ["assessment", "评估", "测评"],
+  ["rubric", "rubrics", "marking guide", "评分量规", "评分标准", "分档评分", "展示 打分"],
   ["classroom", "课堂", "课堂教学"],
   ["materials science", "materials", "材料科学", "材料"],
   ["simulation", "模拟", "仿真"],
@@ -85,6 +98,7 @@ export const CONCEPT_GROUPS: readonly (readonly string[])[] = [
   ["experiment", "实验", "实验设计"],
   ["data", "数据"],
   ["figure", "chart", "figures", "图表", "插图", "配图"],
+  ["poster", "posters", "conference poster", "学术海报", "墙报", "会议海报", "会议展板"],
   ["format", "格式", "格式转换"],
   ["ethics", "伦理", "研究伦理"],
   ["reproducibility", "reproducible", "可复现", "可重复"],
@@ -93,12 +107,44 @@ export const CONCEPT_GROUPS: readonly (readonly string[])[] = [
   ["monitoring", "监测", "监控"],
   ["report", "报告", "研究报告"],
   ["socratic", "苏格拉底", "启发式提问"],
-  ["humanization", "humanize", "人性化", "ai味", "ai 味", "ai痕迹", "ai 痕迹", "机器味", "像人写的", "像机器写的"],
+  ["humanization", "humanize", "人性化", "ai味", "ai 味", "ai痕迹", "ai 痕迹", "机器味", "像人写的", "像机器写的",
+    "机器写的", "像 chatbot", "ai generated prose"],
   ["contamination", "污染"],
   ["temporal integrity", "时效性", "时间一致性"],
   ["preflight", "预检", "预检查"],
   ["submission", "投稿", "提交"],
 ];
+
+/** Complete requests for a concept. Input names alone remain ordinary recall cues. */
+export const ACTION_PHRASES: Readonly<Record<string, readonly string[]>> = {
+  "workspace organization": [...FIGURE_RELOCATION, "collect figures", "归拢 图片", "插图 集中", "figures 集中"],
+  "manuscript drafting": [
+    "write methods", "write up methods", "draft methods from", "into methods section", "写 methods", "撰写 方法 章节",
+  ],
+  "literature monitoring": ["monitor papers", "keep up new papers", TRACK_PAPERS],
+  "screening conflict": ["screeners disagreements", "disagreements between screeners", "screening conflicts", "筛选 分歧", "screening 冲突"],
+  "deep research": ["前人 做到哪", "前人 做到什么程度", "研究 到什么程度", "研究 还有哪些空白"],
+  "meta analysis": ["试验 合起来 效果", "研究 一起 总体效果", "实验 一起 效应", "合并 效应量"],
+  poster: ["贴 会议展板", "做 学术墙报"],
+};
+
+/** Query-only combinations. All named terms must occur together in a title. */
+export const TITLE_ACTIONS: Readonly<Record<string, readonly string[]>> = {
+  "title abstract screening": ["摘要 找全文", "摘要 阅读全文", "摘要 下载全文", "摘要 进全文"],
+  "claim faithfulness": ["原文 支持", "原文 依据", "原文 对得上", "说法 原文 相符"],
+  "citation existence": ["文献 编的", "文献 编出来", "论文 存在吗", "几篇 编出来", "引用 查得到"],
+  "abstract writing": ["投稿 字 介绍", "期刊 介绍 概括", "写 投稿摘要", "写 英文摘要"],
+  "comment atomization": ["审稿人 拆开", "审稿人 几件事", "审稿人 一条条", "意见 几条要求", "拆分 审稿意见"],
+  "workboard planning": ["审稿人 排先后", "审稿意见 排优先级", "审稿意见 处理顺序"],
+  "relative valuation": ["同行 倍 公司", "同类公司 倍", "同行 市盈率", "可比公司 估价"],
+  "humanization review": ["机器写 别改", "机器写 不要改", "只检查 机器味"],
+  "patent search": ["有人 申请过 专利", "查 已有 专利", "检索 在先 专利"],
+  "evidence synthesis": ["材料 互相打架", "归纳 证据 分歧", "研究结果 相互矛盾"],
+  "argument blueprint": ["论点 串", "论证 怎么排", "论点 连起来"],
+  "pre submission self check": ["稿子 投出去 还缺", "投稿前 缺什么"],
+  "research report": ["调研 简报", "调研 简短报告"],
+  "academic pipeline": ["查资料 写完 审完", "稿子 审 改 再审", "审稿 返修 排版"],
+};
 
 /** Bounded stopword list; content terms outside the lexicon remain matchable. */
 export const STOPWORDS: ReadonlySet<string> = new Set([

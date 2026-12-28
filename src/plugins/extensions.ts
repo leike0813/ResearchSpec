@@ -3,9 +3,10 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parse } from "yaml";
 import { z } from "zod";
 
+import { loadRegistryEntries } from "../core/registry-entries.js";
+import { parseRegistryYaml } from "../core/registry-yaml.js";
 import {
   CapabilityManifestSchema,
   type CapabilityManifest,
@@ -173,12 +174,10 @@ async function validatePluginExtensionRegistryData(
   const duplicateProfileIds = duplicateIds(registry.profiles.map((item) => item.profile_id));
   const duplicateDomainIds = duplicateIds(registry.domains.map((item) => item.domain_id));
 
-  const capabilities = new Map<string, RegisteredPluginCapability>();
-  for (const entry of registry.capabilities) {
-    const entryErrors: Diagnostic[] = [];
+  const capabilities = await loadRegistryEntries(registry.capabilities, errors, async (entry, entryErrors) => {
     if (entry.source_root === "bundled" && (!OPTIONAL_PATENT_CAPABILITY_IDS.has(entry.capability_id) || entry.source_path !== entry.capability_id)) {
-      errors.push(fatal("plugin_extension_bundled_source_invalid", `Invalid bundled capability source: ${entry.capability_id}.`, registryPath));
-      continue;
+      entryErrors.push(fatal("plugin_extension_bundled_source_invalid", `Invalid bundled capability source: ${entry.capability_id}.`, registryPath));
+      return;
     }
     const capabilityRoot = path.join(entry.source_root === "bundled" ? path.join(packageRoot, "skills/capabilities") : root, entry.source_path);
     const manifestPath = path.join(capabilityRoot, "manifest.yaml");
@@ -187,8 +186,7 @@ async function validatePluginExtensionRegistryData(
       manifestText = await readFile(manifestPath, "utf8");
     } catch {
       entryErrors.push(fatal("plugin_extension_capability_manifest_missing", `Plugin extension capability ${entry.capability_id} is missing manifest.yaml.`, manifestPath));
-      errors.push(...entryErrors);
-      continue;
+      return;
     }
     const manifestSha256 = sha256(manifestText);
     if (manifestSha256 !== entry.manifest_sha256) {
@@ -196,17 +194,15 @@ async function validatePluginExtensionRegistryData(
     }
     let manifestValue: unknown;
     try {
-      manifestValue = parse(manifestText) as unknown;
+      manifestValue = await parseRegistryYaml(manifestText, manifestSha256);
     } catch (error) {
       entryErrors.push(fatal("plugin_extension_capability_manifest_invalid", `Cannot parse manifest.yaml for ${entry.capability_id}: ${error instanceof Error ? error.message : String(error)}`, manifestPath));
-      errors.push(...entryErrors);
-      continue;
+      return;
     }
     const manifestResult = CapabilityManifestSchema.safeParse(manifestValue);
     if (!manifestResult.success) {
       entryErrors.push(...manifestResult.error.issues.map((issue) => fatal("plugin_extension_capability_manifest_invalid", `Invalid manifest for ${entry.capability_id} at ${issue.path.join(".") || "root"}: ${issue.message}`, manifestPath, issue)));
-      errors.push(...entryErrors);
-      continue;
+      return;
     }
     const manifest = manifestResult.data;
     if (manifest.capability_id !== entry.capability_id) {
@@ -232,30 +228,28 @@ async function validatePluginExtensionRegistryData(
         entryErrors.push(fatal("plugin_extension_capability_knowledge_missing", `Plugin extension capability ${entry.capability_id} references missing knowledge file ${knowledge.path}.`, knowledgePath));
         continue;
       }
-      if (sha256(knowledgeBytes) !== knowledge.content_hash) {
-        entryErrors.push(fatal("plugin_extension_capability_knowledge_hash_mismatch", `Plugin extension capability ${entry.capability_id} knowledge file ${knowledge.path} hash does not match the manifest.`, knowledgePath, { expected: knowledge.content_hash, actual: sha256(knowledgeBytes) }));
+      const knowledgeHash = sha256(knowledgeBytes);
+      if (knowledgeHash !== knowledge.content_hash) {
+        entryErrors.push(fatal("plugin_extension_capability_knowledge_hash_mismatch", `Plugin extension capability ${entry.capability_id} knowledge file ${knowledge.path} hash does not match the manifest.`, knowledgePath, { expected: knowledge.content_hash, actual: knowledgeHash }));
       }
     }
 
-    errors.push(...entryErrors);
     if (entryErrors.length === 0 && !duplicateCapabilityIds.has(entry.capability_id)) {
-      capabilities.set(entry.capability_id, {
+      return [entry.capability_id, {
         entry,
         manifest,
         packageRoot: capabilityRoot,
         manifestPath,
         manifestSha256,
         files: [manifestPath, skillPath, ...manifest.knowledge_refs.map((item) => path.join(capabilityRoot, ...item.path.split("/")))],
-      });
+      }];
     }
-  }
+  });
 
-  const localProfiles = new Map<string, RegisteredPluginProfile>();
-  for (const entry of registry.profiles) {
-    const entryErrors: Diagnostic[] = [];
+  const localProfiles = await loadRegistryEntries(registry.profiles, errors, async (entry, entryErrors) => {
     if (entry.source_root === "bundled" && (!OPTIONAL_PATENT_PROFILE_IDS.has(entry.profile_id) || entry.source_path !== `${entry.profile_id}.yaml`)) {
-      errors.push(fatal("plugin_extension_bundled_source_invalid", `Invalid bundled profile source: ${entry.profile_id}.`, registryPath));
-      continue;
+      entryErrors.push(fatal("plugin_extension_bundled_source_invalid", `Invalid bundled profile source: ${entry.profile_id}.`, registryPath));
+      return;
     }
     const sourcePath = path.join(entry.source_root === "bundled" ? path.join(packageRoot, "skills/arsu/profiles") : root, entry.source_path);
     let profileText: string;
@@ -263,8 +257,7 @@ async function validatePluginExtensionRegistryData(
       profileText = await readFile(sourcePath, "utf8");
     } catch {
       entryErrors.push(fatal("plugin_extension_profile_missing", `Plugin extension profile ${entry.profile_id} is missing.`, sourcePath));
-      errors.push(...entryErrors);
-      continue;
+      return;
     }
     const profileSha256 = sha256(profileText);
     if (profileSha256 !== entry.profile_sha256) {
@@ -272,27 +265,24 @@ async function validatePluginExtensionRegistryData(
     }
     let profileValue: unknown;
     try {
-      profileValue = parse(profileText) as unknown;
+      profileValue = await parseRegistryYaml(profileText, profileSha256);
     } catch (error) {
       entryErrors.push(fatal("plugin_extension_profile_invalid", `Cannot parse profile ${entry.profile_id}: ${error instanceof Error ? error.message : String(error)}`, sourcePath));
-      errors.push(...entryErrors);
-      continue;
+      return;
     }
     const profileResult = CapabilityGraphProfileSchema.safeParse(profileValue);
     if (!profileResult.success) {
       entryErrors.push(...profileResult.error.issues.map((issue) => fatal("plugin_extension_profile_invalid", `Invalid plugin extension profile ${entry.profile_id} at ${issue.path.join(".") || "root"}: ${issue.message}`, sourcePath, issue)));
-      errors.push(...entryErrors);
-      continue;
+      return;
     }
     const profile = profileResult.data;
     if (profile.profile_id !== entry.profile_id) {
       entryErrors.push(fatal("plugin_extension_profile_id_mismatch", `Plugin extension profile ${entry.profile_id} declares ${profile.profile_id}.`, sourcePath));
     }
-    errors.push(...entryErrors);
     if (entryErrors.length === 0 && !duplicateProfileIds.has(entry.profile_id)) {
-      localProfiles.set(entry.profile_id, { entry, profile, sourcePath, profileSha256 });
+      return [entry.profile_id, { entry, profile, sourcePath, profileSha256 }];
     }
-  }
+  });
 
   const profiles = new Map<string, RegisteredPluginProfile>();
   try {

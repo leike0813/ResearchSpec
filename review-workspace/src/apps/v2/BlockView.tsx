@@ -1,9 +1,62 @@
+import { CitationPreview } from "./CitationPreview";
 import { Pencil } from "lucide-react";
-import { memo, useEffect, useRef, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DiffRange } from "../../core/diff";
 import { buildSafeMathElement } from "../../core/mathml";
 import type { BlockRun, ReviewAsset, ReviewBlock, TextMarkKind } from "../../core/types";
 import { WHOLE_KINDS } from "../../core/v2-contract";
+import { MarkSvgLayer } from "../../kit/image-annotator/MarkSvgLayer";
+import { useV2Store } from "./store";
+
+function InlineImageFrame({ block, asset }: { block: ReviewBlock; asset: ReviewAsset }) {
+  const comments = useV2Store((s) => s.comments);
+  const openImageModal = useV2Store((s) => s.openImageModal);
+  const [imgSize, setImgSize] = useState({ width: 0, height: 0 });
+  const imgComments = useMemo(
+    () => comments.filter((c) => c.anchor.kind === "image" && c.anchor.block_id === block.id),
+    [comments, block.id],
+  );
+  return (
+    <span
+      className="block-image-frame"
+      onDoubleClick={(event) => {
+        event.stopPropagation();
+        openImageModal(block.id, imgComments[0]?.comment_id ?? null);
+      }}
+    >
+      <img
+        src={`data:${asset.mime};base64,${asset.base64}`}
+        alt={block.text || "图片"}
+        loading="lazy"
+        onLoad={(event) => {
+          const el = event.currentTarget;
+          setImgSize({
+            width: el.naturalWidth || el.clientWidth || 240,
+            height: el.naturalHeight || el.clientHeight || 180,
+          });
+        }}
+      />
+      {imgComments.length > 0 && imgSize.width > 0 && (
+        <span className="block-image-overlay" data-inline-image-overlay={block.id}>
+          <MarkSvgLayer stageSize={imgSize} comments={imgComments} readOnly />
+        </span>
+      )}
+      {imgComments.length > 0 && (
+        <button
+          type="button"
+          className="block-image-badge"
+          title="打开图片标注工作室"
+          onClick={(event) => {
+            event.stopPropagation();
+            openImageModal(block.id, imgComments[0]?.comment_id ?? null);
+          }}
+        >
+          {imgComments.length} 处标记
+        </button>
+      )}
+    </span>
+  );
+}
 
 export interface RenderedMark {
   id: string;
@@ -57,7 +110,7 @@ function wrapTextRunMark(node: ReactNode, mark: TextMarkKind, key: string): Reac
   }
 }
 
-function findSearchRanges(text: string, query: string): Array<{ start: number; end: number }> {
+export function findSearchRanges(text: string, query: string): Array<{ start: number; end: number }> {
   if (!query) return [];
   const lower = text.toLowerCase();
   const q = query.toLowerCase();
@@ -70,13 +123,14 @@ function findSearchRanges(text: string, query: string): Array<{ start: number; e
   return out;
 }
 
-function renderSegmentedText(
+export function renderSegmentedText(
   block: ReviewBlock,
   marks: readonly RenderedMark[],
   diffs: readonly DiffRange[],
   searchQuery: string,
   isCurrentHitBlock: boolean,
   onOpenMarks: (entries: RenderedMark[], event: React.MouseEvent | React.KeyboardEvent) => void,
+  word?: { start: number; end: number; hits: ReturnType<typeof findSearchRanges> },
 ): ReactNode {
   const runs: BlockRun[] = block.runs.length > 0 ? block.runs : [{ text: block.text, marks: [] }];
   const runOffsets: number[] = [];
@@ -85,7 +139,7 @@ function renderSegmentedText(
     runOffsets.push(offset);
     offset += run.text.length;
   }
-  const hits = findSearchRanges(block.text, searchQuery);
+  const hits = word?.hits ?? findSearchRanges(block.text, searchQuery);
   const points: number[] = [0, block.text.length];
   runs.forEach((run, i) => {
     points.push(runOffsets[i]!, runOffsets[i]! + run.text.length);
@@ -94,7 +148,9 @@ function renderSegmentedText(
   for (const d of diffs) points.push(d.start, d.end);
   for (const h of hits) points.push(h.start, h.end);
 
-  const cuts = [...new Set(points.filter((p) => p >= 0 && p <= block.text.length))].sort((a, b) => a - b);
+  const from = word?.start ?? 0;
+  const to = word?.end ?? block.text.length;
+  const cuts = [...new Set([from, to, ...points.filter((p) => p > from && p < to)])].sort((a, b) => a - b);
   const isBefore = block.id.startsWith("before-");
   const pieces: ReactNode[] = [];
 
@@ -141,6 +197,7 @@ function renderSegmentedText(
         <mark
           key={`k-${i}`}
           className={cls || undefined}
+          data-annotations={cover.map(m => m.id).join(" ")}
           data-overlap-count={isOverlap ? String(cover.length) : undefined}
           tabIndex={0}
           role="button"
@@ -186,6 +243,8 @@ function SafeMathView({ block, isInline }: { block: ReviewBlock; isInline: boole
 }
 
 interface BlockViewProps {
+  citationTarget?: ReviewBlock;
+  onJumpCitation(id: string, focus: boolean): void;
   block: ReviewBlock;
   inline?: boolean;
   asset?: ReviewAsset;
@@ -204,6 +263,8 @@ interface BlockViewProps {
 export const BlockView = memo(function BlockView({
   block,
   inline = false,
+  citationTarget,
+  onJumpCitation,
   asset,
   marks,
   diffs,
@@ -226,6 +287,7 @@ export const BlockView = memo(function BlockView({
   const wrapClass = [
     "review-block",
     block.kind,
+    block.list_item ? "list-item" : "",
     inline ? "inline" : "",
     isObject ? "obj" : "",
     hasMarks ? "targeted" : "",
@@ -260,7 +322,7 @@ export const BlockView = memo(function BlockView({
       return (
         <>
           {asset ? (
-            <img src={`data:${asset.mime};base64,${asset.base64}`} alt={block.text || "图片"} loading="lazy" />
+            <InlineImageFrame block={block} asset={asset} />
           ) : (
             <span className="kind-note">无法加载图片</span>
           )}
@@ -304,7 +366,7 @@ export const BlockView = memo(function BlockView({
 
   const WrapTag = inline ? "span" : "div";
 
-  return (
+  const content = (
     <WrapTag
       ref={(node: HTMLElement | null) => registerBlockEl(block.id, node)}
       className={wrapClass}
@@ -346,4 +408,7 @@ export const BlockView = memo(function BlockView({
       {block.note && <span className="kind-note">{block.note}</span>}
     </WrapTag>
   );
+  return citationTarget ? (
+    <CitationPreview target={citationTarget} onJump={id => onJumpCitation(id, true)}>{content}</CitationPreview>
+  ) : content;
 });

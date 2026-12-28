@@ -122,7 +122,7 @@ function dumpWithImport(payload, mode = "default") {
           clientX: rect.left + x * rect.width, clientY: rect.top + y * rect.height,
         }));
       };
-      for (const kind of ['point', 'rectangle', 'arrow', 'freehand']) {
+      for (const kind of ['point', 'rectangle', 'ellipse', 'arrow', 'line', 'freehand', 'highlighter', 'callout']) {
         document.querySelector('[data-image-tool="' + kind + '"]').click();
         await delay();
         fire('down', .2, .3); fire('move', .5, .4); fire('up', .8, .7);
@@ -132,8 +132,31 @@ function dumpWithImport(payload, mode = "default") {
         document.getElementById('image-mark-confirm').click();
         await delay();
       }
+      // Polygon via 3 clicks + Enter
+      document.querySelector('[data-image-tool="polygon"]').click();
+      await delay();
+      fire('down', .2, .2); fire('up', .2, .2);
+      fire('down', .7, .25); fire('up', .7, .25);
+      fire('down', .5, .75); fire('up', .5, .75);
+      await delay();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await delay();
+      // Append a second shape to form a composite group mark
+      document.querySelector('[data-image-append-shape]').click();
+      await delay();
+      document.querySelector('[data-image-tool="arrow"]').click();
+      await delay();
+      fire('down', .15, .15); fire('move', .4, .4); fire('up', .6, .6);
+      await delay();
+      setTextarea(document.getElementById('image-mark-body'), 'composite-group');
+      await delay();
+      document.getElementById('image-mark-confirm').click();
+      await delay();
+      document.getElementById('closeModal').click();
+      await delay(100);
+      const hasInlineBadge = Boolean(paper.querySelector('.block-image-badge'));
       const saved = JSON.parse(localStorage.getItem('researchspec-review-v2:check-workspace:check-snapshot-1'));
-      document.title = saved.comments.map(c => c.anchor.mark.kind).join(',');
+      document.title = saved.comments.map(c => c.anchor.mark.kind).join(',') + '|badge=' + hasInlineBadge;
       return;
     }
 
@@ -237,7 +260,7 @@ if (!chrome) {
   const selectionDom = dumpWithImport(FIXTURE, "selection");
   assert.ok(selectionDom.includes("<title>hiddenAfterCancel=true reselected=true created=true</title>"), selectionDom.match(/<title>[^<]*<\/title>/)?.[0]);
   const imagesDom = dumpWithImport(FIXTURE, "images");
-  assert.ok(imagesDom.includes("<title>point,rectangle,arrow,freehand</title>"), imagesDom.match(/<title>[^<]*<\/title>/)?.[0]);
+  assert.ok(imagesDom.includes("<title>point,rectangle,ellipse,arrow,line,freehand,highlighter,callout,group|badge=true</title>"), imagesDom.match(/<title>[^<]*<\/title>/)?.[0]);
   const compareDom = dumpWithImport(compareFixture, "comparison");
   assert.match(compareDom, /<title>rows=1 changes=[1-9][0-9]* comments=2 sides=before-intro-1,after-intro-1<\/title>/, compareDom.match(/<title>[^<]*<\/title>/)?.[0]);
   console.log("review-workspace page check: source gates + real browser import/selection/images/comparison OK");

@@ -1,0 +1,8 @@
+const fs=require('node:fs'),d=process.env.D,assert=require('node:assert/strict')
+const read=name=>fs.readFileSync(d+'/'+name+'.jsonl','utf8').trim().split('\n').map(JSON.parse)
+const csv=(name,rows)=>fs.writeFileSync(d+'/'+name+'.csv','\ufeff'+rows.map(a=>a.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\r\n'))
+const rows=read('results'),flows=read('flows'),langs=read('lang')
+assert.equal(rows.length,84);assert.equal(flows.length,16);assert.equal(langs.length,24);assert.equal(read('titles').length,438)
+csv('queries',[['类别','表达','请求','预设目标（任一）',...['离线','混合'].flatMap(m=>['目标排名','首位','总返回数','搜索耗时ms','首屏'].map(n=>m+n))],...rows.map(x=>[x.group,x.type,x.q,x.targets.join(' '),...[x.offline,x.hybrid].flatMap(y=>[x.targets.length?y.rank||'未返回':'不评分',y.top[0],y.total,y.ms,y.top.join(' ')])])])
+csv('flows',[['工作流','请求','离线首张关联卡排名','混合首张关联卡排名','离线首屏','混合首屏'],...flows.map(x=>[x.id,x.q,x.offline.rank||'未返回',x.hybrid.rank||'未返回',x.offline.top.join(' '),x.hybrid.top.join(' ')])])
+csv('language',[['请求','预设目标',...['离线','向量','混合'].flatMap(m=>[m+'排名',m+'首位'])],...langs.map(x=>[x.query,x.targets.join(' '),...[x.lex,x.sem,x.fusion].flatMap(y=>[y.rank||'未返回',y.top])])])

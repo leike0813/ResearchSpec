@@ -1,0 +1,27 @@
+这个目录太乱了，帮我收拾一下 index_stale 0
+这个目录太乱了，帮我收拾一下 semantic_runtime_failed 0
+这个目录太乱了，帮我收拾一下 semantic_timeout 0
+文献检索与综合 index_stale 47
+文献检索与综合 semantic_runtime_failed 47
+文献检索与综合 semantic_timeout 47
+看看哪些文件可以删 index_stale 3
+看看哪些文件可以删 semantic_runtime_failed 3
+看看哪些文件可以删 semantic_timeout 3
+准备软著登记材料 index_stale 29
+准备软著登记材料 semantic_runtime_failed 29
+准备软著登记材料 semantic_timeout 29
+这个目录太乱了，帮我收拾一下 off empty 2858 offline undefined 0 undefined undefined
+这个目录太乱了，帮我收拾一下 hyb  2833 offline index_stale 0 undefined undefined
+这个目录太乱了，帮我收拾一下 hyb empty 2890 offline runtime_missing 0 undefined undefined
+这个目录太乱了，帮我收拾一下 hyb cache 3022 offline dry_run 0 undefined undefined
+这个目录太乱了，帮我收拾一下 hyb cache 5151 hybrid undefined 10 procedure:check-patent-oa-response eligible
+准备软著登记材料 off empty 3014 offline undefined 10 procedure:plugin-software-copyright-materials domain_selection_required
+准备软著登记材料 hyb  2954 offline index_stale 10 procedure:plugin-software-copyright-materials domain_selection_required
+准备软著登记材料 hyb empty 2922 offline runtime_missing 10 procedure:plugin-software-copyright-materials domain_selection_required
+准备软著登记材料 hyb cache 3048 offline dry_run 10 procedure:plugin-software-copyright-materials domain_selection_required
+准备软著登记材料 hyb cache 5150 hybrid undefined 10 procedure:generation-chinese-patent-filing domain_selection_required
+文献检索与综合 off empty 2956 offline undefined 10 procedure:deep-research eligible
+文献检索与综合 hyb  3269 offline index_stale 10 procedure:deep-research eligible
+文献检索与综合 hyb empty 3066 offline runtime_missing 10 procedure:deep-research eligible
+文献检索与综合 hyb cache 3035 offline dry_run 10 procedure:deep-research eligible
+文献检索与综合 hyb cache 5340 hybrid undefined 10 procedure:transform-patent-research-evidence eligible

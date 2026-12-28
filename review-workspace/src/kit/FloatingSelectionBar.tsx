@@ -1,10 +1,11 @@
-import { autoUpdate, flip, offset, shift, useFloating, type VirtualElement } from "@floating-ui/react-dom";
+import { autoUpdate, flip, hide, offset, shift, useFloating, type VirtualElement } from "@floating-ui/react-dom";
 import { MessageCircle, Pencil } from "lucide-react";
 import { useEffect } from "react";
 
 interface FloatingSelectionBarProps {
   id?: string;
   open: boolean;
+  contextElement?: HTMLElement | null;
   label?: string;
   getReferenceRect: () => DOMRect | null;
   onActivate(): void;
@@ -15,30 +16,45 @@ interface FloatingSelectionBarProps {
 export function FloatingSelectionBar({
   id = "selection-action",
   open,
+  contextElement,
   label = "添加批注",
   getReferenceRect,
   onActivate,
   onDiscuss,
   onBlurEmpty,
 }: FloatingSelectionBarProps) {
-  const { refs, floatingStyles, update } = useFloating({
+  const boundary = contextElement?.parentElement ?? undefined;
+  const { refs, floatingStyles, update, middlewareData } = useFloating({
     open,
     placement: "bottom",
     strategy: "fixed",
-    middleware: [offset(8), flip({ padding: 12 }), shift({ padding: 12 })],
+    middleware: [
+      offset(8),
+      flip({ padding: 8, boundary }),
+      shift({ padding: 8, boundary, crossAxis: true }),
+      contextElement && hide({ boundary }),
+    ],
     whileElementsMounted: autoUpdate,
   });
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      refs.setReference(null);
+      return;
+    }
     const virtualEl: VirtualElement = {
+      contextElement: contextElement ?? undefined,
       getBoundingClientRect() {
         return getReferenceRect() ?? new DOMRect(-9999, -9999, 0, 0);
       },
     };
     refs.setReference(virtualEl);
     update();
-  }, [open, getReferenceRect, refs, update]);
+    document.fonts?.addEventListener("loadingdone", update);
+    return () => document.fonts?.removeEventListener("loadingdone", update);
+  }, [open, contextElement, getReferenceRect, refs, update]);
+
+  const style = middlewareData.hide?.referenceHidden ? { ...floatingStyles, visibility: "hidden" as const } : floatingStyles;
 
   const trigger = (
     <button
@@ -47,7 +63,7 @@ export function FloatingSelectionBar({
       type="button"
       className={onDiscuss ? undefined : "selection-toolbar-btn"}
       hidden={!open}
-      style={open && !onDiscuss ? floatingStyles : undefined}
+      style={open && !onDiscuss ? style : undefined}
       onPointerDown={(event) => event.preventDefault()}
       onBlur={onDiscuss ? undefined : onBlurEmpty}
       onClick={onActivate}
@@ -62,7 +78,7 @@ export function FloatingSelectionBar({
       ref={refs.setFloating}
       className="selection-toolbar-btn selection-toolbar"
       hidden={!open}
-      style={open ? floatingStyles : undefined}
+      style={open ? style : undefined}
       onPointerDown={(event) => event.preventDefault()}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) onBlurEmpty?.(); }}
     >

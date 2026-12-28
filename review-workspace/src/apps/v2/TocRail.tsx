@@ -1,22 +1,39 @@
 import { ChevronDown, ChevronUp, ChevronsDownUp, Search, X } from "lucide-react";
-import { useMemo } from "react";
-import { getHeadingBlocks, useV2Store } from "./store";
+import { useMemo, useState, type RefObject } from "react";
+import { storageGet, storageSet } from "../../core/storage";
+import { isPoint } from "./reading";
+import { getHeadingBlocks, useV2Store, type ReadingPoint } from "./store";
 
 interface TocRailProps {
-  currentSectionId: string | null;
-  readPercent: number;
+  storageKey: string;
+  current: RefObject<ReadingPoint | null>;
   searchHitBlocks: string[];
-  onJumpToBlock(blockId: string, focus?: boolean): void;
+  onJumpToBlock(blockId: string, focus?: boolean, point?: ReadingPoint): void;
   onCloseRail(): void;
 }
 
 export function TocRail({
-  currentSectionId,
-  readPercent,
+  storageKey,
+  current,
   searchHitBlocks,
   onJumpToBlock,
   onCloseRail,
 }: TocRailProps) {
+  const currentSectionId = useV2Store(s => s.currentSectionId);
+  const indexes = useV2Store(s => s.indexes);
+  const [tab, setTab] = useState("章节");
+  const [bookmarks, setBookmarks] = useState<ReadingPoint[]>(() => {
+    try {
+      const saved: unknown = JSON.parse(storageGet(storageKey + ":bookmarks").value ?? "[]");
+      if (Array.isArray(saved)) return saved.filter(isPoint);
+    } catch { /* Keep other preferences usable. */ }
+    return [];
+  });
+  const update = (points: ReadingPoint[]) => {
+    setBookmarks(points);
+    storageSet(storageKey + ":bookmarks", JSON.stringify(points));
+  };
+  const [checks, setChecks] = useState(() => Number(storageGet(storageKey + ":checks").value) & 127);
   const workspace = useV2Store((s) => s.workspace);
   const commentsCount = useV2Store((s) => s.comments.length);
   const docSearch = useV2Store((s) => s.docSearch);
@@ -26,7 +43,18 @@ export function TocRail({
   const setDocHitIndex = useV2Store((s) => s.setDocHitIndex);
   const setTocFolded = useV2Store((s) => s.setTocFolded);
 
+  const pages = useV2Store(s => s.pdfVisible ? s.workspace?.document.pdf?.pages : undefined);
+  const currentPage = useV2Store(s => s.pdfPage);
   const headings = useMemo(() => (workspace ? getHeadingBlocks(workspace) : []), [workspace]);
+  const objects = useMemo(() => {
+    const tables = new Set<number>();
+    return workspace?.document.blocks.filter(b => {
+      if (b.kind === "image") return !indexes?.pdfPages.has(b.id);
+      if (!b.table || tables.has(b.table.id)) return false;
+      tables.add(b.table.id);
+      return true;
+    }) ?? [];
+  }, [workspace, indexes]);
   const topLevel = useMemo(() => headings.reduce((min, h) => Math.min(min, h.level ?? 6), 6), [headings]);
   const query = docSearch.trim();
 
@@ -34,19 +62,19 @@ export function TocRail({
     if (!query || !workspace) return [];
     const lower = query.toLowerCase();
     return searchHitBlocks.map((blockId, idx) => {
-      const block = workspace.document.blocks.find((b) => b.id === blockId);
+      const block = indexes?.blockMap.get(blockId);
       const text = block?.text ?? "";
       const pos = text.toLowerCase().indexOf(lower);
       const snippet = pos >= 0 ? text.slice(Math.max(0, pos - 12), pos + 46) : text.slice(0, 52);
       return { blockId, idx, snippet };
     });
-  }, [query, workspace, searchHitBlocks]);
+  }, [query, workspace, indexes, searchHitBlocks]);
 
   const stepHit = (delta: number) => {
     if (searchHitBlocks.length === 0) return;
     const next = (docHitIndex + delta + searchHitBlocks.length) % searchHitBlocks.length;
-    setDocHitIndex(next);
     onJumpToBlock(searchHitBlocks[next]!, false);
+    setDocHitIndex(next);
   };
 
   return (
@@ -56,7 +84,7 @@ export function TocRail({
           <span className="rail-title">目录</span>
           <div className="rs-row" style={{ gap: "4px" }}>
             <span className="badge badge-muted" id="toc-count">
-              {headings.length} 节
+              {pages ? pages.length + " 页" : headings.length + " 节"}
             </span>
             <button
               type="button"
@@ -138,6 +166,10 @@ export function TocRail({
         )}
       </div>
 
+      {!query && <div className="reader-tabs">
+        {["章节", "图表", "书签", "检查"].map(name => <button key={name} type="button"
+          className="btn btn-ghost btn-xs" aria-pressed={name === tab} onClick={() => setTab(name)}>{pages && name === "章节" ? "页码" : name}</button>)}
+      </div>}
       <nav className="toc-list" id="outline" aria-label="文稿目录">
         {query ? (
           searchResults.length > 0 ? (
@@ -147,11 +179,11 @@ export function TocRail({
                 type="button"
                 className={`toc-item result${res.idx === docHitIndex ? " current" : ""}`}
                 onClick={() => {
-                  setDocHitIndex(res.idx);
                   onJumpToBlock(res.blockId, true);
+                  setDocHitIndex(res.idx);
                 }}
               >
-                {res.snippet}
+                {pages && "第 " + indexes?.pdfPages.get(res.blockId) + " 页 · "}{res.snippet}
               </button>
             ))
           ) : (
@@ -159,6 +191,40 @@ export function TocRail({
               <div className="empty-state-desc">未找到匹配内容</div>
             </div>
           )
+        ) : tab === "检查" ? (
+          ["逻辑", "方法", "数据", "证据", "图表", "表达", "投稿格式"].map((label, i) =>
+            <label className="toc-item" key={label}>
+              <input type="checkbox" checked={!!(checks & (1 << i))} onChange={() => {
+                const next = checks ^ (1 << i);
+                setChecks(next);
+                storageSet(storageKey + ":checks", String(next));
+              }} /> {label}
+            </label>)
+        ) : tab === "图表" ? (
+          objects.length ? objects.map(block => <button className="toc-item" key={block.id} type="button"
+            onClick={() => onJumpToBlock(block.id, true)}>{block.table ? "表" : "图"} · {block.text.slice(0, 60)}</button>)
+            : <div className="empty-state">暂无图表</div>
+        ) : tab === "书签" ? (
+          <>
+            <button type="button" className="btn btn-surface btn-sm" onClick={() => {
+              const p = current.current;
+              if (p) update([...bookmarks.filter(b => b.block !== p.block || Math.abs(b.offset - p.offset) > 0.01), p]);
+            }}>添加当前位置</button>
+            {bookmarks.map((p, i) => {
+              const block = indexes?.before.has(p.block) === p.before && indexes.blockMap.get(p.block);
+              return <div className="rs-row" key={i}>
+                <button className="toc-item" type="button" disabled={!block} onClick={() => onJumpToBlock(p.block, true, p)}>
+                  {block ? block.text.slice(0, 48) || block.kind : "无法定位书签"}
+                </button>
+                <button className="icon-btn" type="button" aria-label="移除书签" onClick={() => update(bookmarks.filter((_, j) => i !== j))}><X size={14}/></button>
+              </div>;
+            })}
+          </>
+        ) : pages ? (
+          pages.map(p => <button className={"toc-item" + (currentPage === p.number ? " current" : "")}
+            type="button" key={p.image_id} onClick={() => onJumpToBlock(p.image_id, true)}>
+            第 {p.number} 页 · {p.text_ids.length ? indexes?.blockMap.get(p.text_ids[0]!)?.text.slice(0, 36) : "无文字层"}
+          </button>)
         ) : headings.length > 0 ? (
           headings
             .filter((block) => !tocFolded || block.level === topLevel)
@@ -186,17 +252,26 @@ export function TocRail({
       </nav>
 
       <div className="toc-foot">
-        <div className="progress-row">
-          <span>阅读进度</span>
-          <span id="percent">{readPercent}%</span>
-        </div>
-        <div className="progress-track" aria-hidden="true">
-          <div className="progress-fill" id="fill" style={{ width: `${readPercent}%` }} />
-        </div>
+        <ReadingProgress />
         <div className="progress-row">
           <span id="toc-agent-count">Agent {workspace?.items.length ?? 0}</span>
           <span id="toc-user-count">批注 {commentsCount}</span>
         </div>
+      </div>
+    </>
+  );
+}
+
+function ReadingProgress() {
+  const readPercent = useV2Store(s => s.readPercent);
+  return (
+    <>
+      <div className="progress-row">
+        <span>阅读进度</span>
+        <span id="percent">{readPercent}%</span>
+      </div>
+      <div className="progress-track" aria-hidden="true">
+        <div className="progress-fill" id="fill" style={{ width: `${readPercent}%` }} />
       </div>
     </>
   );

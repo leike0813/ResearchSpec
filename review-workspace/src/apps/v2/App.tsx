@@ -1,3 +1,4 @@
+import { offlineWorkspace } from "./store";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import {
@@ -8,6 +9,7 @@ import {
   Download,
   Info,
   Keyboard,
+  Layers,
   ListTree,
   Lock,
   MessageCircle,
@@ -20,16 +22,16 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   expandAnchorToBlockSlices,
+  getFlowGroup,
   isFlowInlineAtomic,
   makeFlowTextAnchor,
   makeWholeFlowTextAnchor,
 } from "../../core/flow-anchor";
 import { copyTextToClipboard, scrollIntoContainer } from "../../core/storage";
 import type { CommentAnchor, ReviewBlock } from "../../core/types";
-import { discussionContext } from "../../../../src/review-workspace/discussion-target";
 import { isDraftAnchorUsable, makeWholeAnchor, WHOLE_KINDS } from "../../core/v2-contract";
 import { BrandMark } from "../../kit/BrandMark";
 import { ConfirmDialog } from "../../kit/ConfirmDialog";
@@ -45,13 +47,18 @@ import { ToastViewport } from "../../kit/ToastViewport";
 import { TooltipButton } from "../../kit/TooltipButton";
 import { AnnotationRail } from "./AnnotationRail";
 import { DiscussionPanel } from "./DiscussionPanel";
-import { useDiscussion, type DiscussionTarget } from "./discussion";
+import { MAX_DISCUSSION_NOTES, MAX_DISCUSSION_TARGETS, makeTarget, useDiscussion, type DiscussionTarget } from "./discussion";
 import type { RenderedMark } from "./BlockView";
-import { rangeForTextAnchor, rangeOffset } from "./dom-range";
+import { rangeForTextAnchor, rangeOffset, selectionRect } from "./dom-range";
 import { InfoDialog } from "./InfoDialog";
 import { PaperReader } from "./PaperReader";
 import { RangeHandles } from "./RangeHandles";
-import { computeUnifiedEntries, getHeadingBlocks, useV2Store } from "./store";
+import { DraftTransfer } from "./DraftTransfer";
+import { RevisionComparison } from "./RevisionComparison";
+import { ROUND_STATE_LABEL } from "./round";
+import { RoundSubmissionPreview } from "./RoundPreview";
+import { computeUnifiedEntries, type ReadingPoint, useV2Store } from "./store";
+import { useReading } from "./reading";
 import { TocRail } from "./TocRail";
 
 const V2_SHORTCUTS: readonly ShortcutEntry[] = [
@@ -63,6 +70,9 @@ const V2_SHORTCUTS: readonly ShortcutEntry[] = [
   { action: "在编辑器中保存批注", keys: "⌘Enter" },
   { action: "关闭浮层或取消选区", keys: "Esc" },
   { action: "显示快捷键说明", keys: "?" },
+  { action: "图片画布：选择 / 平移 / 适应窗口 / 1:1 缩放", keys: "V / H / 0 / 1" },
+  { action: "图片画布：点 / 矩形 / 椭圆 / 多边形 / 箭头 / 直线 / 画笔 / 荧光笔 / 引出标签", keys: "P / R / O / G / A / L / B / M / T" },
+  { action: "图片画布：按住临时平移 / 按住预览原图 / 聚焦选中标注", keys: "Space / \\ / F" },
 ];
 
 export function App() {
@@ -70,10 +80,13 @@ export function App() {
   const indexes = useV2Store((s) => s.indexes);
   const comments = useV2Store((s) => s.comments);
   const decisions = useV2Store((s) => s.decisions);
+  const assessments = useV2Store((s) => s.assessments);
+  const lastSubmittedAssessments = useV2Store((s) => s.lastSubmittedAssessments);
   const activeId = useV2Store((s) => s.activeId);
   const forcedId = useV2Store((s) => s.forcedId);
   const originFilter = useV2Store((s) => s.originFilter);
   const dispositionFilter = useV2Store((s) => s.dispositionFilter);
+  const roundStateFilter = useV2Store((s) => s.roundStateFilter);
   const cardSearch = useV2Store((s) => s.cardSearch);
   const docSearch = useV2Store((s) => s.docSearch);
   const docHitIndex = useV2Store((s) => s.docHitIndex);
@@ -84,6 +97,7 @@ export function App() {
   const formulaSourceBlockId = useV2Store((s) => s.formulaSourceBlockId);
   const storageAvailable = useV2Store((s) => s.storageAvailable);
   const draftDirty = useV2Store((s) => s.draftDirty);
+  const connectedDraft = useV2Store(s => !!s.syncStatus);
   const exportRevision = useV2Store((s) => s.exportRevision);
   const submitting = useV2Store((s) => s.submitting);
   const submittedBanner = useV2Store((s) => s.submittedBanner);
@@ -93,7 +107,6 @@ export function App() {
   const importRawWorkspace = useV2Store((s) => s.importRawWorkspace);
   const setActiveId = useV2Store((s) => s.setActiveId);
   const setShowComparison = useV2Store((s) => s.setShowComparison);
-  const pushScrollStop = useV2Store((s) => s.pushScrollStop);
   const popScrollStop = useV2Store((s) => s.popScrollStop);
   const setPendingSelection = useV2Store((s) => s.setPendingSelection);
   const openComposerForText = useV2Store((s) => s.openComposerForText);
@@ -115,22 +128,23 @@ export function App() {
   const dismissSubmittedBanner = useV2Store((s) => s.dismissSubmittedBanner);
   const downloadResult = useV2Store((s) => s.downloadResult);
   const submitResult = useV2Store((s) => s.submitResult);
+  const prepareValidatedResult = useV2Store((s) => s.prepareValidatedResult);
   const flushDraftNow = useV2Store((s) => s.flushDraftNow);
 
   const sessionBridge = window.researchspecReviewSession ?? null;
 
+  const [reading, setReading] = useState(false);
   const [isNarrow, setIsNarrow] = useState(() => window.matchMedia("(max-width:768px)").matches);
   const [leftOpen, setLeftOpen] = useState(() => !window.matchMedia("(max-width:768px)").matches);
   const [rightOpen, setRightOpen] = useState(() => !window.matchMedia("(max-width:768px)").matches);
   const [discussing, setDiscussing] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const chat = useDiscussion(workspace);
-  const { target, setTarget, setUnread } = chat;
+  const { targets: discussionTargets, target: discussionTarget, setUnread } = chat;
   const canDiscuss = chat.available && (chat.status === "online" || chat.status === "reconnecting");
   const [infoOpen, setInfoOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [currentSectionId, setCurrentSectionId] = useState<string | null>(null);
-  const [readPercent, setReadPercent] = useState(0);
+  const [previewMode, setPreviewMode] = useState<"submit" | "download" | null>(null);
   const [flashingBlockId, setFlashingBlockId] = useState<string | null>(null);
   const [menuState, setMenuState] = useState<{ open: boolean; title: string; actions: FloatingMenuAction[]; rect: DOMRect | null }>({
     open: false,
@@ -156,9 +170,8 @@ export function App() {
 
   // Auto-load session workspace once on mount
   useEffect(() => {
-    if (sessionBridge?.workspace) {
-      importRawWorkspace(sessionBridge.workspace);
-    }
+    const initial = sessionBridge?.workspace ?? offlineWorkspace;
+    if (initial) importRawWorkspace(initial);
   }, [sessionBridge, importRawWorkspace]);
 
   // Apply zoom CSS variable
@@ -185,15 +198,18 @@ export function App() {
     const mq = window.matchMedia("(max-width:768px)");
     const onChange = () => {
       setIsNarrow(mq.matches);
-      setLeftOpen(!mq.matches);
-      setRightOpen(!mq.matches);
+      setLeftOpen(!mq.matches && !reading);
+      setRightOpen(!mq.matches && !reading);
     };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, []);
+  }, [reading]);
 
   // Derived entries, filters, marks, search hits
-  const allEntries = useMemo(() => computeUnifiedEntries(workspace, indexes, comments), [workspace, indexes, comments]);
+  const allEntries = useMemo(
+    () => computeUnifiedEntries(workspace, indexes, comments, assessments, lastSubmittedAssessments),
+    [workspace, indexes, comments, assessments, lastSubmittedAssessments],
+  );
 
   useEffect(() => {
     if (chat.unread && rightOpen && discussing) setUnread(false);
@@ -218,16 +234,23 @@ export function App() {
     };
   }, [isNarrow, discussing, rightOpen]);
 
-  const startDiscussion = useCallback((anchor: CommentAnchor, annotation?: string) => {
+  const startDiscussion = useCallback((anchor: CommentAnchor, meta?: Pick<DiscussionTarget, "item_id" | "user_note" | "annotation">) => {
     if (!workspace) return;
-    setTarget({ anchor, annotation, ...discussionContext(workspace.document, anchor.block_id) });
+    const target = makeTarget(workspace, { anchor, ...meta });
+    const result = chat.addReference(target);
+    if (result === "duplicate") {
+      notifyToast("该位置已在当前引用中。");
+      return;
+    }
+    if (result === "full") notifyToast(`一次最多引用 ${MAX_DISCUSSION_TARGETS} 处，请先移除一处。`);
+    if (result === "too_large") notifyToast(`所选批注合计超过 ${MAX_DISCUSSION_NOTES} 字，请移除部分引用。`);
     setPendingSelection(null);
     window.getSelection()?.removeAllRanges();
     setDiscussing(true);
     setRightOpen(true);
     if (isNarrow) setLeftOpen(false);
     requestAnimationFrame(() => document.getElementById("discussion-question")?.focus({ preventScroll: true }));
-  }, [workspace, isNarrow, setPendingSelection, setTarget]);
+  }, [workspace, isNarrow, setPendingSelection, chat.addReference]);
 
   const discussBlock = useCallback((id: string) => {
     const block = indexes?.blockMap.get(id);
@@ -235,12 +258,18 @@ export function App() {
       ?? makeWholeAnchor(block, workspace.snapshot_id));
   }, [indexes, workspace, startDiscussion]);
 
-  const discussSelection = useCallback(() => {
-    if (!pendingSelection || !workspace) return;
-    const { startBlockId, start, endBlockId, end } = pendingSelection;
-    const anchor = makeFlowTextAnchor(workspace.document.blocks, startBlockId, start, endBlockId, end, workspace.snapshot_id);
-    if (anchor) startDiscussion(anchor);
-  }, [pendingSelection, workspace, startDiscussion]);
+  const activateSelection = useCallback((discuss = false) => {
+    const state = useV2Store.getState();
+    if (!pendingSelection || pendingSelection !== state.pendingSelection || !state.workspace) return;
+    const { anchor, workspaceId } = pendingSelection;
+    setPendingSelection(null);
+    window.getSelection()?.removeAllRanges();
+    if (state.workspace.workspace_id !== workspaceId ||
+        !isDraftAnchorUsable(anchor, state.workspace)) return;
+    if (state.composer?.reselecting) setComposerAnchor(anchor);
+    else if (discuss) startDiscussion(anchor);
+    else openComposerForText(anchor);
+  }, [pendingSelection, setPendingSelection, setComposerAnchor, startDiscussion, openComposerForText]);
 
   const discussEntry = useCallback((entry: (typeof allEntries)[number]) => {
     if (!entry.location || !workspace) return;
@@ -249,18 +278,42 @@ export function App() {
     if (!block) return;
     const anchor = entry.comment?.anchor ?? makeFlowTextAnchor(workspace.document.blocks, blockId, start, blockId, end, workspace.snapshot_id)
       ?? makeWholeAnchor(block, workspace.snapshot_id);
-    startDiscussion(anchor, entry.body);
+    const meta = entry.origin === "agent" && entry.item
+      ? { item_id: entry.item.item_id, annotation: entry.item.recommendation.action }
+      : entry.comment ? { user_note: entry.comment.body } : undefined;
+    startDiscussion(anchor, meta);
   }, [workspace, indexes, startDiscussion]);
 
   const isVisibleEntry = useCallback(
     (entry: (typeof allEntries)[number]) => {
       if (originFilter !== "all" && entry.origin !== originFilter) return false;
+      if (roundStateFilter !== "all") {
+        if (entry.origin !== "round" || entry.round?.state !== roundStateFilter) return false;
+      }
       if (dispositionFilter !== "all") {
         if (entry.origin !== "agent" || (decisions[entry.id]?.disposition ?? "pending") !== dispositionFilter) return false;
       }
       const q = cardSearch.trim().toLowerCase();
       if (!q) return true;
-      const sectionText = entry.section ? (indexes?.blockMap.get(entry.section)?.text ?? "") : "";
+      const sectionText = entry.section ? (indexes?.blockMap.get(entry.section)?.text ?? "") : (entry.sectionLabel ?? "");
+      const roundText = entry.round
+        ? [
+            entry.round.issue.origin.comment_id,
+            entry.round.issue.origin.side,
+            entry.round.issue.origin.quote,
+            entry.round.issue.body,
+            entry.round.issue.section,
+            entry.round.issue.reason ?? "",
+            entry.round.response?.explanation ?? "",
+            entry.round.response?.before?.quote ?? "",
+            entry.round.response?.after?.quote ?? "",
+            entry.round.response?.missing ?? "",
+            entry.round.assessment?.reason ?? "",
+            entry.round.lastSubmitted?.reason ?? "",
+            ROUND_STATE_LABEL[entry.round.state],
+            String(entry.round.ordinal),
+          ].join(" ")
+        : "";
       const haystack = [
         entry.id,
         entry.title,
@@ -268,12 +321,13 @@ export function App() {
         entry.quote,
         sectionText,
         entry.item?.recommendation.rationale ?? "",
+        roundText,
       ]
         .join(" ")
         .toLowerCase();
       return haystack.includes(q);
     },
-    [originFilter, dispositionFilter, cardSearch, decisions, indexes],
+    [originFilter, roundStateFilter, dispositionFilter, cardSearch, decisions, indexes],
   );
 
   const { shownEntries, isForcedShown } = useMemo(() => {
@@ -316,73 +370,45 @@ export function App() {
       });
       map.set(entry.location.blockId, list);
     }
-    if (target && canDiscuss) {
-      for (const slice of expandAnchorToBlockSlices(workspace.document.blocks, target.anchor)) {
-        const list = map.get(slice.blockId) ?? [];
-        list.push({ ...slice, id: "", discussion: true, active: false, mine: false });
-        map.set(slice.blockId, list);
+    if (discussionTargets.length && canDiscuss) {
+      for (const item of discussionTargets) {
+        for (const slice of expandAnchorToBlockSlices(workspace.document.blocks, item.anchor)) {
+          const list = map.get(slice.blockId) ?? [];
+          list.push({ ...slice, id: "", discussion: true, active: false, mine: false });
+          map.set(slice.blockId, list);
+        }
       }
     }
     return map;
-  }, [allEntries, activeId, workspace, target, canDiscuss]);
+  }, [allEntries, activeId, workspace, discussionTargets, canDiscuss]);
 
+  const pdfVisible = useV2Store(s => s.pdfVisible);
   const searchHitBlocks = useMemo(() => {
     const q = docSearch.trim().toLowerCase();
     if (!q || !workspace) return [];
-    return workspace.document.blocks.filter((b) => b.text.toLowerCase().includes(q)).map((b) => b.id);
-  }, [docSearch, workspace]);
+    return workspace.document.blocks.filter((b) => (!workspace.document.pdf ||
+      (indexes?.pdfPages.has(b.id) === pdfVisible && (!pdfVisible || b.kind !== "image"))) &&
+      b.text.toLowerCase().includes(q)).map((b) => b.id);
+  }, [docSearch, workspace, indexes, pdfVisible]);
 
   const currentHitBlockId = searchHitBlocks[docHitIndex] ?? null;
 
-  // Scroll tracking for progress & current TOC section
-  const updateScrollTracking = useCallback(() => {
-    const sc = scrollRef.current;
-    if (!sc || !workspace) return;
-    const range = sc.scrollHeight - sc.clientHeight;
-    setReadPercent(range > 0 ? Math.round((sc.scrollTop / range) * 100) : 100);
-    const headings = getHeadingBlocks(workspace);
-    if (headings.length === 0) return;
-    const topEdge = sc.getBoundingClientRect().top + 95;
-    let chosen: string | null = headings[0]?.id ?? null;
-    for (const h of headings) {
-      const node = blockElsRef.current.get(h.id);
-      if (node && node.getBoundingClientRect().top <= topEdge) chosen = h.id;
-    }
-    setCurrentSectionId(chosen);
-  }, [workspace]);
-
-  useEffect(() => {
-    updateScrollTracking();
-  }, [workspace, updateScrollTracking]);
-
+  const { key: readingKey, current, go } = useReading(scrollRef, paperRef, getBlockWrap);
   const jumpToBlock = useCallback(
-    (blockId: string, focus = false) => {
-      const wrap = blockElsRef.current.get(blockId);
-      const sc = scrollRef.current;
-      if (!wrap || !sc) return;
-      if (wrap.closest(".before")) setShowComparison(true);
+    (blockId: string, focus = false, point?: ReadingPoint) => {
       if (isNarrow) {
         setLeftOpen(false);
         setRightOpen(false);
       }
-      const prevY = sc.scrollTop;
-      const target = wrap.querySelector<HTMLElement>(".discussion-quote, mark.active") ?? wrap;
-      const nextTop = Math.max(0, sc.scrollTop + target.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight * 0.23);
-      sc.scrollTop = nextTop;
-      if (Math.abs(prevY - sc.scrollTop) > 20) pushScrollStop(prevY);
+      go(blockId, focus, point);
       setFlashingBlockId(blockId);
       if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
       flashTimerRef.current = setTimeout(() => setFlashingBlockId(null), 1100);
-      if (focus) {
-        const focusEl = wrap.matches(".obj") ? wrap : wrap.querySelector<HTMLElement>("[data-text-target]");
-        focusEl?.focus({ preventScroll: true });
-      }
     },
-    [isNarrow, pushScrollStop, setShowComparison],
+    [isNarrow, go],
   );
 
   const locateDiscussion = (where: DiscussionTarget) => {
-    setTarget(where);
     const id = where.anchor.block_id;
     if (workspace?.document.comparison) {
       if (where.side === "左稿") setShowComparison(true);
@@ -417,6 +443,30 @@ export function App() {
     [allEntries, isNarrow, jumpToBlock, openImageModal, setActiveId],
   );
 
+  const requestExport = useCallback(
+    (mode: "submit" | "download") => {
+      const state = useV2Store.getState();
+      if (!state.workspace) return;
+      if (state.workspace.round) {
+        if (!prepareValidatedResult()) return;
+        setPreviewMode(mode);
+      } else if (mode === "submit") {
+        void submitResult();
+      } else {
+        downloadResult();
+      }
+    },
+    [prepareValidatedResult, submitResult, downloadResult],
+  );
+
+  const handlePreviewCorrect = useCallback(
+    (id: string | null) => {
+      setPreviewMode(null);
+      if (id) activateAnnotation(id, true);
+    },
+    [activateAnnotation],
+  );
+
   const stepAnnotation = useCallback(
     (delta: number) => {
       if (shownEntries.length === 0) return;
@@ -427,12 +477,15 @@ export function App() {
     [shownEntries, activeId, activateAnnotation],
   );
 
-  // Selection capture & selectionchange cleanup (supports single-block and same-flow spans across inline math/citations)
-  const captureSelection = useCallback(() => {
+  const captureSelection = useCallback((touch: boolean, reportInvalid: boolean) => {
     const state = useV2Store.getState();
-    if (!state.workspace || !state.indexes) return;
+    if (!state.workspace || !state.indexes || (state.composer && !state.composer.reselecting)) return;
     const selection = window.getSelection();
-    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+    if (!selection || selection.isCollapsed || selection.rangeCount !== 1) {
+      if (!document.activeElement?.closest("#selection-action, .selection-toolbar")) setPendingSelection(null);
+      return;
+    }
+    if (!paperRef.current?.contains(selection.anchorNode) || !paperRef.current.contains(selection.focusNode)) {
       setPendingSelection(null);
       return;
     }
@@ -455,13 +508,13 @@ export function App() {
     const endWrap = resolveWrap(range.endContainer, range.endOffset, true);
     if (!startWrap || !endWrap) {
       setPendingSelection(null);
-      notifyToast("选区跨越了不同内容块，请在单个段落或单元格内选择。");
+      if (reportInvalid) notifyToast("选区跨越了不相邻的正文或不同对象，请分别批注。");
       return;
     }
 
     const startBlock = state.indexes.blockMap.get(startWrap.dataset.blockId ?? "");
     const endBlock = state.indexes.blockMap.get(endWrap.dataset.blockId ?? "");
-    if (!startBlock || !endBlock) return;
+    if (!startBlock || !endBlock) return setPendingSelection(null);
 
     const computeOffsetInWrap = (wrap: HTMLElement, block: ReviewBlock, container: Node, offset: number, isEnd: boolean): number => {
       if (isFlowInlineAtomic(block)) return isEnd ? block.text.length : 0;
@@ -473,7 +526,7 @@ export function App() {
 
     if (startBlock.id === endBlock.id && WHOLE_KINDS.has(startBlock.kind) && !isFlowInlineAtomic(startBlock)) {
       setPendingSelection(null);
-      notifyToast("公式、图片和引用请点击对象进行整体批注。");
+      if (reportInvalid) notifyToast("公式、图片和引用请点击对象进行整体批注。");
       return;
     }
 
@@ -486,77 +539,111 @@ export function App() {
       endBlock.id,
       last,
       state.workspace.snapshot_id,
+      { allowAdjacentParagraphs: true, document: state.workspace.document },
     );
 
-    if (!anchor) {
+    // Paired rows can interleave another side or omit unchanged paragraphs.
+    const crossesSides = state.showComparison && startWrap.closest(".compare-side") !== endWrap.closest(".compare-side");
+    if (!anchor || crossesSides) {
       setPendingSelection(null);
-      if (startBlock.id !== endBlock.id) {
-        notifyToast("选区跨越了不同内容块，请在单个段落或单元格内选择。");
+      if (reportInvalid && startBlock.id !== endBlock.id) {
+        notifyToast(state.workspace.document.pdf ? "无法确定跨栏或跨页顺序，请分区选择或标注区域。" : "选区跨越了不相邻的正文或不同对象，请分别批注。");
       }
       return;
     }
-
-    if (state.composer) {
-      setPendingSelection(null);
-      if (state.composer.reselecting) {
-        setComposerAnchor(anchor, true);
-      }
-      return;
-    }
-    setPendingSelection({
-      startBlockId: anchor.block_id,
-      start: anchor.start,
-      endBlockId: anchor.end_block_id ?? anchor.block_id,
-      end: anchor.end,
-    });
-  }, [setPendingSelection, setComposerAnchor]);
+    const backwards = selection.focusNode === range.startContainer && selection.focusOffset === range.startOffset;
+    const previous = state.pendingSelection;
+    if (previous && previous.backwards === backwards && previous.touch === touch &&
+        previous.anchor.block_id === anchor.block_id && previous.anchor.end_block_id === anchor.end_block_id &&
+        previous.anchor.start === anchor.start && previous.anchor.end === anchor.end) return;
+    setPendingSelection({ workspaceId: state.workspace.workspace_id, anchor, backwards, touch });
+  }, [setPendingSelection]);
 
   useEffect(() => {
-    const onSelectionChange = () => {
-      const sel = window.getSelection();
-      if (isNarrow && sel && !sel.isCollapsed && paperRef.current?.contains(sel.anchorNode)) {
-        const st = useV2Store.getState();
-        if (!st.composer || st.composer.reselecting) captureSelection();
-      }
-      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
-        if (!document.activeElement?.closest("#selection-action, .selection-toolbar")) {
-          setPendingSelection(null);
-        }
+    let pointer: number | null = null;
+    let touch = false;
+    const controls = "#selection-action, .selection-toolbar";
+    const onDown = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      const target = event.target as Element;
+      if (target.closest(controls + ", .rs-grip, #plus, #minus, #zoom")) return;
+      setPendingSelection(null);
+      if (paperRef.current?.contains(target) && !target.closest("button")) {
+        pointer = event.pointerId;
+        touch = event.pointerType === "touch" || event.pointerType === "pen";
       }
     };
-    const onDocClick = (event: MouseEvent) => {
-      const target = event.target as Element | null;
-      if (useV2Store.getState().pendingSelection && !target?.closest("#selection-action, .selection-toolbar, [data-text-target], [data-block-wrap]")) {
+    const onUp = (event: PointerEvent) => {
+      if (pointer !== event.pointerId) return;
+      pointer = null;
+      if (event.type === "pointercancel") {
+        window.getSelection()?.removeAllRanges();
         setPendingSelection(null);
+      } else if (touch || !paperRef.current?.contains(event.target as Node)) captureSelection(touch, true);
+    };
+    const onChange = () => {
+      if (pointer === null) captureSelection(touch, false);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.shiftKey && /^(Arrow|Home|End|Page)/.test(event.key)) {
+        touch = false;
+        captureSelection(false, true);
       }
     };
-    document.addEventListener("selectionchange", onSelectionChange);
-    document.addEventListener("click", onDocClick);
-    return () => {
-      document.removeEventListener("selectionchange", onSelectionChange);
-      document.removeEventListener("click", onDocClick);
+    const onMouseUp = (event: MouseEvent) => {
+      if (!touch && paperRef.current?.contains(event.target as Node) && !(event.target as Element).closest("button")) {
+        captureSelection(false, true);
+      }
     };
-  }, [isNarrow, captureSelection, setPendingSelection]);
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("pointerup", onUp, true);
+    document.addEventListener("pointercancel", onUp, true);
+    document.addEventListener("selectionchange", onChange);
+    document.addEventListener("mouseup", onMouseUp);
+    document.addEventListener("keyup", onKeyUp);
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("pointerup", onUp, true);
+      document.removeEventListener("pointercancel", onUp, true);
+      document.removeEventListener("selectionchange", onChange);
+      document.removeEventListener("mouseup", onMouseUp);
+      document.removeEventListener("keyup", onKeyUp);
+    };
+  }, [workspace, captureSelection, setPendingSelection]);
 
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (infoOpen || shortcutsOpen || imageModal || formulaSourceBlockId || confirmEnd || event.isComposing) return;
+      if ((event.target as Element | null)?.closest?.("#revision-comparison, #draft-transfer")) return;
+      if (infoOpen || shortcutsOpen || previewMode || imageModal || formulaSourceBlockId || confirmEnd || event.isComposing) return;
       const target = event.target as HTMLElement | null;
       const inInput = Boolean(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable));
+
+      if (event.key === "Tab" && !event.shiftKey && pendingSelection && !inInput &&
+          (target === document.body || paperRef.current?.contains(target))) {
+        const action = document.getElementById("selection-action");
+        if (action?.getClientRects().length && getComputedStyle(action).visibility !== "hidden") {
+          event.preventDefault();
+          action.focus({ preventScroll: true });
+        }
+        return;
+      }
 
       if (event.key === "Escape") {
         if (discussing && target?.closest(".rs-right-pane")) {
           event.preventDefault();
           setDiscussing(false);
           if (isNarrow) setRightOpen(false);
-          const anchor = chat.target?.anchor;
+          const anchor = discussionTarget?.anchor;
           if (anchor) blockElsRef.current.get(anchor.block_id)?.querySelector<HTMLElement>("[data-text-target]")?.focus({ preventScroll: true });
           return;
         }
         if (composer) {
           event.preventDefault();
-          closeComposer(true);
+          window.getSelection()?.removeAllRanges();
+          setPendingSelection(null);
+          if (composer.reselecting) setComposerReselecting(false);
+          else closeComposer(true);
           return;
         }
         if (menuState.open) {
@@ -596,7 +683,7 @@ export function App() {
         requestAnimationFrame(() => cardSearchInputRef.current?.focus());
       } else if (canDiscuss && event.key.toLowerCase() === "d") {
         const id = target?.closest<HTMLElement>("[data-block-wrap]")?.dataset.blockId;
-        if (pendingSelection) discussSelection();
+        if (pendingSelection) activateSelection(true);
         else if (id) discussBlock(id);
       } else if (event.key === "?") {
         event.preventDefault();
@@ -619,9 +706,10 @@ export function App() {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [
-    confirmEnd, discussing, chat.target, canDiscuss, discussBlock, discussSelection,
+    confirmEnd, discussing, discussionTarget, canDiscuss, discussBlock, activateSelection, setComposerReselecting,
     infoOpen,
     shortcutsOpen,
+    previewMode,
     imageModal,
     formulaSourceBlockId,
     composer,
@@ -652,7 +740,11 @@ export function App() {
         const item = allEntries.find((e) => e.id === entry.id);
         return {
           id: entry.id,
-          badge: { text: item?.origin === "agent" ? "Agent" : "我的批注", tone: item?.origin === "agent" ? "agent" : "user" },
+          badge: item?.origin === "agent"
+            ? { text: "Agent", tone: "agent" as const }
+            : item?.origin === "round"
+              ? { text: "跨轮意见", tone: "warm" as const }
+              : { text: "我的批注", tone: "user" as const },
           meta: entry.id,
           label: item?.body ?? entry.id,
           onSelect: () => activateAnnotation(entry.id, true),
@@ -693,7 +785,11 @@ export function App() {
         if (item) {
           actions.push({
             id: `jump-${m.id}`,
-            badge: { text: item.origin === "agent" ? "Agent" : "我的批注", tone: item.origin === "agent" ? "agent" : "user" },
+            badge: item.origin === "agent"
+              ? { text: "Agent", tone: "agent" as const }
+              : item.origin === "round"
+                ? { text: "跨轮意见", tone: "warm" as const }
+                : { text: "我的批注", tone: "user" as const },
             meta: m.id,
             label: item.body.slice(0, 32),
             onSelect: () => activateAnnotation(m.id, true),
@@ -707,25 +803,12 @@ export function App() {
 
   // Virtual reference rects for Floating UI
   const getSelectionRect = useCallback((): DOMRect | null => {
-    if (!pendingSelection || !indexes || !workspace) return null;
-    const anchor = makeFlowTextAnchor(
-      workspace.document.blocks,
-      pendingSelection.startBlockId,
-      pendingSelection.start,
-      pendingSelection.endBlockId,
-      pendingSelection.end,
-      workspace.snapshot_id,
-    );
-    if (anchor) {
-      try {
-        const r = rangeForTextAnchor(getBlockWrap, indexes.blockMap, anchor);
-        if (r) return r.getBoundingClientRect();
-      } catch {
-        /* fallback */
-      }
-    }
-    return getBlockWrap(pendingSelection.startBlockId)?.getBoundingClientRect() ?? null;
-  }, [pendingSelection, indexes, workspace, getBlockWrap]);
+    const reader = scrollRef.current;
+    if (!pendingSelection || !indexes || !reader) return null;
+    const { anchor, backwards, touch } = pendingSelection;
+    const range = rangeForTextAnchor(getBlockWrap, indexes.blockMap, anchor);
+    return range && selectionRect(range, reader, backwards, touch);
+  }, [pendingSelection, indexes, getBlockWrap]);
 
   const getComposerRect = useCallback((): DOMRect | null => {
     if (!composer || !indexes) return null;
@@ -742,7 +825,7 @@ export function App() {
 
   // Bind a direct native 'change' listener on #file so non-bubbling Event('change')
   // dispatched by offline preview harnesses works seamlessly alongside interactive picks.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const input = fileInputRef.current;
     if (!input) return;
     const onNativeChange = async () => {
@@ -766,10 +849,19 @@ export function App() {
   }, [importRawWorkspace]);
 
   const activeListIndex = shownEntries.findIndex((e) => e.id === activeId);
-  const isFocusMode = !leftOpen && !isNarrow;
+  const previousRails = useRef([true, true]);
+  const toggleReading = () => {
+    if (!reading) previousRails.current = [leftOpen, rightOpen];
+    setLeftOpen(reading && !isNarrow && !!previousRails.current[0]);
+    setRightOpen(reading && !isNarrow && !!previousRails.current[1]);
+    setReading(!reading);
+  };
 
   const composerBlock = composer && indexes ? indexes.blockMap.get(composer.anchor.block_id) : null;
-  const composerValid = Boolean(composer && workspace && isDraftAnchorUsable(composer.anchor, workspace.document.blocks, workspace.snapshot_id));
+  const endBlockId = composer?.anchor.kind === "text" && composer.anchor.end_block_id;
+  const multiParagraph = Boolean(workspace && composerBlock && endBlockId &&
+    !getFlowGroup(workspace.document.blocks, composerBlock.id).some(block => block.id === endBlockId));
+  const composerValid = Boolean(composer && workspace && isDraftAnchorUsable(composer.anchor, workspace));
   const composerSectionLabel =
     composerBlock && indexes
       ? (indexes.blockMap.get(indexes.sections.get(composerBlock.id) ?? "")?.text ?? composerBlock.kind)
@@ -801,7 +893,6 @@ export function App() {
         <div className="header-left">
           <div className="brand" id="brandSlot">
             <BrandMark />
-            <span>ResearchSpec</span>
           </div>
           <span className="header-divider" aria-hidden="true" />
           <div className="doc-title-group">
@@ -814,12 +905,23 @@ export function App() {
                 <span>冻结</span>
               </span>
             )}
+            {workspace?.round && (
+              <span
+                className="badge badge-warm hide-narrow"
+                id="round-pill"
+                title={`第 ${workspace.round.ordinal} 版 · 系列 ${workspace.round.series_id} · 版次 ${workspace.round.edition_id}`}
+              >
+                <Layers size={11} aria-hidden="true" />
+                <span>第 {workspace.round.ordinal} 版</span>
+              </span>
+            )}
           </div>
           <span className="grow rs-grow" />
         </div>
 
         <div className="header-right">
-          {workspace && (
+          {sessionBridge?.draft && <DraftTransfer />}
+          {workspace && !connectedDraft && (
             <span
               className={`draft-indicator${!storageAvailable ? " is-warn" : draftDirty ? " is-dirty" : ""}`}
               id="draft-indicator"
@@ -830,6 +932,11 @@ export function App() {
             </span>
           )}
 
+          {sessionBridge && workspace?.round && workspace.round.ordinal > 1 &&
+            <RevisionComparison key={workspace.round.edition_id} bridge={sessionBridge} round={workspace.round} />}
+          {workspace && <button id="focus" type="button" className="btn btn-surface btn-sm" aria-pressed={reading} onClick={toggleReading}>
+            <BookOpen size={14} />{reading ? "审阅" : "阅读"}
+          </button>}
           <ThemeSwitcher />
 
           <label className="btn btn-surface btn-sm file-button" htmlFor="file" title="导入审阅件" hidden={Boolean(sessionBridge)}>
@@ -840,7 +947,7 @@ export function App() {
 
           <TooltipButton
             id="details"
-            className="icon-btn hide-narrow"
+            className="icon-btn"
             label="审阅信息"
             disabled={!workspace}
             onClick={() => setInfoOpen(true)}
@@ -887,13 +994,14 @@ export function App() {
 
           <button
             type="button"
-            className={`btn btn-sm hide-narrow ${sessionBridge ? "btn-secondary" : "btn-primary"}`}
+            className={`btn btn-sm ${sessionBridge ? "btn-secondary hide-narrow" : "btn-primary"}`}
+            aria-label="备用下载"
             id="download"
             disabled={!workspace || submitting}
-            onClick={downloadResult}
+            onClick={() => requestExport("download")}
           >
             <Download size={13} aria-hidden="true" />
-            <span>备用下载</span>
+            <span className="hide-narrow">备用下载</span>
           </button>
 
           {sessionBridge && (
@@ -902,7 +1010,7 @@ export function App() {
               className="btn btn-primary btn-sm"
               id="export"
               disabled={!workspace || submitting}
-              onClick={() => void submitResult()}
+              onClick={() => requestExport("submit")}
             >
               <Send size={13} aria-hidden="true" />
               <span>{submitting ? "提交中…" : "提交结果"}</span>
@@ -918,7 +1026,7 @@ export function App() {
             <span id="banner-text">当前浏览器存储不可用，草稿仅暂存于内存；仍可直接提交或下载备用结果。</span>
           </div>
           <div className="status-banner-actions">
-            <button type="button" className="btn btn-surface btn-xs" id="banner-download" onClick={downloadResult}>
+            <button type="button" className="btn btn-surface btn-xs" id="banner-download" onClick={() => requestExport("download")}>
               下载备用结果
             </button>
           </div>
@@ -970,6 +1078,8 @@ export function App() {
         <ResizableWorkspace
           id="layout"
           prefsScope="v2"
+          defaultLeftWidth={226}
+          defaultRightWidth={326}
           leftOpen={leftOpen}
           rightOpen={rightOpen}
           isNarrow={isNarrow}
@@ -982,8 +1092,9 @@ export function App() {
           rightAriaLabel={chat.available ? "批注与讨论" : "批注"}
           leftPane={
             <TocRail
-              currentSectionId={currentSectionId}
-              readPercent={readPercent}
+              key={readingKey}
+              storageKey={readingKey}
+              current={current}
               searchHitBlocks={searchHitBlocks}
               onJumpToBlock={jumpToBlock}
               onCloseRail={() => setLeftOpen(false)}
@@ -991,22 +1102,22 @@ export function App() {
           }
           centerPane={
             <PaperReader
+              onPdfJump={jumpToBlock}
               marksByBlock={marksByBlock}
               currentHitBlockId={currentHitBlockId}
               flashingBlockId={flashingBlockId}
               activeListIndex={activeListIndex}
               listedCount={shownEntries.length}
-              isFocusMode={isFocusMode}
+              isFocusMode={reading}
               scrollRef={scrollRef}
               paperRef={paperRef}
-              onToggleFocus={() => setLeftOpen((v) => !v)}
+              onToggleFocus={toggleReading}
+              onJumpCitation={jumpToBlock}
               onStepAnnotation={stepAnnotation}
               onReturnPosition={() => {
-                const prevY = popScrollStop();
-                if (prevY !== null && scrollRef.current) scrollRef.current.scrollTop = prevY;
+                const point = popScrollStop();
+                if (point) go(point.block, true, point, true);
               }}
-              onScroll={updateScrollTracking}
-              onCaptureSelection={captureSelection}
               onAddWhole={openComposerForWhole}
               onDiscussBlock={canDiscuss ? discussBlock : undefined}
               onOpenMarks={handleOpenMarks}
@@ -1016,15 +1127,21 @@ export function App() {
           }
           rightPane={
             <AnnotationRail
+              paperRef={paperRef}
+              isNarrow={isNarrow}
+              getBlockWrap={getBlockWrap}
               discussion={chat.available ? {
                 open: discussing, unread: chat.unread, toggle: setDiscussing, start: canDiscuss ? discussEntry : undefined,
                 panel: <DiscussionPanel
-                  target={target} turns={chat.turns} status={chat.status} busy={chat.busy}
-                  onAsk={chat.ask} onTarget={setTarget} onLocate={locateDiscussion}
-                  onSave={(turn, body) => {
-                    if (!saveComposer({ anchor: turn.target.anchor, body })) return false;
+                  request={chat.request} eligible={chat.eligible} revise={chat.revise}
+                  targets={chat.targets} parentId={chat.parentId} turns={chat.turns}
+                  status={chat.status} waiting={chat.waiting} busy={chat.busy} sending={chat.sending} sendFailed={chat.sendFailed}
+                  onAsk={chat.ask} onLocate={locateDiscussion}
+                  onRemoveTarget={chat.removeTarget} onNewTopic={chat.clearTopic} onFollowUp={chat.followUp}
+                  onSave={(savedTarget, body) => {
+                    if (!saveComposer({ anchor: savedTarget.anchor, body })) return false;
                     setDiscussing(false);
-                    locateDiscussion(turn.target);
+                    locateDiscussion(savedTarget);
                     notifyToast("已保存为我的批注");
                     return true;
                   }}
@@ -1087,27 +1204,27 @@ export function App() {
 
       <FloatingSelectionBar
         id="selection-action"
-        onDiscuss={canDiscuss ? discussSelection : undefined}
-        open={Boolean(pendingSelection && !composer)}
+        contextElement={paperRef.current}
+        label={composer?.reselecting ? "确认范围" : "添加批注"}
+        onDiscuss={canDiscuss && !composer?.reselecting ? () => activateSelection(true) : undefined}
+        open={Boolean(pendingSelection && (!composer || composer.reselecting) && !(isNarrow && (leftOpen || rightOpen)))}
         getReferenceRect={getSelectionRect}
-        onActivate={() => {
-          if (pendingSelection) {
-            openComposerForText(
-              pendingSelection.startBlockId,
-              pendingSelection.start,
-              pendingSelection.endBlockId,
-              pendingSelection.end,
-            );
-          }
-        }}
+        onActivate={() => activateSelection()}
         onBlurEmpty={() => {
           const sel = window.getSelection();
           if (!sel || sel.isCollapsed || sel.rangeCount === 0) setPendingSelection(null);
         }}
       />
 
+      {composer?.reselecting && (
+        <button type="button" className="btn btn-surface cancel-reselect" onClick={() => {
+          window.getSelection()?.removeAllRanges();
+          setPendingSelection(null);
+          setComposerReselecting(false);
+        }}>取消重选</button>
+      )}
       <FloatingComposer
-        open={Boolean(composer)}
+        open={Boolean(composer && !composer.reselecting)}
         locationLabel={composerSectionLabel}
         quote={composer?.anchor.exact_quote ?? ""}
         body={composer?.body ?? ""}
@@ -1116,15 +1233,13 @@ export function App() {
           composer && composerBlock
             ? {
                 visible: !WHOLE_KINDS.has(composerBlock.kind) || composer.anchor.kind === "text",
-                statusText: composer.reselecting
-                  ? "请在单个段落内重新划选文字"
-                  : composerValid
+                statusText: composerValid
                     ? composer.anchor.kind === "whole"
                       ? `整段 · ${composer.anchor.exact_quote.length} 字`
                       : `选区 · ${composer.anchor.exact_quote.length} 字`
                     : "范围无效",
-                showDragTip: composer.anchor.kind === "text" && !composer.reselecting,
-                canWhole:
+                showDragTip: composer.anchor.kind === "text" && !multiParagraph,
+                canWhole: !multiParagraph &&
                   composer.anchor.kind !== "whole" &&
                   !(
                     workspace &&
@@ -1140,8 +1255,9 @@ export function App() {
                   setComposerAnchor(wholeFlow ?? makeWholeAnchor(composerBlock, workspace.snapshot_id), true);
                 },
                 onReselect: () => {
+                  window.getSelection()?.removeAllRanges();
                   setComposerReselecting(true);
-                  notifyToast("请在正文段落内重新划选文字。");
+                  notifyToast("重新划选正文后，点击「确认范围」。");
                 },
                 onReset: () => setComposerAnchor(composer.originalAnchor, true),
               }
@@ -1159,7 +1275,7 @@ export function App() {
         }}
       />
 
-      <RangeHandles getBlockWrap={getBlockWrap} scrollContainer={scrollRef.current} />
+      <RangeHandles multiParagraph={multiParagraph} getBlockWrap={getBlockWrap} scrollContainer={scrollRef.current} />
 
       <FloatingOverlapMenu
         open={menuState.open}
@@ -1177,12 +1293,18 @@ export function App() {
         initialSelectedId={imageModal?.selectedCommentId ?? null}
         canUndo={canUndo}
         canRedo={canRedo}
+        canDiscuss={chat.available}
         onClose={closeImageModal}
         onUndo={undo}
         onRedo={redo}
         onCreateMarkComment={(mark, body) => (imageModalBlock ? createImageMarkComment(imageModalBlock.id, mark, body) : "")}
         onUpdateMarkComment={updateImageMarkComment}
         onDeleteMarkComment={removeComment}
+        onDiscussComment={(comment) => {
+          if (!workspace || !chat.available) return;
+          closeImageModal();
+          startDiscussion(comment.anchor, { user_note: comment.body });
+        }}
       />
 
       <Dialog.Root open={Boolean(formulaSourceBlock)} onOpenChange={(next) => !next && setFormulaSourceBlockId(null)}>
@@ -1210,6 +1332,11 @@ export function App() {
         description="结束后不能继续提问。已有回复仍可转为批注，审阅结果不会自动提交。"
         confirmLabel="结束讨论" onConfirm={() => void chat.end()} />
       <InfoDialog open={infoOpen} onOpenChange={setInfoOpen} />
+      {previewMode && <RoundSubmissionPreview
+        mode={previewMode}
+        onOpenChange={(open) => { if (!open) setPreviewMode(null); }}
+        onCorrect={handlePreviewCorrect}
+      />}
       <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} shortcuts={canDiscuss
         ? [...V2_SHORTCUTS, { action: "讨论选区或当前段落", keys: "d" }, { action: "发送问题", keys: "Ctrl/⌘Enter" }]
         : V2_SHORTCUTS} />

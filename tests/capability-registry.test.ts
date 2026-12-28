@@ -109,7 +109,7 @@ void test("bundled capability registry loads all authored packages", async () =>
     "check-citation-existence-verification",
     "workspace-organization",
   ]) assert.ok(loaded.capabilities.has(id), id);
-  assert.equal(loaded.capabilities.size, loaded.registry.capabilities.length);
+  assert.deepEqual([...loaded.capabilities.keys()], loaded.registry.capabilities.map(entry => entry.capability_id));
   const graph = contractGraph([]);
   graph.nodes[1].capability_id = "workspace-organization";
   assert.ok(validateGraphAgainstCapabilityRegistry(loaded, graph).some(issue => issue.code === "coordinator_only"));
@@ -206,16 +206,22 @@ void test("manifest hash mismatch is rejected", async () => {
   }
 });
 
-void test("knowledge hash mismatch is rejected", async () => {
+void test("knowledge hash mismatch and missing manifest are reported in registry order", async () => {
   const root = await tempRoot();
   try {
     const manifest = manifestValue({ knowledge_refs: [{ knowledge_id: "finer-framework", path: "knowledge/finer.md", content_hash: sha256("different"), license: "CC BY-NC 4.0" }] });
     const fixture = registryValue({ manifest });
+    fixture.registry.capabilities.push({
+      capability_id: "design-missing",
+      source_path: "design-missing",
+      manifest_sha256: sha256("missing"),
+    });
     await writeRegistryFixture(root, fixture);
     await assert.rejects(
       validateCapabilityRegistry(fixture.registry, root),
       (error: unknown) => error instanceof CapabilityRegistryError
-        && error.diagnostics.some((item) => item.code === "capability_knowledge_hash_mismatch"),
+        && error.diagnostics[0]?.code === "capability_knowledge_hash_mismatch"
+        && error.diagnostics[1]?.code === "capability_manifest_missing",
     );
   } finally {
     await rm(root, { recursive: true, force: true });

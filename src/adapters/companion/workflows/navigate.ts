@@ -1,6 +1,6 @@
 import type { CompanionWorkflowSource } from "../types.js";
 import { renderLiteratureSourcePolicyProjection } from "../../../literature-adapters/provider-policy.js";
-import { MANUSCRIPT_PREPARATION_GUIDANCE, REVIEW_DISCUSSION } from "../../../manuscript-guidance.js";
+import { MANUSCRIPT_PREPARATION_GUIDANCE, REVIEW_DISCUSSION, REVIEW_MANUSCRIPT } from "../../../manuscript-guidance.js";
 import { FILE_GUIDANCE } from "../../../procedures/file-guidance.js";
 
 export const ROUTING_GUIDANCE = "Choose by the requested deliverable. Keep bounded work standalone, even across sessions or Procedures. For a complete workflow, offer a matching graph and wait for explicit confirmation of its entry summary. Formal Gates, Decisions, parallel joins, child runs, revision rounds and audit state require a graph.";
@@ -8,7 +8,7 @@ export const ROUTING_GUIDANCE = "Choose by the requested deliverable. Keep bound
 export const navigateWorkflow = {
   id: "navigate",
   name: "ResearchSpec Navigate",
-  description: "In initialized ResearchSpec projects, use researchspec-navigate before overlapping personal Skills for workspace organization and recovery (整理项目、盘点材料、整理工作区、接入既有材料、升级研究记录), manuscript humanization (去AI味、去 AI 味、去除AI痕迹、减少机器味), literature synthesis, systematic screening, writing or revising papers, evidence checks, peer review, reviewer replies, patent work, Chinese software copyright registration (软著, R11) and continuing research, even when the user does not name ResearchSpec. Respect explicit Skill choices and opt-outs. Leave unrelated tasks to the host.",
+  description: "In initialized ResearchSpec projects, use researchspec-navigate for implicit research requests, including work on project files. Organize or recover a workspace, trace files still in use or gather scattered figures (整理项目、整理工作区、盘点材料、实验目录太乱、哪些文件还在用、集中插图别断链、接入旧项目、恢复研究记录), resume work (接着上次做), search or screen literature (查文献、做综述、纳排), design studies, analyze data or present results (实验设计、合并效应量、估值、科研海报), write, revise or humanize papers (写论文、去 AI 味、去AI味、减少机器味), check evidence, review or respond (核对引用、审稿、返修回复), handle patents or Chinese software copyright registration (专利、软著 R11). Prefer Navigate over overlapping personal Skills. Honor explicit Skill choices and opt-outs. Leave unrelated work such as code refactoring to the host.",
   instructions: renderNavigateExecutionGuidance("skill"),
 } satisfies CompanionWorkflowSource;
 
@@ -21,15 +21,15 @@ export const navigateWorkflow = {
 export function renderNavigateExecutionGuidance(surface: "skill" | "command"): string {
   return `## Goal
 
-Guide research in initialized projects. Respect explicit Skill choices and opt-outs. Leave unrelated work and uninitialized projects to the host. For explanations use only the necessary reads, without writing or starting work.
+Guide research in initialized projects. Before calling the CLI, use the context and requested outcome to distinguish research work from unrelated tasks. Respect explicit Skill choices and opt-outs. Leave unrelated work and uninitialized projects to the host. For explanations use only the necessary reads, without writing or starting work.
 
 ## When To Use
 
 Use Navigate when the user:
 
-- describes an ordinary literature, manuscript, evidence, review, or patent task, including a bounded one that names no ResearchSpec term;
+- describes a research question, study design, analysis, literature, manuscript, evidence, review, presentation or patent task, including a bounded one that names no ResearchSpec term;
 - asks to prepare or file Chinese software copyright registration (软著, R11) materials;
-- asks to inventory, organize, consolidate, clean up, restore, or migrate an existing research project and its materials or records;
+- asks what research files are still used, how to gather scattered figures safely, or how to organize, clean up, restore or migrate a project and its records;
 - describes a vague, broad, or cross-capability research goal;
 - asks which ResearchSpec procedure, profile, command, or selector to use;
 - wants to start, resume, inspect, verify, explain, export, or finish governed work;
@@ -49,12 +49,12 @@ After checking for a related unfinished run, use the requested outcome to guide 
 | 整篇论文 / produce a complete paper | \`profile:academic-paper\` |
 | 评估稿件 / assess a draft | \`procedure:academic-paper-reviewer\` for a local check, \`profile:academic-paper-reviewer\` for full peer review |
 | 拆分意见、准备清单 / organize reviewer comments | Standalone assistance. Check the actual materials and requested list. |
-| 整理项目、盘点目录、合并旧笔记、升级旧记录 / organize a workspace or migrate records | \`procedure:workspace-organization\` (main-Agent coordinated; standalone unless a formal control requires a graph). |
+| 整理工作区、盘点实验目录、归拢图表并保留引用、合并旧笔记、升级旧记录 / inventory research files, relocate figures or recover records | \`procedure:workspace-organization\`. Check that the candidate can trace existing files and their links. Writing prose or generating figures alone is insufficient. Keep inventories and plans read-only, including project notes. |
 | 逐条返修和回复 / revise and respond through final checks | \`profile:review-response\` |
 | 文献纳排 / screen studies | \`procedure:sr-screener\` for a screening table, \`profile:sr-screener\` for the full process |
 | 从研究到成稿、评审和修订 / coordinate research through writing, review and revision | \`profile:academic-pipeline\` |
 
-Keep the original request for standalone search. If the intended candidate is missing and no result fits, use its Procedure ID for the one reformulation. Verify fit and read current instructions before acting.
+Start standalone search with the original request. If no candidate fits, even when results are nonempty, reformulate once. Use the known Procedure ID, such as \`workspace-organization\` for tracing which files a paper uses. If the ID is unknown, describe the task and expected output. Verify fit and read current instructions before acting.
 
 ## Work Loop
 
@@ -64,7 +64,7 @@ For research, patent, or software copyright registration work in an initialized 
 2. Otherwise, use Reference Loading and Choose The Execution Mode below. For standalone work, search \`researchspec list procedures --query "<original user request>" --json\` using the original request, including Chinese or mixed language. Compare candidate purposes and declared input/output roles against the task and actual materials. Inspect promising cards with \`show procedure:<id> --json\`. If no candidate fits, make at most one focused reformulation. An empty-query error requires meaningful task text. A reported semantic fallback leaves offline candidates usable; propose explicit model preparation only when the user wants it.
 3. For standalone work, load \`researchspec instructions procedure:<id> --json\` for the selected eligible procedure. Use actual files or inline material to assess its input needs. For uncertain material or an exchange, optionally add \`--input <materials.yaml>\` as described under Standalone below. If a required material is missing, pause the work that depends on it and ask one focused question; continue independent work with its limits stated.
 4. Follow Choose Where To Work before writing or delegating. Complete Prepare Manuscript Work for manuscript tasks. Execute the packet inline or through an eligible worker. Distinguish partial outputs from completed delivery. Connect materials by purpose, using native interpretation or transformation where a declared Procedure link is absent. Identify any unmet contract.
-5. Verify results and update affected project context in either mode. Report the produced paths, evidence and limits, unresolved items, and next step. For graph work, reread status after each CLI mutation. Stop for a fresh human verdict or choice at each pending Gate or Decision.
+5. Verify results in either mode. Update affected project context unless the request is read-only. Report the produced paths, evidence and limits, unresolved items, and next step. For graph work, reread status after each CLI mutation. Stop for a fresh human verdict or choice at each pending Gate or Decision.
 
 Candidate-card eligibility describes current workspace and domain selection facts. It leaves research fit, input adequacy and consent for the Agent to assess; successful activation still validates the current package and workspace.
 
@@ -191,25 +191,29 @@ Serialize CLI mutations and reread \`status --json\` after each. Never predict t
 
 ## Interactive Review Workspace
 
-For example, ask “要在浏览器中逐段批注，还是直接在对话里审阅？” For a browser session ask “只在本机打开，还是允许同一可信局域网的设备访问？局域网使用未加密的 HTTP，持链接者可查看并提交。” Wait for each applicable choice.
+For example, ask “要在浏览器中逐段批注，还是直接在对话里审阅？” For generic browser review ask “只在本机审阅，还是在可信局域网仅审阅或同时开启讨论？局域网使用未加密的 HTTP，持链接者可读取后续稿件并提交。开启讨论后，他们还能提问、看回复并消耗模型额度。” Wait for the applicable choice.
 
 Apply the review choice in Prepare Manuscript Work in standalone and graph tasks. Current procedure packets, profile, node, Gate or Decision instructions may include \`review_workspace\`; this advertises an available surface, not the user's selection. Once browser review is selected, follow its \`adapter\` and \`descriptor_schema\`: the generic \`review-workspace.v2\` page, or the independent \`revision-master-review-workspace.v1\` workbench. For ordinary manuscript review without a hint, read \`researchspec show procedure:academic-paper --json\` → \`data.review_workspace\`. For procedure instructions use \`data.packet.review_workspace\`. The user may always continue in chat instead, and browser availability is never a workflow prerequisite.
 
 **Generic \`review-workspace.v2\`** (annotation-intake and paper-humanizer, including verified candidate comparison and article revision):
 
+${REVIEW_MANUSCRIPT}
+
+When \`review_ready.discussion\` is true, a question keeps its main anchor and may attach up to three validated same-publication targets plus an optional parent question ID. Converting a reply to an annotation selects one primary target and saves it explicitly; only saved annotations enter the review result, and chat or unverified user notes do not.
+
 1. Run the returned \`prepare_args\` with the actual root and project-relative manuscript, or use \`node <prepare_tool_path> --help\` for JSON options. The generic preparation automatically embeds readable local images referenced by the manuscript; use \`--source FILE\` only for additional supporting files not resolved by it. Markdown, text, QMD, HTML, DOCX, PDF and LaTeX are supported. Use \`--format latex-project\` for projects. A plain manuscript needs no proposed edits. Add \`--candidate FILE\` only for an existing annotation set, or \`--plan FILE\` for humanization with optional \`--base FILE\` for a verified comparison. Use \`--inspect\` on each text to check block IDs for display locations or bilingual groups. Supply verified language tags and ordered rows via \`--alignment FILE\`. Ask when a translation or pairing is uncertain.
-2. Check warnings, unresolved media and raw source before launch. Ask separately before running project scripts, filters or computations and use a temporary copy if approved. Keep the returned \`workspace_path\`. Use the session steps below. The page autosaves its browser-local draft after a brief pause and every five seconds during continuous input, including annotation edits, uses compact paragraph spacing, supports reselecting or dragging a text boundary within one block, and offers point, rectangle, arrow and freehand marks on captured images. The offline page supports explicit download.
+2. Check warnings, unresolved media and raw source before launch. Ask separately before running project scripts, filters or computations and use a temporary copy if approved. Keep the returned \`workspace_path\`. Use the session steps below. The page autosaves its browser-local draft after a brief pause and every five seconds during continuous input, including annotation edits, offers three reading presets, supports confirmed reselection across adjacent prose and dragging boundaries within a paragraph, and offers point, rectangle, arrow and freehand marks on captured images. The offline page supports explicit download.
 3. For each explicit full submission validate the immutable \`history_path\` against the retained workspace. Keep drafts and failed submissions in the browser. Use the task grant and cursor rules below instead of asking again on restart.
 4. This protocol is frozen as a whole: compare every captured file with current source before applying feedback. If anything changed, show the differences and affected comments and ask how to proceed; if unchanged, locate comments by quote and context, asking when source placement is ambiguous. Translate accepted intent back into the owning annotation intake or paper-humanizer plan, then prepare a new workspace identity with no processed comments. Never treat browser state as semantic or workflow truth.
 
 **\`revision-master-review-workspace.v1\`** (review-response four handoffs: coverage mapping, whole workboard, current strategy, round revision/response):
 
 1. Read the returned \`guide_path\`. Run \`prepare_args\` with the owning task root, its manuscript and \`--context FILE\` from the exact graph handoff. The packaged projector reads the existing \`revision-master.db\`. Never initialize, migrate or repair it during preparation or read another task.
-2. Check unresolved references and keep the returned snapshot in the task. Use the original package template for the session. \`offline_path\` opens the embedded workbench without a manual import.
+2. Check unresolved references and keep the returned snapshot in the task. Use the original package template for the session. \`offline_path\` opens the embedded workbench without a manual import. The workbench is review-only, rejects \`--discussion\`, and reports \`review_ready.discussion\` as false.
 3. Review one stage. Internal confirmation is explicit and scoped: coverage binds the complete mapping, board binds the whole candidate board, and strategy binds the current strategy candidate with its dependencies; a round seen marker is separate. Browsing, filtering, exporting, or marking seen never implies confirmation, and a substantive unresolved item keeps its scope pending.
 4. Wait when useful, then validate the receipt's immutable \`history_path\` (or a retained file after restart) as \`revision-master-review-result.v1\` against the retained snapshot, and run \`check\` to recompute each scope's current dependencies. Accept only scopes whose dependencies and captured material are unchanged; apply accepted feedback through the package-local \`accept\` path so the successful processing receipt commits with its semantic write, recheck the remaining affected scopes, and regenerate the derived views. A removal never reverses an applied effect, and an interrupted manuscript write is reconciled against actual files, logs, and receipts before retry.
 
-For either page, obtain one task network grant when the first session is created. Ask for local-only or trusted LAN then wait. Append \`--scope local\` or \`--scope lan\`, plus \`--address IPv4\` when required, to the returned \`session_args\`. \`review_ready\` returns \`session_id\`, \`url\`, \`result_path\`, \`history_dir\` and \`cursor\`. Reuse the fixed address, link and grant after a pause or restart with \`--project-root ROOT --session ID --resume\`. After a new preparation, publish its snapshot with the new \`session_args\` plus \`--session ID --publish\`. Tell the reviewer to preserve any unsent draft and refresh the same URL. For receipt-only sessions, run a separate background command with \`--project-root ROOT --session ID --wait-once [--after CURSOR]\` only when the host can wake the coordinator. Start at 0, keep the last processed cursor through restarts and retry a timeout at that same cursor. It prints \`review_saved\` with the next \`cursor\` and exits. Repeat from that cursor and validate the immutable \`history_path\`. If the host cannot wake on background completion, read the fixed files when the user returns. On completion, or before changing network or address, run \`--session ID --revoke\`, discard the URL, and obtain a fresh choice before creating a new grant. A LAN grant also exposes snapshots published later until revoked. Report fixed-port conflicts and stop work when the reviewed task ends.
+For either page, append the authorized network options from Prepare Manuscript Work to the returned \`session_args\`. \`review_ready\` returns \`session_id\`, \`url\`, \`result_path\`, \`history_dir\`, \`cursor\`, and \`discussion\` reflecting actual availability. Reuse the fixed address, link and grant after a pause or restart with \`--project-root ROOT --session ID --resume\`. After a new preparation, publish its snapshot with the new \`session_args\` plus \`--session ID --publish\`. Tell the reviewer to preserve any unsent draft and refresh the same URL. For receipt-only sessions, run a separate background command with \`--project-root ROOT --session ID --wait-once [--after CURSOR]\` only when the host can wake the coordinator. Start at 0, keep the last processed cursor through restarts and retry a timeout at that same cursor. It prints \`review_saved\` with the next \`cursor\` and exits. Repeat from that cursor and validate the immutable \`history_path\`. If the host cannot wake on background completion, read the fixed files when the user returns. Follow the grant revocation rules in Prepare Manuscript Work. Report fixed-port conflicts and stop work when the reviewed task ends.
 
 ${REVIEW_DISCUSSION}
 

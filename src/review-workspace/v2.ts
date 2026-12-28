@@ -1,12 +1,33 @@
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
+import { STANDALONE_MANUSCRIPT_ID } from "../core/contracts/identifiers.js";
+import { StableIdSchema } from "../core/contracts/stable-specs.js";
 import {
   ReviewDispositionSchema,
   ReviewWorkspaceAdapterSchema,
   ReviewWorkspaceDecisionSchema,
   ReviewWorkspaceItemSchema,
 } from "./contracts.js";
+import { checkTextAnchorSpan, type SpanDocument } from "./flow-span.js";
+import {
+  IMAGE_MARK_COLORS,
+  IMAGE_MARK_INTENTS,
+  IMAGE_MARK_LINE_STYLES,
+  IMAGE_MARK_STROKE_WIDTHS,
+  MAX_CALLOUT_TEXT_LENGTH,
+  MAX_GROUP_MARKS,
+  MAX_MARK_LABEL_LENGTH,
+  MAX_POLYGON_POINTS,
+  MAX_STROKE_POINTS,
+  MIN_GROUP_MARKS,
+  polygonSignedArea,
+} from "./image-mark-contract.js";
+import { pdfContractErrors } from "./pdf-contract.js";
+import { assessmentErrors, reviewRoundErrors, type Assessment, type ReviewRound } from "./round-contract.js";
+
+export { pdfContractErrors, pdfSpanError } from "./pdf-contract.js";
+export type { PdfDocument, PdfPage, PdfWord } from "./pdf-contract.js";
 
 const Id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/);
 const Hash = z.string().regex(/^[a-f0-9]{64}$/);
@@ -62,6 +83,7 @@ export const ReviewBlockSchema = z.strictObject({
   resource_id: Id.nullable(),
   note: z.string().nullable(),
   flow: NonNegativeInteger.optional(),
+  list_item: z.literal(true).optional(),
   table: z.strictObject({
     id: NonNegativeInteger,
     row: NonNegativeInteger,
@@ -124,8 +146,44 @@ export const ReviewAlignmentSchema = z.strictObject({
 export const ReviewTextFormatSchema = z.enum(["markdown", "quarto", "latex", "latex-project", "plain"]);
 export const ReviewDocumentFormatSchema = z.enum([...ReviewTextFormatSchema.options, "qmd", "html", "docx", "pdf"]);
 
+const PdfWordSchema = z.strictObject({
+  block_id: Id,
+  start: NonNegativeInteger,
+  end: z.number().int().positive(),
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  width: z.number().positive().max(1),
+  height: z.number().positive().max(1),
+});
+const PdfPageSchema = z.strictObject({
+  number: z.number().int().positive(),
+  width: z.number().positive(),
+  height: z.number().positive(),
+  crop: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+  rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]),
+  image_id: Id,
+  text_ids: z.array(Id),
+  words: z.array(PdfWordSchema),
+  ambiguous: z.boolean(),
+  image_sha256: Hash,
+});
+const PdfDocumentSchema = z.strictObject({
+  source_path: RelativePath,
+  sha256: Hash,
+  pages: z.array(PdfPageSchema).min(1),
+});
+
+const ManuscriptReferenceSchema = z.discriminatedUnion("origin", [
+  z.strictObject({ origin: z.literal("spec"), manuscript_id: StableIdSchema }),
+  z.strictObject({ origin: z.literal("standalone"), manuscript_id: z.string().regex(STANDALONE_MANUSCRIPT_ID) }),
+]);
+
+export type ManuscriptReference = z.infer<typeof ManuscriptReferenceSchema>;
+
 export const ReviewWorkspaceV2Schema = z.strictObject({
   schema_version: z.literal("2"),
+  manuscript: ManuscriptReferenceSchema.optional(),
+  round: z.custom<ReviewRound>((value) => typeof value === "object" && value !== null && !Array.isArray(value)).optional(),
   workspace_id: Id,
   snapshot_id: Id,
   adapter: ReviewWorkspaceAdapterSchema,
@@ -138,6 +196,7 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
   }),
   document: z.strictObject({
     blocks: z.array(ReviewBlockSchema).min(1),
+    pdf: PdfDocumentSchema.optional(),
     item_locations: z.array(ReviewItemLocationSchema).optional(),
     comparison: ReviewComparisonSchema.optional(),
     bilingual: ReviewAlignmentSchema.optional(),
@@ -152,6 +211,14 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
   }),
 }).superRefine((workspace, context) => {
   const unique = (values: string[]) => new Set(values).size === values.length;
+  if (workspace.round !== undefined) {
+    for (const message of reviewRoundErrors(workspace.round, {
+      blocks: workspace.document.blocks,
+      hasManuscript: workspace.manuscript !== undefined,
+      workspaceId: workspace.workspace_id,
+      snapshotId: workspace.snapshot_id,
+    })) context.addIssue({ code: "custom", message, path: ["round"] });
+  }
   if (!unique(workspace.source.files.map((file) => file.path))) context.addIssue({ code: "custom", message: "Duplicate source path.", path: ["source", "files"] });
   if (workspace.source.files.some((file, index) => index > 0 && (workspace.source.files[index - 1]?.path ?? "") > file.path)) context.addIssue({ code: "custom", message: "Source paths must be sorted.", path: ["source", "files"] });
   if (!workspace.source.files.some((file) => file.path === workspace.source.entry_path)) context.addIssue({ code: "custom", message: "Entry path missing from source set.", path: ["source", "entry_path"] });
@@ -160,6 +227,8 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
   if (!unique(workspace.items.map((item) => item.item_id))) context.addIssue({ code: "custom", message: "Duplicate item ID.", path: ["items"] });
   const assets = new Set(workspace.assets.map((asset) => asset.id));
   const paths = new Set(workspace.source.files.map((file) => file.path));
+  const pdf = workspace.document.pdf;
+  const pdfPageImages = new Set(pdf?.pages.map((page) => page.image_id) ?? []);
   const tableCells = new Map<string, ReviewBlock["table"]>();
   const seenFlows = new Set<number>();
   const seenTables = new Set<number>();
@@ -170,7 +239,7 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
       seenFlows.clear();
       seenTables.clear();
     }
-    if (block.kind === "image" && block.resource_id && !assets.has(block.resource_id)) context.addIssue({ code: "custom", message: "Missing image asset.", path: ["document", "blocks", index, "resource_id"] });
+    if (block.kind === "image" && block.resource_id && !assets.has(block.resource_id) && !pdfPageImages.has(block.id)) context.addIssue({ code: "custom", message: "Missing image asset.", path: ["document", "blocks", index, "resource_id"] });
     if (block.source_path && !paths.has(block.source_path)) context.addIssue({ code: "custom", message: "Block source path not captured.", path: ["document", "blocks", index, "source_path"] });
     if (block.table) {
       const key = `${String(block.table.id)}:${String(block.table.row)}:${String(block.table.column)}`;
@@ -250,6 +319,16 @@ export const ReviewWorkspaceV2Schema = z.strictObject({
       }
     });
   }
+  if (pdf) {
+    for (const issue of pdfContractErrors(pdf, {
+      blocks: workspace.document.blocks,
+      files: workspace.source.files,
+      source: workspace.source,
+      assetIds: workspace.assets.map((asset) => asset.id),
+    })) {
+      context.addIssue({ code: "custom", message: issue.message, path: ["document", "pdf", ...issue.path] });
+    }
+  }
 });
 
 const ReviewImagePointSchema = z.strictObject({
@@ -257,21 +336,77 @@ const ReviewImagePointSchema = z.strictObject({
   y: z.number().min(0).max(1),
 });
 
-export const ReviewImageMarkSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("point"), x: z.number().min(0).max(1), y: z.number().min(0).max(1) }),
+const ReviewImageMarkStyleSchema = z.strictObject({
+  color: z.enum(IMAGE_MARK_COLORS).optional(),
+  stroke_width: z.enum(IMAGE_MARK_STROKE_WIDTHS).optional(),
+  line_style: z.enum(IMAGE_MARK_LINE_STYLES).optional(),
+  opacity: z.number().min(0.1).max(1).optional(),
+});
+
+const ReviewImageMarkMetaFields = {
+  label: z.string().trim().min(1).max(MAX_MARK_LABEL_LENGTH).optional(),
+  intent: z.enum(IMAGE_MARK_INTENTS).optional(),
+  style: ReviewImageMarkStyleSchema.optional(),
+};
+
+const EPS = 1e-9;
+
+export const ReviewImagePrimitiveMarkSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("point"), x: z.number().min(0).max(1), y: z.number().min(0).max(1), ...ReviewImageMarkMetaFields }),
   z.strictObject({
     kind: z.literal("rectangle"), x: z.number().min(0).max(1), y: z.number().min(0).max(1),
-    width: z.number().positive().max(1), height: z.number().positive().max(1),
+    width: z.number().positive().max(1), height: z.number().positive().max(1), ...ReviewImageMarkMetaFields,
   }).superRefine((mark, context) => {
-    if (mark.x + mark.width > 1 || mark.y + mark.height > 1) context.addIssue({ code: "custom", message: "Image rectangle must stay inside the image." });
+    if (mark.x + mark.width > 1 + EPS || mark.y + mark.height > 1 + EPS) context.addIssue({ code: "custom", message: "Image rectangle must stay inside the image." });
   }),
-  z.strictObject({ kind: z.literal("arrow"), from: ReviewImagePointSchema, to: ReviewImagePointSchema }).superRefine((mark, context) => {
+  z.strictObject({
+    kind: z.literal("ellipse"), cx: z.number().min(0).max(1), cy: z.number().min(0).max(1),
+    rx: z.number().positive().max(0.5), ry: z.number().positive().max(0.5), ...ReviewImageMarkMetaFields,
+  }).superRefine((mark, context) => {
+    if (mark.cx - mark.rx < -EPS || mark.cx + mark.rx > 1 + EPS || mark.cy - mark.ry < -EPS || mark.cy + mark.ry > 1 + EPS) {
+      context.addIssue({ code: "custom", message: "Image ellipse must stay inside the image." });
+    }
+  }),
+  z.strictObject({
+    kind: z.literal("polygon"), points: z.array(ReviewImagePointSchema).min(3).max(MAX_POLYGON_POINTS), ...ReviewImageMarkMetaFields,
+  }).superRefine((mark, context) => {
+    if (polygonSignedArea(mark.points) <= 1e-8) context.addIssue({ code: "custom", message: "Image polygon requires non-zero area." });
+  }),
+  z.strictObject({
+    kind: z.literal("arrow"), from: ReviewImagePointSchema, to: ReviewImagePointSchema,
+    double_headed: z.boolean().optional(), ...ReviewImageMarkMetaFields,
+  }).superRefine((mark, context) => {
     if (mark.from.x === mark.to.x && mark.from.y === mark.to.y) context.addIssue({ code: "custom", message: "Image arrow requires distinct endpoints." });
   }),
   z.strictObject({
-    kind: z.literal("freehand"), points: z.array(ReviewImagePointSchema).min(2).max(2048),
+    kind: z.literal("line"), from: ReviewImagePointSchema, to: ReviewImagePointSchema, ...ReviewImageMarkMetaFields,
+  }).superRefine((mark, context) => {
+    if (mark.from.x === mark.to.x && mark.from.y === mark.to.y) context.addIssue({ code: "custom", message: "Image line requires distinct endpoints." });
+  }),
+  z.strictObject({
+    kind: z.literal("freehand"), points: z.array(ReviewImagePointSchema).min(2).max(MAX_STROKE_POINTS), ...ReviewImageMarkMetaFields,
   }).superRefine((mark, context) => {
     if (mark.points.every((point) => point.x === mark.points[0]?.x && point.y === mark.points[0]?.y)) context.addIssue({ code: "custom", message: "Image freehand mark requires distinct points." });
+  }),
+  z.strictObject({
+    kind: z.literal("highlighter"), points: z.array(ReviewImagePointSchema).min(2).max(MAX_STROKE_POINTS),
+    width: z.number().min(0.005).max(0.12).optional(), ...ReviewImageMarkMetaFields,
+  }).superRefine((mark, context) => {
+    if (mark.points.every((point) => point.x === mark.points[0]?.x && point.y === mark.points[0]?.y)) context.addIssue({ code: "custom", message: "Image highlighter mark requires distinct points." });
+  }),
+  z.strictObject({
+    kind: z.literal("callout"), target: ReviewImagePointSchema, box: ReviewImagePointSchema,
+    text: z.string().trim().min(1).max(MAX_CALLOUT_TEXT_LENGTH), ...ReviewImageMarkMetaFields,
+  }),
+]);
+
+export const ReviewImageMarkSchema = z.discriminatedUnion("kind", [
+  ...ReviewImagePrimitiveMarkSchema.options,
+  z.strictObject({
+    kind: z.literal("group"),
+    marks: z.array(ReviewImagePrimitiveMarkSchema).min(MIN_GROUP_MARKS).max(MAX_GROUP_MARKS),
+    label: z.string().trim().min(1).max(MAX_MARK_LABEL_LENGTH).optional(),
+    intent: z.enum(IMAGE_MARK_INTENTS).optional(),
   }),
 ]);
 
@@ -299,88 +434,23 @@ const ReviewTextAnchorSchema = z.strictObject({
 });
 const ReviewWholeAnchorSchema = z.strictObject({ kind: z.literal("whole"), snapshot_id: Id, block_id: Id, exact_quote: z.string(), prefix: z.string(), suffix: z.string(), resource_id: Id.nullable() });
 
-function isFlowInlineAtomic(block: ReviewBlock): boolean {
-  return (block.kind === "formula" && block.display !== true) || block.kind === "citation";
-}
-
-function isFlowSelectableBlock(block: ReviewBlock): boolean {
-  if (block.kind === "image") return false;
-  if (block.kind === "formula") return block.display !== true;
-  return true;
-}
-
-/** Validate either a single-block text anchor or a contiguous same-flow multi-block text anchor. */
+/** Validate a single-block or same-flow multi-block anchor retained by Revision Master. */
 export function validateFlowTextAnchorSpan(
   blocks: readonly ReviewBlock[],
   anchor: z.infer<typeof ReviewTextAnchorSchema>,
 ): string | null {
-  const startIdx = blocks.findIndex((b) => b.id === anchor.block_id);
-  const startBlock = startIdx >= 0 ? blocks[startIdx] : undefined;
-  if (!startBlock) return "Comment target missing.";
+  const checked = checkTextAnchorSpan(blocks, anchor);
+  return checked.ok ? null : checked.error;
+}
 
-  if (anchor.end_block_id === undefined) {
-    if (anchor.end <= anchor.start || anchor.end > startBlock.text.length || startBlock.text.slice(anchor.start, anchor.end) !== anchor.exact_quote) {
-      return "Selected quote does not match block text.";
-    }
-    if (!startBlock.text.slice(0, anchor.start).endsWith(anchor.prefix) || !startBlock.text.slice(anchor.end).startsWith(anchor.suffix)) {
-      return "Selected context does not match block text.";
-    }
-    return null;
-  }
-
-  if (anchor.end_block_id === anchor.block_id) return "Multi-block anchor must span distinct blocks.";
-  const endIdx = blocks.findIndex((b) => b.id === anchor.end_block_id);
-  const endBlock = endIdx >= 0 ? blocks[endIdx] : undefined;
-  if (!endBlock || endIdx <= startIdx) return "Multi-block anchor end must follow start block.";
-  if (startBlock.flow === undefined) return "Multi-block text anchor requires a shared flow group.";
-
-  for (let i = startIdx; i <= endIdx; i++) {
-    const curr = blocks[i];
-    if (
-      !curr ||
-      curr.flow !== startBlock.flow ||
-      curr.source_path !== startBlock.source_path ||
-      !isDeepStrictEqual(curr.table, startBlock.table) ||
-      !isFlowSelectableBlock(curr)
-    ) {
-      return "Multi-block text anchor cannot cross flow groups, table cells, or non-inline objects.";
-    }
-  }
-
-  if (isFlowInlineAtomic(startBlock)) {
-    if (anchor.start !== 0) return "Inline formula or citation start must begin at offset 0.";
-  } else if (anchor.start < 0 || anchor.start >= startBlock.text.length) {
-    return "Start offset out of bounds.";
-  }
-
-  if (isFlowInlineAtomic(endBlock)) {
-    if (anchor.end !== endBlock.text.length) return "Inline formula or citation end must cover the full inline object.";
-  } else if (anchor.end < 1 || anchor.end > endBlock.text.length) {
-    return "End offset out of bounds.";
-  }
-
-  const middle = blocks.slice(startIdx + 1, endIdx).map((b) => b.text).join("");
-  const expectedQuote = startBlock.text.slice(anchor.start) + middle + endBlock.text.slice(0, anchor.end);
-  if (anchor.exact_quote !== expectedQuote) return "Selected quote does not match flow text.";
-
-  let flowStart = startIdx;
-  while (flowStart > 0) {
-    const prev = blocks[flowStart - 1];
-    if (!prev || prev.flow !== startBlock.flow || prev.source_path !== startBlock.source_path || !isDeepStrictEqual(prev.table, startBlock.table)) break;
-    flowStart--;
-  }
-  let flowEnd = endIdx;
-  while (flowEnd + 1 < blocks.length) {
-    const next = blocks[flowEnd + 1];
-    if (!next || next.flow !== startBlock.flow || next.source_path !== startBlock.source_path || !isDeepStrictEqual(next.table, startBlock.table)) break;
-    flowEnd++;
-  }
-  const beforeText = blocks.slice(flowStart, startIdx).map((b) => b.text).join("") + startBlock.text.slice(0, anchor.start);
-  const afterText = endBlock.text.slice(anchor.end) + blocks.slice(endIdx + 1, flowEnd + 1).map((b) => b.text).join("");
-  if (!beforeText.endsWith(anchor.prefix) || !afterText.startsWith(anchor.suffix)) {
-    return "Selected context does not match flow text.";
-  }
-  return null;
+/** Validate a generic review v2 text anchor, including adjacent prose paragraphs. */
+export function validateReviewTextAnchorSpan(
+  blocks: readonly ReviewBlock[],
+  anchor: z.infer<typeof ReviewTextAnchorSchema>,
+  document?: SpanDocument,
+): string | null {
+  const checked = checkTextAnchorSpan(blocks, anchor, { allowAdjacentParagraphs: true, document });
+  return checked.ok ? null : checked.error;
 }
 
 /** Text and whole anchors retained by Revision Master. */
@@ -394,7 +464,7 @@ export const ReviewAnchorSchema = z.discriminatedUnion("kind", [
 
 export function reviewAnchorError(workspace: ReviewWorkspaceV2, anchor: ReviewAnchor, block: ReviewBlock | undefined) {
   if (!block || anchor.snapshot_id !== workspace.snapshot_id) return "Comment target missing or stale.";
-  if (anchor.kind === "text") return validateFlowTextAnchorSpan(workspace.document.blocks, anchor);
+  if (anchor.kind === "text") return validateReviewTextAnchorSpan(workspace.document.blocks, anchor, workspace.document);
   if ((anchor.kind === "image" && block.kind !== "image") || anchor.exact_quote !== block.text || anchor.resource_id !== block.resource_id) {
     return "Whole-block context does not match.";
   }
@@ -414,11 +484,15 @@ export const ReviewWorkspaceResultV2Schema = z.strictObject({
   export_revision: z.number().int().min(1),
   decisions: z.array(ReviewWorkspaceDecisionSchema),
   comments: z.array(ReviewUserCommentSchema),
+  assessments: z.custom<Assessment[]>((value) => Array.isArray(value)).optional(),
   overall_note: z.string(),
   exported_at: z.iso.datetime({ offset: true }),
 }).superRefine((result, context) => {
   const workspace = result.workspace;
   if (result.snapshot_id !== workspace.snapshot_id) context.addIssue({ code: "custom", message: "Snapshot mismatch.", path: ["snapshot_id"] });
+  for (const message of assessmentErrors(result.assessments, { round: workspace.round, present: Object.hasOwn(result, "assessments") })) {
+    context.addIssue({ code: "custom", message, path: ["assessments"] });
+  }
   const expected = new Set(workspace.items.map((item) => item.item_id));
   const actual = result.decisions.map((decision) => decision.item_id);
   if (actual.length !== expected.size || new Set(actual).size !== actual.length || actual.some((id) => !expected.has(id))) context.addIssue({ code: "custom", message: "Decisions must cover Agent items once.", path: ["decisions"] });
@@ -444,6 +518,7 @@ export function createReviewWorkspaceResultV2(input: {
   revision: number;
   decisions?: Array<{ item_id: string; disposition: z.infer<typeof ReviewDispositionSchema>; note: string; proposed_text: string | null }>;
   comments?: Array<z.infer<typeof ReviewUserCommentSchema>>;
+  assessments?: Assessment[];
   overallNote?: string;
   exportedAt: string;
 }): ReviewWorkspaceResultV2 {
@@ -452,7 +527,9 @@ export function createReviewWorkspaceResultV2(input: {
   return ReviewWorkspaceResultV2Schema.parse({
     schema_version: "2", workspace, snapshot_id: workspace.snapshot_id, export_revision: input.revision,
     decisions: workspace.items.map((item) => decisions.get(item.item_id) ?? { item_id: item.item_id, disposition: item.initial_disposition, note: "", proposed_text: item.recommendation.proposed_text }),
-    comments: input.comments ?? [], overall_note: input.overallNote ?? "", exported_at: input.exportedAt,
+    comments: input.comments ?? [],
+    ...(workspace.round ? { assessments: input.assessments ?? [] } : {}),
+    overall_note: input.overallNote ?? "", exported_at: input.exportedAt,
   });
 }
 

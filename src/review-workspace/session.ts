@@ -1,5 +1,5 @@
-import { randomBytes, randomUUID } from "node:crypto";
-import { link, lstat, mkdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { cp, link, lstat, mkdir, readFile, realpath, rename, rm, unlink, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 import { homedir, networkInterfaces } from "node:os";
@@ -7,13 +7,20 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
+import { PACKAGE_ROOT } from "../capabilities/registry.js";
 import { assertPathWithinRoot } from "../core/workspace/path-boundary.js";
+import { resolveBoundaryPath } from "../core/runtime/boundary-path.js";
+import { compareReviewSources } from "./prepare.js";
+import { DraftRequest, DraftCommit, draftOperation } from "./drafts.js";
 import { Coordinator, createDiscussion, SessionError } from "./discussion.js";
 import { renderRevisionMasterHtml } from "./revision-master-prepare.js";
 import { RevisionMasterWorkspaceSchema, validateRevisionMasterResult } from "./revision-master.js";
 import { ReviewWorkspaceV2Schema, validateReviewResultAgainstWorkspace } from "./v2.js";
+import { EditionIds, HistoryRequest, PublishedEdition, editionDigest, projectEdition, publication, type Published } from "./comparison.js";
+import { materializeImageEvidencePack } from "./image-evidence.js";
+import { verifyEdition } from "./rounds.js";
+import { embedSessionPdf, frozenPageImages, inlineJson, MAX_SUBMISSION } from "./pdf-delivery.js";
 
-const MAX_BODY = 64 * 1024 * 1024;
 const Submission = z.strictObject({ submission_id: z.uuid(), result: z.unknown() });
 const SessionState = z.strictObject({
   schema_version: z.literal("1"), workspace_id: z.string(), snapshot_id: z.string(),
@@ -26,11 +33,13 @@ export interface ReviewResultReceipt {
   result_path: string;
   history_path: string;
   cursor: number;
+  image_evidence_path?: string;
 }
 
 export interface ReviewSession {
   readonly closed: boolean;
   readonly discussion: boolean;
+  readonly draftSync: boolean;
   sessionId: string;
   cursor: number;
   url: string;
@@ -57,12 +66,8 @@ function sessionAddress(scope: "local" | "lan", address?: string): string {
   throw new Error(`Select one private interface with --address: ${candidates.join(", ")}`);
 }
 
-function inlineJson(value: unknown): string {
-  return JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
-}
-
 /** One transport bridge for both pages; failed requests retain their exact payload and identity. */
-function bridge(workspace: unknown, resultPath: string, token: string, discussion: boolean): string {
+function bridge(workspace: unknown, resultPath: string, token: string, discussion: string | undefined, sync: boolean): string {
   return `<script>
   window.researchspecReviewSession = (() => {
     let pending = null;
@@ -93,8 +98,25 @@ function bridge(workspace: unknown, resultPath: string, token: string, discussio
     }, 10000);
     return {
       uuid,
+      ${sync ? `async draft(payload, commit = false) {
+        const response = await fetch(commit ? '/result' : '/draft', {
+          method:'POST', cache:'no-store', signal:AbortSignal.timeout(30000),
+          headers:{'Content-Type':'application/json','X-Review-Token':${inlineJson(token)}}, body:JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (data.error === 'stale_review') warn();
+        if (!response.ok) throw Object.assign(new Error(data.error), { published: data.published });
+        return data;
+      },` : ""}
+      async history(edition_id, signal) {
+        const response = await fetch('/history', {method:'POST', signal, cache:'no-store',
+          headers:{'Content-Type':'application/json','X-Review-Token':${inlineJson(token)}}, body: JSON.stringify({edition_id})});
+        if (response.status === 409) warn();
+        if (!response.ok) throw new Error('history_unavailable');
+        return response.json();
+      },
       ${discussion ? `async discuss(message, signal) {
-        const response = await fetch('/discussion', {method:'POST', signal, headers:{'Content-Type':'application/json','X-Review-Token':${inlineJson(token)}}, body: JSON.stringify(message)});
+        const response = await fetch('/discussion', {method:'POST', signal, headers:{'Content-Type':'application/json','X-Discussion-Channel':${inlineJson(discussion)},'X-Review-Token':${inlineJson(token)}}, body: JSON.stringify(message)});
         const data = await response.json();
         if (data.error === 'stale_review') warn();
         if (!response.ok) throw new Error(data.error);
@@ -120,13 +142,15 @@ function bridge(workspace: unknown, resultPath: string, token: string, discussio
   </script>`;
 }
 
-function send(response: ServerResponse, status: number, body: unknown, html = false): void {
+function send(response: ServerResponse, status: number, body: unknown, html = false, maxBytes?: number): void {
+  const payload = html ? body as string : JSON.stringify(body);
+  if (maxBytes && Buffer.byteLength(payload) > maxBytes) throw new SessionError(413, "edition_too_large");
   response.writeHead(status, {
     "Content-Type": html ? "text/html; charset=utf-8" : "application/json; charset=utf-8",
     "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer",
     "Content-Security-Policy": "frame-ancestors 'none'",
   });
-  response.end(html ? body : JSON.stringify(body));
+  response.end(payload);
 }
 
 async function readBody(request: IncomingMessage, limit: number): Promise<unknown> {
@@ -144,17 +168,35 @@ async function readBody(request: IncomingMessage, limit: number): Promise<unknow
 
 type Source = { workspacePath: string; assetPath: string };
 const Publication = z.strictObject({
+  revision: z.strictObject({ channel: z.uuid(), id: z.uuid() }).optional(),
+  edition: z.string().optional(), history: z.array(PublishedEdition).max(63).optional(),
   workspacePath: z.string(), assetPath: z.string(), workspace_id: z.string(), snapshot_id: z.string(), task_id: z.string().nullable(), token: z.string(),
 });
+const Endpoint = z.strictObject({
+  session_id: z.uuid(), port: SessionState.shape.port, key: z.string().regex(/^[a-f0-9]{64}$/), pid: z.number().int().positive(),
+});
 const Grant = z.strictObject({
+  draftSync: z.enum(["on", "off"]).optional(),
+  discussion: z.enum(["on", "off"]).optional(),
   root: z.string(), host: z.string(), port: SessionState.shape.port, page: z.string(), task: z.string(),
 });
 const Receipt = z.strictObject({
   submission_id: z.uuid(), result_path: z.string(), history_path: z.string(), cursor: z.number().int().positive(),
+  image_evidence_path: z.string().optional(),
 });
 
 function privateDirectory(id: string) {
   return path.join(homedir(), ".researchspec", "review-sessions", z.uuid().parse(id));
+}
+
+function discussionAllowed(grant: z.infer<typeof Grant>) {
+  return grant.host === "127.0.0.1" || grant.discussion === "on";
+}
+
+async function removeEndpoint(dir: string) {
+  await unlink(path.join(dir, "discussion.json")).catch((error: unknown) => {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  });
 }
 
 async function grantFor(root: string, id: string) {
@@ -196,7 +238,7 @@ function storage(root: string) {
   return { readOptional, publish };
 }
 
-async function snapshot(root: string, input: Source & { token?: string }, local = false) {
+async function snapshot(root: string, input: Source & { token?: string; revision?: z.infer<typeof Publication>["revision"]; history?: Published[] }, grant?: z.infer<typeof Grant>) {
   const workspacePath = path.resolve(input.workspacePath);
   await assertPathWithinRoot(root, workspacePath);
   const artifactRoot = path.dirname(workspacePath);
@@ -207,6 +249,10 @@ async function snapshot(root: string, input: Source & { token?: string }, local 
   const raw: unknown = JSON.parse(await readFile(workspacePath, "utf8"));
   const generic = ReviewWorkspaceV2Schema.safeParse(raw);
   const workspace = generic.success ? generic.data : RevisionMasterWorkspaceSchema.parse(raw);
+  if (!generic.success && grant?.draftSync !== undefined) throw new Error("Revision Master does not support draft sync.");
+  if (!generic.success && grant?.discussion !== undefined) throw new Error("Revision Master does not support discussion.");
+  const discussion = generic.success && grant && discussionAllowed(grant) ? generic.data : null;
+  const channel = discussion ? randomUUID() : undefined;
   const validate = (candidate: unknown) => generic.success
     ? validateReviewResultAgainstWorkspace(candidate, workspace)
     : validateRevisionMasterResult(candidate, workspace);
@@ -215,7 +261,8 @@ async function snapshot(root: string, input: Source & { token?: string }, local 
   const token = input.token ?? randomBytes(24).toString("hex");
   const { readOptional } = storage(root);
   const previousResult = await readOptional(resultPath);
-  if (previousResult !== undefined) validate(JSON.parse(previousResult) as unknown);
+  const previous = previousResult !== undefined ? validate(JSON.parse(previousResult) as unknown) : undefined;
+  const initialRevision = previous && "export_revision" in previous ? previous.export_revision : 0;
   await assertPathWithinRoot(root, historyDir);
   await mkdir(historyDir, { recursive: true });
   await assertPathWithinRoot(root, historyDir);
@@ -223,45 +270,157 @@ async function snapshot(root: string, input: Source & { token?: string }, local 
   if (!generic.success) html = renderRevisionMasterHtml(html, workspace);
   if (!html.includes("connect-src 'none'") || !html.includes("<script>")) throw new Error("Expected a self-contained review page template.");
   html = html.replace("connect-src 'none'", "connect-src 'self'")
-    .replace("<script>", () => `${bridge(generic.success ? workspace : null, resultPath, token, local && generic.success)}<script>`);
+    .replace("<script>", () => `${bridge(generic.success ? workspace : null, resultPath, token, channel, grant?.draftSync === "on")}<script>`);
 
-  const source = { workspacePath, assetPath: path.resolve(input.assetPath), workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id,
+  if (generic.success) html = await embedSessionPdf(root, artifactRoot, html, generic.data);
+  const parent = generic.success && generic.data.round ? await verifyEdition(root, generic.data, workspacePath) : null;
+  const source: z.infer<typeof Publication> = { ...(input.revision && { revision: input.revision }), ...(input.history && { history: input.history }), ...(generic.success && generic.data.round ? {
+    edition: editionDigest(generic.data),
+  } : {}), workspacePath, assetPath: path.resolve(input.assetPath), workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id,
     task_id: "context" in workspace ? workspace.context.task_id : null, token };
-  return { source, html, token, resultPath, historyDir, validate, discussion: local && generic.success ? generic.data : null };
+  return { source, html, parent, initialRevision, workspace: generic.success ? generic.data : null, generic: generic.success, token, resultPath, historyDir, validate, discussion, channel };
 }
 
 export async function reviewDiscussionCommand(projectRoot: string, id: string, input: unknown) {
   const grant = await grantFor(await realpath(projectRoot), id);
-  if (grant.host !== "127.0.0.1") throw new Error("Discussion requires local review.");
-  const key = await readFile(path.join(privateDirectory(id), "discussion.key"), "utf8");
-  const response = await fetch(`http://127.0.0.1:${String(grant.port)}/discussion-agent`, {
+  if (!discussionAllowed(grant)) throw new Error("Discussion is not enabled for this grant.");
+  const dir = privateDirectory(id);
+  const raw = await storage(dir).readOptional(path.join(dir, "discussion.json"));
+  if (!raw) throw new Error("No active discussion listener.");
+  const endpoint = Endpoint.parse(JSON.parse(raw));
+  if (endpoint.session_id !== id) throw new Error("Unexpected discussion session.");
+  try { process.kill(endpoint.pid, 0); }
+  catch {
+    if (await storage(dir).readOptional(path.join(dir, "discussion.json")) === raw) await removeEndpoint(dir);
+    throw new Error("Discussion listener stopped. Resume the review session.");
+  }
+  const response = await fetch(`http://127.0.0.1:${String(endpoint.port)}/discussion-agent`, {
     method: "POST", redirect: "error", body: JSON.stringify(Coordinator.parse(input)),
-    headers: { "Content-Type": "application/json", "X-Discussion-Key": key },
+    headers: { "Content-Type": "application/json", "X-Discussion-Key": endpoint.key },
   });
   const data = await response.json() as Record<string, unknown>;
   if (!response.ok) throw new Error(typeof data.error === "string" ? data.error : "Discussion unavailable.");
   return data;
 }
 
-export async function publishReviewSnapshot(projectRoot: string, id: string, input: Source) {
+// A listener and a publishing CLI can be separate processes. Publish the complete
+// owner record by hard link so a crash cannot leave a half-written PID.
+async function exclusive<T>(id: string, operation: () => Promise<T>): Promise<T> {
+  const dir = privateDirectory(id);
+  const file = path.join(dir, "writer.json");
+  const { readOptional, publish } = storage(dir);
+  const owner = JSON.stringify({ pid: process.pid, token: randomUUID() });
+  for (let attempt = 0; attempt < 100; attempt++) {
+    try {
+      await publish(file, owner, true);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      const raw = await readOptional(file);
+      if (!raw) continue;
+      const previous = z.strictObject({ pid: z.number().int().positive(), token: z.uuid() }).parse(JSON.parse(raw));
+      try { process.kill(previous.pid, 0); }
+      catch (cause) {
+        if ((cause as NodeJS.ErrnoException).code !== "ESRCH") throw cause;
+        const claim = path.join(dir, previous.token + ".recover");
+        try { await link(file, claim); }
+        catch (failure) {
+          if (["EEXIST", "ENOENT"].includes((failure as NodeJS.ErrnoException).code ?? "")) continue;
+          throw failure;
+        }
+        try { if (await readOptional(file) === raw) await unlink(file); }
+        finally { await unlink(claim); }
+        continue;
+      }
+      await delay(30);
+      continue;
+    }
+    try { return await operation(); }
+    finally { await unlink(file); }
+  }
+  throw new SessionError(409, "review_writer_busy");
+}
+
+export async function publishReviewSnapshot(projectRoot: string, id: string, input: Source, revisionId?: string) {
+  if ("discussion" in input || "draftSync" in input) throw new Error("Cannot change access during publication.");
   const root = await realpath(projectRoot);
   await grantFor(root, id);
-  const current = await readPublication(id);
-  const next = await snapshot(root, input);
-  if (current.task_id !== next.source.task_id) throw new Error("Cannot switch review tasks or protocols within a session.");
-  if (current.workspacePath === next.source.workspacePath || current.workspace_id === next.source.workspace_id) {
-    throw new Error("Publish a new frozen workspace in a separate directory.");
-  }
+  const next = await snapshot(root, { workspacePath: input.workspacePath, assetPath: input.assetPath });
+  return exclusive(id, async () => {
+    const grant = await grantFor(root, id);
+    const current = await readPublication(id);
+    const published = { result_path: next.resultPath, workspace_path: next.source.workspacePath };
+    if (current.task_id !== next.source.task_id) throw new Error("Cannot switch review tasks or protocols within a session.");
+    const round = next.workspace?.round;
+    if (current.edition && !round) throw new Error("Cannot detach a published review series.");
+    if (round && current.edition === next.source.edition && current.workspacePath === next.source.workspacePath) return published;
+    if (current.workspacePath === next.source.workspacePath || current.workspace_id === next.source.workspace_id)
+      throw new Error("Publish a new frozen workspace in a separate directory.");
+    if (revisionId !== undefined) {
+      const report = await reviewDiscussionCommand(root, id, { action: "revision_status", id: revisionId });
+      const source = next.workspace?.source;
+      if (!source || !next.workspace?.manuscript || !isDeepStrictEqual(report.manuscript, next.workspace.manuscript) ||
+          report.status !== "verified" || report.workspace_id !== current.workspace_id ||
+          report.snapshot_id !== current.snapshot_id || next.source.snapshot_id === current.snapshot_id ||
+          (report.entry_source === true && source.entry_path !== report.destination) ||
+          !source.files.some(f => f.path === report.destination && f.sha256 === report.digest))
+        throw new Error("Expected a verified revision in the next frozen edition.");
+      next.source.revision = Publication.shape.revision.parse({ channel: report.channel, id: report.request_id });
+    }
+    if (round) {
+      if (next.parent !== current.workspacePath || Boolean(current.edition) !== (round.ordinal > 1))
+        throw new Error("Expected the current review edition as parent.");
+      const prior = await snapshot(root, current);
+      if (!isDeepStrictEqual(prior.source, current) || !prior.workspace ||
+          !isDeepStrictEqual(prior.workspace.manuscript, next.workspace?.manuscript))
+        throw new Error("Frozen parent or manuscript changed.");
+      if (current.edition) next.source.history = [...current.history ?? [], publication(prior.workspace, current.edition)];
+      const saved = await readEvents(root, events(grant.task, id));
+      const ids = saved.filter(e => e.result_path === prior.resultPath).map(e => e.submission_id);
+      if (current.edition && !isDeepStrictEqual(ids, round.submissions))
+        throw new Error("Review submissions changed. Reconcile all current receipts and prepare again.");
+    }
+    const dir = privateDirectory(id);
+    await storage(dir).publish(path.join(dir, "current.json"), JSON.stringify(next.source));
+    return published;
+  });
+}
+
+const Sharing = z.strictObject({ current: z.uuid(), ids: EditionIds });
+
+export async function shareReviewEditions(projectRoot: string, id: string, ids: string[]) {
+  const root = await realpath(projectRoot);
   const dir = privateDirectory(id);
-  await storage(dir).publish(path.join(dir, "current.json"), JSON.stringify(next.source));
-  return { result_path: next.resultPath, workspace_path: next.source.workspacePath };
+  await grantFor(root, id);
+  return exclusive(id, async () => {
+    await grantFor(root, id);
+    const source = await readPublication(id);
+    const file = path.join(dir, "sharing.json");
+    if (!ids.length) {
+      await storage(dir).publish(file, "null");
+      return [];
+    }
+    const workspace = await snapshot(root, source);
+    const current = workspace.workspace?.round?.edition_id;
+    const allowed = new Set(source.history?.map(e => e.edition_id));
+    if (!current || !isDeepStrictEqual(workspace.source, source) || !ids.includes(current) ||
+        new Set(ids).size !== ids.length || ids.some(key => key !== current && !allowed.has(key)))
+      throw new Error("Select the current edition and distinct earlier editions published in this session.");
+    await storage(dir).publish(file, JSON.stringify(Sharing.parse({ current, ids })));
+    return ids;
+  });
 }
 
 export async function revokeReviewSession(projectRoot: string, id: string) {
   await grantFor(await realpath(projectRoot), id);
   const dir = privateDirectory(id);
-  await unlink(path.join(dir, "grant.json"));
+  await exclusive(id, async () => {
+    await unlink(path.join(dir, "draft.json")).catch((error: unknown) => {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    });
+    await unlink(path.join(dir, "grant.json"));
+  });
   await unlink(path.join(dir, "current.json"));
+  await removeEndpoint(dir);
   await unlink(path.join(dir, "discussion.key")).catch((error: unknown) => {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   });
@@ -289,6 +448,7 @@ export async function waitForReviewSubmission(projectRoot: string, id: string, a
     if (receipt) {
       await assertPathWithinRoot(root, receipt.history_path);
       await assertPathWithinRoot(root, receipt.result_path);
+      if (receipt.image_evidence_path) await assertPathWithinRoot(root, receipt.image_evidence_path);
       if (receipt.cursor !== after + 1 || path.basename(receipt.history_path) !== receipt.submission_id + ".json") throw new Error("Invalid review event.");
       return receipt;
     }
@@ -306,8 +466,12 @@ export async function resumeReviewSession(projectRoot: string, id: string) {
 }
 
 export async function startReviewSession(input: Source & {
-  projectRoot: string; scope: "local" | "lan"; address?: string;
+  projectRoot: string; scope: "local" | "lan"; address?: string; discussion?: "on" | "off"; draftSync?: "on" | "off";
 }): Promise<ReviewSession> {
+  if (input.draftSync !== undefined) Grant.shape.draftSync.parse(input.draftSync);
+  if (input.discussion !== undefined && (input.scope !== "lan" || !Grant.shape.discussion.safeParse(input.discussion).success)) {
+    throw new Error("Use --discussion on|off only with a new generic LAN grant.");
+  }
   const host = sessionAddress(input.scope, input.address);
   const root = await realpath(input.projectRoot);
   const task = path.dirname(path.resolve(input.workspacePath));
@@ -320,11 +484,42 @@ export async function startReviewSession(input: Source & {
     });
     if (grant) {
       if (grant.task !== task || grant.host !== host) throw new Error("Revoke the current grant before changing network access.");
+      if (input.draftSync !== undefined) throw new Error("Draft sync selection requires a new grant. Back up drafts before revoking.");
+      if (input.discussion !== undefined) throw new Error("Discussion selection requires a new grant. Revoke before changing access.");
       return resumeReviewSession(root, state.session_id);
     }
   }
   const page = input.scope === "lan" ? `/review/${randomBytes(24).toString("hex")}/` : "/";
-  return openSession(root, randomUUID(), { root, task, host, port: state?.session_id ? 0 : state?.port ?? 0, page }, input, state);
+  return openSession(root, randomUUID(), { root, task, host, draftSync: input.draftSync, discussion: input.discussion, port: state?.session_id ? 0 : state?.port ?? 0, page },
+    { workspacePath: input.workspacePath, assetPath: input.assetPath }, state);
+}
+
+type Handler = (request: IncomingMessage, response: ServerResponse) => Promise<void>;
+
+async function listen(host: string, port: number, handle: Handler) {
+  const server = createServer((request, response) => {
+    void handle(request, response).catch((error: unknown) => {
+      const status = error instanceof SessionError ? error.status : error instanceof z.ZodError || error instanceof SyntaxError ? 400 : 500;
+      send(response, status, { error: error instanceof SessionError ? error.message : status === 400 ? "invalid_review_result" : "review_save_failed" });
+    });
+  });
+  server.requestTimeout = 30_000;
+  server.headersTimeout = 15_000;
+  await new Promise<void>((resolve, reject) => {
+    const fail = (error: Error) => reject(new Error(port ? "Cannot open review session on retained port." : "Cannot bind review listener.", { cause: error }));
+    server.once("error", fail);
+    server.listen(port, host, () => { server.off("error", fail); resolve(); });
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Review server has no TCP address.");
+  return {
+    port: address.port,
+    stop() {
+      const stopped = new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+      server.closeAllConnections();
+      return stopped;
+    },
+  };
 }
 
 async function openSession(root: string, id: string, grant: z.infer<typeof Grant>, input: Source | z.infer<typeof Publication>, previous?: z.infer<typeof SessionState>): Promise<ReviewSession> {
@@ -332,11 +527,12 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
   const resume = "snapshot_id" in input;
   if (host !== "127.0.0.1") sessionAddress("lan", host);
   const load = async (source: Source | z.infer<typeof Publication>) => {
-    const next = await snapshot(root, source, host === "127.0.0.1");
+    const next = await snapshot(root, source, grant);
     if ("snapshot_id" in source && !isDeepStrictEqual(next.source, source)) throw new Error("Frozen workspace identity changed.");
     return next;
   };
   let active = await load(input);
+  if (!resume && active.workspace?.round && active.workspace.round.ordinal > 1) throw new Error("Publish the next edition through its original session.");
   if (previous && (previous.workspace_id !== active.source.workspace_id || previous.snapshot_id !== active.source.snapshot_id)) {
     throw new Error("Review session belongs to a different frozen snapshot.");
   }
@@ -345,17 +541,20 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
   const eventPath = events(task, id);
   const saved = await readEvents(root, eventPath);
   const discussionKey = randomBytes(32).toString("hex");
+  let publishedToken: string | undefined;
   let discussion: ReturnType<typeof createDiscussion> | null = null;
   const refresh = async () => {
     const previous = active;
+    if (closed) throw new SessionError(409, "stale_review");
     await grantFor(root, id);
     const source = await readPublication(id);
     if (!isDeepStrictEqual(source, active.source)) {
       const next = await load(source);
       if (active === previous && !closed) {
         discussion?.end();
+        publishedToken = next.source.revision?.channel === previous.channel ? previous.token : undefined;
         active = next;
-        discussion = next.discussion && createDiscussion(next.discussion, saved);
+        discussion = next.discussion && createDiscussion(next.discussion, saved, next.channel);
       }
     }
     return active;
@@ -377,13 +576,39 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
     const content = JSON.stringify(result, null, 2) + "\n";
     const historyPath = path.join(historyDir, `${id}.json`);
     const receiptPath = path.join(historyDir, `${id}.receipt.json`);
-    const receipt = { submission_id: id, result_path: resultPath, history_path: historyPath, cursor: saved.length + 1 };
     const prior = saved.find((event) => event.submission_id === id);
     if (prior && prior.history_path !== historyPath) throw new SessionError(409, "submission_identity_conflict");
     const existing = await readOptional(historyPath);
     if (existing !== undefined && !isDeepStrictEqual(JSON.parse(existing) as unknown, result)) throw new SessionError(409, "submission_identity_conflict");
     if (prior) return prior;
     if (existing === undefined) await publish(historyPath, content, true);
+    let imageEvidencePath: string | undefined;
+    if (currentSnapshot.generic && "comments" in result && result.comments.some((c) => c.anchor.kind === "image")) {
+      try {
+        const evidenceDir = path.join(historyDir, `${id}.image-evidence`);
+        const latestEvidenceDir = path.join(path.dirname(resultPath), "image-evidence");
+        await assertPathWithinRoot(root, evidenceDir);
+        await assertPathWithinRoot(root, latestEvidenceDir);
+        const pdfImages = currentSnapshot.workspace?.document.pdf
+          ? await frozenPageImages(root, path.dirname(resultPath), currentSnapshot.workspace)
+          : undefined;
+        const pack = await materializeImageEvidencePack({ result, outputDir: evidenceDir, pdfImages });
+        if (pack) {
+          imageEvidencePath = pack.manifestPath;
+          await rm(latestEvidenceDir, { recursive: true, force: true });
+          await cp(evidenceDir, latestEvidenceDir, { recursive: true });
+        }
+      } catch {
+        /* Derived visual evidence is best-effort and must never block saving the validated result. */
+      }
+    }
+    const receipt: ReviewResultReceipt = {
+      submission_id: id,
+      result_path: resultPath,
+      history_path: historyPath,
+      cursor: saved.length + 1,
+      ...(imageEvidencePath ? { image_evidence_path: imageEvidencePath } : {}),
+    };
     if (await readOptional(receiptPath) === undefined) {
       const current = await readOptional(resultPath);
       if (current !== undefined) validate(JSON.parse(current) as unknown);
@@ -396,55 +621,116 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
     for (const wake of waiters) wake();
     return receipt;
   };
+  const sharing = storage(dir);
+  const draftSync = grant.draftSync === "on";
+  const draftFile = path.join(dir, "draft.json");
+  const transfer = async (body: unknown, token: string, commit: boolean) => {
+    const view = await refresh();
+    if (!view.workspace || token !== view.token) throw new SessionError(409, "stale_review");
+    const request = commit ? DraftCommit.parse(body) : DraftRequest.parse(body);
+    const operation = draftOperation(view.workspace, await sharing.readOptional(draftFile),
+      key => saved.some(event => event.submission_id === key && event.result_path === view.resultPath),
+      view.initialRevision, request);
+    if (operation.commit) return receive(operation.commit, token);
+    if (operation.write) await sharing.publish(draftFile, operation.write);
+    return operation.state;
+  };
+  const shared = async (token: string) => {
+    const view = await refresh();
+    if (view.token !== token) throw new SessionError(409, "stale_review");
+    const raw = await sharing.readOptional(path.join(dir, "sharing.json"));
+    const grant = raw && Sharing.nullable().parse(JSON.parse(raw));
+    const workspace = view.workspace;
+    if (!workspace?.round || !view.source.edition || !grant || grant.current !== workspace.round.edition_id)
+      throw new SessionError(403, "history_unavailable");
+    const entries = [...view.source.history ?? [], publication(workspace, view.source.edition)]
+      .filter(e => grant.ids.includes(e.edition_id));
+    if (entries.length !== grant.ids.length) throw new SessionError(403, "history_unavailable");
+    return { workspace, entries };
+  };
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     if (request.headers.host !== new URL(origin).host) throw new SessionError(403, "invalid_host");
     if (request.method === "GET" && request.url === page) return send(response, 200, (await refresh()).html, true);
+    if (request.method === "GET" && request.url === page + "paper-font.css" && (await refresh()).generic) {
+      const css = await readFile(path.join(PACKAGE_ROOT, "review-workspace", "paper-font.css"));
+      response.writeHead(200, { "Content-Type": "text/css", "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=86400" });
+      response.end(css);
+      return;
+    }
     if (request.method === "GET" && request.url === "/current" && request.headers["x-review-token"]) {
       return send(response, request.headers["x-review-token"] === (await refresh()).token ? 200 : 409, {});
     }
     if (request.method !== "POST") throw new SessionError(404, "unknown_review_route");
-    if (discussion && request.url === "/discussion-agent") {
-      if (request.headers.origin !== undefined || request.headers["x-discussion-key"] !== discussionKey
-        || request.headers["content-type"] !== "application/json") throw new SessionError(403, "discussion_forbidden");
-      const body = await readBody(request, 128 * 1024);
-      await refresh();
-      const result = discussion.coordinator(body, response);
-      if (result) send(response, 200, result);
-      return;
-    }
-    if (request.url !== "/result" && !(discussion && request.url === "/discussion")) throw new SessionError(404, "unknown_review_route");
+    if (request.url !== "/result" && !(draftSync && request.url === "/draft") && request.url !== "/history" && !(discussion && request.url === "/discussion")) throw new SessionError(404, "unknown_review_route");
     if (request.headers.origin !== origin || typeof request.headers["x-review-token"] !== "string" || request.headers["content-type"] !== "application/json") {
       throw new SessionError(403, "review_request_forbidden");
     }
     const token = request.headers["x-review-token"];
     if (!/^[a-f0-9]{48}$/.test(token)) throw new SessionError(403, "review_request_forbidden");
+    if (request.url === "/history") {
+      const { edition_id } = HistoryRequest.parse(await readBody(request, 512));
+      const { workspace, entries } = await shared(token);
+      if (!edition_id) return send(response, 200, entries.map(({ edition_id, ordinal }) => ({ edition_id, ordinal })));
+      const entry = entries.find(e => e.edition_id === edition_id);
+      if (!entry) throw new SessionError(403, "history_unavailable");
+      const data = await projectEdition(root, workspace, entry).catch(() => { throw new SessionError(404, "history_unavailable"); });
+      if (!isDeepStrictEqual(entries, (await shared(token)).entries)) throw new SessionError(403, "history_unavailable");
+      return send(response, 200, data, false, 160 * 1024 * 1024);
+    }
     if (request.url === "/discussion" && discussion) {
       const body = await readBody(request, 256 * 1024);
-      if (token !== (await refresh()).token) throw new SessionError(409, "stale_review");
+      const current = await refresh();
+      if (token === publishedToken && current.source.revision && request.headers["x-discussion-channel"] === current.source.revision.channel)
+        return send(response, 409, { error: "stale_review", published: current.source.revision.id });
+      if (token !== current.token || request.headers["x-discussion-channel"] !== current.channel)
+        throw new SessionError(409, "stale_review");
       return send(response, 200, discussion.browser(body));
     }
     if (token !== (await refresh()).token) throw new SessionError(409, "stale_review");
-    const submission = Submission.parse(await readBody(request, MAX_BODY));
-    const operation = queue.then(() => receive(submission, token));
+    if (draftSync) {
+      const body = await readBody(request, 4 * 1024 * 1024);
+      const result = await exclusive(id, () => transfer(body, token, request.url === "/result"));
+      return send(response, 200, result);
+    }
+    const submission = Submission.parse(await readBody(request, MAX_SUBMISSION));
+    const operation = queue.then(() => exclusive(id, () => receive(submission, token)));
     queue = operation.catch(() => undefined);
     send(response, 200, await operation);
   };
-  const server = createServer((request, response) => {
-    void handle(request, response).catch((error: unknown) => {
-      const status = error instanceof SessionError ? error.status : error instanceof z.ZodError || error instanceof SyntaxError ? 400 : 500;
-      send(response, status, { error: error instanceof SessionError ? error.message : status === 400 ? "invalid_review_result" : "review_save_failed" });
-    });
-  });
-  server.requestTimeout = 30_000;
-  server.headersTimeout = 15_000;
-  await new Promise<void>((resolve, reject) => {
-    const fail = (error: Error) => reject(new Error(`Cannot open review session${grant.port ? ` on retained port ${String(grant.port)}` : ""}: ${error.message}`, { cause: error }));
-    server.once("error", fail);
-    server.listen(grant.port, host, () => { server.off("error", fail); resolve(); });
-  });
-  const address = server.address();
-  if (!address || typeof address === "string") throw new Error("Review server has no TCP address.");
-  origin = `http://${host}:${String(address.port)}`;
+  const web = await listen(host, grant.port, handle);
+  origin = `http://${host}:${String(web.port)}`;
+  let agent: Awaited<ReturnType<typeof listen>> | undefined;
+  const coordinate: Handler = async (request, response) => {
+    if (request.method !== "POST" || request.url !== "/discussion-agent") throw new SessionError(404, "unknown_review_route");
+    if (!agent || !discussion || request.headers.host !== `127.0.0.1:${String(agent.port)}` ||
+        request.headers.origin !== undefined || request.headers["x-discussion-key"] !== discussionKey ||
+        request.headers["content-type"] !== "application/json") throw new SessionError(403, "discussion_forbidden");
+    const body = Coordinator.parse(await readBody(request, 128 * 1024));
+    const view = await refresh();
+    let digest: string | undefined;
+    if (body.action === "revision_status" && body.report && discussion && view.workspace) {
+      const prior = discussion.coordinator({ action: "revision_status", id: body.id }, response);
+      if (prior && "status" in prior && prior.status === "waiting" && body.report === "executing") {
+        const { workspace_id, source } = view.workspace;
+        const changes = await compareReviewSources(root, { workspace_id, ...source });
+        if (changes.length) throw new SessionError(409, "revision_source_changed");
+        const target = await resolveBoundaryPath(root, body.destination ?? "");
+        if (target.relativePath !== body.destination || (target.relativePath !== prior.source.path &&
+            await lstat(target.absolutePath).catch((error: unknown) => {
+              if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+            }))) throw new SessionError(409, "revision_destination");
+      }
+      if (prior && "status" in prior && prior.status === "executing" && body.report === "verified") {
+        const output = await resolveBoundaryPath(root, prior.destination ?? "", "consume-input");
+        digest = createHash("sha256").update(await readFile(output.absolutePath)).digest("hex");
+        if (digest === prior.source.sha256) throw new SessionError(409, "revision_unchanged");
+      }
+      if (await refresh() !== view) throw new SessionError(409, "stale_review");
+    }
+    if (closed || !discussion) throw new SessionError(409, "discussion_closed");
+    const result = discussion.coordinator(body, response, digest);
+    if (result) send(response, 200, result);
+  };
   let checkGrant: NodeJS.Timeout | undefined;
   let closing: Promise<void> | undefined;
   const close = () => {
@@ -453,29 +739,35 @@ async function openSession(root: string, id: string, grant: z.infer<typeof Grant
     discussion?.end();
     clearInterval(checkGrant);
     for (const wake of waiters) wake();
-    const stopped = new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
-    server.closeAllConnections();
-    closing = stopped.then(async () => { await queue; });
+    closing = (async () => {
+      try { if (agent) await removeEndpoint(dir); }
+      finally { await Promise.all([web.stop(), agent?.stop(), queue]); }
+    })();
     return closing;
   };
   try {
+    if (active.discussion) {
+      try { agent = await listen("127.0.0.1", 0, coordinate); }
+      catch (cause) { throw new Error("Cannot bind host-only discussion listener.", { cause }); }
+      discussion = createDiscussion(active.discussion, saved, active.channel);
+    }
     if (!resume) {
       await mkdir(dir, { recursive: true, mode: 0o700 });
       const files = storage(dir);
       await files.publish(path.join(dir, "current.json"), JSON.stringify(active.source), true);
-      await files.publish(path.join(dir, "grant.json"), JSON.stringify({ ...grant, port: address.port }), true);
+      await files.publish(path.join(dir, "grant.json"), JSON.stringify({ ...grant, port: web.port }), true);
       const { workspace_id, snapshot_id } = active.source;
-      const state = { schema_version: "1", session_id: id, port: address.port, workspace_id, snapshot_id };
+      const state = { schema_version: "1", session_id: id, port: web.port, workspace_id, snapshot_id };
       await publish(path.join(task, "review-session.json"), JSON.stringify(state) + "\n", !previous);
     }
-    if (active.discussion) {
-      await storage(dir).publish(path.join(dir, "discussion.key"), discussionKey);
-      discussion = createDiscussion(active.discussion, saved);
+    if (agent) {
+      const endpoint = { session_id: id, port: agent.port, key: discussionKey, pid: process.pid };
+      await storage(dir).publish(path.join(dir, "discussion.json"), JSON.stringify(endpoint));
     }
     checkGrant = setInterval(() => { void (discussion ? refresh() : grantFor(root, id)).catch(() => close()); }, 1000);
   } catch (error) { await close(); throw error; }
   return {
-    sessionId: id, discussion: Boolean(discussion), get closed() { return closed; }, get cursor() { return saved.length; },
+    sessionId: id, draftSync, discussion: Boolean(discussion), get closed() { return closed; }, get cursor() { return saved.length; },
     url: origin + page, get resultPath() { return active.resultPath; }, get historyDir() { return active.historyDir; }, close,
     waitForResult(options = {}) {
       const timeout = options.timeoutMs ?? 600_000;

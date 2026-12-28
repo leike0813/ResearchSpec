@@ -11,7 +11,7 @@
     "remote_url": "https://github.com/Imbad0202/academic-research-skills",
     "dirty": false
   },
-  "generated_at": "2026-12-24T17:11:31Z",
+  "generated_at": "2026-12-28T15:10:56Z",
   "generated_groups": [
     "academic-paper",
     "academic-paper-reviewer",
@@ -1050,7 +1050,7 @@
           "source_path": "academic-paper/references/revision_patch_protocol.md",
           "output_path": "academic-paper/references/revision_patch_protocol.md",
           "transform_rule": "text_copy_with_dependency_rewrite",
-          "sha256": "f2628b05b9d8d0e03830746c62db0cd019724bf954708e548c63d260f4bfae01"
+          "sha256": "cce1a706f8407c9fa68a8a531e177a00afbc751cd81c298d96fb3a7cf7ca06e4"
         },
         {
           "group": "academic-paper",
@@ -1358,7 +1358,7 @@
           "source_path": "academic-paper/SKILL.md",
           "output_path": "academic-paper/SKILL.md",
           "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-          "sha256": "5912094907444c5eaff7fcb57fb34406194d49d21456384e092ed76a966e67fd"
+          "sha256": "ba2eb9f378c15f75b7a95e4dfd8325b6fc168ffbaf564983d16d694ce6324252"
         },
         {
           "group": "academic-paper",
@@ -8114,43 +8114,7 @@
         {
           "group": "academic-paper",
           "path": "academic-paper/references/revision_patch_protocol.md",
-          "line": 59,
-          "category": "issue_reference",
-          "term": "issue_or_pr_reference",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "academic-paper",
-          "path": "academic-paper/references/revision_patch_protocol.md",
-          "line": 62,
-          "category": "history_term",
-          "term": "legacy",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "academic-paper",
-          "path": "academic-paper/references/revision_patch_protocol.md",
-          "line": 66,
-          "category": "issue_reference",
-          "term": "issue_or_pr_reference",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "academic-paper",
-          "path": "academic-paper/references/revision_patch_protocol.md",
-          "line": 69,
-          "category": "history_term",
-          "term": "legacy",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "academic-paper",
-          "path": "academic-paper/references/revision_patch_protocol.md",
-          "line": 100,
+          "line": 75,
           "category": "issue_reference",
           "term": "issue_or_pr_reference",
           "source_reason": "retained_runtime_marker",
@@ -12553,7 +12517,7 @@
           "source_path": "academic-paper/references/revision_patch_protocol.md",
           "output_path": "academic-paper-reviewer/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
           "transform_rule": "text_copy_with_dependency_rewrite",
-          "sha256": "22f1e1d4e1a0a441a430dbd8e55ea83599593d332ceb964b6a856f20301eea81"
+          "sha256": "c0cd8ddbcc0dc7b425fd1afd73fd7d342904d0c49915a0f6f7c3ba9232a75041"
         },
         {
           "group": "academic-paper-reviewer",
@@ -16305,43 +16269,7 @@
         {
           "group": "academic-paper-reviewer",
           "path": "academic-paper-reviewer/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 59,
-          "category": "issue_reference",
-          "term": "issue_or_pr_reference",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "academic-paper-reviewer",
-          "path": "academic-paper-reviewer/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 62,
-          "category": "history_term",
-          "term": "legacy",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "academic-paper-reviewer",
-          "path": "academic-paper-reviewer/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 66,
-          "category": "issue_reference",
-          "term": "issue_or_pr_reference",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "academic-paper-reviewer",
-          "path": "academic-paper-reviewer/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 69,
-          "category": "history_term",
-          "term": "legacy",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "academic-paper-reviewer",
-          "path": "academic-paper-reviewer/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 100,
+          "line": 75,
           "category": "issue_reference",
           "term": "issue_or_pr_reference",
           "source_reason": "retained_runtime_marker",
@@ -25282,7 +25210,7 @@
           "source_path": "academic-paper/references/revision_patch_protocol.md",
           "output_path": "academic-pipeline/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
           "transform_rule": "text_copy_with_dependency_rewrite",
-          "sha256": "22f1e1d4e1a0a441a430dbd8e55ea83599593d332ceb964b6a856f20301eea81"
+          "sha256": "c0cd8ddbcc0dc7b425fd1afd73fd7d342904d0c49915a0f6f7c3ba9232a75041"
         },
         {
           "group": "academic-pipeline",
@@ -25786,7 +25714,7 @@
           "source_path": "academic-pipeline/SKILL.md",
           "output_path": "academic-pipeline/SKILL.md",
           "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-          "sha256": "16c5206a204a5fecf26beca5f849ea1b0ecaea798a66ecf24dc9314506712ef1"
+          "sha256": "424396888eb6c3f6486a7bccd7e780238b460a086a69447885a66b33427ce248"
         },
         {
           "group": "academic-pipeline",
@@ -30307,43 +30235,7 @@
         {
           "group": "academic-pipeline",
           "path": "academic-pipeline/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 59,
-          "category": "issue_reference",
-          "term": "issue_or_pr_reference",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "academic-pipeline",
-          "path": "academic-pipeline/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 62,
-          "category": "history_term",
-          "term": "legacy",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "academic-pipeline",
-          "path": "academic-pipeline/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 66,
-          "category": "issue_reference",
-          "term": "issue_or_pr_reference",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "academic-pipeline",
-          "path": "academic-pipeline/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 69,
-          "category": "history_term",
-          "term": "legacy",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "academic-pipeline",
-          "path": "academic-pipeline/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 100,
+          "line": 75,
           "category": "issue_reference",
           "term": "issue_or_pr_reference",
           "source_reason": "retained_runtime_marker",
@@ -36197,7 +36089,7 @@
           "source_path": "academic-paper/references/revision_patch_protocol.md",
           "output_path": "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
           "transform_rule": "text_copy_with_dependency_rewrite",
-          "sha256": "22f1e1d4e1a0a441a430dbd8e55ea83599593d332ceb964b6a856f20301eea81"
+          "sha256": "c0cd8ddbcc0dc7b425fd1afd73fd7d342904d0c49915a0f6f7c3ba9232a75041"
         },
         {
           "group": "deep-research",
@@ -40077,43 +39969,7 @@
         {
           "group": "deep-research",
           "path": "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 59,
-          "category": "issue_reference",
-          "term": "issue_or_pr_reference",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "deep-research",
-          "path": "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 62,
-          "category": "history_term",
-          "term": "legacy",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "deep-research",
-          "path": "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 66,
-          "category": "issue_reference",
-          "term": "issue_or_pr_reference",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "deep-research",
-          "path": "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 69,
-          "category": "history_term",
-          "term": "legacy",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "deep-research",
-          "path": "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 100,
+          "line": 75,
           "category": "issue_reference",
           "term": "issue_or_pr_reference",
           "source_reason": "retained_runtime_marker",
@@ -47439,7 +47295,7 @@
           "source_path": "academic-paper/references/revision_patch_protocol.md",
           "output_path": "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
           "transform_rule": "text_copy_with_dependency_rewrite",
-          "sha256": "22f1e1d4e1a0a441a430dbd8e55ea83599593d332ceb964b6a856f20301eea81"
+          "sha256": "c0cd8ddbcc0dc7b425fd1afd73fd7d342904d0c49915a0f6f7c3ba9232a75041"
         },
         {
           "group": "sr-screener",
@@ -50354,43 +50210,7 @@
         {
           "group": "sr-screener",
           "path": "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 59,
-          "category": "issue_reference",
-          "term": "issue_or_pr_reference",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "sr-screener",
-          "path": "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 62,
-          "category": "history_term",
-          "term": "legacy",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "sr-screener",
-          "path": "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 66,
-          "category": "issue_reference",
-          "term": "issue_or_pr_reference",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "sr-screener",
-          "path": "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 69,
-          "category": "history_term",
-          "term": "legacy",
-          "source_reason": "retained_runtime_marker",
-          "blocking": false
-        },
-        {
-          "group": "sr-screener",
-          "path": "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-          "line": 100,
+          "line": 75,
           "category": "issue_reference",
           "term": "issue_or_pr_reference",
           "source_reason": "retained_runtime_marker",
@@ -58077,7 +57897,7 @@
       "source_path": "academic-paper/references/revision_patch_protocol.md",
       "output_path": "academic-paper-reviewer/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
       "transform_rule": "text_copy_with_dependency_rewrite",
-      "sha256": "22f1e1d4e1a0a441a430dbd8e55ea83599593d332ceb964b6a856f20301eea81"
+      "sha256": "c0cd8ddbcc0dc7b425fd1afd73fd7d342904d0c49915a0f6f7c3ba9232a75041"
     },
     {
       "group": "academic-paper-reviewer",
@@ -59743,7 +59563,7 @@
       "source_path": "academic-paper/references/revision_patch_protocol.md",
       "output_path": "academic-paper/references/revision_patch_protocol.md",
       "transform_rule": "text_copy_with_dependency_rewrite",
-      "sha256": "f2628b05b9d8d0e03830746c62db0cd019724bf954708e548c63d260f4bfae01"
+      "sha256": "cce1a706f8407c9fa68a8a531e177a00afbc751cd81c298d96fb3a7cf7ca06e4"
     },
     {
       "group": "academic-paper",
@@ -60051,7 +59871,7 @@
       "source_path": "academic-paper/SKILL.md",
       "output_path": "academic-paper/SKILL.md",
       "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-      "sha256": "5912094907444c5eaff7fcb57fb34406194d49d21456384e092ed76a966e67fd"
+      "sha256": "ba2eb9f378c15f75b7a95e4dfd8325b6fc168ffbaf564983d16d694ce6324252"
     },
     {
       "group": "academic-paper",
@@ -60807,7 +60627,7 @@
       "source_path": "academic-paper/references/revision_patch_protocol.md",
       "output_path": "academic-pipeline/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
       "transform_rule": "text_copy_with_dependency_rewrite",
-      "sha256": "22f1e1d4e1a0a441a430dbd8e55ea83599593d332ceb964b6a856f20301eea81"
+      "sha256": "c0cd8ddbcc0dc7b425fd1afd73fd7d342904d0c49915a0f6f7c3ba9232a75041"
     },
     {
       "group": "academic-pipeline",
@@ -61311,7 +61131,7 @@
       "source_path": "academic-pipeline/SKILL.md",
       "output_path": "academic-pipeline/SKILL.md",
       "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-      "sha256": "16c5206a204a5fecf26beca5f849ea1b0ecaea798a66ecf24dc9314506712ef1"
+      "sha256": "424396888eb6c3f6486a7bccd7e780238b460a086a69447885a66b33427ce248"
     },
     {
       "group": "academic-pipeline",
@@ -61325,7 +61145,7 @@
       "source_path": "generated:anchor-replacement-report",
       "output_path": "anchor-replacement-report.md",
       "transform_rule": "anchor_replacement_human_report",
-      "sha256": "ef09fdcf81c1f230e6914a4bf7d0b51efb4c618be5d2afce88fb1c5c7a68a354"
+      "sha256": "0d5778cad54fe31327c874f526705bea1ecca950022cbee5e613a0007184dbe1"
     },
     {
       "group": "deep-research",
@@ -62130,7 +61950,7 @@
       "source_path": "academic-paper/references/revision_patch_protocol.md",
       "output_path": "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
       "transform_rule": "text_copy_with_dependency_rewrite",
-      "sha256": "22f1e1d4e1a0a441a430dbd8e55ea83599593d332ceb964b6a856f20301eea81"
+      "sha256": "c0cd8ddbcc0dc7b425fd1afd73fd7d342904d0c49915a0f6f7c3ba9232a75041"
     },
     {
       "group": "deep-research",
@@ -63453,7 +63273,7 @@
       "source_path": "academic-paper/references/revision_patch_protocol.md",
       "output_path": "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
       "transform_rule": "text_copy_with_dependency_rewrite",
-      "sha256": "22f1e1d4e1a0a441a430dbd8e55ea83599593d332ceb964b6a856f20301eea81"
+      "sha256": "c0cd8ddbcc0dc7b425fd1afd73fd7d342904d0c49915a0f6f7c3ba9232a75041"
     },
     {
       "group": "sr-screener",
@@ -79147,43 +78967,7 @@
     {
       "group": "academic-paper-reviewer",
       "path": "academic-paper-reviewer/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 59,
-      "category": "issue_reference",
-      "term": "issue_or_pr_reference",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "academic-paper-reviewer",
-      "path": "academic-paper-reviewer/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 62,
-      "category": "history_term",
-      "term": "legacy",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "academic-paper-reviewer",
-      "path": "academic-paper-reviewer/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 66,
-      "category": "issue_reference",
-      "term": "issue_or_pr_reference",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "academic-paper-reviewer",
-      "path": "academic-paper-reviewer/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 69,
-      "category": "history_term",
-      "term": "legacy",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "academic-paper-reviewer",
-      "path": "academic-paper-reviewer/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 100,
+      "line": 75,
       "category": "issue_reference",
       "term": "issue_or_pr_reference",
       "source_reason": "retained_runtime_marker",
@@ -93430,43 +93214,7 @@
     {
       "group": "academic-paper",
       "path": "academic-paper/references/revision_patch_protocol.md",
-      "line": 59,
-      "category": "issue_reference",
-      "term": "issue_or_pr_reference",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "academic-paper",
-      "path": "academic-paper/references/revision_patch_protocol.md",
-      "line": 62,
-      "category": "history_term",
-      "term": "legacy",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "academic-paper",
-      "path": "academic-paper/references/revision_patch_protocol.md",
-      "line": 66,
-      "category": "issue_reference",
-      "term": "issue_or_pr_reference",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "academic-paper",
-      "path": "academic-paper/references/revision_patch_protocol.md",
-      "line": 69,
-      "category": "history_term",
-      "term": "legacy",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "academic-paper",
-      "path": "academic-paper/references/revision_patch_protocol.md",
-      "line": 100,
+      "line": 75,
       "category": "issue_reference",
       "term": "issue_or_pr_reference",
       "source_reason": "retained_runtime_marker",
@@ -101071,43 +100819,7 @@
     {
       "group": "academic-pipeline",
       "path": "academic-pipeline/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 59,
-      "category": "issue_reference",
-      "term": "issue_or_pr_reference",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "academic-pipeline",
-      "path": "academic-pipeline/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 62,
-      "category": "history_term",
-      "term": "legacy",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "academic-pipeline",
-      "path": "academic-pipeline/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 66,
-      "category": "issue_reference",
-      "term": "issue_or_pr_reference",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "academic-pipeline",
-      "path": "academic-pipeline/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 69,
-      "category": "history_term",
-      "term": "legacy",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "academic-pipeline",
-      "path": "academic-pipeline/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 100,
+      "line": 75,
       "category": "issue_reference",
       "term": "issue_or_pr_reference",
       "source_reason": "retained_runtime_marker",
@@ -108757,43 +108469,7 @@
     {
       "group": "deep-research",
       "path": "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 59,
-      "category": "issue_reference",
-      "term": "issue_or_pr_reference",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "deep-research",
-      "path": "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 62,
-      "category": "history_term",
-      "term": "legacy",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "deep-research",
-      "path": "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 66,
-      "category": "issue_reference",
-      "term": "issue_or_pr_reference",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "deep-research",
-      "path": "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 69,
-      "category": "history_term",
-      "term": "legacy",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "deep-research",
-      "path": "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 100,
+      "line": 75,
       "category": "issue_reference",
       "term": "issue_or_pr_reference",
       "source_reason": "retained_runtime_marker",
@@ -117082,43 +116758,7 @@
     {
       "group": "sr-screener",
       "path": "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 59,
-      "category": "issue_reference",
-      "term": "issue_or_pr_reference",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "sr-screener",
-      "path": "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 62,
-      "category": "history_term",
-      "term": "legacy",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "sr-screener",
-      "path": "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 66,
-      "category": "issue_reference",
-      "term": "issue_or_pr_reference",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "sr-screener",
-      "path": "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 69,
-      "category": "history_term",
-      "term": "legacy",
-      "source_reason": "retained_runtime_marker",
-      "blocking": false
-    },
-    {
-      "group": "sr-screener",
-      "path": "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
-      "line": 100,
+      "line": 75,
       "category": "issue_reference",
       "term": "issue_or_pr_reference",
       "source_reason": "retained_runtime_marker",
@@ -124953,7 +124593,7 @@
           "work/annotation-intake/"
         ],
         "replacement_shape": "patch_protocol_block",
-        "replacement_body_sha256": "8d3f6e26c07ef3bab2a812b5baf63ba52296c65ef13b45b4edfb6bfc60b34c58",
+        "replacement_body_sha256": "50a45a0c74453c4651567ec1fafcf89cf2647d0f1236abe587c64a217fbe1218",
         "matched": true,
         "replacement_mode": "replace",
         "replaced": true,
@@ -124964,8 +124604,8 @@
           "deep-research/references/cross-skill/academic-paper/references/revision_patch_protocol.md",
           "sr-screener/references/cross-skill/academic-paper/references/revision_patch_protocol.md"
         ],
-        "before_sha256": "9c256f788cf8721fb23c75fa401b112d34d88e50892d9bcfcfb12ae7b3386da3",
-        "after_sha256": "055521bb815e38dc48c7b45c567a72c942bfc86776b0ba2026b1821440fa9d07",
+        "before_sha256": "400bf53c05091bc7a7eb5f1b68670fccc1fd386acd11c1310fa0b64ced1d886b",
+        "after_sha256": "00087fd25b6d353553bbbab61cdcdc44f5aa749394ec48cbab60162b243c9e3a",
         "diagnostics": []
       },
       {

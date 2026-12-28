@@ -1,0 +1,34 @@
+[
+  {
+    "hidden": "runtime",
+    "reason": "runtime_missing"
+  },
+  {
+    "hidden": "model",
+    "reason": "model_missing"
+  },
+  {
+    "hidden": "index",
+    "reason": "index_missing"
+  },
+  {
+    "label": "english",
+    "dimensions": 384,
+    "max_abs_diff": 0
+  },
+  {
+    "label": "special",
+    "dimensions": 384,
+    "max_abs_diff": 0
+  },
+  {
+    "label": "long",
+    "dimensions": 384,
+    "max_abs_diff": 0
+  },
+  {
+    "label": "mixed",
+    "dimensions": 384,
+    "max_abs_diff": 0
+  }
+]

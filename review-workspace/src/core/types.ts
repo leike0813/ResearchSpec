@@ -1,3 +1,50 @@
+import type {
+  ArrowMark,
+  CalloutMark,
+  EllipseMark,
+  FreehandMark,
+  HighlighterMark,
+  ImageMark,
+  ImageMarkColor,
+  ImageMarkGroup,
+  ImageMarkIntent,
+  ImageMarkLineStyle,
+  ImageMarkPrimitive,
+  ImageMarkPrimitiveKind,
+  ImageMarkStrokeWidth,
+  ImageMarkStyle,
+  LineMark,
+  NormalizedPoint,
+  PointMark,
+  PolygonMark,
+  RectangleMark,
+} from "../../../src/review-workspace/image-mark-contract.js";
+import type { PdfDocument } from "../../../src/review-workspace/pdf-contract.js";
+import type { Assessment, ReviewRound } from "../../../src/review-workspace/round-contract.js";
+
+export type {
+  ArrowMark,
+  CalloutMark,
+  EllipseMark,
+  FreehandMark,
+  HighlighterMark,
+  ImageMark,
+  ImageMarkColor,
+  ImageMarkGroup,
+  ImageMarkIntent,
+  ImageMarkLineStyle,
+  ImageMarkPrimitive,
+  ImageMarkPrimitiveKind,
+  ImageMarkStrokeWidth,
+  ImageMarkStyle,
+  LineMark,
+  NormalizedPoint,
+  PointMark,
+  PolygonMark,
+  RectangleMark,
+};
+export type { PdfDocument, PdfPage, PdfWord } from "../../../src/review-workspace/pdf-contract.js";
+
 export type ReviewAdapter = "annotation-intake" | "paper-humanizer" | "review-response";
 export type ReviewFormat = "markdown" | "quarto" | "latex" | "latex-project" | "plain" | "qmd" | "html" | "docx" | "pdf";
 export type BlockKind =
@@ -40,6 +87,7 @@ export interface ReviewBlock {
   resource_id: string | null;
   note: string | null;
   flow?: number;
+  list_item?: true;
   table?: TableCoords;
   display?: boolean;
   mathml?: string;
@@ -99,6 +147,8 @@ export interface BilingualRow {
 
 export interface ReviewWorkspaceV2 {
   schema_version: "2";
+  manuscript?: { origin: "spec" | "standalone"; manuscript_id: string };
+  round?: ReviewRound;
   workspace_id: string;
   snapshot_id: string;
   adapter: ReviewAdapter;
@@ -111,6 +161,7 @@ export interface ReviewWorkspaceV2 {
   };
   document: {
     blocks: ReviewBlock[];
+    pdf?: PdfDocument;
     item_locations?: ItemLocation[];
     comparison?: {
       base_path: string;
@@ -132,17 +183,6 @@ export interface ReviewWorkspaceV2 {
     handoff_instruction: string;
   };
 }
-
-export interface NormalizedPoint {
-  x: number;
-  y: number;
-}
-
-export type ImageMark =
-  | { kind: "point"; x: number; y: number }
-  | { kind: "rectangle"; x: number; y: number; width: number; height: number }
-  | { kind: "arrow"; from: NormalizedPoint; to: NormalizedPoint }
-  | { kind: "freehand"; points: NormalizedPoint[] };
 
 export interface TextAnchor {
   kind: "text";
@@ -203,6 +243,7 @@ export interface ReviewResultV2 {
   export_revision: number;
   decisions: ItemDecisionExport[];
   comments: UserComment[];
+  assessments?: Assessment[];
   overall_note: string;
   exported_at: string;
 }
@@ -213,15 +254,24 @@ export interface EditorDraftSnapshot {
   body: string;
 }
 
-export interface V2PersistedDraft {
-  workspace_id: string;
-  snapshot_id: string;
-  export_revision: number;
+export interface DraftContent {
+  comment_seq: number;
+  assessments?: Record<string, Assessment>;
+  last_submitted_assessments?: Record<string, Assessment>;
+  position?: { block: string; before: boolean; offset: number; viewport: number };
   overall_note: string;
   decisions: Record<string, ItemDecisionDraft>;
   comments: UserComment[];
   editor: EditorDraftSnapshot | null;
-  saved_at?: string;
+}
+
+export interface DraftState {
+  draft_revision: number;
+  export_revision: number;
+  save_id?: string;
+  draft?: DraftContent;
+  submission?: { submission_id: string; exported_at: string };
+  confirmed: boolean;
 }
 
 /* Revision Master v1 Contract Types */
@@ -358,7 +408,21 @@ export interface ReviewSessionReceipt {
   cursor: number;
 }
 
+export interface EditionLabel { edition_id: string; ordinal: number }
+export interface EditionView extends EditionLabel {
+  blocks: ReviewBlock[];
+  images: Record<string, string>;
+  sides: { role: string; language: string; offset: number }[];
+  pages: { image_id: string; number: number }[];
+}
+
 export interface ReviewSessionBridge {
+  draft?: {
+    (payload: unknown): Promise<DraftState>;
+    (payload: unknown, commit: true): Promise<ReviewSessionReceipt>;
+  };
+  history(id: undefined, signal: AbortSignal): Promise<EditionLabel[]>;
+  history(id: string, signal: AbortSignal): Promise<EditionView>;
   uuid(): string;
   discuss?(message: unknown, signal: AbortSignal): Promise<unknown>;
   workspace: unknown;

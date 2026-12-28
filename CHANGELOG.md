@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2
+
+- Upgraded the generic review workspace image annotator into a full-viewport studio with cursor-anchored zoom and pan, minimap, rotation, nine primitive shapes, flat composite groups and inline figure overlays; legacy four-shape v2 results remain readable.
+- Generic v2 submissions containing image annotations now derive a read-only Agent visual evidence pack (manifest, summary, overview visuals and per-comment ROI crops) beside `result.json`, with offline generation via `--image-evidence`.
+- Added frozen-page PDF review with original pages, text layer, page navigation, zoom and region annotations, keeping page evidence stable across selection, scrolling, search and discussion.
+- Added multi-edition review: project-scoped manuscript identity across revisions and formats, retained editions and submissions, prior-feedback excerpts for link holders, read-only edition comparison, and per-issue tracking across rounds.
+- Added opt-in draft continuity across devices, scoped revision requests from review discussion, and opt-in trusted-LAN discussion with a host-only coordinator channel.
+- Added academic, Chinese-thesis and comfortable typography presets with a bundled Noto Serif SC fallback, searchable outline, bookmarks, figure and citation navigation, and position-aligned annotation rails with a private browser checklist.
+- Improved offline and hybrid Procedure discovery for mixed-language and colloquial Chinese requests, added a read-only discovery evaluation runner with paired development and holdout cases, and reused private local inference workers with precompiled registry YAML.
+
 ## 0.2.1
 
 - **BREAKING** First explicit Zotero setup on a supported platform now requires network access when no reusable installation exists. Only the current platform's bridge binary is downloaded and verified by size and SHA-256; failed acquisition stops the command and preserves the previous configuration.

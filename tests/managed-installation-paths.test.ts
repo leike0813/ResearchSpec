@@ -283,6 +283,17 @@ void test("documented hosts receive mode-correct project entries and all other h
     for (const tool of TOOLS) for (const delivery of ["skills", "commands", "both"] as const) {
       const plan = await planToolDelivery({ projectRoot: root, toolIds: [tool.id], delivery, existingInstallations: [], force: false });
       const entry = plan.installations.find((item) => item.source.kind === "project-entry");
+      const hints = plan.diagnostics.filter((item) => item.code === "navigate_command_only");
+      const command = plan.installations.find((item) => item.source.kind === "command");
+      const skill = plan.installations.some((item) => item.source.kind === "companion-skill");
+      if (command && !entry && !skill) {
+        assert.equal(hints.length, 1, `${tool.id}/${delivery}`);
+        assert.equal(hints[0].blocking, false);
+        assert.equal(hints[0].path, command.target.path);
+        assert.deepEqual(hints[0].details, { tool_id: tool.id, delivery });
+      } else {
+        assert.equal(hints.length, 0, `${tool.id}/${delivery}`);
+      }
       if (tool.entry.mechanism === "discovery") {
         assert.equal(entry, undefined, `${tool.id}/${delivery}`);
         continue;

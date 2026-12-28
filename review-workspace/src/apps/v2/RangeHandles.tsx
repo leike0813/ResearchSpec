@@ -4,11 +4,12 @@ import { caretRectForEndpoint, flowPointFromClient, rangeForTextAnchor, setCssHi
 import { useV2Store } from "./store";
 
 interface RangeHandlesProps {
+  multiParagraph: boolean;
   getBlockWrap(blockId: string): HTMLElement | null;
   scrollContainer: HTMLElement | null;
 }
 
-export function RangeHandles({ getBlockWrap, scrollContainer }: RangeHandlesProps) {
+export function RangeHandles({ getBlockWrap, scrollContainer, multiParagraph }: RangeHandlesProps) {
   const composer = useV2Store((s) => s.composer);
   const workspace = useV2Store((s) => s.workspace);
   const indexes = useV2Store((s) => s.indexes);
@@ -28,6 +29,10 @@ export function RangeHandles({ getBlockWrap, scrollContainer }: RangeHandlesProp
     try {
       const range = rangeForTextAnchor(getBlockWrap, indexes.blockMap, anchor);
       setCssHighlightRange("review-range", range);
+      if (multiParagraph) {
+        setRects(null);
+        return;
+      }
       const startRect = caretRectForEndpoint(getBlockWrap, indexes.blockMap, anchor.block_id, anchor.start, false);
       const endRect = caretRectForEndpoint(
         getBlockWrap,
@@ -41,7 +46,7 @@ export function RangeHandles({ getBlockWrap, scrollContainer }: RangeHandlesProp
     } catch {
       setRects(null);
     }
-  }, [anchor, indexes, getBlockWrap]);
+  }, [anchor, indexes, getBlockWrap, multiParagraph]);
 
   useEffect(() => {
     syncGeometry();
@@ -124,7 +129,7 @@ export function RangeHandles({ getBlockWrap, scrollContainer }: RangeHandlesProp
     if (next) setComposerAnchor(next, false);
   };
 
-  if (!anchor || !workspace || !indexes || !rects) {
+  if (!anchor || multiParagraph || !workspace || !indexes || !rects) {
     return <div id="range-handles" className="range-handles" hidden />;
   }
 

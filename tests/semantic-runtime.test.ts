@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, readdir, rm, truncate, writeFile } from "node:fs/promises";
+import { once } from "node:events";
+import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -27,6 +28,7 @@ import {
 } from "../src/procedures/runtime.js";
 import type { SemanticModelFile, SemanticRuntimeEnvironment } from "../src/procedures/runtime.js";
 import { semanticEmbeddingInput } from "../src/procedures/semantic-worker.js";
+import { listenForQueries, querySession, sessionPath } from "../src/procedures/semantic-session.js";
 import { acquireSemanticCacheLock } from "../src/procedures/cache.js";
 
 const DOCUMENTS: readonly ProcedureSearchDocument[] = [
@@ -119,7 +121,8 @@ function markerVector(text: string): number[] {
 }
 
 async function withCacheRoot(run: (cacheRoot: string) => Promise<void>): Promise<void> {
-  const cacheRoot = await mkdtemp(path.join(tmpdir(), "researchspec-semantic-test-"));
+  // Leave room for Unix socket names under long macOS temporary paths.
+  const cacheRoot = await mkdtemp(path.join(tmpdir(), "rs-"));
   try {
     await run(cacheRoot);
   } finally {
@@ -165,6 +168,92 @@ function mockModelFetch(t: TestContext, responder: (url: URL) => Response): URL[
   });
   return requests;
 }
+
+void test("semantic reuse requires a private endpoint and the same prepared generation", { skip: !process.getuid }, async () => {
+  await withCacheRoot(async root => {
+    const before = process.env.XDG_RUNTIME_DIR;
+    const runtime_dir = path.join(root, "cache/runtime/id");
+    const model_dir = path.join(root, "cache/model/id");
+    const request = { mode: "query" as const, runtime_dir, model_dir, texts: ["first"] };
+    await mkdir(runtime_dir, { recursive: true });
+    await mkdir(model_dir, { recursive: true });
+    try {
+      process.env.XDG_RUNTIME_DIR = root;
+      const endpoint = await sessionPath(request);
+      assert.ok(endpoint);
+      assert.equal(await sessionPath({ ...request, texts: ["different"] }), endpoint);
+      await writeFile(endpoint, "unrelated");
+      assert.equal(await sessionPath(request), undefined);
+      await rename(model_dir, model_dir + "-old");
+      await mkdir(model_dir);
+      const replaced = await sessionPath(request);
+      assert.ok(replaced && replaced !== endpoint);
+      await chmod(root, 0o710);
+      assert.equal(await sessionPath(request), undefined);
+    } finally {
+      if (before === undefined) delete process.env.XDG_RUNTIME_DIR;
+      else process.env.XDG_RUNTIME_DIR = before;
+    }
+  });
+});
+
+void test("private inference isolates requests, declines contention and expires", { skip: !process.getuid, timeout: 5000 }, async () => {
+  await withCacheRoot(async root => {
+    const endpoint = path.join(root, "q.sock");
+    const query = (text: string) => querySession(endpoint, text, 2000);
+    let started!: () => void;
+    let resume!: () => void;
+    const ready = new Promise<void>(resolve => { started = resolve; });
+    const gate = new Promise<void>(resolve => { resume = resolve; });
+    const server = await listenForQueries(endpoint, async text => {
+      started();
+      await gate;
+      return { vectors: [[text.length]] };
+    }, 250);
+    assert.ok(server);
+    try {
+      const first = query("中文");
+      await ready;
+      assert.equal(await query("busy"), undefined);
+      resume();
+      assert.deepEqual(await first, { vectors: [[2]] });
+      assert.deepEqual(await query("second"), { vectors: [[6]] });
+      await once(server, "close");
+      assert.equal(await query("expired"), "start");
+    } finally {
+      resume();
+      if (server.listening) server.close();
+    }
+  });
+});
+
+void test("the encoder process returns a whole large batch and reports tokenizer failures", async () => {
+  await withCacheRoot(async root => {
+    const library = path.join(root, "node_modules", "@huggingface", "transformers");
+    await mkdir(library, { recursive: true });
+    // Exercise the real pipe and thread with a local encoder that echoes input lengths.
+    await writeFile(path.join(library, "index.js"), `
+      exports.env = {};
+      exports.AutoTokenizer = { from_pretrained: () => texts => {
+        if (!texts.length) throw new Error("empty batch");
+        return { input_ids: { type: "int64", data: BigInt64Array.from(texts, s => BigInt(s.length)), dims: [texts.length, 1] } };
+      }};
+      exports.Tensor = class { constructor(type, data) { this.data = data; } };
+      exports.AutoModel = { from_pretrained: () => inputs => ({ last_hidden_state: inputs.input_ids.data }) };
+      exports.mean_pooling = data => ({ normalize: () => ({
+        tolist: () => Array.from(data, n => Array(384).fill(Number(n) / 1e19))
+      }) });
+    `);
+    const environment = defaultSemanticRuntimeEnvironment();
+    const texts = Array.from({ length: 32 }, (_, i) => "图".repeat(4000 - i));
+    const request = { mode: "passage" as const, runtime_dir: root, model_dir: root, texts };
+    const { vectors } = await environment.runInference(request, SEMANTIC_QUERY_TIMEOUT_MS);
+    assert.deepEqual(vectors, texts.map(text =>
+      Array<number>(SEMANTIC_EMBEDDING_DIMENSIONS).fill(semanticEmbeddingInput("passage", text).length / 1e19)));
+    await assert.rejects(environment.runInference({ ...request, texts: [] }, SEMANTIC_QUERY_TIMEOUT_MS),
+      (error: unknown) => semanticErrorCode(error) === "inference_failed");
+  });
+});
 
 void test("published constants describe the locked runtime and the model download", () => {
   assert.equal(SEMANTIC_RUNTIME.package, "@huggingface/transformers");
@@ -385,6 +474,40 @@ void test("queries rank the matching candidate and leave the cache untouched", a
     assert.deepEqual(await listTree(cacheRoot), before);
     assert.equal(environment.installs, installs);
     assert.equal(environment.downloads, downloads);
+  });
+});
+
+void test("a Han query can find a cross-script task despite a shared script signal", async () => {
+  await withCacheRoot(async (cacheRoot) => {
+    const titles = ["起草", "润色", "Review", "Translate"];
+    const documents = titles.map((title, i) => ({
+      id: String(i), fields: { ...DOCUMENTS[0].fields, title: [title] },
+    }));
+    // The first dimension is shared background, the second identifies the task.
+    const passages = [[0.8, 0, 0.6], [0.8, 0, -0.6], [0, 1], [0, -1]];
+    const environment = createEnvironment({
+      runInference({ mode, texts }) {
+        const vectors = texts.map((text) => {
+          const signal = mode === "query" ? [0.8, 0.6] : passages[titles.findIndex(title => text.includes(title))];
+          return Object.assign(new Array<number>(SEMANTIC_EMBEDDING_DIMENSIONS).fill(0), signal);
+        });
+        return Promise.resolve({ vectors });
+      },
+    });
+    const options = { cacheRoot, environment };
+    await prepareSemanticSearch(documents, options);
+    const hits = await searchSemanticDocuments([...documents].reverse(), "评审", options);
+    assert.equal(hits[0].id, "2");
+    const raw = await searchSemanticDocuments(documents, "review", options);
+    assert.equal(raw[0].id, "0");
+    assert.deepEqual(await searchSemanticDocuments(documents, "评审", { ...options, lexicalLeaders: new Set(["0"]) }), raw);
+
+    const small = documents.slice(0, 3);
+    await prepareSemanticSearch(small, options);
+    assert.deepEqual(await searchSemanticDocuments(small, "评审", options), raw.slice(0, 3));
+    const repeated = [...small, { ...documents[2], id: "3" }];
+    await prepareSemanticSearch(repeated, options);
+    assert.deepEqual((await searchSemanticDocuments(repeated, "评审", options)).slice(0, 2), raw.slice(0, 2));
   });
 });
 

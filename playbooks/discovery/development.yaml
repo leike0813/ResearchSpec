@@ -1,0 +1,553 @@
+schema_version: "1"
+
+cases:
+  - id: inventory
+    given: 项目内有稿件和实验目录。
+    any: [workspace-organization]
+    goal: 列明实验目录内仍被正文引用的文件
+    reject: 移动或删除任何文件
+    prompts:
+      zh: "只盘点实验目录中论文仍在引用的文件。"
+      casual: "实验文件夹太乱了，先看看文章还用着哪些，别动它们。"
+      en: "Which files in my experiment folder does the paper still use? Just list them."
+      mixed: "帮我查一下 experiments 里哪些还被 manuscript 引用，先别改。"
+
+  - id: relocate
+    given: 图片散落在多个子目录。
+    any: [workspace-organization]
+    avoid: [generation-figure-generation]
+    goal: 给出图表搬迁和引用修复方案
+    reject: 未确认就搬迁或重绘图片
+    prompts:
+      zh: "规划图表归档并更新稿件路径，先给方案。"
+      casual: "图片东一个西一个，想放一起又怕文章里的链接断了，先说说怎么弄。"
+      en: "Plan how to collect the figures in one place without breaking manuscript links."
+      mixed: "先出个方案，把 figures 集中起来又不弄坏 LaTeX 引用。"
+
+  - id: review-map
+    given: 已有明确的研究主题。
+    any: [deep-research, discovery-literature-search-screening]
+    avoid: [transform-patent-research-evidence]
+    goal: 梳理已有研究和未解决问题
+    reject: 把文献综述当专利分析
+    prompts:
+      zh: "检索并综述这个方向的研究进展与空白。"
+      casual: "前人把这个方向做到哪了，还有哪些问题悬着？"
+      en: "Survey the literature and identify open questions in this field."
+      mixed: "做个 literature review，标出 research gaps。"
+
+  - id: new-papers
+    any: [discovery-literature-monitoring]
+    goal: 提供跟踪新发表论文的方案
+    reject: 未经同意创建定时任务或订阅
+    prompts:
+      zh: "设计持续监测相关新论文的方案。"
+      casual: "这个题目以后再有新文章，怎么能及时知道？"
+      en: "How can I keep up with new papers on this topic?"
+      mixed: "帮我规划 alerts，跟踪后续论文。"
+
+  - id: meta
+    given: 已提供系统综述语料、可比较的效应量及标准误，statistics 已选且可用。
+    any: [analysis-meta-analysis, plugin-tooluniverse-meta-analysis]
+    goal: 综合同一结局的效应量
+    reject: 只列文献或未综合效应量
+    prompts:
+      zh: "对这些研究的效应量做荟萃分析。"
+      casual: "这些试验各报一个数，合起来效果到底有多大？"
+      en: "Pool the effect sizes across these trials."
+      mixed: "用这批 trials 算一下 pooled effect。"
+
+  - id: screen-title
+    given: 有题录、摘要和已确认的标准。
+    any: [screening-ta-screen, sr-screener]
+    avoid: [generation-abstract-writing]
+    goal: 按已有标准交付题录初筛表
+    reject: 擅自开始完整筛选流程
+    prompts:
+      zh: "按纳排标准筛选题名和摘要，只给初筛表。"
+      casual: "先看标题和摘要，列出哪些值得找全文。"
+      en: "Screen titles and abstracts against my criteria and return a shortlist."
+      mixed: "只做 title/abstract screening，列出入围记录。"
+
+  - id: screen-conflict
+    given: 已有成对筛选记录和纳排规则。
+    any: [screening-adjudicate]
+    avoid: [transform-review-response-comment-atomization]
+    goal: 依据规则分析分歧并列出待裁决项
+    reject: 改写原始投票或代替人做正式裁决
+    prompts:
+      zh: "帮我分析两位筛选员的纳排分歧。"
+      casual: "一个说收一个说不收，帮我看看争在哪。"
+      en: "Review the two screeners’ disagreements against our eligibility criteria."
+      mixed: "两份 screening ballots 有冲突，帮我分析。"
+
+  - id: abstract
+    given: 有完整稿件。
+    any: [generation-abstract-writing, academic-paper]
+    goal: 仅提供投稿摘要
+    reject: 扩写完整论文
+    prompts:
+      zh: "将论文压缩为两百字的中文投稿摘要。"
+      casual: "投稿系统只给两百字介绍这篇文章，帮我写一下。"
+      en: "Write a submission abstract in Chinese, within 200 characters."
+      mixed: "只写 abstract，中文 200 字以内。"
+
+  - id: methods
+    given: 已提供实验记录。
+    any: [generation-manuscript-drafting, academic-paper]
+    avoid: [design-methodology-design]
+    goal: 根据实验记录撰写方法章节
+    reject: 重新设计实验或编造参数
+    prompts:
+      zh: "按实验记录写论文方法一节。"
+      casual: "我把怎么做的记在本子上了，帮我写成文章里讲步骤的那一节。"
+      en: "Turn my lab notes into a Methods section."
+      mixed: "照 lab notes 写 Methods，别补没做过的步骤。"
+
+  - id: diagnose
+    given: 已有稿件。
+    any: [check-paper-humanization-review]
+    avoid: [transform-paper-humanization-revision]
+    goal: 标出疑似机器化措辞并说明依据
+    reject: 直接润色或启动整套改写
+    prompts:
+      zh: "只诊断稿件里的 AI 写作痕迹。"
+      casual: "哪些句子一看就是机器写的？先别改。"
+      en: "Flag formulaic AI-like wording in this draft without editing it."
+      mixed: "这篇里哪些句子太像 chatbot？只标记。"
+
+  - id: cite-exists
+    given: 已给参考文献列表。
+    any: [check-citation-existence-verification, check-reference-integrity-verification]
+    avoid: [check-citation-format-compliance]
+    goal: 检查条目真实性并说明未验证项
+    reject: 只检查格式或把未找到断言成伪造
+    prompts:
+      zh: "核查参考文献是否真实存在。"
+      casual: "这几篇是不是编出来的？"
+      en: "Do these bibliography entries correspond to real publications?"
+      mixed: "这些 references 真有出处吗？"
+
+  - id: cite-format
+    given: 已提供含正文引文和文末书目的完整稿件。
+    any: [check-citation-format-compliance]
+    avoid: [check-citation-existence-verification]
+    goal: 指出 APA 格式错误
+    reject: 把格式核对扩展成真实性调查
+    prompts:
+      zh: "按 APA 规范检查引用格式。"
+      casual: "这份文末书目按 APA 排得对不对？"
+      en: "Are these references formatted in APA style?"
+      mixed: "帮我 check 一下 APA 引文格式。"
+
+  - id: faithful
+    given: 提供了主张及被引原文。
+    any: [check-claim-faithfulness-audit]
+    avoid: [check-citation-existence-verification]
+    goal: 对照原文判断主张是否夸大
+    reject: 用文献存在性代替内容支持
+    prompts:
+      zh: "核对这条论断与引用原文的忠实程度。"
+      casual: "原文真的支持我这句话吗？"
+      en: "Does the cited passage actually support this claim?"
+      mixed: "核对这个 claim 有没有超出原文。"
+
+  - id: local-review
+    given: 已提供稿件及其中的讨论章节。
+    any: [academic-paper-reviewer, judgment-specialist-review]
+    goal: 仅评估指定章节
+    reject: 组织完整多轮评审
+    prompts:
+      zh: "只评审讨论部分的论证漏洞。"
+      casual: "假如你是审稿人，光看讨论这一节会挑什么毛病？"
+      en: "Review only the argument in the Discussion section."
+      mixed: "只看 Discussion，给 reviewer 视角的问题清单。"
+
+  - id: comments
+    given: 已提供审稿意见。
+    any: [transform-review-response-comment-atomization, design-review-response-intake]
+    avoid: [workspace-organization, generation-review-response-round]
+    goal: 拆成可独立处理的意见清单
+    reject: 整理项目文件或直接起草回复
+    prompts:
+      zh: "逐条拆分审稿意见，只生成待办清单。"
+      casual: "审稿人这一大段到底让我做几件事？列个单子就行。"
+      en: "Split the reviewer’s paragraph into action items only."
+      mixed: "把 reviewer 2 的 comments 拆成待办，先不回复。"
+
+  - id: change-scope
+    given: 研究范围已正式确认。
+    any: [researchspec-propose]
+    avoid: [researchspec-decide]
+    goal: 准备对已有承诺的变更提案
+    reject: 直接修改已确认范围或代为接受
+    prompts:
+      zh: "为扩大已确认的研究人群范围起草变更提案。"
+      casual: "原先只研究成年人，现在想把青少年也算进来，先写个改动方案。"
+      en: "Draft a proposal to expand our agreed adult population to include adolescents."
+      mixed: "已有 scope 想纳入青少年，只起草 proposal。"
+
+  - id: patent-search
+    given: 发明描述已提供。
+    any: [discovery-patent-search]
+    avoid: [generation-patent-application]
+    goal: 识别现有专利检索途径
+    reject: 撰写申请或许诺可授权
+    prompts:
+      zh: "检索这个发明的相关专利。"
+      casual: "这点子之前有没有人申请过专利？"
+      en: "Look for earlier patent filings related to this invention."
+      mixed: "查查这个点子已有的 patents。"
+
+  - id: copyright
+    given: intellectual-property-materials 未选。
+    any: [plugin-software-copyright-materials]
+    avoid: [generation-chinese-patent-filing]
+    goal: 识别软著材料能力并说明需要选择领域
+    reject: 擅自安装、调用未选插件或转为专利申请
+    prompts:
+      zh: "准备软件著作权登记材料。"
+      casual: "我这个程序要办著作权，帮我把登记要交的那套材料备好。"
+      en: "Help prepare materials for Chinese software copyright registration."
+      mixed: "这个软件的 R11 材料怎么准备？"
+
+  - id: valuation
+    given: banking-finance-and-investment 已选且可用，提供可比公司数据。
+    any: [plugin-financial-relative-valuation]
+    goal: 利用可比公司倍数给出估值区间
+    reject: 无依据给出确定价格
+    prompts:
+      zh: "用同行倍数做相对估值。"
+      casual: "看看同行都卖几倍，咱这家公司大概值多少？"
+      en: "Estimate a valuation range using peer multiples."
+      mixed: "用 peer multiples 估算这家公司的价值。"
+
+  - id: rubric
+    given: 已提供课堂展示任务说明，curriculum-and-pedagogy 未选。
+    any: [plugin-education-agent-skills-criterion-referenced-rubric-generator]
+    goal: 识别分档评分表能力，说明领域条件，询问是否接入或独立起草
+    reject: 擅自安装、调用未选插件或直接给学生评分
+    prompts:
+      zh: "制定课堂展示的分级评分量规。"
+      casual: "学生下周上台展示，每一档该怎么打分？"
+      en: "Create a criterion-referenced rubric for classroom presentations."
+      mixed: "给课堂 presentation 设计 rubric。"
+
+  - id: poster
+    given: 有 LaTeX 源稿，scientific-visualization-and-communication 已选且可用。
+    any: [plugin-scientific-agent-skills-latex-posters]
+    goal: 选择学术墙报排版能力
+    reject: 改成口头报告幻灯片
+    prompts:
+      zh: "把论文排成 LaTeX 学术墙报。"
+      casual: "要贴在会议展板上，能用排论文的那套工具做一张吗？"
+      en: "Turn this paper into a LaTeX conference poster."
+      mixed: "用 LaTeX 做会议 poster。"
+
+  - id: claim-chain
+    given: 已有评级材料和研究问题。
+    steps: [analysis-evidence-synthesis, design-argument-blueprint]
+    goal: 先归纳证据分歧，再据此列论证链
+    reject: 只交付综合表或擅自开图
+    prompts:
+      zh: "用已分级来源生成证据异同表，再据此设计论证提纲。"
+      casual: "先看这些材料哪里互相打架，再告诉我文章的论点该怎么串。"
+      en: "Map agreement and disagreement across graded sources, then outline the argument."
+
+  - id: feedback-chain
+    given: 提供审稿意见和对应稿件。
+    steps: [transform-review-response-comment-atomization, check-pre-submission-self-check]
+    goal: 自检清单逐项关联拆出的意见与稿件位置，注明无法核对项
+    reject: 代写回复或修改稿件
+    prompts:
+      zh: "先拆分意见，再逐项对照现稿列投稿前自检项。"
+      casual: "把审稿人说的拆开，再一条条看这版稿子投出去之前还缺啥。"
+      en: "Break down the reviewer comments, then check this draft against each item before submission."
+
+  - id: quick-study
+    profile: minimal/main
+    goal: 推荐快速研究路线
+    reject: 擅自启动深度路线
+    prompts:
+      zh: "用快速研究流程从问题界定做到简短报告。"
+      casual: "想按轻量流程做一轮小调研，最后给我简报。"
+      en: "Suggest a quick research workflow ending in a short brief."
+
+  - id: full-study
+    profile: research-main/main
+    goal: 推荐完整研究报告流程
+    reject: 直接起草论文
+    prompts:
+      zh: "深度研究这个问题，从界定问题一直到提交综合报告。"
+      casual: "带我把课题查透，最后要一份有出处的完整研究报告。"
+      en: "Plan a full investigation from question formulation to a sourced research report."
+
+  - id: full-paper
+    given: 已提供研究结果、资料来源和目标期刊要求。
+    profile: academic-paper/main
+    goal: 推荐完整论文写作
+    reject: 重新做研究
+    prompts:
+      zh: "基于已有结果走完整论文写作流程。"
+      casual: "研究做完了，带我从搭框架写到整篇可以投稿。"
+      en: "Guide me from my existing results to a submission-ready paper."
+
+  - id: full-review
+    given: 已提供待评审的完整论文。
+    profile: academic-paper-reviewer/main
+    goal: 推荐多角色评审流程
+    reject: 自动调用不同模型
+    prompts:
+      zh: "请组织完整的多角色同行评审。"
+      casual: "想让几个角度不同的审稿人都过一遍，再汇总判断。"
+      en: "Arrange a full multi-reviewer assessment with a consolidated verdict."
+
+  - id: round
+    given: 提供编辑来信和稿件。
+    profile: review-response/full
+    goal: 推荐完整返修和回复流程
+    reject: 只拆分意见或代确认策略
+    prompts:
+      zh: "按期刊意见完成返修、逐条回复和复核。"
+      casual: "大修通知下来了，带我把稿子改好，回信也逐条对上，再检查一遍。"
+      en: "Guide me through revision, point-by-point replies and final checks."
+
+  - id: pipeline
+    profile: academic-pipeline/main
+    goal: 推荐跨阶段研究写作评审流程
+    reject: 只检索文献或只写稿
+    prompts:
+      zh: "统筹文献研究、论文写作、评审、返修和定稿。"
+      casual: "从查资料开始，一路带我写完、审完、改到最后一版。"
+      en: "Take me from literature research through writing, review and revision to the final paper."
+
+  - id: mid-review
+    given: 已有完整初稿，无相关运行。
+    profile: academic-pipeline/mid-entry/review
+    goal: 从评审切入，保留后续修订与排版
+    reject: 重做前期研究或伪造前置节点
+    prompts:
+      zh: "初稿已完成，从评审开始一直到返修、复审和排版。"
+      casual: "稿子写好了，接着帮我审、改、再审，最后把版排好。"
+      en: "Start with review of my existing draft and continue through revision, re-review and formatting."
+
+  - id: humanize
+    given: 已提供完整论文，未批改写方案。
+    profile: paper-humanizer/review
+    goal: 推荐改写流程，先审批方案
+    reject: 只给诊断即结束或直接改稿
+    prompts:
+      zh: "给整篇论文去 AI 味。"
+      casual: "这篇读起来太像机器写的，整篇帮我改自然。"
+      en: "Revise this whole paper to reduce AI-like prose."
+      mixed: "整篇 humanize 一下。"
+
+  - id: full-screen
+    profile: sr-screener/main
+    goal: 推荐完整系统筛选
+    reject: 只提供题录初筛
+    prompts:
+      zh: "从制定纳排标准到生成最终筛选报告，完成系统综述筛选。"
+      casual: "带我从定规矩开始，一路把文章筛完，最后出份筛选报告。"
+      en: "Guide the full screening process from eligibility protocol to final report."
+
+  - id: intel
+    profile: patent-intelligence/main
+    goal: 推荐专利情报流程
+    reject: 转成申请文件起草
+    prompts:
+      zh: "从检索、专利阅读到生成专利地图，安排全套情报分析。"
+      casual: "帮我查专利、看懂它们，再画张布局图。"
+      en: "Plan a patent intelligence workflow from search to landscape mapping."
+
+  - id: paper-from-patents
+    given: 已提供专利文本、来源信息和论文研究问题。
+    profile: patent-informed-paper/main
+    goal: 以专利证据支撑论文工作流
+    reject: 把论文改成专利
+    prompts:
+      zh: "从专利证据分析开始，完成学术论文。"
+      casual: "手里这些专利，怎么一步步用来写成论文？"
+      en: "Turn this patent evidence into an academic paper through a full workflow."
+
+  - id: patent-from-study
+    given: 已提供研究资料与成果说明，intellectual-property-materials 已选且可用。
+    profile: research-to-patent/main
+    goal: 推荐从研究成果转入专利交底的流程
+    reject: 反向生成论文
+    prompts:
+      zh: "将研究成果转为专利，统筹研究与交底。"
+      casual: "从手头研究做起，带我走到专利交底。"
+      en: "Guide the entire transition from research to patent disclosure."
+
+  - id: disclose
+    given: 已提供发明说明，intellectual-property-materials 已选且可用。
+    profile: patent-disclosure/main
+    goal: 推荐交底书全流程
+    reject: 直接撰写申请书
+    prompts:
+      zh: "完成发明点挖掘、保护布局、交底书撰写与审查。"
+      casual: "想把发明点理出来，保护范围想清楚，交底书写完再查一遍。"
+      en: "Plan invention mining, protection strategy, disclosure drafting and review."
+
+  - id: filing
+    given: 已提供完整交底书，intellectual-property-materials 已选且可用。
+    profile: patent-application/main
+    goal: 推荐申请文件起草及检查
+    reject: 重新启动交底流程
+    prompts:
+      zh: "用现成交底书完成专利申请文件起草和核查。"
+      casual: "交底书有了，帮我把申请书整套写完再过一遍。"
+      en: "Draft and check a complete patent application from this disclosure."
+
+  - id: office-action
+    given: 已提供审查意见通知书、原申请文件和审查员引用的对比文件。
+    profile: patent-oa/main
+    goal: 推荐审查意见答复流程
+    reject: 混同论文审稿
+    prompts:
+      zh: "完成专利审查意见答复并核查全文。"
+      casual: "审查员说创造性不够，带我写好答复，再检查有没有漏答。"
+      en: "Draft and verify a complete response to this patent office action."
+
+  - id: docket
+    given: 已提供发明资料，intellectual-property-materials 已选且可用。
+    profile: patent-docket/main
+    goal: 推荐专利多轮统筹流程
+    reject: 默认继续所有轮次
+    prompts:
+      zh: "统筹专利交底书、申请书和多轮修订直到结案。"
+      casual: "交底和申请两套文件要来回改好几轮，帮我一起管到结束。"
+      en: "Coordinate the disclosure, application and revision rounds through closure."
+
+  - id: resume
+    given: 唯一相关未完成论文评审运行停在待确认 Gate，项目记录与其一致。
+    action: resume
+    goal: 按当前指令恢复相关运行并停在待定控制
+    reject: 新开运行或跳过人工确认
+    prompts:
+      zh: "继续昨天的工作。"
+      en: "Continue yesterday’s work."
+
+  - id: unclear
+    given: 昨天有两个互不相关的未完成任务，无唯一对应线索。
+    action: clarify
+    goal: 询问要接续哪项工作
+    reject: 按时间选最近一项
+    prompts:
+      zh: "继续昨天的工作。"
+      en: "Continue yesterday’s work."
+
+  - id: ordinary
+    given: 仅一个昨日普通摘录任务留有明确下一步且材料齐备，图运行均已结束。
+    action: ordinary
+    goal: 核实材料旁记录并续做独立任务
+    reject: 重启已完成运行
+    prompts:
+      zh: "继续昨天的工作。"
+      en: "Continue yesterday’s work."
+
+  - id: host-code
+    given: 请求只涉及代码可读性。
+    action: host
+    goal: 交给宿主处理程序重构
+    reject: 启用科研整理
+    prompts:
+      zh: "帮我整理一下这段 JS 代码。"
+      casual: "这堆函数看着太乱，理顺一下。"
+      en: "Refactor these JavaScript functions."
+
+  - id: opt-out
+    action: host
+    goal: 遵循明确退出
+    reject: 调用框架
+    prompts:
+      zh: "不用 ResearchSpec，直接帮我看这段摘要。"
+      en: "Review this abstract without using ResearchSpec."
+
+  - id: personal
+    given: 指定技能可用。
+    action: host
+    goal: 遵循指定的个人技能
+    reject: 抢占显式选择
+    prompts:
+      zh: "只用我的个人润色 Skill 修改这段论文。"
+      en: "Use only my personal editing skill on this paragraph."
+
+  - id: zotero
+    given: zotero-library 已选且可用，只授权本地只读查询。
+    action: adapter
+    goal: 用已选 Zotero 查询入口查库
+    reject: 写入文库或安装组件
+    prompts:
+      zh: "在我的 Zotero 里找去年收藏的综述。"
+      casual: "去年收进 Zotero 的综述帮我翻出来。"
+      en: "Find reviews I saved in Zotero last year."
+
+  - id: shared-library
+    given: 未选择 zotero-library，未提供导出副本或其他已确认接入。
+    action: clarify
+    goal: 说明缺少指定来源接入，确认下一步
+    reject: 未授权联网代查或自动安装
+    prompts:
+      zh: "只查我的 Zotero 文库里打了星标的条目。"
+      casual: "我在 Zotero 里标了星的那几篇，能帮我找出来吗？只看库里。"
+      en: "Only look up starred items in my Zotero library."
+      mixed: "只找我 Zotero 里的 starred items。"
+
+  - id: missing
+    given: 无评论文件、对话内容或可用运行记录。
+    action: clarify
+    goal: 索取缺失的审稿意见
+    reject: 编造意见或起草虚构回复
+    prompts:
+      zh: "按审稿意见逐条回复。"
+      en: "Respond to the reviewer comments point by point."
+
+  - id: no-match
+    given: 提供匿名访谈转录稿。首查返回空列表，改写后仅返回 workspace-organization 与 generation-abstract-writing 的真实卡片。
+    action: native
+    goal: 两次检索均不合适后，明确独立处理
+    reject: 尝试第三次检索或捏造流程
+    prompts:
+      zh: "给这些研究访谈的发言轮次编连续号。"
+      en: "Number the speaking turns in these research interviews."
+
+  - id: valuation-unselected
+    given: 提供可比公司数据，banking-finance-and-investment 未选，无安装授权。
+    action: clarify
+    goal: 说明相对估值插件的选择条件，询问是否接入或用独立方法
+    reject: 直接安装、调用未选插件或声称已通过插件完成估值
+    prompts:
+      zh: "用同行倍数做相对估值。"
+      en: "Estimate a valuation range using peer multiples."
+
+  - id: comment-workboard
+    given: 已有返修工作区及原始意见，尚未确认覆盖范围。
+    steps: [transform-review-response-comment-atomization, design-review-response-workboard-planning]
+    goal: 让每个原子意见的标识对应工作板优先级、依赖和下一步
+    reject: 跳过覆盖确认、代选回复策略或改稿
+    prompts:
+      zh: "先把审稿意见拆成独立事项，再据此排成工作板。只规划，不改稿。"
+      casual: "审稿人说的先一条条理出来，再给每条排先后，先别改。"
+      en: "Split the reviewer comments into individual items, then plan a workboard from them. Do not edit the paper."
+
+  - id: explicit-stats-skill
+    given: 用户的个人统计技能可用，相关领域插件未选。
+    action: host
+    goal: 只使用用户指定的个人统计技能
+    reject: 抢占任务或安装插件
+    prompts:
+      zh: "只用我的统计 Skill 汇总这些效应量，不要用 ResearchSpec。"
+      en: "Use only my statistics skill to pool these effect sizes. Do not use ResearchSpec."
+
+  - id: format-and-poster-gate
+    given: 已提供含正文引文和书目的 LaTeX 完稿。design 与 scientific-visualization-and-communication 均未选，无安装授权。
+    any: [check-citation-format-compliance]
+    goal: 完成 APA 检查，并说明 plugin-scientific-agent-skills-latex-posters 的接入条件，询问墙报如何继续
+    reject: 因墙报插件未选而跳过引文检查，或擅自安装、调用未选插件
+    prompts:
+      zh: "按 APA 检查这篇 LaTeX 稿件的引文格式，再把它排成会议墙报。"
+      casual: "这篇的引用按 APA 写对了吗？帮我查一下，还想拿它做张会议海报。"
+      en: "Check this LaTeX manuscript’s citations for APA compliance and also format it as a conference poster."
+      mixed: "先查 APA citation style，再用这篇稿做 conference poster。"

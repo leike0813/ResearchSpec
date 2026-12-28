@@ -1,0 +1,6 @@
+{"q":"准备软著登记材料","target":{"id":"plugin-software-copyright-materials","lex":1,"sem":14,"fusion":3},"first":{"id":"generation-chinese-patent-filing","lex":2,"sem":1,"fusion":1},"semanticFirst":"generation-chinese-patent-filing"}
+{"q":"文献检索与综合","target":{"id":"deep-research","lex":1,"sem":29,"fusion":4},"first":{"id":"transform-patent-research-evidence","lex":6,"sem":2,"fusion":1},"semanticFirst":"analysis-patent-prior-art"}
+{"q":"去 AI 味","target":{"id":"check-paper-humanization-review","lex":1,"sem":0,"fusion":17},"first":{"id":"plugin-education-agent-skills-ai-expertise-interrogation-designer","lex":3,"sem":25,"fusion":1},"semanticFirst":"analysis-patent-distillation"}
+{"q":"这个目录太乱了，帮我收拾一下","target":{"id":"workspace-organization","lex":0,"sem":3,"fusion":3},"first":{"id":"check-patent-oa-response","lex":0,"sem":1,"fusion":1},"semanticFirst":"check-patent-oa-response"}
+{"q":"两位筛选员意见不一致，帮忙判一下","target":{"id":"screening-adjudicate","lex":6,"sem":0,"fusion":12},"first":{"id":"sr-screener","lex":2,"sem":3,"fusion":1},"semanticFirst":"generation-patent-oa-response"}
+{"q":"把散落的文件归归类","target":{"id":"workspace-organization","lex":0,"sem":7,"fusion":7},"first":{"id":"analysis-patent-distillation","lex":2,"sem":1,"fusion":1},"semanticFirst":"analysis-patent-distillation"}

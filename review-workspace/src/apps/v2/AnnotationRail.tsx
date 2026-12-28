@@ -1,7 +1,9 @@
 import { FileText, MessageSquare, Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReviewDisposition, UserComment } from "../../core/types";
 import { AnnotationCard } from "./AnnotationCard";
+import "./rail.css";
+import { countRoundStates, ROUND_ALL_STATES, ROUND_STATE_LABEL } from "./round";
 import { useV2Store, type UnifiedReviewEntry } from "./store";
 
 interface AnnotationRailProps {
@@ -10,6 +12,9 @@ interface AnnotationRailProps {
   isForcedShown: boolean;
   cardsContainerRef: React.RefObject<HTMLDivElement | null>;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
+  isNarrow: boolean;
+  paperRef: React.RefObject<HTMLElement | null>;
+  getBlockWrap: (blockId: string) => HTMLElement | null;
   onActivateFromRail(id: string): void;
   discussion?: {
     open: boolean;
@@ -27,6 +32,9 @@ export function AnnotationRail({
   isForcedShown,
   cardsContainerRef,
   searchInputRef,
+  getBlockWrap,
+  paperRef,
+  isNarrow,
   onActivateFromRail,
   discussion,
   onCloseRail,
@@ -34,13 +42,17 @@ export function AnnotationRail({
   const workspace = useV2Store((s) => s.workspace);
   const indexes = useV2Store((s) => s.indexes);
   const decisions = useV2Store((s) => s.decisions);
+  const assessments = useV2Store((s) => s.assessments);
   const activeId = useV2Store((s) => s.activeId);
   const expandedIds = useV2Store((s) => s.expandedIds);
   const collapsedGroups = useV2Store((s) => s.collapsedGroups);
   const originFilter = useV2Store((s) => s.originFilter);
   const dispositionFilter = useV2Store((s) => s.dispositionFilter);
+  const roundStateFilter = useV2Store((s) => s.roundStateFilter);
   const cardSearch = useV2Store((s) => s.cardSearch);
   const overallNote = useV2Store((s) => s.overallNote);
+  const showComparison = useV2Store((s) => s.showComparison);
+  const onlyChangedDiffs = useV2Store((s) => s.onlyChangedDiffs);
 
   const toggleExpanded = useV2Store((s) => s.toggleExpanded);
   const toggleGroupCollapsed = useV2Store((s) => s.toggleGroupCollapsed);
@@ -49,11 +61,90 @@ export function AnnotationRail({
   const setItemDisposition = useV2Store((s) => s.setItemDisposition);
   const setItemNote = useV2Store((s) => s.setItemNote);
   const setItemProposedText = useV2Store((s) => s.setItemProposedText);
+  const setAssessment = useV2Store((s) => s.setAssessment);
+  const setAssessmentReason = useV2Store((s) => s.setAssessmentReason);
+  const revertAssessment = useV2Store((s) => s.revertAssessment);
   const openComposerForEdit = useV2Store((s) => s.openComposerForEdit);
   const removeComment = useV2Store((s) => s.removeComment);
   const setOverallNote = useV2Store((s) => s.setOverallNote);
 
   const [overallOpen, setOverallOpen] = useState(false);
+
+  const [railMode, setRailMode] = useState<"compact" | "aligned">("compact");
+  const [unlocatedOpen, setUnlocatedOpen] = useState(false);
+  const aligned = railMode === "aligned" && !isNarrow;
+  const byId = useMemo(() => new Map(shownEntries.map(e => [e.id, e])), [shownEntries]);
+  const unlocatedEntries = useMemo(() => shownEntries.filter(e => !e.location), [shownEntries]);
+  const alignedStageRef = useRef<HTMLDivElement>(null);
+  const pointed = useRef<Element[]>([]);
+
+  const point = (target: EventTarget | null) => {
+    const id = target instanceof Element ? target.closest<HTMLElement>("[data-card-id]")?.dataset.cardId : null;
+    const loc = id && byId.get(id)?.location;
+    for (const el of pointed.current) el.classList.remove("rail-pointing");
+    const block = loc && getBlockWrap(loc.blockId);
+    pointed.current = block && id ? [block, ...block.querySelectorAll(`mark[data-annotations~="${CSS.escape(id)}"]`)] : [];
+    for (const el of pointed.current) el.classList.add("rail-pointing");
+  };
+  useEffect(() => () => {
+    for (const el of pointed.current) el.classList.remove("rail-pointing");
+    pointed.current = [];
+  }, [discussion?.open, byId, aligned]);
+
+  useEffect(() => {
+    if (aligned && activeId && !byId.get(activeId)?.location) setUnlocatedOpen(true);
+  }, [aligned, activeId, byId]);
+
+  useLayoutEffect(() => {
+    const list = cardsContainerRef.current;
+    const stage = alignedStageRef.current;
+    const sheet = paperRef.current;
+    if (!aligned || discussion?.open || !list || !stage || !sheet) return;
+    const visible = new Set<HTMLElement>();
+    let frame = 0;
+    const layout = () => {
+      frame = 0;
+      const top = list.getBoundingClientRect().top;
+      const bottom = top + list.clientHeight;
+      const cards = Array.from(visible, card => {
+        const loc = byId.get(card.dataset.cardId!)?.location;
+        const wrap = loc && getBlockWrap(loc.blockId);
+        const mark = wrap?.querySelector(`mark[data-annotations~="${CSS.escape(card.dataset.cardId!)}"]`);
+        const anchor = (mark ?? wrap)?.getBoundingClientRect();
+        return { card, y: card.getBoundingClientRect().top + list.scrollTop, margin: parseFloat(card.style.marginTop) || 0,
+          desired: anchor && anchor.bottom >= top && anchor.top < bottom ? anchor.top : top };
+      }).sort((a, b) => a.y - b.y);
+      // Natural flow pushes overlapping cards down, including expanded notes.
+      let shift = 0;
+      for (const { card, y, margin, desired } of cards) {
+        const next = Math.max(0, Math.round(desired - y - shift + margin));
+        if (margin !== next) card.style.marginTop = next + "px";
+        shift += next - margin;
+      }
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(layout); };
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const card = entry.target as HTMLElement;
+        if (entry.isIntersecting) visible.add(card);
+        else visible.delete(card);
+      }
+      schedule();
+    }, { root: list, rootMargin: "180px" });
+    for (const card of stage.children) observer.observe(card);
+    const resize = new ResizeObserver(schedule);
+    resize.observe(sheet);
+    resize.observe(list);
+    resize.observe(stage);
+    const reader = sheet.parentElement;
+    reader?.addEventListener("scroll", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      resize.disconnect();
+      reader?.removeEventListener("scroll", schedule);
+    };
+  }, [aligned, discussion?.open, cardsContainerRef, paperRef, getBlockWrap, byId, showComparison, onlyChangedDiffs]);
 
   const counts = useMemo(() => {
     let agent = 0;
@@ -63,23 +154,30 @@ export function AnnotationRail({
       if (entry.origin === "agent") {
         agent += 1;
         if ((decisions[entry.id]?.disposition ?? "pending") === "pending") pending += 1;
-      } else {
+      } else if (entry.origin === "user") {
         user += 1;
       }
     }
     return { total: allEntries.length, agent, user, pending };
   }, [allEntries, decisions]);
 
+  const roundCounts = useMemo(
+    () => (workspace?.round ? countRoundStates(workspace.round, assessments) : null),
+    [workspace, assessments],
+  );
+
   const selectedTab =
-    originFilter === "user"
-      ? "mine"
-      : originFilter === "agent" && dispositionFilter === "all"
-        ? "agent"
-        : dispositionFilter === "pending" && originFilter === "all"
-          ? "pending"
-          : originFilter === "all" && dispositionFilter === "all"
-            ? "all"
-            : null;
+    originFilter === "round"
+      ? "round"
+      : originFilter === "user"
+        ? "mine"
+        : originFilter === "agent" && dispositionFilter === "all"
+          ? "agent"
+          : dispositionFilter === "pending" && originFilter === "all"
+            ? "pending"
+            : originFilter === "all" && dispositionFilter === "all"
+              ? "all"
+              : null;
 
   const grouped = useMemo(() => {
     const byKey = new Map<string, { key: string; title: string; items: UnifiedReviewEntry[] }>();
@@ -87,14 +185,19 @@ export function AnnotationRail({
       let key: string;
       let title: string;
       if (!entry.location) {
-        key = "unlocated";
-        title = "未定位到正文";
+        if (entry.origin === "round" && entry.sectionLabel) {
+          key = `round:${entry.sectionLabel}`;
+          title = entry.sectionLabel;
+        } else {
+          key = "unlocated";
+          title = "未定位到正文";
+        }
       } else if (entry.section) {
         key = entry.section;
-        title = indexes?.blockMap.get(entry.section)?.text ?? "正文";
+        title = indexes?.blockMap.get(entry.section)?.text ?? entry.sectionLabel ?? "正文";
       } else {
         key = "top";
-        title = "正文";
+        title = entry.sectionLabel || "正文";
       }
       const bucket = byKey.get(key);
       if (bucket) bucket.items.push(entry);
@@ -118,10 +221,11 @@ export function AnnotationRail({
 
   if (!workspace || !indexes) return null;
 
-  const handleTabClick = (tab: "all" | "agent" | "pending" | "mine") => {
+  const handleTabClick = (tab: "all" | "agent" | "pending" | "mine" | "round") => {
     setFilters({
-      originFilter: tab === "mine" ? "user" : tab === "agent" ? "agent" : "all",
+      originFilter: tab === "mine" ? "user" : tab === "agent" ? "agent" : tab === "round" ? "round" : "all",
       dispositionFilter: tab === "pending" ? "pending" : "all",
+      roundStateFilter: "all",
     });
   };
 
@@ -133,6 +237,30 @@ export function AnnotationRail({
       toggleExpanded(id);
     }
   };
+
+  const renderCard = (entry: UnifiedReviewEntry) => (
+    <AnnotationCard
+      key={entry.id}
+      entry={entry}
+      adapter={workspace.adapter}
+      sectionLabel={entry.section ? (indexes.blockMap.get(entry.section)?.text ?? entry.sectionLabel ?? "") : (entry.sectionLabel ?? "")}
+      sideLabel={entry.location ? sideLabelForBlock(entry.location.blockId) : ""}
+      isActive={entry.id === activeId}
+      isExpanded={Boolean(expandedIds[entry.id])}
+      decision={entry.origin === "agent" ? decisions[entry.id] : undefined}
+      onActivate={onActivateFromRail}
+      onDiscuss={discussion?.start}
+      onToggleExpand={handleToggleCardExpand}
+      onDisposition={setItemDisposition}
+      onNoteChange={setItemNote}
+      onProposedChange={setItemProposedText}
+      onEditComment={(comment: UserComment) => openComposerForEdit(comment)}
+      onDeleteComment={removeComment}
+      onAssessment={setAssessment}
+      onAssessmentReason={setAssessmentReason}
+      onRevertAssessment={revertAssessment}
+    />
+  );
 
   return (
     <>
@@ -147,6 +275,7 @@ export function AnnotationRail({
             </button>
           </div> : <div className="rs-row" style={{ gap: "6px" }}>
             <span className="rail-title">批注</span>
+            {workspace.round && <span className="badge badge-warm" id="round-version">第 {workspace.round.ordinal} 版</span>}
             <span className="badge badge-muted" id="rail-count">
               {counts.total}
             </span>
@@ -173,6 +302,39 @@ export function AnnotationRail({
         </div>
 
         {!discussion?.open && <>
+        <div className="ann-mode-row">
+          <div className="segmented" role="group" aria-label="批注栏布局">
+            <button
+              type="button"
+              className={`segmented-btn${!aligned ? " on" : ""}`}
+              aria-pressed={!aligned}
+              onClick={() => setRailMode("compact")}
+            >
+              紧凑
+            </button>
+            <button
+              type="button"
+              className={`segmented-btn${aligned ? " on" : ""}`}
+              aria-pressed={aligned}
+              disabled={isNarrow}
+              title={isNarrow ? "窄屏下使用紧凑列表" : "按正文位置对齐"}
+              onClick={() => setRailMode("aligned")}
+            >
+              对齐
+            </button>
+          </div>
+          {aligned && unlocatedEntries.length > 0 && (
+            <button
+              type="button"
+              className="unanchored-entry"
+              aria-expanded={unlocatedOpen}
+              onClick={() => setUnlocatedOpen((v) => !v)}
+            >
+              <span>未定位条目 ({unlocatedEntries.length})</span>
+              <span>{unlocatedOpen ? "收起" : "查看"}</span>
+            </button>
+          )}
+        </div>
         <div className="filter-pills" role="group" aria-label="批注来源筛选">
           <button
             type="button"
@@ -183,6 +345,17 @@ export function AnnotationRail({
           >
             全部 ({counts.total})
           </button>
+          {roundCounts && (
+            <button
+              type="button"
+              className={`filter-pill${selectedTab === "round" ? " on" : ""}`}
+              data-tab="round"
+              aria-pressed={selectedTab === "round"}
+              onClick={() => handleTabClick("round")}
+            >
+              跨轮 ({roundCounts.total})
+            </button>
+          )}
           <button
             type="button"
             className={`filter-pill${selectedTab === "agent" ? " on" : ""}`}
@@ -211,6 +384,39 @@ export function AnnotationRail({
             我的 ({counts.user})
           </button>
         </div>
+
+        {workspace.round && roundCounts && (
+          <div className="round-filter-block" id="round-filters">
+            {discussion && (
+              <span className="badge badge-warm" id="round-version">第 {workspace.round.ordinal} 版</span>
+            )}
+            {roundCounts.total > 0 && (
+              <div className="filter-pills" role="group" aria-label="跨轮意见状态筛选">
+                <button
+                  type="button"
+                  className={`filter-pill${originFilter === "round" && roundStateFilter === "all" ? " on" : ""}`}
+                  data-round-state="all"
+                  aria-pressed={originFilter === "round" && roundStateFilter === "all"}
+                  onClick={() => setFilters({ originFilter: "round", roundStateFilter: "all", dispositionFilter: "all" })}
+                >
+                  全部 ({roundCounts.total})
+                </button>
+                {ROUND_ALL_STATES.map((state) => (
+                  <button
+                    key={state}
+                    type="button"
+                    className={`filter-pill${state === "withdrawn" ? " is-withdrawn" : ""}${originFilter === "round" && roundStateFilter === state ? " on" : ""}`}
+                    data-round-state={state}
+                    aria-pressed={originFilter === "round" && roundStateFilter === state}
+                    onClick={() => setFilters({ originFilter: "round", roundStateFilter: state, dispositionFilter: "all" })}
+                  >
+                    {ROUND_STATE_LABEL[state]} ({roundCounts[state]})
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="ann-filter-row" id="filters">
           <div className="search-wrap">
@@ -244,7 +450,7 @@ export function AnnotationRail({
             className="select-compact"
             id="disposition-filter"
             aria-label="按 Agent 处理状态筛选"
-            disabled={originFilter === "user"}
+            disabled={originFilter === "user" || originFilter === "round"}
             value={dispositionFilter}
             onChange={(event) => setFilters({ dispositionFilter: event.target.value as "all" | ReviewDisposition })}
           >
@@ -280,8 +486,17 @@ export function AnnotationRail({
         </p>
       )}
 
-      <div ref={cardsContainerRef} className="ann-list" id="cards" hidden={discussion?.open}>
-        {grouped.length === 0 ? (
+      <div
+        ref={cardsContainerRef}
+        className={`ann-list ${aligned ? "is-aligned" : "is-compact"}`}
+        id="cards"
+        hidden={discussion?.open}
+        onPointerOver={event => point(event.target)}
+        onPointerLeave={() => point(document.activeElement)}
+        onFocus={event => point(event.target)}
+        onBlur={event => point(event.relatedTarget)}
+      >
+        {shownEntries.length === 0 ? (
           <div className="empty-state">
             <div className="empty-state-icon">
               {counts.total > 0 ? <Search size={18} /> : <MessageSquare size={18} />}
@@ -300,6 +515,17 @@ export function AnnotationRail({
               </>
             )}
           </div>
+        ) : aligned ? (
+          <>
+            {unlocatedEntries.length > 0 && unlocatedOpen && (
+              <section className="ann-unlocated" aria-label="未定位批注">
+                <div className="ann-unlocated-items">{unlocatedEntries.map(renderCard)}</div>
+              </section>
+            )}
+            <div ref={alignedStageRef} className="ann-aligned-stage">
+              {shownEntries.filter(entry => entry.location).map(renderCard)}
+            </div>
+          </>
         ) : (
           grouped.map((group) => (
             <details
@@ -315,26 +541,7 @@ export function AnnotationRail({
                 <span className="badge badge-muted">{group.items.length}</span>
               </summary>
               <div className="ann-group-items">
-                {group.items.map((entry) => (
-                  <AnnotationCard
-                    key={entry.id}
-                    entry={entry}
-                    adapter={workspace.adapter}
-                    sectionLabel={entry.section ? (indexes.blockMap.get(entry.section)?.text ?? "") : ""}
-                    sideLabel={entry.location ? sideLabelForBlock(entry.location.blockId) : ""}
-                    isActive={entry.id === activeId}
-                    isExpanded={Boolean(expandedIds[entry.id])}
-                    decision={entry.origin === "agent" ? decisions[entry.id] : undefined}
-                    onActivate={onActivateFromRail}
-                    onDiscuss={discussion?.start}
-                    onToggleExpand={handleToggleCardExpand}
-                    onDisposition={setItemDisposition}
-                    onNoteChange={setItemNote}
-                    onProposedChange={setItemProposedText}
-                    onEditComment={(comment: UserComment) => openComposerForEdit(comment)}
-                    onDeleteComment={removeComment}
-                  />
-                ))}
+                {group.items.map(renderCard)}
               </div>
             </details>
           ))

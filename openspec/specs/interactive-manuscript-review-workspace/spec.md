@@ -42,7 +42,7 @@ Generic review SHALL accept only strict `review-workspace.v2` and `review-worksp
 - **THEN** the system rejects the input and leaves stored drafts and files untouched
 
 ### Requirement: Browser review is local and authority-neutral
-The browser workspace SHALL load the retained v2 JSON from its local session, or import a user-selected file when opened offline, retain editable drafts in browser-local state scoped to the workspace and snapshot identity, and export a result only after an explicit user action. It SHALL run without a model service, database, remote asset, or external network dependency and SHALL NOT mutate the manuscript, `researchspec/`, handoff, or workflow state. Exporting SHALL leave the draft editable; each later export SHALL contain the entire current review state under a later revision.
+The browser SHALL load retained v2 JSON from the session or explicit offline import, keep editable local drafts by workspace and snapshot, and sync only under separate task consent. It SHALL require no model service, database, remote assets or external network and never mutate manuscripts, researchspec/, handoffs or workflow state. Explicit export alone SHALL submit a complete review, keep drafts editable and increase revision on later exports.
 
 #### Scenario: Reviewer changes a draft
 - **WHEN** a reviewer edits or deletes a user comment or changes an Agent-item disposition
@@ -63,6 +63,10 @@ The browser workspace SHALL load the retained v2 JSON from its local session, or
 #### Scenario: Browser storage is unavailable
 - **WHEN** local draft storage fails
 - **THEN** the page reports that drafts will not persist and still offers explicit result export before closure
+
+#### Scenario: 本地与主机分离
+- **WHEN** 同步草稿后继续编辑并多次显式提交
+- **THEN** 每次提交完整、修订号递增，主机暂存不改变稿件、项目状态、已提交证据或回执游标
 
 ### Requirement: Workspace renders manuscript formats safely
 The Agent SHALL prepare the v2 static review content before browser import. The browser SHALL display selectable, annotatable text for Markdown, Quarto, and LaTeX as rendered document blocks, including formulas and local images; it SHALL display unsupported or unreliable conversion regions as inert source text rather than silently omit them. The bundled Markdown renderer SHALL support common extensions and LaTeX formulas. Quarto and LaTeX rendering SHALL use tools on the user's host. Neither the workspace nor the browser SHALL execute manuscript scripts, active HTML, remote content, or embedded links as code.
@@ -121,7 +125,7 @@ The Agent SHALL retain an exact frozen copy of the relevant source files when pr
 - **THEN** the new workspace has a distinct identity and does not carry processed comments into its draft
 
 ### Requirement: Reviewer annotates visible document blocks
-The page SHALL present a document-centered layout with a contents pane, selectable document canvas, and right-hand comment pane. A reviewer SHALL be able to select text within one annotatable block and explicitly start a comment from that selection, or annotate an entire paragraph or object. Text in a table cell, footnote, bibliography entry, code block, or raw-LaTeX fallback SHALL be selectable within that block. Formulas, image objects, and citation markers SHALL support whole-object comments; an image without caption or alt text SHALL retain its asset identity and adjacent context in the export. Cross-block or mixed-object selection SHALL be declined with guidance to comment separately.
+The reader SHALL provide contents, selectable manuscript and right comment rail. Users SHALL be able to explicitly annotate whole paragraphs, formulas, images and citations or select text in a block, including cells, footnotes, bibliography, code and raw LaTeX. It SHALL preserve unlabelled image identity and nearby context, accept whole inline atoms within a flow and adjacent prose on one source and side, and guide users to split unsupported selections.
 
 #### Scenario: Reviewer selects a sentence
 - **WHEN** a reviewer selects a text range inside one paragraph and activates “Add comment”
@@ -132,8 +136,16 @@ The page SHALL present a document-centered layout with a contents pane, selectab
 - **THEN** the result retains the image identity, placeholder label, and adjacent text for Agent verification
 
 #### Scenario: Selection crosses a boundary
-- **WHEN** a selection spans two paragraphs, cells, or a paragraph and a citation marker
+- **WHEN** a selection spans different cells, source files, document sides or a standalone object and surrounding prose
 - **THEN** the page does not create a combined annotation and prompts separate comments
+
+#### Scenario: 连续段落
+- **WHEN** 从正文段尾划至下一自然段中部，经过完整行内公式或引用
+- **THEN** 只生成一条可编辑批注，导出能重建段落边界、两端上下文和中间内容，讨论可定位相同目标
+
+#### Scenario: 篡改跨度
+- **WHEN** 引用文本碰巧相同，但范围跳过中间段落、截断原子对象或跨越不可选块
+- **THEN** 浏览器与接收端均拒绝该锚点，不截短或挪到邻段
 
 ### Requirement: Comments remain discoverable and editable
 The right pane SHALL display Agent items and user comments in document order with visible origin labels, explicit expand/collapse controls, and editing controls for user drafts. The contents pane SHALL support at least three heading levels, folding, and section filtering; document and comment navigation SHALL work in both directions. Overlapping highlights SHALL let the reviewer choose the intended comment. Filtering or folding SHALL keep comments reachable, including items without a resolved document location. Keyboard users SHALL be able to create a whole-block comment and return focus predictably after editing.
@@ -192,7 +204,7 @@ A paper-humanizer v2 workspace MAY contain a paired, frozen direct base and veri
 - **THEN** the existing one-document review and export path remains available
 
 ### Requirement: Selection tools follow the active annotation selection
-The page SHALL clear a pending text anchor and hide selection annotation tools when selection is cancelled, collapsed, cleared, or dismissed with Escape. Activation of the annotation tool itself SHALL preserve the valid selection long enough to create the annotation.
+The reader SHALL dismiss pending tools and anchors on cancellation, collapse, clearing or Escape, except that focus transfer to and activation of annotation or discussion controls SHALL retain the valid target through that action.
 
 #### Scenario: Reviewer cancels without annotating
 - **WHEN** a reviewer selects text and clicks blank space to cancel the selection
@@ -201,6 +213,38 @@ The page SHALL clear a pending text anchor and hide selection annotation tools w
 #### Scenario: Reviewer activates the selection tool
 - **WHEN** a reviewer selects valid text and activates its annotation tool
 - **THEN** the selected range remains available and the annotation is created normally
+
+#### Scenario: 焦点切换
+- **WHEN** 鼠标松开或键盘扩选后按 Tab，再用 Enter 激活，原生选区因焦点切换收起
+- **THEN** 只打开一个对应编辑器并保留原引用，取消后无空记录
+
+#### Scenario: 新选区取代旧选区
+- **WHEN** 快速由甲段改选乙段，或从正文拖出后在外侧松开
+- **THEN** 仅可操作最后有效范围，无效选择不沿用甲段，取消后迟到事件不复活工具栏
+
+#### Scenario: 保留在编辑草稿
+- **WHEN** 编辑中普通划选其他文字，随后显式进入重选并确认新范围
+- **THEN** 普通划选不改写草稿，重选成功保留内容，放弃重选保留原目标
+
+### Requirement: Selection action placement follows the active end
+The reader SHALL position actions by the visible moving end of the selection, keep them accessible after layout changes and avoid blocking native selection adjustment.
+
+#### Scenario: 反向跨行
+- **WHEN** 从第六行向上选到第二行，随后改变栏宽或缩放
+- **THEN** 按钮靠近第二行的实际结束点，避开工具栏与屏幕边缘，批注引用仍按文档顺序
+
+#### Scenario: 滚出视口
+- **WHEN** 选区离开阅读视口又返回，期间未取消选择
+- **THEN** 离屏时不留下悬空操作，返回后能继续对原选区操作
+
+#### Scenario: 触屏或笔调整范围
+- **WHEN** 长按后移动系统手柄，系统菜单占据选区附近
+- **THEN** 可以完成调整并使用无遮挡的操作入口，只有最终有效范围被采用
+
+#### Scenario: 字体回退后重新定位
+- **WHEN** 在缺少首选字体的电脑反向选择多行正文，保底字体就绪后换行改变
+- **THEN** 操作仍指向原范围并靠近实际端点，激活只生成一次批注，不调用 Agent
+
 ### Requirement: Substantive Revision Proactively Offers Review Choice
 
 The coordinating Agent SHALL proactively offer browser annotation and dialogue when substantive manuscript revision needs user judgment. It SHALL prepare a browser workspace only after the user selects it, reuse an applicable task preference, and simplify minor wording edits. Browser availability SHALL remain optional; review feedback SHALL retain the existing source validation and authorization boundaries.
@@ -274,7 +318,7 @@ The coordinator SHALL offer annotation or dialogue at the first substantive revi
 - **THEN** the coordinator offers browser annotation and dialogue before closing the task, even with no Agent items, and waits before preparing a browser review
 
 ### Requirement: Review project manuscript formats
-The workspace SHALL accept frozen Markdown, plain text, QMD, HTML, LaTeX files or projects, DOCX and PDF. Conversion limitations SHALL be visible to the reviewer.
+The workspace SHALL accept frozen Markdown, plain text, QMD, HTML, LaTeX files or projects, DOCX and PDF. PDF review SHALL prioritize a frozen page representation. Other inputs SHALL default to reflowable typeset content. Conversion limitations SHALL be visible to the reviewer.
 
 #### Scenario: Rendered manuscript
 - **WHEN** a document requires local conversion
@@ -370,11 +414,38 @@ The coordinator SHALL obtain a network choice once per task grant, reuse the URL
 - **THEN** the current frozen snapshot is served and stale submissions cannot overwrite it
 
 ### Requirement: Recoverable manuscript markup
-The generic reader SHALL restore unfinished browser drafts, support reselecting and dragging text boundaries in one block, and offer point, rectangle, arrow and pen marks on automatically captured local images.
+The generic reader SHALL restore unfinished browser drafts, support reselecting and dragging text boundaries in one block, and provide a full-canvas image annotation studio with inline figure overlays and point, rectangle, ellipse, polygon, arrow, line, freehand, highlighter, callout, and flat composite group marks on captured images and PDF pages.
 
 #### Scenario: Resume editing
 - **WHEN** a reviewer reloads a compact manuscript while editing a mark
 - **THEN** its draft is available only on the matching snapshot and no submission occurs
+
+#### Scenario: Composite image annotation
+- **WHEN** a reviewer appends multiple related shapes under one image comment with optional style, label, or semantic intent and submits
+- **THEN** the exported v2 result preserves every sub-mark in normalized coordinates under one comment identity
+
+#### Scenario: Canvas manipulation and read-only view transforms
+- **WHEN** a reviewer zooms around the cursor, pans, uses the minimap, peeks at the clean image, or rotates the canvas 90 degrees while marking an image
+- **THEN** marks remain crisp at any zoom level and exported coordinates stay accurately mapped to the frozen unrotated image
+
+#### Scenario: Inline document figure overlay
+- **WHEN** an embedded figure in a reflowable manuscript or a frozen PDF page has image annotations
+- **THEN** the reading view displays read-only mark overlays and a quick entry back to the image annotation studio
+
+### Requirement: Image mark contract remains backward compatible and strict
+Generic review v2 validation SHALL accept legacy four-shape marks without new fields, enforce normalized bounds and non-degenerate geometry on all extended primitives and flat groups, and keep image anchors rejected by Revision Master.
+
+#### Scenario: Legacy four-shape results remain valid
+- **WHEN** an existing v2 workspace result or draft contains minimal point, rectangle, arrow, or freehand marks without style, label, or intent fields
+- **THEN** browser and host validators accept the payload unchanged
+
+#### Scenario: Invalid geometry or nested groups are rejected
+- **WHEN** a submitted mark has out-of-bounds coordinates, a zero-area polygon, empty callout text, fewer than two group members, or a nested group
+- **THEN** validation rejects the payload before draft persistence or result publication
+
+#### Scenario: Revision Master remains text and whole only
+- **WHEN** an image anchor is supplied to a Revision Master feedback payload
+- **THEN** Revision Master validation rejects the anchor
 
 ### Requirement: Open the manuscript directly
 The generic reader SHALL open a prepared v2 session without an intermediate welcome or import screen. It SHALL show delayed loading feedback for slow loads, respect reduced motion, and retain offline v2 import.
@@ -405,3 +476,96 @@ The release and capability packages SHALL omit the generic v1 reader, its recove
 #### Scenario: Packaged workbenches
 - **WHEN** the release and its capability assets are assembled
 - **THEN** the generic manuscript reader is v2 only and the dedicated Revision Master reader remains available
+
+### Requirement: Paper typography is independent of controls
+The generic reader SHALL default reflowable manuscripts to academic typography and provide Chinese thesis styling and a comfortable reading option independently of interface themes. It SHALL preserve semantic blocks, selection, content and review state.
+
+#### Scenario: 离线混排
+- **WHEN** 断网打开含中英文、公式、脚注、表格、图题及参考文献的稿件，且首选字体缺失
+- **THEN** 实际使用项目随包提供的保底字体呈现所覆盖的文字，标点、上下标及公式可读，宽表局部滚动
+
+#### Scenario: 偏好
+- **WHEN** 在暗色界面保留白纸并切换排版，刷新后再次打开
+- **THEN** 可用时恢复本机偏好，存储失败回退学术排版，六种界面主题和导出内容不受影响
+
+### Requirement: One offline fallback family for reflowable manuscripts
+项目 SHALL 随发行包提供一套具备分发许可、覆盖中文与常用西文的推荐正文字体，用于本机缺少首选字形时离线回退。连续排版 SHALL 共用固定字体栈，不提供用户字体切换、逐稿字形加工或运行时下载。
+
+#### Scenario: 换机器后离线阅读
+- **WHEN** 电脑 A 具备首选字体，电脑 B 没有对应字体，二者打开同一冻结稿
+- **THEN** B 可在断网状态下从发行资源显示中文和西文，界面仍使用系统字，换行差异不改变锚点与导出引用
+
+#### Scenario: 更换主题及排版
+- **WHEN** 用户从传统学术切换到舒适阅读或学位论文，再变更界面主题
+- **THEN** 正文字体栈不变，不出现字体选择项，也不创建字体偏好、字形清单或外网请求
+
+#### Scenario: 保底字体未覆盖或加载失败
+- **WHEN** 文稿有罕见字形，或保底资源不可用
+- **THEN** 允许系统字体继续回退，原始文本可选择和导出，布局稳定后仍能定位原批注
+
+### Requirement: Reading views preserve the point of attention
+The reader SHALL offer paper-like continuous layout, fluid reading, full screen and review layouts, preserving a visible passage across changes in zoom, view and viewport.
+
+#### Scenario: 切换视图
+- **WHEN** 在长文中段隐藏侧栏、适宽、还原到 100% 并返回审阅
+- **THEN** 始终能看到同一段，阅读时仍能划选、批注和在有授权时讨论，不显示虚构页码
+
+#### Scenario: 窄屏
+- **WHEN** 双语或候选稿在窄屏下打开抽屉及软键盘
+- **THEN** 正文单栏按组堆叠，输入、取消和保存可达，关闭后回到原侧，不丢失未保存文字
+
+### Requirement: Long document navigation follows frozen content
+The reader SHALL support searchable text, active and folding outline, progress, bookmarks, figure and table destinations, local citation preview and jump history within the current snapshot.
+
+#### Scenario: 查引文再返回
+- **WHEN** 从搜索命中处通过鼠标或键盘打开可解析引文，前往文献并返回
+- **THEN** 预览仅展示冻结文献，恢复原命中、侧别和位置，无法解析时保留标记且不联网
+
+#### Scenario: 恢复阅读
+- **WHEN** 按图表导航、加书签、折叠章节并在不同宽度下重开同一稿件
+- **THEN** 按内容位置恢复并按需展开目标，目录和进度跟随正文，新快照不借用旧位置
+
+### Requirement: Review rail and private reading aids
+The reader SHALL offer position-aligned and compact annotation lists and a private review checklist, keeping unresolved or overlapping items reachable.
+
+#### Scenario: 密集批注
+- **WHEN** 同段有多条交叠批注且另有未定位条目
+- **THEN** 卡片不遮盖，双向定位和指向高亮可用，允许明确挑选重叠项，未定位项仅在列表呈现
+
+#### Scenario: 个人检查
+- **WHEN** 勾选逻辑、方法、数据、证据、图表、表达或投稿格式，再提交
+- **THEN** 只保存个人进度，结果不含检查清单，也不触发任何正式确认
+
+### Requirement: Frozen PDF pages preserve the original layout
+A prepared PDF SHALL open in its original page layout by default when available, with continuous pages, page navigation, actual size, fit width and fit page. The reader SHALL render only retained content and make fallback limitations visible.
+
+#### Scenario: 双栏论文
+- **WHEN** 审阅多栏、旋转页面及图表混排稿件，切换页码和缩放
+- **THEN** 字体、列、图题及页面方向与冻结件相符，搜索命中落在对应页，跳回后保持位置
+
+#### Scenario: 选择关联稿
+- **WHEN** 提供 LaTeX 和已有 PDF
+- **THEN** 仅在显式确认对应关系后允许切换，保留各自证据来源，不自动编译，不凭文件名建立映射
+
+#### Scenario: 不可用
+- **WHEN** 页面损坏、加密、资源超限、离线渲染组件缺失或准备失败
+- **THEN** 明确受影响页和原因，安全时提供已冻结文本或页图，否则报告阻塞，绝不无声缺页或运行嵌入内容
+
+#### Scenario: 同稿 PDF 与重排视图
+- **WHEN** 明确关联的 LaTeX 和 PDF 在缺字体的另一台电脑打开
+- **THEN** 两者沿用已核实的稿件引用和各自的来源。PDF 保留冻结页字形，重排正文可使用随包保底字体，不将重排位置写入页证据
+
+### Requirement: Page evidence survives review round trips
+PDF annotations SHALL retain frozen document identity, page, orientation-aware geometry and available text context. Search, discussion where enabled and exported evidence SHALL refer to the same selection.
+
+#### Scenario: 文本页
+- **WHEN** 跨行选择后改变缩放、滚动使页面卸载再返回并提交
+- **THEN** 高亮仍贴合相同文字，页码、引用、上下文及范围可在冻结稿复核，切换显示不重复批注
+
+#### Scenario: 扫描与图表
+- **WHEN** 对扫描页、图表或不可可靠定位的公式选择区域
+- **THEN** 可使用区域和图形标记批注、讨论，保留图像证据，不伪造可搜索文字或源偏移
+
+#### Scenario: 不可靠位置
+- **WHEN** 选区跨页或多列且无法确定顺序，或结果携带越界、非有限、错页坐标
+- **THEN** 不推断新目标，提示分区选择，非法证据不能提交或接收

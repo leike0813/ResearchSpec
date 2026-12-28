@@ -1,0 +1,115 @@
+{
+  "record": [
+    {
+      "label": "baseline",
+      "key": "inventory/zh",
+      "ms": 4020.3639239999998
+    },
+    {
+      "label": "baseline",
+      "key": "inventory/en",
+      "ms": 4016.261675
+    },
+    {
+      "label": "baseline",
+      "key": "inventory/casual",
+      "ms": 4159.087248000001
+    },
+    {
+      "label": "baseline",
+      "key": "relocate/mixed",
+      "ms": 3919.409786
+    },
+    {
+      "label": "baseline",
+      "key": "mid-review/zh",
+      "ms": 3992.0728039999995
+    },
+    {
+      "label": "baseline",
+      "key": "meta/casual",
+      "ms": 3811.8547670000007
+    },
+    {
+      "label": "baseline",
+      "key": "screen-conflict/casual",
+      "ms": 3950.1064909999986
+    },
+    {
+      "label": "baseline",
+      "key": "diagnose/casual",
+      "ms": 3882.2753459999985
+    },
+    {
+      "label": "cold",
+      "key": "inventory/zh",
+      "ms": 3714.8786779999973,
+      "pid": 1391126,
+      "rss_kib": 651768
+    },
+    {
+      "label": "reuse",
+      "key": "inventory/en",
+      "ms": 3269.0775319999957,
+      "pid": 1391126,
+      "rss_kib": 686236
+    },
+    {
+      "label": "reuse",
+      "key": "inventory/casual",
+      "ms": 2722.692274000001,
+      "pid": 1391126,
+      "rss_kib": 686516
+    },
+    {
+      "label": "reuse",
+      "key": "relocate/mixed",
+      "ms": 3007.4714989999993,
+      "pid": 1391126,
+      "rss_kib": 686580
+    },
+    {
+      "label": "reuse",
+      "key": "mid-review/zh",
+      "ms": 2763.7071099999957,
+      "pid": 1391126,
+      "rss_kib": 686588
+    },
+    {
+      "label": "reuse",
+      "key": "meta/casual",
+      "ms": 2980.0607210000016,
+      "pid": 1391126,
+      "rss_kib": 686604
+    },
+    {
+      "label": "reuse",
+      "key": "screen-conflict/casual",
+      "ms": 2869.3501810000016,
+      "pid": 1391126,
+      "rss_kib": 686672
+    },
+    {
+      "label": "reuse",
+      "key": "diagnose/casual",
+      "ms": 3028.531474000003,
+      "pid": 1391126,
+      "rss_kib": 686736
+    },
+    {
+      "label": "refresh",
+      "key": "inventory/en",
+      "ms": 2907.7065009999933,
+      "pid": 1391126,
+      "rss_kib": 687572
+    },
+    {
+      "label": "restart",
+      "key": "inventory/zh",
+      "ms": 3859.517017999984,
+      "pid": 1396349,
+      "rss_kib": 682840
+    }
+  ],
+  "idle_ms": 59953.00258300001
+}

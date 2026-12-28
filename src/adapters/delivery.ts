@@ -74,7 +74,15 @@ export async function planToolDelivery(input: {
         if (command) {
           for (const content of COMMAND_WRAPPER_CONTENTS) {
             const target = command.path(content.id, input.projectRoot);
-            await addPlanned(target, relativeProject(target), renderCommand(tool, content), { kind: "command", command_id: content.id }, tool.id);
+            const commandPath = relativeProject(target);
+            await addPlanned(target, commandPath, renderCommand(tool, content), { kind: "command", command_id: content.id }, tool.id);
+            if (!writesSkills && tool.entry.mechanism === "discovery") {
+              diagnostics.push({
+                severity: "warning", blocking: false, code: "navigate_command_only", path: commandPath,
+                message: `${tool.name} project rules are unverified. Invoke this Navigate command explicitly or run "researchspec update --delivery both" to add Skill discovery for all selected tools.`,
+                details: { tool_id: tool.id, delivery },
+              });
+            }
           }
         }
       }

@@ -1,3 +1,6 @@
+import { STABLE_ID, STANDALONE_MANUSCRIPT_ID } from "../../../src/core/contracts/identifiers";
+import { pdfContractErrors } from "../../../src/review-workspace/pdf-contract";
+import { assessmentErrors, reviewRoundErrors, type Assessment } from "../../../src/review-workspace/round-contract";
 import { validateFlowTextAnchor } from "./flow-anchor";
 import { isValidImageAnchor } from "./image-mark-math";
 import type {
@@ -25,7 +28,7 @@ export const DISPOSITIONS: readonly ReviewDisposition[] = ["pending", "include",
 const FORMAL_ACTIONS = ["none", "gate", "decision"] as const;
 const TARGET_KINDS = ["document", "section", "block", "quote", "locator"] as const;
 const WORKSPACE_KEYS = ["schema_version", "workspace_id", "snapshot_id", "adapter", "title", "source", "document", "assets", "items", "workflow"] as const;
-const BLOCK_KEYS = ["id", "kind", "text", "runs", "level", "source_path", "resource_id", "note", "flow", "table", "display", "mathml"] as const;
+const BLOCK_KEYS = ["id", "kind", "text", "runs", "level", "source_path", "resource_id", "note", "flow", "table", "display", "mathml", "list_item"] as const;
 const REQUIRED_BLOCK_KEYS = ["id", "kind", "text", "level", "source_path", "resource_id", "note"] as const;
 
 export const WHOLE_KINDS: ReadonlySet<string> = new Set(["formula", "image", "citation"]);
@@ -106,11 +109,26 @@ function normalizeWorkspace(value: ReviewWorkspaceV2): ReviewWorkspaceV2 {
 export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
   const errors: string[] = [];
   if (!isObject(value)) throw new Error("工作区必须是一个 JSON 对象。");
-  rejectUnknown(value, WORKSPACE_KEYS, "workspace", errors);
+  rejectUnknown(value, [...WORKSPACE_KEYS, "manuscript", "round"], "workspace", errors);
   requireKeys(value, WORKSPACE_KEYS, "workspace", errors);
+  if (value.manuscript !== undefined) {
+    if (!isObject(value.manuscript)) throw new Error("稿件引用必须是对象。");
+    rejectUnknown(value.manuscript, ["origin", "manuscript_id"], "manuscript", errors);
+    const { origin, manuscript_id: id } = value.manuscript;
+    if (typeof id !== "string" || !(origin === "spec" ? STABLE_ID.test(id) && !id.includes("..")
+      : origin === "standalone" && STANDALONE_MANUSCRIPT_ID.test(id))) errors.push("稿件来源或标识无效。");
+  }
   if (value.schema_version !== "2") errors.push('schema_version 必须为 "2"。');
   if (!isId(value.workspace_id)) errors.push("workspace_id 无效。");
   if (!isId(value.snapshot_id)) errors.push("snapshot_id 无效。");
+  if (value.round !== undefined) {
+    errors.push(...reviewRoundErrors(value.round, {
+      blocks: isObject(value.document) ? value.document.blocks : undefined,
+      hasManuscript: value.manuscript !== undefined,
+      workspaceId: typeof value.workspace_id === "string" ? value.workspace_id : undefined,
+      snapshotId: typeof value.snapshot_id === "string" ? value.snapshot_id : undefined,
+    }));
+  }
   if (typeof value.adapter !== "string" || !(ADAPTERS as readonly string[]).includes(value.adapter)) errors.push("adapter 不受支持。");
   if (!isNonEmpty(value.title)) errors.push("title 必须是非空字符串。");
 
@@ -147,11 +165,11 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
     if (!isStringArray(value.source.capture_limitations)) errors.push("source.capture_limitations 必须是字符串数组。");
   }
 
-  const blockRefs: Array<{ index: number; kind: unknown; resource_id: unknown; source_path: unknown }> = [];
+  const blockRefs: Array<{ index: number; id: unknown; kind: unknown; resource_id: unknown; source_path: unknown }> = [];
   if (!isObject(value.document) || !Array.isArray(value.document.blocks) || value.document.blocks.length === 0) {
     errors.push("document.blocks 至少需要一个块。");
   } else {
-    rejectUnknown(value.document, ["blocks", "item_locations", "comparison", "bilingual"], "document", errors);
+    rejectUnknown(value.document, ["blocks", "pdf", "item_locations", "comparison", "bilingual"], "document", errors);
     const validIndex = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
     value.document.blocks.forEach((block, index) => {
       const p = `document.blocks[${index}]`;
@@ -165,6 +183,7 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
       if (typeof block.kind !== "string" || !(BLOCK_KINDS as readonly string[]).includes(block.kind)) errors.push(`${p}.kind 不受支持。`);
       if (typeof block.text !== "string") errors.push(`${p}.text 必须是字符串。`);
       if (block.flow !== undefined && !validIndex(block.flow)) errors.push(`${p} 段落标识无效`);
+      if (block.list_item !== undefined && block.list_item !== true) errors.push(`${p} 列表标识无效`);
       if (block.table !== undefined) {
         const t = block.table;
         if (!isObject(t) || ![t.id, t.row, t.column].every(validIndex) || typeof t.header !== "boolean") {
@@ -207,7 +226,7 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
       if (block.resource_id !== null && !isId(block.resource_id)) errors.push(`${p}.resource_id 无效。`);
       if (block.kind === "image" && !block.resource_id) errors.push(`${p} 图片块必须带 resource_id。`);
       if (!isNullableString(block.note)) errors.push(`${p}.note 必须是字符串或 null。`);
-      blockRefs.push({ index, kind: block.kind, resource_id: block.resource_id ?? null, source_path: block.source_path });
+      blockRefs.push({ index, id: block.id, kind: block.kind, resource_id: block.resource_id ?? null, source_path: block.source_path });
     });
     const blockIds = value.document.blocks.map((block) => (isObject(block) ? block.id : undefined));
     if (new Set(blockIds).size !== blockIds.length) errors.push("document.blocks 存在重复 ID。");
@@ -283,11 +302,21 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
     if (!isNonEmpty(value.workflow.handoff_instruction)) errors.push("workflow.handoff_instruction 必须非空。");
   }
 
+  const doc = isObject(value.document) ? value.document : null;
+  const rawPdf = doc?.pdf;
+  const virtualImageIds = new Set<string>();
+  if (isObject(rawPdf) && Array.isArray(rawPdf.pages)) {
+    for (const page of rawPdf.pages) {
+      if (isObject(page) && typeof page.image_id === "string") virtualImageIds.add(page.image_id);
+    }
+  }
+
   const assetSet = new Set(assetIds);
   const pathSet = new Set(sourcePaths);
   for (const ref of blockRefs) {
     const p = `document.blocks[${ref.index}]`;
-    if (ref.kind === "image" && typeof ref.resource_id === "string" && !assetSet.has(ref.resource_id)) {
+    const virtualImage = ref.kind === "image" && typeof ref.id === "string" && virtualImageIds.has(ref.id);
+    if (ref.kind === "image" && typeof ref.resource_id === "string" && !assetSet.has(ref.resource_id) && !virtualImage) {
       errors.push(`${p} 引用的图片资源不存在。`);
     }
     if (typeof ref.source_path === "string" && !pathSet.has(ref.source_path)) {
@@ -302,7 +331,6 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
     });
   }
 
-  const doc = isObject(value.document) ? value.document : null;
   const displayBlocks = doc && Array.isArray(doc.blocks) ? doc.blocks : [];
   if (doc && doc.item_locations !== undefined) {
     if (!Array.isArray(doc.item_locations)) {
@@ -440,6 +468,18 @@ export function validateWorkspace(value: unknown): ReviewWorkspaceV2 {
     }
   }
 
+  if (rawPdf !== undefined) {
+    const files: unknown[] = isObject(value.source) && Array.isArray(value.source.files) ? value.source.files : [];
+    for (const issue of pdfContractErrors(rawPdf, {
+      blocks: Array.isArray(doc?.blocks) ? doc.blocks : [],
+      files,
+      source: value.source, assetIds,
+    })) {
+      const suffix = issue.path.length > 0 ? `.${issue.path.join(".")}` : "";
+      errors.push(`document.pdf${suffix} ${issue.message}`);
+    }
+  }
+
   if (errors.length > 0) throw new Error(errors.slice(0, 6).join("；"));
   return normalizeWorkspace(value as unknown as ReviewWorkspaceV2);
 }
@@ -480,33 +520,18 @@ export function makeWholeAnchor(block: ReviewBlock, snapshotId: string): WholeAn
   };
 }
 
-export function isDraftAnchorUsable(
-  anchor: unknown,
-  blocks: ReadonlyMap<string, ReviewBlock> | readonly ReviewBlock[],
-  snapshotId: string,
-): anchor is CommentAnchor {
-  if (!isObject(anchor) || anchor.snapshot_id !== snapshotId || typeof anchor.block_id !== "string") return false;
-  const blockList: readonly ReviewBlock[] = blocks instanceof Map ? Array.from(blocks.values()) : (blocks as readonly ReviewBlock[]);
-  const block = blocks instanceof Map ? blocks.get(anchor.block_id) : blockList.find((b) => b.id === anchor.block_id);
+export function isDraftAnchorUsable(anchor: unknown, workspace: ReviewWorkspaceV2): anchor is CommentAnchor {
+  if (!isObject(anchor) || typeof anchor.block_id !== "string") return false;
+  const block = workspace.document.blocks.find(b => b.id === anchor.block_id);
   if (!block) return false;
-  if (anchor.kind === "image") return isValidImageAnchor(anchor, block, snapshotId);
-  if (anchor.kind === "whole") return anchor.exact_quote === block.text;
-  if (anchor.kind !== "text") return false;
-  if (typeof anchor.start !== "number" || typeof anchor.end !== "number" || !isNonEmpty(anchor.exact_quote)) return false;
-  if (typeof anchor.prefix !== "string" || typeof anchor.suffix !== "string") return false;
-  if (anchor.end_block_id !== undefined && !isId(anchor.end_block_id)) return false;
-  return validateFlowTextAnchor(blockList, anchor as unknown as TextAnchor, snapshotId) === null;
+  const errors: string[] = [];
+  validateAnchor(anchor, "anchor", { [block.id]: block }, workspace.document.blocks, workspace.snapshot_id, workspace.document, errors);
+  return errors.length === 0;
 }
 
-export function isUsableComment(
-  comment: unknown,
-  blocks: ReadonlyMap<string, ReviewBlock> | readonly ReviewBlock[],
-  snapshotId: string,
-): comment is UserComment {
-  if (!isObject(comment) || !isId(comment.comment_id) || comment.origin !== "user" || typeof comment.body !== "string") return false;
-  if (!isObject(comment.anchor) || !isId(comment.anchor.block_id) || typeof comment.anchor.exact_quote !== "string") return false;
-  if (comment.anchor.kind === "image" || comment.anchor.kind === "text") return isDraftAnchorUsable(comment.anchor, blocks, snapshotId);
-  return comment.anchor.kind === "whole";
+export function isUsableComment(comment: unknown, workspace: ReviewWorkspaceV2): comment is UserComment {
+  return isObject(comment) && Object.keys(comment).length === 4 && isId(comment.comment_id) && comment.origin === "user" &&
+    typeof comment.body === "string" && isDraftAnchorUsable(comment.anchor, workspace);
 }
 
 export function buildResult(
@@ -516,6 +541,7 @@ export function buildResult(
     overall_note: string;
     decisions: Record<string, ItemDecisionDraft>;
     comments: UserComment[];
+    assessments?: Assessment[];
   },
   exportedAt: string,
 ): ReviewResultV2 {
@@ -528,7 +554,7 @@ export function buildResult(
       proposed_text: decision && "proposed_text" in decision ? decision.proposed_text : item.recommendation.proposed_text,
     };
   });
-  return {
+  const result: ReviewResultV2 = {
     schema_version: "2",
     workspace,
     snapshot_id: workspace.snapshot_id,
@@ -543,6 +569,8 @@ export function buildResult(
     overall_note: typeof draft.overall_note === "string" ? draft.overall_note : "",
     exported_at: exportedAt,
   };
+  if (workspace.round) result.assessments = draft.assessments ?? [];
+  return result;
 }
 
 function validateAnchor(
@@ -551,6 +579,7 @@ function validateAnchor(
   blocks: Record<string, ReviewBlock>,
   blockList: readonly ReviewBlock[],
   snapshotId: string,
+  document: ReviewWorkspaceV2["document"],
   errors: string[],
 ): void {
   if (!isObject(anchor)) {
@@ -583,7 +612,7 @@ function validateAnchor(
     return;
   }
   if (anchor.kind === "text") {
-    const flowError = validateFlowTextAnchor(blockList, anchor as unknown as TextAnchor, snapshotId);
+    const flowError = validateFlowTextAnchor(blockList, anchor as unknown as TextAnchor, snapshotId, { allowAdjacentParagraphs: true, document });
     if (flowError) errors.push(`${path} ${flowError}`);
   } else {
     if (anchor.exact_quote !== block.text) errors.push(`${path} 整体批注文本必须等于块文本。`);
@@ -596,7 +625,7 @@ function validateAnchor(
 export function validateResult(result: unknown): ReviewResultV2 {
   const errors: string[] = [];
   if (!isObject(result)) throw new Error("审阅结果必须是对象。");
-  rejectUnknown(result, ["schema_version", "workspace", "snapshot_id", "export_revision", "decisions", "comments", "overall_note", "exported_at"], "result", errors);
+  rejectUnknown(result, ["schema_version", "workspace", "snapshot_id", "export_revision", "decisions", "comments", "assessments", "overall_note", "exported_at"], "result", errors);
   requireKeys(result, ["schema_version", "workspace", "snapshot_id", "export_revision", "decisions", "comments", "overall_note", "exported_at"], "result", errors);
   if (result.schema_version !== "2") errors.push('result.schema_version 必须为 "2"。');
   if (typeof result.export_revision !== "number" || !Number.isInteger(result.export_revision) || result.export_revision < 1) {
@@ -608,6 +637,7 @@ export function validateResult(result: unknown): ReviewResultV2 {
 
   const workspace = validateWorkspace(result.workspace);
   if (result.snapshot_id !== workspace.snapshot_id) errors.push("snapshot_id 必须与工作区一致。");
+  errors.push(...assessmentErrors(result.assessments, { round: workspace.round, present: Object.hasOwn(result, "assessments") }));
 
   const expected = workspace.items.map((item) => item.item_id);
   if (!Array.isArray(result.decisions)) {
@@ -651,7 +681,7 @@ export function validateResult(result: unknown): ReviewResultV2 {
       else commentIds.push(comment.comment_id);
       if (comment.origin !== "user") errors.push(`${p}.origin 必须为 "user"。`);
       if (!isNonEmpty(comment.body)) errors.push(`${p}.body 必须是非空字符串。`);
-      validateAnchor(comment.anchor, `${p}.anchor`, blocks, workspace.document.blocks, workspace.snapshot_id, errors);
+      validateAnchor(comment.anchor, `${p}.anchor`, blocks, workspace.document.blocks, workspace.snapshot_id, workspace.document, errors);
     });
     if (new Set(commentIds).size !== commentIds.length) errors.push("comments 存在重复 comment_id。");
   }

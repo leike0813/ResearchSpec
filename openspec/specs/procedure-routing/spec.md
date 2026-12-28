@@ -204,3 +204,54 @@ Navigate SHALL 在有效工作区通过现有目录发现并独立激活内置 `
 #### Scenario: 仅刷新安装
 - **WHEN** 用户仅要求刷新受管入口或继续写作
 - **THEN** 不自动启动整理，不以能力可发现作为文件操作许可
+
+### Requirement: Bilingual offline discovery of material and deliverable tasks
+
+Offline Procedure discovery SHALL use bilingual concepts to surface matching candidates for research file inventory, relocation with link preservation and specialist deliverables without requiring internal identifiers. A mixed-language request MAY express the parts of a concept in different positions. A generic fragment alone SHALL NOT imply the whole compound.
+
+#### Scenario: Trace and reorganize research files
+
+- **WHEN** a user asks which experiment files a paper still uses or how to collect existing figures without breaking manuscript links
+- **THEN** the default offline page includes workspace organization without requiring semantic search or an Agent rewrite
+
+#### Scenario: Distinguish partial cues
+
+- **WHEN** the query only mentions producing a new figure
+- **THEN** the reference to a figure alone does not supply evidence of relocating files
+
+#### Scenario: Discover a specific output
+
+- **WHEN** a user requests a conference poster or a grading rubric in Chinese
+- **THEN** the corresponding specialist Procedure appears on the default offline page with its existing selection conditions
+
+### Requirement: Distinguish a requested action from its subject
+
+Offline and hybrid Procedure discovery SHALL use complete bilingual action cues to distinguish an operation from a topic-only match. Explicit Procedure identity SHALL retain first priority. A single shared topic or input SHALL NOT establish a complete action match.
+
+#### Scenario: Collect existing figures
+- **WHEN** a user asks to relocate existing figures while preserving manuscript links
+- **THEN** workspace organization ranks ahead of generating new figures in both modes
+
+#### Scenario: Write up existing methods
+- **WHEN** a user requests drafting the Methods section from lab notes
+- **THEN** manuscript drafting ranks ahead of designing a new methodology in both modes
+
+#### Scenario: A topic alone is insufficient
+- **WHEN** a request asks to generate a new figure or design a research method
+- **THEN** mentioning figures or methods alone does not promote file relocation or manuscript drafting as a complete action
+
+### Requirement: Colloquial Chinese action discovery
+
+Offline and hybrid Procedure retrieval SHALL recognize ordered Chinese cues for research tasks even when a cue spans multiple word segments. A word boundary introduced by the segmenter SHALL NOT alone suppress an otherwise complete Chinese action. Separate sentences SHALL NOT jointly establish such an action.
+
+#### Scenario: Request evidence checking without technical terms
+- **WHEN** a user asks whether the original source supports a particular statement
+- **THEN** the first page includes a claim faithfulness check in both modes
+
+#### Scenario: Distinguish screening from writing
+- **WHEN** a user asks which titles and abstracts merit reading the full text
+- **THEN** screening ranks ahead of abstract generation in both modes
+
+#### Scenario: Do not combine unrelated requests
+- **WHEN** separate Chinese sentences each supply only part of an operation
+- **THEN** the fragments do not jointly trigger complete-action priority

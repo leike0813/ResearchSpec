@@ -1,36 +1,34 @@
-import { getFlowGroup } from "../../../src/review-workspace/discussion-target";
-export { getFlowGroup, sameTableCell } from "../../../src/review-workspace/discussion-target";
+import {
+  buildTextAnchorSpan,
+  canSpanFlowRange,
+  checkTextAnchorSpan,
+  getFlowGroup,
+  isFlowInlineAtomic,
+  isFlowSelectableBlock,
+  isUtf16Boundary,
+  sameTableCell,
+  type ResolvedTextSpan,
+  type SpanOptions,
+  type SpanSlice,
+} from "../../../src/review-workspace/flow-span";
 import type { CommentAnchor, ReviewBlock, TextAnchor } from "./types";
 
-export interface AnchorBlockSlice {
-  blockId: string;
-  start: number;
-  end: number;
+export { getFlowGroup, isFlowInlineAtomic, sameTableCell };
+
+function toTextAnchor(span: ResolvedTextSpan, snapshotId: string): TextAnchor {
+  return {
+    kind: "text",
+    snapshot_id: snapshotId,
+    block_id: span.block_id,
+    ...(span.end_block_id !== undefined ? { end_block_id: span.end_block_id } : {}),
+    start: span.start,
+    end: span.end,
+    exact_quote: span.exact_quote,
+    prefix: span.prefix,
+    suffix: span.suffix,
+  };
 }
 
-export function isFlowInlineAtomic(block: ReviewBlock): boolean {
-  return (block.kind === "formula" && block.display !== true) || block.kind === "citation";
-}
-
-export function isFlowSelectableBlock(block: ReviewBlock): boolean {
-  if (block.kind === "image") return false;
-  if (block.kind === "formula") return block.display !== true;
-  return true;
-}
-
-export function canSpanFlowRange(group: readonly ReviewBlock[], startIdx: number, endIdx: number): boolean {
-  if (startIdx < 0 || endIdx < startIdx || endIdx >= group.length) return false;
-  for (let i = startIdx; i <= endIdx; i += 1) {
-    if (!isFlowSelectableBlock(group[i]!)) return false;
-  }
-  return true;
-}
-
-/**
- * Construct a normalized TextAnchor for either a single block or a contiguous span
- * within one shared flow group (automatically snapping inline formulas/citations
- * atomically and trimming empty boundary slices).
- */
 export function makeFlowTextAnchor(
   blocks: readonly ReviewBlock[],
   startBlockId: string,
@@ -38,182 +36,33 @@ export function makeFlowTextAnchor(
   endBlockId: string,
   rawEnd: number,
   snapshotId: string,
+  options?: SpanOptions,
 ): TextAnchor | null {
-  const group = getFlowGroup(blocks, startBlockId);
-  if (group.length === 0) return null;
-  let sIdx = group.findIndex((b) => b.id === startBlockId);
-  let eIdx = group.findIndex((b) => b.id === endBlockId);
-  if (sIdx < 0 || eIdx < 0) return null;
-
-  let start = rawStart;
-  let end = rawEnd;
-  if (sIdx > eIdx) {
-    [sIdx, eIdx] = [eIdx, sIdx];
-    [start, end] = [end, start];
-  }
-  if (!canSpanFlowRange(group, sIdx, eIdx)) return null;
-
-  // Snap atomic inline objects to full boundaries and trim zero-width edges.
-  while (sIdx < eIdx) {
-    const sb = group[sIdx]!;
-    if (isFlowInlineAtomic(sb)) {
-      if (start >= sb.text.length && start > 0) {
-        sIdx += 1;
-        start = 0;
-        continue;
-      }
-      start = 0;
-      break;
-    }
-    if (start >= sb.text.length) {
-      sIdx += 1;
-      start = 0;
-      continue;
-    }
-    start = Math.max(0, start);
-    break;
-  }
-  while (eIdx > sIdx) {
-    const eb = group[eIdx]!;
-    if (isFlowInlineAtomic(eb)) {
-      if (end <= 0) {
-        eIdx -= 1;
-        end = group[eIdx]!.text.length;
-        continue;
-      }
-      end = eb.text.length;
-      break;
-    }
-    if (end <= 0) {
-      eIdx -= 1;
-      end = group[eIdx]!.text.length;
-      continue;
-    }
-    end = Math.min(eb.text.length, end);
-    break;
-  }
-
-  const startBlock = group[sIdx]!;
-  const endBlock = group[eIdx]!;
-  if (sIdx === eIdx) {
-    if (isFlowInlineAtomic(startBlock)) {
-      start = 0;
-      end = startBlock.text.length;
-    } else {
-      start = Math.max(0, Math.min(startBlock.text.length, start));
-      end = Math.max(0, Math.min(startBlock.text.length, end));
-    }
-    if (end <= start) return null;
-    const quote = startBlock.text.slice(start, end);
-    if (!quote.trim()) return null;
-    return {
-      kind: "text",
-      snapshot_id: snapshotId,
-      block_id: startBlock.id,
-      start,
-      end,
-      exact_quote: quote,
-      prefix: startBlock.text.slice(Math.max(0, start - 24), start),
-      suffix: startBlock.text.slice(end, end + 24),
-    };
-  }
-
-  if (isFlowInlineAtomic(startBlock)) start = 0;
-  if (isFlowInlineAtomic(endBlock)) end = endBlock.text.length;
-  if (start >= startBlock.text.length || end <= 0) return null;
-
-  const middle = group.slice(sIdx + 1, eIdx).map((b) => b.text).join("");
-  const quote = startBlock.text.slice(start) + middle + endBlock.text.slice(0, end);
-  if (!quote.trim()) return null;
-
-  const beforeText = group.slice(0, sIdx).map((b) => b.text).join("") + startBlock.text.slice(0, start);
-  const afterText = endBlock.text.slice(end) + group.slice(eIdx + 1).map((b) => b.text).join("");
-  return {
-    kind: "text",
-    snapshot_id: snapshotId,
-    block_id: startBlock.id,
-    end_block_id: endBlock.id,
-    start,
-    end,
-    exact_quote: quote,
-    prefix: beforeText.slice(Math.max(0, beforeText.length - 24)),
-    suffix: afterText.slice(0, 24),
-  };
+  const span = buildTextAnchorSpan(blocks, startBlockId, rawStart, endBlockId, rawEnd, options);
+  return span ? toTextAnchor(span, snapshotId) : null;
 }
 
-export function validateFlowTextAnchor(blocks: readonly ReviewBlock[], anchor: TextAnchor, snapshotId: string): string | null {
+export function validateFlowTextAnchor(
+  blocks: readonly ReviewBlock[],
+  anchor: TextAnchor,
+  snapshotId: string,
+  options?: SpanOptions,
+): string | null {
   if (anchor.snapshot_id !== snapshotId) return "指向的冻结快照已不匹配。";
-  const startIdx = blocks.findIndex((b) => b.id === anchor.block_id);
-  const startBlock = startIdx >= 0 ? blocks[startIdx] : undefined;
-  if (!startBlock) return "指向不存在的块。";
-
-  if (!anchor.end_block_id) {
-    if (!Number.isInteger(anchor.start) || anchor.start < 0) return "start 无效。";
-    if (!Number.isInteger(anchor.end) || anchor.end < 1) return "end 无效。";
-    if (anchor.end <= anchor.start) return "选区为空。";
-    if (anchor.end > startBlock.text.length || startBlock.text.slice(anchor.start, anchor.end) !== anchor.exact_quote) {
-      return "选文与块文本不一致。";
-    }
-    if (!startBlock.text.slice(0, anchor.start).endsWith(anchor.prefix) || !startBlock.text.slice(anchor.end).startsWith(anchor.suffix)) {
-      return "选区上下文与块文本不一致。";
-    }
-    return null;
-  }
-
-  if (anchor.end_block_id === anchor.block_id) return "多块锚点起止块不能相同。";
-  const group = getFlowGroup(blocks, anchor.block_id);
-  const sIdx = group.findIndex((b) => b.id === anchor.block_id);
-  const eIdx = group.findIndex((b) => b.id === anchor.end_block_id);
-  if (sIdx < 0 || eIdx <= sIdx || startBlock.flow === undefined || !canSpanFlowRange(group, sIdx, eIdx)) {
-    return "跨块选区必须位于同一段落流内且不包含图片或块级公式。";
-  }
-  const endBlock = group[eIdx]!;
-  if (isFlowInlineAtomic(startBlock)) {
-    if (anchor.start !== 0) return "行内对象起点偏移必须为 0。";
-  } else if (!Number.isInteger(anchor.start) || anchor.start < 0 || anchor.start >= startBlock.text.length) {
-    return "start 无效。";
-  }
-  if (isFlowInlineAtomic(endBlock)) {
-    if (anchor.end !== endBlock.text.length) return "行内对象终点偏移必须覆盖完整对象。";
-  } else if (!Number.isInteger(anchor.end) || anchor.end < 1 || anchor.end > endBlock.text.length) {
-    return "end 无效。";
-  }
-
-  const middle = group.slice(sIdx + 1, eIdx).map((b) => b.text).join("");
-  const expected = startBlock.text.slice(anchor.start) + middle + endBlock.text.slice(0, anchor.end);
-  if (anchor.exact_quote !== expected) return "跨块选文与冻结正文不一致。";
-
-  const beforeText = group.slice(0, sIdx).map((b) => b.text).join("") + startBlock.text.slice(0, anchor.start);
-  const afterText = endBlock.text.slice(anchor.end) + group.slice(eIdx + 1).map((b) => b.text).join("");
-  if (!beforeText.endsWith(anchor.prefix) || !afterText.startsWith(anchor.suffix)) {
-    return "跨块选区上下文不一致。";
-  }
-  return null;
+  const checked = checkTextAnchorSpan(blocks, anchor, options);
+  return checked.ok ? null : checked.error;
 }
 
-export function expandAnchorToBlockSlices(blocks: readonly ReviewBlock[], anchor: CommentAnchor): AnchorBlockSlice[] {
-  const startIdx = blocks.findIndex((b) => b.id === anchor.block_id);
-  if (startIdx < 0) return [];
-  const startBlock = blocks[startIdx]!;
-  if (anchor.kind !== "text") {
-    return [{ blockId: startBlock.id, start: 0, end: startBlock.text.length }];
+export function expandAnchorToBlockSlices(
+  blocks: readonly ReviewBlock[],
+  anchor: CommentAnchor,
+): SpanSlice[] {
+  if (anchor.kind === "text") {
+    const checked = checkTextAnchorSpan(blocks, anchor, { allowAdjacentParagraphs: true });
+    return checked.ok ? checked.span.slices : [];
   }
-  if (!anchor.end_block_id) {
-    if (startBlock.text.slice(anchor.start, anchor.end) !== anchor.exact_quote) return [];
-    return [{ blockId: startBlock.id, start: anchor.start, end: anchor.end }];
-  }
-  const group = getFlowGroup(blocks, anchor.block_id);
-  const sIdx = group.findIndex((b) => b.id === anchor.block_id);
-  const eIdx = group.findIndex((b) => b.id === anchor.end_block_id);
-  if (sIdx < 0 || eIdx <= sIdx) return [];
-  const slices: AnchorBlockSlice[] = [];
-  for (let i = sIdx; i <= eIdx; i += 1) {
-    const blk = group[i]!;
-    const s = i === sIdx ? anchor.start : 0;
-    const e = i === eIdx ? anchor.end : blk.text.length;
-    if (e > s) slices.push({ blockId: blk.id, start: s, end: e });
-  }
-  return slices;
+  const block = blocks.find(b => b.id === anchor.block_id);
+  return block ? [{ blockId: block.id, start: 0, end: block.text.length }] : [];
 }
 
 interface FlowPosition {
@@ -232,8 +81,7 @@ function flowBoundaryStops(group: readonly ReviewBlock[]): FlowPosition[] {
       stops.push({ blockIndex: i, offset: blk.text.length });
     } else {
       for (let pos = 0; pos <= blk.text.length; pos += 1) {
-        // Avoid splitting UTF-16 surrogate pairs
-        if (pos > 0 && pos < blk.text.length && /^[\uDC00-\uDFFF]$/.test(blk.text[pos] ?? "")) continue;
+        if (!isUtf16Boundary(blk.text, pos)) continue;
         stops.push({ blockIndex: i, offset: pos });
       }
     }
