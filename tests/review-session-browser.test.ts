@@ -1053,6 +1053,12 @@ void test("draft continuity protects two independent browser profiles and recove
   }`);
   await a.until("visible()");
   await a.until("phaseLog.includes('saving') && phase()==='saved'");
+  const savedPosition = await a.send("Runtime.evaluate", {
+    expression: `window.researchspecReviewSession.draft(${JSON.stringify({ workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id })}).then(d => d.draft?.position ?? null)`,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  assert.equal((savedPosition as { block?: string } | null)?.block, "p-18", "saved reading position " + JSON.stringify(savedPosition));
   await a.evaluate("passage.querySelector('.whole').click()");
   await a.until("!!el('#body')");
   const edit = async (page: typeof a, text: string) => {
@@ -1067,7 +1073,14 @@ void test("draft continuity protects two independent browser profiles and recove
   await b.until("!!el('#draft-load')");
   await b.evaluate("el('#paper').style.setProperty('--font-manuscript','monospace');el('#draft-load').click()");
   await b.until("el('#body')?.value==='尚未提交的意见'");
-  await b.until("visible()");
+  try {
+    await b.until("visible()");
+  } catch {
+    const detail = await b.evaluate(`JSON.stringify({ scrollTop: el('#paper-scroll').scrollTop,
+      top: passage.getBoundingClientRect().top, bottom: passage.getBoundingClientRect().bottom,
+      viewTop: el('#paper-scroll').getBoundingClientRect().top, viewBottom: el('#paper-scroll').getBoundingClientRect().bottom })`);
+    assert.fail("restored reading position is not visible: " + String(detail));
+  }
   await b.until("phase()==='saved'");
   await b.evaluate(`{
     const fetchOriginal = window.fetch;
