@@ -1035,7 +1035,12 @@ void test("draft continuity protects two independent browser profiles and recove
   };
   const a = await device(1360);
   await a.until("phase()==='saved'");
-  await a.until("passage.scrollIntoView({block:'center'}), visible()");
+  await a.evaluate(`{
+    const sc = el('#paper-scroll');
+    const box = sc.getBoundingClientRect();
+    sc.scrollTop += passage.getBoundingClientRect().top - (box.top + sc.clientHeight * 0.23);
+  }`);
+  await a.until("visible()");
   await delay(550);
   await a.evaluate("passage.querySelector('.whole').click()");
   await a.until("!!el('#body')");
