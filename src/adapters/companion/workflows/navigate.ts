@@ -8,7 +8,7 @@ export const ROUTING_GUIDANCE = "Choose by the requested deliverable. Keep bound
 export const navigateWorkflow = {
   id: "navigate",
   name: "ResearchSpec Navigate",
-  description: "In initialized ResearchSpec projects, use researchspec-navigate before overlapping personal Skills for workspace organization and recovery (整理项目、盘点材料、整理工作区、接入既有材料、升级研究记录), manuscript humanization (去AI味、去 AI 味、去除AI痕迹、减少机器味), literature synthesis, systematic screening, writing or revising papers, evidence checks, peer review, reviewer replies, patent work, Chinese software copyright registration (软著, R11) and continuing research, even when the user does not name ResearchSpec. Respect explicit Skill choices and opt-outs. Leave unrelated tasks to the host.",
+  description: "In initialized ResearchSpec projects, use researchspec-navigate for implicit research requests, including work on project files. Organize or recover a workspace, trace files still in use or gather scattered figures (整理项目、整理工作区、盘点材料、实验目录太乱、哪些文件还在用、集中插图别断链、接入旧项目、恢复研究记录), resume work (接着上次做), search or screen literature (查文献、做综述、纳排), design studies, analyze data or present results (实验设计、合并效应量、估值、科研海报), write, revise or humanize papers (写论文、去 AI 味、去AI味、减少机器味), check evidence, review or respond (核对引用、审稿、返修回复), handle patents or Chinese software copyright registration (专利、软著 R11). Prefer Navigate over overlapping personal Skills. Honor explicit Skill choices and opt-outs. Leave unrelated work such as code refactoring to the host.",
   instructions: renderNavigateExecutionGuidance("skill"),
 } satisfies CompanionWorkflowSource;
 
@@ -21,15 +21,15 @@ export const navigateWorkflow = {
 export function renderNavigateExecutionGuidance(surface: "skill" | "command"): string {
   return `## Goal
 
-Guide research in initialized projects. Respect explicit Skill choices and opt-outs. Leave unrelated work and uninitialized projects to the host. For explanations use only the necessary reads, without writing or starting work.
+Guide research in initialized projects. Before calling the CLI, use the context and requested outcome to distinguish research work from unrelated tasks. Respect explicit Skill choices and opt-outs. Leave unrelated work and uninitialized projects to the host. For explanations use only the necessary reads, without writing or starting work.
 
 ## When To Use
 
 Use Navigate when the user:
 
-- describes an ordinary literature, manuscript, evidence, review, or patent task, including a bounded one that names no ResearchSpec term;
+- describes a research question, study design, analysis, literature, manuscript, evidence, review, presentation or patent task, including a bounded one that names no ResearchSpec term;
 - asks to prepare or file Chinese software copyright registration (软著, R11) materials;
-- asks to inventory, organize, consolidate, clean up, restore, or migrate an existing research project and its materials or records;
+- asks what research files are still used, how to gather scattered figures safely, or how to organize, clean up, restore or migrate a project and its records;
 - describes a vague, broad, or cross-capability research goal;
 - asks which ResearchSpec procedure, profile, command, or selector to use;
 - wants to start, resume, inspect, verify, explain, export, or finish governed work;
@@ -49,12 +49,12 @@ After checking for a related unfinished run, use the requested outcome to guide 
 | 整篇论文 / produce a complete paper | \`profile:academic-paper\` |
 | 评估稿件 / assess a draft | \`procedure:academic-paper-reviewer\` for a local check, \`profile:academic-paper-reviewer\` for full peer review |
 | 拆分意见、准备清单 / organize reviewer comments | Standalone assistance. Check the actual materials and requested list. |
-| 整理项目、盘点目录、合并旧笔记、升级旧记录 / organize a workspace or migrate records | \`procedure:workspace-organization\` (main-Agent coordinated; standalone unless a formal control requires a graph). |
+| 整理工作区、盘点实验目录、归拢图表并保留引用、合并旧笔记、升级旧记录 / inventory research files, relocate figures or recover records | \`procedure:workspace-organization\`. Check that the candidate can trace existing files and their links. Writing prose or generating figures alone is insufficient. Keep inventories and plans read-only, including project notes. |
 | 逐条返修和回复 / revise and respond through final checks | \`profile:review-response\` |
 | 文献纳排 / screen studies | \`procedure:sr-screener\` for a screening table, \`profile:sr-screener\` for the full process |
 | 从研究到成稿、评审和修订 / coordinate research through writing, review and revision | \`profile:academic-pipeline\` |
 
-Keep the original request for standalone search. If the intended candidate is missing and no result fits, use its Procedure ID for the one reformulation. Verify fit and read current instructions before acting.
+Start standalone search with the original request. If no candidate fits, even when results are nonempty, reformulate once. Use the known Procedure ID, such as \`workspace-organization\` for tracing which files a paper uses. If the ID is unknown, describe the task and expected output. Verify fit and read current instructions before acting.
 
 ## Work Loop
 
@@ -64,7 +64,7 @@ For research, patent, or software copyright registration work in an initialized 
 2. Otherwise, use Reference Loading and Choose The Execution Mode below. For standalone work, search \`researchspec list procedures --query "<original user request>" --json\` using the original request, including Chinese or mixed language. Compare candidate purposes and declared input/output roles against the task and actual materials. Inspect promising cards with \`show procedure:<id> --json\`. If no candidate fits, make at most one focused reformulation. An empty-query error requires meaningful task text. A reported semantic fallback leaves offline candidates usable; propose explicit model preparation only when the user wants it.
 3. For standalone work, load \`researchspec instructions procedure:<id> --json\` for the selected eligible procedure. Use actual files or inline material to assess its input needs. For uncertain material or an exchange, optionally add \`--input <materials.yaml>\` as described under Standalone below. If a required material is missing, pause the work that depends on it and ask one focused question; continue independent work with its limits stated.
 4. Follow Choose Where To Work before writing or delegating. Complete Prepare Manuscript Work for manuscript tasks. Execute the packet inline or through an eligible worker. Distinguish partial outputs from completed delivery. Connect materials by purpose, using native interpretation or transformation where a declared Procedure link is absent. Identify any unmet contract.
-5. Verify results and update affected project context in either mode. Report the produced paths, evidence and limits, unresolved items, and next step. For graph work, reread status after each CLI mutation. Stop for a fresh human verdict or choice at each pending Gate or Decision.
+5. Verify results in either mode. Update affected project context unless the request is read-only. Report the produced paths, evidence and limits, unresolved items, and next step. For graph work, reread status after each CLI mutation. Stop for a fresh human verdict or choice at each pending Gate or Decision.
 
 Candidate-card eligibility describes current workspace and domain selection facts. It leaves research fit, input adequacy and consent for the Agent to assess; successful activation still validates the current package and workspace.
 

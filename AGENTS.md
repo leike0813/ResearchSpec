@@ -261,7 +261,10 @@ The locked direction is:
 - In initialized workspaces, give Navigate priority over overlapping personal
   Skills for implicit research requests. Honor explicit Skill choices and
   opt-outs, and leave unrelated tasks to the host. Keep common workflow hints
-  in the shared Navigate guidance. For “去 AI 味”, distinguish standalone
+  in the shared Navigate guidance. Recognize research organization by the
+  materials and outcome, including file usage and figure relocation. Keep
+  workspace inventories and plans read-only, including project records.
+  For “去 AI 味”, distinguish standalone
   diagnosis from the full `paper-humanizer` profile with plan approval.
 - Before new manuscript prose or substantive revision, the coordinating Agent
   inspects current materials, resolves source/delivery and venue/citation choices,
@@ -433,6 +436,8 @@ Navigate wrapper while Skill-only tools receive the Navigate Skill fallback. In
 `both` mode they receive both supported entry forms. Codex writes project `.agents/skills` and never generates global
 custom prompts; Kimi writes `.kimi-code/skills` and reads `.kimi` only for migration.
 `windsurf` remains an input alias for `devin`.
+For commands-only delivery on a host without a reviewed project rule, report
+the Navigate command path and optional `both` mode without changing delivery.
 The tool catalog also owns project research-entry metadata. Reviewed native
 rules use manifest-owned dedicated files or fixed regions in shared files;
 unreviewed targets retain explicit Navigate discovery. Region hashes cover only
