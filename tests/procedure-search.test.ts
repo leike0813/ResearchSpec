@@ -91,6 +91,27 @@ void test("complete actions distinguish relocating from generating and writing f
   }
 });
 
+void test("Chinese actions span word segments but do not join separate sentences", async () => {
+  const catalog = new Map(fixture());
+  const template = catalog.get("review");
+  assert.ok(template);
+  catalog.set("split", { ...template, id: "split", selector: "procedure:split", title: "Comment Atomization",
+    description: "Separate requests", intents: [] });
+  catalog.set("notes", { ...template, id: "notes", selector: "procedure:notes", title: "Comment Tracking",
+    description: "Track requests", intents: [] });
+  const semanticSearch = () => Promise.resolve([{ id: "review", score: 0.9 }]);
+  for (const mode of ["offline", "hybrid"] as const) {
+    const options = { mode, semanticSearch };
+    const together = await searchProcedures(catalog, "请把审稿人的要求拆开列给我", options);
+    assert.equal(together.items[0]?.procedure.id, "split");
+    assert.ok(!together.items.some(item => item.procedure.id === "notes"));
+    for (const query of ["先问审稿人。把附件拆开", "拆开文件发给审稿人"]) {
+      const result = await searchProcedures(catalog, query, options);
+      assert.ok(!result.items.some(item => item.procedure.id === "split"), query);
+    }
+  }
+});
+
 void test("browsing without a query keeps stable catalog order", async () => {
   const catalog = fixture();
   let invocations = 0;

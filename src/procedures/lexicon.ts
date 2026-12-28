@@ -123,6 +123,27 @@ export const ACTION_PHRASES: Readonly<Record<string, readonly string[]>> = {
   ],
   "literature monitoring": ["monitor papers", "keep up new papers", TRACK_PAPERS],
   "screening conflict": ["screeners disagreements", "disagreements between screeners", "screening conflicts", "筛选 分歧", "screening 冲突"],
+  "deep research": ["前人 做到哪", "前人 做到什么程度", "研究 到什么程度", "研究 还有哪些空白"],
+  "meta analysis": ["试验 合起来 效果", "研究 一起 总体效果", "实验 一起 效应", "合并 效应量"],
+  poster: ["贴 会议展板", "做 学术墙报"],
+};
+
+/** Query-only combinations. All named terms must occur together in a title. */
+export const TITLE_ACTIONS: Readonly<Record<string, readonly string[]>> = {
+  "title abstract screening": ["摘要 找全文", "摘要 阅读全文", "摘要 下载全文", "摘要 进全文"],
+  "claim faithfulness": ["原文 支持", "原文 依据", "原文 对得上", "说法 原文 相符"],
+  "citation existence": ["文献 编的", "文献 编出来", "论文 存在吗", "几篇 编出来", "引用 查得到"],
+  "abstract writing": ["投稿 字 介绍", "期刊 介绍 概括", "写 投稿摘要", "写 英文摘要"],
+  "comment atomization": ["审稿人 拆开", "审稿人 几件事", "审稿人 一条条", "意见 几条要求", "拆分 审稿意见"],
+  "workboard planning": ["审稿人 排先后", "审稿意见 排优先级", "审稿意见 处理顺序"],
+  "relative valuation": ["同行 倍 公司", "同类公司 倍", "同行 市盈率", "可比公司 估价"],
+  "humanization review": ["机器写 别改", "机器写 不要改", "只检查 机器味"],
+  "patent search": ["有人 申请过 专利", "查 已有 专利", "检索 在先 专利"],
+  "evidence synthesis": ["材料 互相打架", "归纳 证据 分歧", "研究结果 相互矛盾"],
+  "argument blueprint": ["论点 串", "论证 怎么排", "论点 连起来"],
+  "pre submission self check": ["稿子 投出去 还缺", "投稿前 缺什么"],
+  "research report": ["调研 简报", "调研 简短报告"],
+  "academic pipeline": ["查资料 写完 审完", "稿子 审 改 再审", "审稿 返修 排版"],
 };
 
 /** Bounded stopword list; content terms outside the lexicon remain matchable. */

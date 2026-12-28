@@ -6,7 +6,7 @@ import {
   type SemanticHit,
 } from "./search-contracts.js";
 import type { ProcedureDefinition } from "./catalog.js";
-import { ACTION_PHRASES, CONCEPT_EXPANSION_LIMIT, CONCEPT_GROUPS, CONCEPT_TOTAL_LIMIT, STOPWORDS } from "./lexicon.js";
+import { ACTION_PHRASES, CONCEPT_EXPANSION_LIMIT, CONCEPT_GROUPS, CONCEPT_TOTAL_LIMIT, STOPWORDS, TITLE_ACTIONS } from "./lexicon.js";
 import { searchSemanticDocuments, semanticErrorCode, type SemanticSearchOptions } from "./runtime.js";
 
 const FIELD_WEIGHTS: Readonly<Record<SearchField, number>> = {
@@ -181,7 +181,7 @@ interface FieldCorpus {
 }
 
 function rankLexical(documents: readonly ProcedureSearchDocument[], analysis: Analysis): LexicalHit[] {
-  const indexed = documents.map((document) => ({ id: document.id, fields: indexFields(document) }));
+  const indexed = documents.map((document) => ({ id: document.id, fields: indexFields(document, analysis.actions) }));
   const concepts = analysis.concepts;
   const corpora = new Map<SearchField, FieldCorpus>();
   // Fields differ by weight, not by how large their vocabulary happens to be: a term that is
@@ -386,7 +386,7 @@ interface Analysis {
   attribution: Map<string, string>;
 }
 
-function indexFields(document: ProcedureSearchDocument): Map<SearchField, FieldStats> {
+function indexFields(document: ProcedureSearchDocument, actions: readonly string[]): Map<SearchField, FieldStats> {
   const fields = new Map<SearchField, FieldStats>();
   for (const field of FIELD_ORDER) {
     const terms = new Map<string, number>();
@@ -395,6 +395,13 @@ function indexFields(document: ProcedureSearchDocument): Map<SearchField, FieldS
       for (const [term, weight] of analyze(value).terms) {
         terms.set(term, (terms.get(term) ?? 0) + 1);
         length += weight;
+      }
+    }
+    // Count a requested compound once without lengthening the underlying title.
+    if (field === "title") {
+      for (const action of actions) {
+        const parts = TITLE_TERMS.get(action);
+        if (parts?.every(part => terms.has(part))) terms.set(action, 1);
       }
     }
     if (terms.size > 0) fields.set(field, { terms, length });
@@ -468,20 +475,31 @@ function analyze(value: string, collectConcepts = false): Analysis {
     if (matched) addConcept(phrase.group);
   }
   if (collectConcepts) {
-    for (const [concept, phrases] of Object.entries(ACTION_PHRASES)) {
-      if (!phrases.some(phrase => matchesAction(segments, phrase))) continue;
-      const group = CONCEPT_SURFACES.get(concept);
-      if (group) {
-        addConcept(group);
-        actions.push(concept);
-      }
+    const sentences = hasCjk ? normalized.split(/[。!?;.\r\n]+/u) : [];
+    for (const [concept, phrases] of ACTIONS) {
+      if (!phrases.some(phrase => matchesAction(segments, sentences, phrase))) continue;
+      addConcept(CONCEPT_SURFACES.get(concept) ?? [concept]);
+      actions.push(concept);
     }
   }
   return { terms, concepts, attribution, actions };
 }
 
-// Keep English content words together. Chinese modifiers can span several segments.
-function matchesAction(words: readonly string[], phrase: string): boolean {
+function matchesAction(words: readonly string[], sentences: readonly string[], phrase: string): boolean {
+  // A Chinese cue can be one word or several segments depending on its neighbors.
+  if (!LATIN_PATTERN.test(phrase)) {
+    const parts = phrase.split(" ");
+    return sentences.some(sentence => {
+      let offset = 0;
+      for (const part of parts) {
+        const start = sentence.indexOf(part, offset);
+        if (start < 0) return false;
+        offset = start + part.length;
+      }
+      return true;
+    });
+  }
+  // Keep English content words together and preserve mixed-language word boundaries.
   const [first, ...rest] = phrase.split(" ");
   return words.some((word, start) => {
     if (word !== first) return false;
@@ -530,6 +548,8 @@ for (const group of CONCEPT_GROUPS) {
   }
 }
 const LATIN_PHRASES = CONCEPT_PHRASES.filter(({ parts }) => parts.every((part) => !part.cjk));
+const ACTIONS = Object.entries({ ...ACTION_PHRASES, ...TITLE_ACTIONS });
+const TITLE_TERMS = new Map(Object.keys(TITLE_ACTIONS).map(title => [title, title.split(" ")]));
 
 function normalizeText(value: string): string {
   return value
