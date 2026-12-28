@@ -33,6 +33,7 @@ function fixture(): ReadonlyMap<string, ProcedureDefinition> {
     ["patent", procedure("patent", "Patent Reading", "Read patent documents and extract technical evidence for a claim chart.")],
     ["beta", procedure("beta", "Alpha Notes", "beta beta beta gamma")],
     ["alpha", procedure("alpha", "Unrelated Tool", "A tool for formatting tables and figures.")],
+    ["workspace", procedure("workspace", "Workspace Organization", "Workspace inventory")],
   ]);
 }
 
@@ -55,6 +56,14 @@ void test("an exact identity query outranks stronger lexical overlap", async () 
   assert.equal(result.items[0]?.procedure.id, "beta");
   const selector = await searchProcedures(fixture(), "procedure:alpha");
   assert.equal(selector.items[0]?.procedure.id, "alpha");
+});
+
+void test("mixed organization cues require complete words and more than a file location", async () => {
+  const catalog = fixture();
+  for (const query of ["集中 figuresBackup 里的数据", "实验目录中写一个脚本", "How do I use spreadsheet files in R?"]) {
+    const result = await searchProcedures(catalog, query);
+    assert.equal(result.items.some((item) => item.procedure.id === "workspace"), false, query);
+  }
 });
 
 void test("browsing without a query keeps stable catalog order", async () => {

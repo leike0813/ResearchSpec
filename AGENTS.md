@@ -1280,6 +1280,22 @@ When implementing features:
 
 ## Definition of Done
 
+For every discoverability optimization, define the user-visible improvement
+and regression checks before editing. Follow the [discovery playbook](playbooks/discovery/README.md).
+Run `pnpm --silent discovery:eval --compare --json` on the full development
+set for the baseline and candidate under comparable conditions. Retain both
+reports with revision IDs. Compare cases within each mode, including gains,
+losses, workflow and step visibility, and latency. Check fallback separately.
+For entry or routing changes, also replay affected prompts and negative
+controls on the same host, model and delivery mode. Record actual actions,
+outcomes and permission boundaries separately from retrieval and projection.
+Keep holdout for a frozen candidate.
+
+Report the evidence and verdict before marking the optimization complete.
+Missing evidence, no demonstrated gain, or an unresolved regression leaves
+the optimization open. Fix and rerun, or obtain an explicit decision on the
+trade-off. Passing implementation checks alone cannot establish improvement.
+
 For npm candidate preparation, hosted checks, publication or repository release
 settings, follow [the release process](docs/maintainer/release-process.md).
 Bind evidence and publication authorization to the verified tarball and commit.

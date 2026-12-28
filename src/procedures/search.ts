@@ -353,11 +353,16 @@ function analyze(value: string, collectConcepts = false): Analysis {
   const terms = new Map<string, number>();
   const concepts = new Map<string, readonly string[]>();
   const attribution = new Map<string, string>();
-  const segments = segmentWords(normalized);
+  const hasCjk = CJK_PATTERN.test(normalized);
+  const segments = segmentWords(normalized, hasCjk ? ZH_SEGMENTER : EN_SEGMENTER);
   const words = new Set(segments);
+  const expandedGroups = new Set<readonly string[]>();
   let expanded = 0;
   const key = (group: readonly string[]): string => group[0];
   const addConcept = (group: readonly string[]): void => {
+    // A token and several matching phrases can all refer to the same concept.
+    if (expandedGroups.has(group)) return;
+    expandedGroups.add(group);
     let added = 0;
     for (const term of group) {
       if (terms.has(term)) continue;
@@ -402,8 +407,9 @@ function analyze(value: string, collectConcepts = false): Analysis {
     const group = CONCEPT_SURFACES.get(token);
     if (group !== undefined) addConcept(group);
   }
-  for (const phrase of CONCEPT_PHRASES) {
-    const matched = phrase.cjk ? normalized.includes(phrase.surface) : phrase.words.every((word) => words.has(word));
+  for (const phrase of hasCjk ? CONCEPT_PHRASES : LATIN_PHRASES) {
+    // Chinese compounds may span segment boundaries. Latin cues must be whole words.
+    const matched = phrase.parts.every(({ text, cjk }) => cjk ? normalized.includes(text) : words.has(text));
     if (matched) addConcept(phrase.group);
   }
   return { terms, concepts, attribution };
@@ -427,20 +433,19 @@ const EN_SEGMENTER = new Intl.Segmenter("en", { granularity: "word" });
 const ZH_SEGMENTER = new Intl.Segmenter("zh-Hans", { granularity: "word" });
 
 const CONCEPT_SURFACES = new Map<string, readonly string[]>();
-const CONCEPT_PHRASES: { surface: string; words: readonly string[]; cjk: boolean; group: readonly string[] }[] = [];
+const CONCEPT_PHRASES: { parts: { text: string; cjk: boolean }[]; group: readonly string[] }[] = [];
 for (const group of CONCEPT_GROUPS) {
   const normalizedGroup = [...new Set(group.map((term) => normalizeText(term)))];
   for (const surface of normalizedGroup) {
     if (!CONCEPT_SURFACES.has(surface)) CONCEPT_SURFACES.set(surface, normalizedGroup);
     if (surface.length < 2) continue;
-    CONCEPT_PHRASES.push({
-      surface,
-      words: surface.split(/\s+/).filter(Boolean),
-      cjk: CJK_PATTERN.test(surface),
-      group: normalizedGroup,
-    });
+    const parts = surface.split(/\s+/).map((text) => ({ text, cjk: CJK_PATTERN.test(text) }));
+    // The token pass already expands the primary sense of a single Latin word.
+    if (parts.length === 1 && !parts[0].cjk && !STOPWORDS.has(surface) && CONCEPT_SURFACES.get(surface) === normalizedGroup) continue;
+    CONCEPT_PHRASES.push({ parts, group: normalizedGroup });
   }
 }
+const LATIN_PHRASES = CONCEPT_PHRASES.filter(({ parts }) => parts.every((part) => !part.cjk));
 
 function normalizeText(value: string): string {
   return value
@@ -451,12 +456,10 @@ function normalizeText(value: string): string {
     .normalize("NFC");
 }
 
-function segmentWords(text: string): string[] {
-  if (text === "") return [];
-  const segmenter = CJK_PATTERN.test(text) ? ZH_SEGMENTER : EN_SEGMENTER;
+function segmentWords(normalized: string, segmenter: Intl.Segmenter): string[] {
   const tokens: string[] = [];
-  for (const { segment, isWordLike } of segmenter.segment(text)) {
-    if (isWordLike) tokens.push(normalizeText(segment));
+  for (const { segment, isWordLike } of segmenter.segment(normalized)) {
+    if (isWordLike) tokens.push(segment);
   }
   return tokens;
 }

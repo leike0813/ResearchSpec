@@ -135,6 +135,9 @@ void test("bilingual natural requests reach suitable candidates without Agent tr
 void test("real research sentences reach suitable candidates offline", async () => {
   const catalog = await loadProcedureCatalog();
   const cases = [
+    ["把所有 figures 按章节集中存放", ["workspace-organization"], []],
+    ["生成新的 figures", ["generation-figure-generation"], ["workspace-organization"]],
+    ["为课堂展示设计评分标准", ["plugin-education-agent-skills-criterion-referenced-rubric-generator"], []],
     ["整理审稿意见", ["transform-review-response-comment-atomization", "design-review-response-intake"], ["workspace-organization"]],
     ["帮我把这一章的文献综述整理出来", ["discovery-literature-search-screening", "deep-research", "analysis-evidence-synthesis"], []],
     [
