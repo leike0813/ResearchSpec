@@ -1,0 +1,226 @@
+[
+  {
+    "key": "relocate/en",
+    "query": "Plan how to collect the figures in one place without breaking manuscript links.",
+    "before": [
+      "generation-figure-generation",
+      "academic-paper",
+      "design-manuscript-structure-design",
+      "workspace-organization",
+      "generation-format-rendering",
+      "design-review-panel-config",
+      "analysis-review-response-manuscript-analysis",
+      "design-writing-intake",
+      "generation-manuscript-drafting",
+      "plugin-scientific-agent-skills-uncertainty-and-units"
+    ],
+    "after": [
+      "workspace-organization",
+      "generation-figure-generation",
+      "academic-paper",
+      "design-manuscript-structure-design",
+      "generation-manuscript-drafting",
+      "generation-format-rendering",
+      "design-review-panel-config",
+      "analysis-review-response-manuscript-analysis",
+      "design-writing-intake",
+      "plugin-scientific-agent-skills-uncertainty-and-units"
+    ]
+  },
+  {
+    "key": "relocate/zh",
+    "query": "规划图表归档并更新稿件路径，先给方案。",
+    "before": [
+      "analysis-patent-claim-chart",
+      "workspace-organization",
+      "analysis-paper-patent-comparison",
+      "academic-paper",
+      "generation-figure-generation",
+      "generation-manuscript-drafting",
+      "transform-patent-docket-revision",
+      "academic-paper-reviewer",
+      "design-manuscript-structure-design",
+      "transform-paper-humanization-revision"
+    ],
+    "after": [
+      "workspace-organization",
+      "analysis-patent-claim-chart",
+      "analysis-paper-patent-comparison",
+      "academic-paper",
+      "generation-figure-generation",
+      "generation-manuscript-drafting",
+      "transform-patent-docket-revision",
+      "academic-paper-reviewer",
+      "design-manuscript-structure-design",
+      "transform-paper-humanization-revision"
+    ]
+  },
+  {
+    "key": "methods/en",
+    "query": "Turn my lab notes into a Methods section.",
+    "before": [
+      "plugin-scientific-agent-skills-analytical-method-validation",
+      "plugin-scientific-agent-skills-lab-hardware-cad",
+      "generation-report-compilation",
+      "generation-humanization-reference",
+      "academic-paper",
+      "design-methodology-design",
+      "plugin-tooluniverse-admet-prediction",
+      "plugin-scientific-agent-skills-ginkgo-cloud-lab",
+      "generation-manuscript-drafting",
+      "plugin-scientific-agent-skills-ontology-term-resolution"
+    ],
+    "after": [
+      "generation-manuscript-drafting",
+      "plugin-scientific-agent-skills-analytical-method-validation",
+      "plugin-scientific-agent-skills-lab-hardware-cad",
+      "generation-report-compilation",
+      "generation-humanization-reference",
+      "academic-paper",
+      "plugin-tooluniverse-admet-prediction",
+      "design-methodology-design",
+      "plugin-scientific-agent-skills-ginkgo-cloud-lab",
+      "plugin-scientific-agent-skills-ontology-term-resolution"
+    ]
+  },
+  {
+    "key": "methods/mixed",
+    "query": "照 lab notes 写 Methods，别补没做过的步骤。",
+    "before": [
+      "plugin-scientific-agent-skills-analytical-method-validation",
+      "generation-report-compilation",
+      "plugin-scientific-agent-skills-lab-hardware-cad",
+      "plugin-tooluniverse-admet-prediction",
+      "plugin-tooluniverse-gwas-finemapping",
+      "academic-paper",
+      "plugin-scientific-agent-skills-ontology-term-resolution",
+      "design-methodology-design",
+      "discovery-patent-exam-policy",
+      "generation-chinese-patent-filing"
+    ],
+    "after": [
+      "generation-manuscript-drafting",
+      "plugin-scientific-agent-skills-analytical-method-validation",
+      "generation-report-compilation",
+      "plugin-scientific-agent-skills-lab-hardware-cad",
+      "plugin-tooluniverse-admet-prediction",
+      "plugin-tooluniverse-gwas-finemapping",
+      "academic-paper",
+      "plugin-scientific-agent-skills-ontology-term-resolution",
+      "discovery-patent-exam-policy",
+      "design-methodology-design"
+    ]
+  },
+  {
+    "key": "screen-conflict/en",
+    "query": "Review the two screeners’ disagreements against our eligibility criteria.",
+    "before": [
+      "sr-screener",
+      "screening-quick",
+      "screening-protocol",
+      "academic-paper-reviewer",
+      "screening-ft-screen",
+      "design-review-panel-config",
+      "judgment-specialist-review",
+      "judgment-review-synthesis",
+      "screening-ta-screen",
+      "screening-review-ballot"
+    ],
+    "after": [
+      "sr-screener",
+      "screening-adjudicate",
+      "screening-quick",
+      "screening-protocol",
+      "screening-review-ballot",
+      "screening-ft-screen",
+      "design-review-panel-config",
+      "judgment-specialist-review",
+      "judgment-review-synthesis",
+      "screening-ta-screen"
+    ]
+  },
+  {
+    "key": "new-papers/mixed",
+    "query": "帮我规划 alerts，跟踪后续论文。",
+    "before": [
+      "analysis-paper-patent-comparison",
+      "academic-paper-reviewer",
+      "discovery-literature-monitoring",
+      "academic-paper",
+      "design-review-response-intake",
+      "transform-patent-research-evidence",
+      "analysis-patent-claim-chart",
+      "design-manuscript-structure-design",
+      "analysis-patent-distillation",
+      "design-patent-protection-layout"
+    ],
+    "after": [
+      "discovery-literature-monitoring",
+      "analysis-paper-patent-comparison",
+      "transform-patent-research-evidence",
+      "academic-paper",
+      "design-review-response-intake",
+      "academic-paper-reviewer",
+      "analysis-patent-claim-chart",
+      "analysis-patent-distillation",
+      "design-manuscript-structure-design",
+      "design-patent-protection-layout"
+    ]
+  },
+  {
+    "key": "patent-search/casual",
+    "query": "这点子之前有没有人申请过专利？",
+    "before": [
+      "generation-patent-map",
+      "generation-patent-application",
+      "discovery-patent-exam-policy",
+      "generation-chinese-patent-filing",
+      "analysis-patent-distillation",
+      "design-patent-invention-mining",
+      "design-patent-protection-layout",
+      "discovery-patent-search",
+      "transform-patent-docket-revision",
+      "check-patent-application"
+    ],
+    "after": [
+      "generation-patent-map",
+      "generation-patent-application",
+      "discovery-patent-exam-policy",
+      "generation-chinese-patent-filing",
+      "analysis-patent-distillation",
+      "design-patent-invention-mining",
+      "design-patent-protection-layout",
+      "discovery-patent-search",
+      "transform-patent-docket-revision",
+      "check-patent-application"
+    ]
+  },
+  {
+    "key": "inventory/zh",
+    "query": "只盘点实验目录中论文仍在引用的文件。",
+    "before": [
+      "workspace-organization",
+      "analysis-paper-patent-comparison",
+      "analysis-patent-distillation",
+      "academic-paper",
+      "check-citation-format-compliance",
+      "academic-paper-reviewer",
+      "design-manuscript-structure-design",
+      "check-citation-existence-verification",
+      "check-citation-verification-summary",
+      "generation-manuscript-drafting"
+    ],
+    "after": [
+      "workspace-organization",
+      "analysis-paper-patent-comparison",
+      "analysis-patent-distillation",
+      "academic-paper",
+      "check-citation-format-compliance",
+      "academic-paper-reviewer",
+      "design-manuscript-structure-design",
+      "check-citation-existence-verification",
+      "check-citation-verification-summary",
+      "generation-manuscript-drafting"
+    ]
+  }
+]

@@ -6,7 +6,7 @@ import {
   type SemanticHit,
 } from "./search-contracts.js";
 import type { ProcedureDefinition } from "./catalog.js";
-import { CONCEPT_EXPANSION_LIMIT, CONCEPT_GROUPS, CONCEPT_TOTAL_LIMIT, STOPWORDS } from "./lexicon.js";
+import { ACTION_PHRASES, CONCEPT_EXPANSION_LIMIT, CONCEPT_GROUPS, CONCEPT_TOTAL_LIMIT, STOPWORDS } from "./lexicon.js";
 import { searchSemanticDocuments, semanticErrorCode, type SemanticSearchOptions } from "./runtime.js";
 
 const FIELD_WEIGHTS: Readonly<Record<SearchField, number>> = {
@@ -166,6 +166,7 @@ export async function searchProcedures(
 interface LexicalHit {
   id: string;
   score: number;
+  action: boolean;
   fields: string[];
   terms: string[];
 }
@@ -241,8 +242,10 @@ function rankLexical(documents: readonly ProcedureSearchDocument[], analysis: An
     // request outranks one that repeats a single incidental term across several fields.
     let score = 0;
     for (const value of perConcept.values()) score += Math.sqrt(value);
-    const coverage = concepts.size === 0 ? 1 : coveredConcepts.size / concepts.size;
-    hits.push({ id: document.id, score: round(score * (COVERAGE_BASE + (1 - COVERAGE_BASE) * coverage)), fields, terms: [...matched.keys()] });
+    // A title naming the requested operation need not repeat all of its inputs.
+    const action = analysis.actions.some(term => matched.has(term) && document.fields.get("title")?.terms.has(term));
+    const coverage = action || concepts.size === 0 ? 1 : coveredConcepts.size / concepts.size;
+    hits.push({ id: document.id, action, score: round(score * (COVERAGE_BASE + (1 - COVERAGE_BASE) * coverage)), fields, terms: [...matched.keys()] });
   }
   return hits.sort((left, right) => right.score - left.score || compareText(left.id, right.id));
 }
@@ -294,6 +297,8 @@ function fuse(
   }));
   const [best, second] = lexical;
   const leader = ranked[0]?.[1].lexical;
+  // The operation supports the winner only, not a second topic-only promotion.
+  if (best?.action) return leader === best ? items : hoist(items, catalog.get(best.id) as ProcedureDefinition);
   if (best && leader !== best) {
     // Without semantic support, require a lead over the lexical runner-up too.
     const rival = fused.get(best.id)?.similarity === undefined ? second : leader;
@@ -374,6 +379,7 @@ function exactIdentity(catalog: ReadonlyMap<string, ProcedureDefinition>, query:
 
 interface Analysis {
   terms: Map<string, number>;
+  actions: string[];
   /** Full member list of every salient concept, used to measure how much of a request a candidate covers. */
   concepts: Map<string, readonly string[]>;
   /** Each query term belongs to exactly one concept, so scores aggregate per concept instead of per token. */
@@ -401,6 +407,7 @@ function analyze(value: string, collectConcepts = false): Analysis {
   const terms = new Map<string, number>();
   const concepts = new Map<string, readonly string[]>();
   const attribution = new Map<string, string>();
+  const actions: string[] = [];
   const hasCjk = CJK_PATTERN.test(normalized);
   const segments = segmentWords(normalized, hasCjk ? ZH_SEGMENTER : EN_SEGMENTER);
   const words = new Set(segments);
@@ -460,7 +467,36 @@ function analyze(value: string, collectConcepts = false): Analysis {
     const matched = phrase.parts.every(({ text, cjk }) => cjk ? normalized.includes(text) : words.has(text));
     if (matched) addConcept(phrase.group);
   }
-  return { terms, concepts, attribution };
+  if (collectConcepts) {
+    for (const [concept, phrases] of Object.entries(ACTION_PHRASES)) {
+      if (!phrases.some(phrase => matchesAction(segments, phrase))) continue;
+      const group = CONCEPT_SURFACES.get(concept);
+      if (group) {
+        addConcept(group);
+        actions.push(concept);
+      }
+    }
+  }
+  return { terms, concepts, attribution, actions };
+}
+
+// Keep English content words together. Chinese modifiers can span several segments.
+function matchesAction(words: readonly string[], phrase: string): boolean {
+  const [first, ...rest] = phrase.split(" ");
+  return words.some((word, start) => {
+    if (word !== first) return false;
+    let index = start + 1;
+    for (const part of rest) {
+      if (CJK_PATTERN.test(part)) {
+        index = words.indexOf(part, index);
+      } else {
+        while (index < words.length && words[index] !== part && STOPWORDS.has(words[index])) index++;
+      }
+      if (words[index] !== part) return false;
+      index++;
+    }
+    return true;
+  });
 }
 
 /** Latin plurals fold only onto vocabulary the catalog already declares. */

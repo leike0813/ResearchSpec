@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CONCEPT_GROUPS } from "../src/procedures/lexicon.js";
+import { ACTION_PHRASES, CONCEPT_GROUPS } from "../src/procedures/lexicon.js";
 import type { ProcedureDefinition } from "../src/procedures/catalog.js";
 import { buildSearchDocuments, ProcedureQueryError, searchProcedures } from "../src/procedures/search.js";
 import type { SemanticHit } from "../src/procedures/search-contracts.js";
@@ -63,6 +63,31 @@ void test("mixed organization cues require complete words and more than a file l
   for (const query of ["集中 figuresBackup 里的数据", "实验目录中写一个脚本", "How do I use spreadsheet files in R?"]) {
     const result = await searchProcedures(catalog, query);
     assert.equal(result.items.some((item) => item.procedure.id === "workspace"), false, query);
+  }
+});
+
+void test("complete actions distinguish relocating from generating and writing from designing", async () => {
+  const catalog = new Map(fixture());
+  const template = catalog.get("workspace");
+  assert.ok(template);
+  for (const [id, title] of [["images", "Figure Generation"], ["design", "Methodology Design"], ["prose", "Manuscript Drafting"]]) {
+    catalog.set(id, { ...template, id, selector: `procedure:${id}`, title, description: title });
+  }
+  for (const [query, expected, topic] of [
+    ["Move the figures without breaking manuscript links", "workspace", "images"],
+    ["Write the Methods section from my lab notes", "prose", "design"],
+    ["Generate a new figure", "images", "images"],
+    ["Collect data and generate figures", "images", "images"],
+    ["Create figures showing the data we collect", "images", "images"],
+    ["Design a research methodology", "design", "design"],
+  ]) {
+    const semanticSearch = () => Promise.resolve([{ id: topic, score: 0.9 }]);
+    for (const mode of ["offline", "hybrid"] as const) {
+      const { items, retrieval } = await searchProcedures(catalog, query, { mode, semanticSearch });
+      assert.equal(retrieval.effective_mode, mode);
+      assert.equal(items[0]?.procedure.id, expected, query);
+      if (mode === "hybrid") assert.ok(items.slice(0, 10).some(item => item.procedure.id === topic));
+    }
   }
 });
 
@@ -200,4 +225,5 @@ void test("concept vocabulary names each concept once and routes each surface on
     }
   }
   assert.equal(routed.size > CONCEPT_GROUPS.length, true);
+  for (const key of Object.keys(ACTION_PHRASES)) assert.ok(seen.has(key), key);
 });

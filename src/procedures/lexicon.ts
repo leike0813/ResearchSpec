@@ -1,3 +1,6 @@
+const FIGURE_RELOCATION = ["relocate figures", "move figures", "图表 归档", "集中 插图", "集中 figures"];
+const TRACK_PAPERS = "跟踪 论文";
+
 /**
  * Bilingual concept vocabulary for Procedure discovery.
  *
@@ -8,8 +11,8 @@
 export const CONCEPT_GROUPS: readonly (readonly string[])[] = [
   ["research", "study", "studies", "研究", "科研"],
   ["workspace organization", "organize workspace", "organize project", "organize materials", "工作区整理", "项目整理", "整理工作区", "整理项目",
-    "整理这个项目", "接入既有材料", "material reorganization", "relocate figures", "move figures", "collect figures",
-    "图表 归档", "归拢图片", "集中 插图", "集中 figures", "图片 散", "链接断", "更新 路径",
+    "整理这个项目", "接入既有材料", "material reorganization", ...FIGURE_RELOCATION,
+    "归拢图片", "图片 散", "链接断", "更新 路径",
     "referenced files", "files still used", "files still use", "文件 引用", "experiments 引用"],
   ["workspace inventory", "project inventory", "consolidate notes", "盘点", "盘点目录", "历史笔记合并", "合并笔记",
     "file inventory", "file usage", "list project files", "目录 乱", "文件夹 乱"],
@@ -18,9 +21,10 @@ export const CONCEPT_GROUPS: readonly (readonly string[])[] = [
   ["deep research", "深度研究", "深入研究"],
   ["literature review", "literature", "文献综述", "文献回顾", "综述", "文献", "书目"],
   ["literature search", "文献检索", "文献搜索", "文献筛查"],
-  ["literature monitoring", "publication alerts", "new papers", "paper alerts", "文献追踪", "新论文", "新文章", "跟踪 论文"],
+  ["literature monitoring", "publication alerts", "new papers", "paper alerts", "文献追踪", "新论文", "新文章", TRACK_PAPERS],
   ["search", "检索", "搜索", "查找"],
   ["screening", "screen", "prisma", "systematic review", "筛选", "初筛", "纳入"],
+  ["screening conflict", "筛选分歧"],
   ["duplicate", "deduplicate", "duplicates", "重复", "去重", "查重"],
   ["synthesis", "synthesize", "综合", "整合", "归纳"],
   ["evidence", "证据", "凭证"],
@@ -110,6 +114,16 @@ export const CONCEPT_GROUPS: readonly (readonly string[])[] = [
   ["preflight", "预检", "预检查"],
   ["submission", "投稿", "提交"],
 ];
+
+/** Complete requests for a concept. Input names alone remain ordinary recall cues. */
+export const ACTION_PHRASES: Readonly<Record<string, readonly string[]>> = {
+  "workspace organization": [...FIGURE_RELOCATION, "collect figures", "归拢 图片", "插图 集中", "figures 集中"],
+  "manuscript drafting": [
+    "write methods", "write up methods", "draft methods from", "into methods section", "写 methods", "撰写 方法 章节",
+  ],
+  "literature monitoring": ["monitor papers", "keep up new papers", TRACK_PAPERS],
+  "screening conflict": ["screeners disagreements", "disagreements between screeners", "screening conflicts", "筛选 分歧", "screening 冲突"],
+};
 
 /** Bounded stopword list; content terms outside the lexicon remain matchable. */
 export const STOPWORDS: ReadonlySet<string> = new Set([
