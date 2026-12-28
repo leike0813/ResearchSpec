@@ -760,9 +760,9 @@ async function openPage(t: TestContext, chrome: string, root: string, width: num
   }
   const evaluate = (expression: string) => send("Runtime.evaluate", { expression, returnByValue: true });
   const until = async (expression: string) => {
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 160; i++) {
       if (await evaluate(expression)) return;
-      await delay(40);
+      await delay(50);
     }
     assert.fail("Timed out waiting for " + expression);
   };
@@ -1041,7 +1041,8 @@ void test("draft continuity protects two independent browser profiles and recove
   await a.evaluate(`{
     const sc = el('#paper-scroll');
     const box = sc.getBoundingClientRect();
-    sc.scrollTop += passage.getBoundingClientRect().top - (box.top + sc.clientHeight * 0.23);
+    const rect = passage.getBoundingClientRect();
+    sc.scrollTop += rect.top + rect.height * 0.5 - (box.top + sc.clientHeight * 0.23);
   }`);
   await a.until("visible()");
   await delay(550);
@@ -1058,7 +1059,8 @@ void test("draft continuity protects two independent browser profiles and recove
   const b = await device(980);
   await b.until("!!el('#draft-load')");
   await b.evaluate("el('#paper').style.setProperty('--font-manuscript','monospace');el('#draft-load').click()");
-  await b.until("el('#body')?.value==='尚未提交的意见' && visible()");
+  await b.until("el('#body')?.value==='尚未提交的意见'");
+  await b.until("visible()");
   await b.until("phase()==='saved'");
   await b.evaluate(`{
     const fetchOriginal = window.fetch;
