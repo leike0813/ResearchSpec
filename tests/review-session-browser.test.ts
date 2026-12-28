@@ -720,6 +720,7 @@ async function openPage(t: TestContext, chrome: string, root: string, width: num
   await rm(path.join(profile, "DevToolsActivePort"), { force: true });
   const browser = spawn(chrome, ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run",
     "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"], { stdio: "ignore" });
+  browser.unref();
   const refs: { socket?: WebSocket; closed?: boolean } = {};
   const close = async () => {
     if (refs.closed) return;
