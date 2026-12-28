@@ -134,7 +134,7 @@ async function prepare(args: Options) {
     const parsed = ReviewWorkspaceResultV2Schema.parse(JSON.parse(await readFile(resultAbs, "utf8")) as unknown);
     const resultDir = path.dirname(resultAbs);
     const outputDir = path.join(resultDir, `${path.basename(resultAbs, ".json")}.image-evidence`);
-    await resolveBoundaryPath(projectRoot, path.relative(projectRoot, outputDir));
+    await resolveBoundaryPath(projectRoot, path.relative(projectRoot, outputDir).split(path.sep).join("/"));
     const pdfImages = parsed.workspace.document.pdf
       ? await frozenPageImages(projectRoot, resultDir, parsed.workspace).catch(() => undefined)
       : undefined;

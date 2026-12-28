@@ -307,7 +307,7 @@ void test("private draft revisions serialize writers and survive lost submission
   assert.deepEqual(await readdir(f.dir), original);
   assert.deepEqual(await readdir(session.historyDir), []);
   assert.equal(session.cursor, 0);
-  assert.equal((await stat(file)).mode & 0o777, 0o600);
+  if (process.platform !== "win32") assert.equal((await stat(file)).mode & 0o777, 0o600);
   assert.equal((await f.post({ submission_id: randomUUID(), result: f.result() })).status, 400);
   const submission = { submission_id: randomUUID(), exported_at: new Date().toISOString() };
   const stage = { ...save(7), submission };
@@ -399,7 +399,7 @@ void test("discussion uses a private, rotating coordinator and cleans up on part
   const f = await fixture();
   const id = f.session.sessionId;
   const first = await endpoint(id);
-  assert.equal((await stat(endpointPath(id))).mode & 0o077, 0);
+  if (process.platform !== "win32") assert.equal((await stat(endpointPath(id))).mode & 0o077, 0);
   const url = "http://127.0.0.1:" + String(first.port) + "/discussion-agent";
   const wait = { action: "wait", after: 0 };
   for (const headers of [{}, { Origin: new URL(f.session.url).origin, "X-Discussion-Key": first.key }]) {
