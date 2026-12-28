@@ -118,7 +118,7 @@
 | artifact | path | sha256 |
 |---|---|---|
 | parity report | `artifacts/generated/capability-parity-report.json` | `244d6610736619de99bcb42675e7f0ce653604fe360aba8dd842fdda9ee1e36e` |
-| mode-capability review HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-capability-review.html` | `f4aeed6465710a529486effb1b161b2b7674295290f5d71089a44c8bf991a436` |
+| mode-capability review HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-capability-review.html` | `2698ef894a8c2b7cb08eeb43710c9612479e736068d985d281279dbcab42954c` |
 | graph-match assessment HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-graph-match-assessment.html` | `d4d24bf2dfb0b072e373023bc6e6e71821f049b4c74ebd2ccd420be6578afade` |
 | gap semantic review HTML | `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-gap-semantic-review.html` | `88cc0beecc312db86c60801fcd5a8785bfb484f6b7dc30eb79449688ba28c84c` |
 

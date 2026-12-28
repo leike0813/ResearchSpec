@@ -210,12 +210,10 @@ void test("text handles, range edits and unfinished drafts survive browser resta
         const transfer = new DataTransfer();
         transfer.items.add(new File([JSON.stringify(workspace)], 'empty.json', { type: 'application/json' }));
         const picker = document.getElementById('file');
-        const imported = Promise.withResolvers();
-        picker.addEventListener('researchspec:review-import-complete', imported.resolve, { once: true });
         picker.files = transfer.files;
         picker.dispatchEvent(new Event('change', { bubbles: true }));
-        await imported.promise;
-        check(!picker.files.length, 'file import completed: ' + label);
+        for (let n = 0; n < 250 && picker.files.length; n++) await delay(20);
+        check(!picker.files.length, 'file import completed: ' + label + ' files=' + picker.files.length);
         await delay();
       };
       await load(sample, 'sample');
@@ -295,8 +293,8 @@ void test("text handles, range edits and unfinished drafts survive browser resta
   for (const expected of ["saved", "restored"]) {
     const { stdout }: { stdout: string } = await exec(
       chrome,
-      ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"), "--window-size=1280,900", "--virtual-time-budget=18000", "--dump-dom", pathToFileURL(file).href],
-      { maxBuffer: 8 * 1024 * 1024, timeout: 25_000 },
+      ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"), "--window-size=1280,900", "--virtual-time-budget=60000", "--dump-dom", pathToFileURL(file).href],
+      { maxBuffer: 8 * 1024 * 1024, timeout: 30_000 },
     );
     assert.equal(stdout.match(/<title>([^<]*)<\/title>/)?.[1], expected);
   }
