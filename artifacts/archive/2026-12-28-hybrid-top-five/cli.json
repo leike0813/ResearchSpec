@@ -1,0 +1,254 @@
+[
+  {
+    "key": "relocate/en",
+    "query": "Plan how to collect the figures in one place without breaking manuscript links.",
+    "before": [
+      "generation-figure-generation",
+      "academic-paper",
+      "design-manuscript-structure-design",
+      "generation-manuscript-drafting",
+      "generation-format-rendering",
+      "design-review-panel-config",
+      "analysis-review-response-manuscript-analysis",
+      "design-writing-intake",
+      "workspace-organization",
+      "plugin-scientific-agent-skills-uncertainty-and-units"
+    ],
+    "after": [
+      "generation-figure-generation",
+      "academic-paper",
+      "design-manuscript-structure-design",
+      "workspace-organization",
+      "generation-format-rendering",
+      "design-review-panel-config",
+      "analysis-review-response-manuscript-analysis",
+      "design-writing-intake",
+      "generation-manuscript-drafting",
+      "plugin-scientific-agent-skills-uncertainty-and-units"
+    ]
+  },
+  {
+    "key": "diagnose/en",
+    "query": "Flag formulaic AI-like wording in this draft without editing it.",
+    "before": [
+      "academic-paper",
+      "generation-manuscript-drafting",
+      "plugin-education-agent-skills-disciplinary-writing-scaffold",
+      "generation-format-rendering",
+      "design-writing-intake",
+      "analysis-patent-distillation",
+      "plugin-education-agent-skills-ai-feedback-design-principles",
+      "plugin-education-agent-skills-prompt-literacy-sequence-designer",
+      "plugin-education-agent-skills-disciplinary-ai-literacy-sequence-designer",
+      "check-paper-humanization-review"
+    ],
+    "after": [
+      "academic-paper",
+      "generation-manuscript-drafting",
+      "plugin-education-agent-skills-disciplinary-writing-scaffold",
+      "check-paper-humanization-review",
+      "design-writing-intake",
+      "analysis-patent-distillation",
+      "plugin-education-agent-skills-ai-feedback-design-principles",
+      "plugin-education-agent-skills-prompt-literacy-sequence-designer",
+      "plugin-education-agent-skills-disciplinary-ai-literacy-sequence-designer",
+      "generation-format-rendering"
+    ]
+  },
+  {
+    "key": "faithful/mixed",
+    "query": "核对这个 claim 有没有超出原文。",
+    "before": [
+      "plugin-education-agent-skills-ai-claim-checker",
+      "check-patent-docket",
+      "analysis-patent-claim-chart",
+      "check-patent-application",
+      "sr-screener",
+      "analysis-patent-reading",
+      "generation-patent-application",
+      "generation-chinese-patent-filing",
+      "check-claim-faithfulness-audit",
+      "check-patent-oa-response"
+    ],
+    "after": [
+      "plugin-education-agent-skills-ai-claim-checker",
+      "check-patent-docket",
+      "analysis-patent-claim-chart",
+      "check-claim-faithfulness-audit",
+      "sr-screener",
+      "analysis-patent-reading",
+      "generation-patent-application",
+      "generation-chinese-patent-filing",
+      "check-patent-application",
+      "check-patent-oa-response"
+    ]
+  },
+  {
+    "key": "local-review/mixed",
+    "query": "只看 Discussion，给 reviewer 视角的问题清单。",
+    "before": [
+      "check-patent-docket",
+      "check-patent-application",
+      "transform-patent-docket-revision",
+      "check-patent-disclosure",
+      "design-review-panel-config",
+      "transform-revision-roadmap-parsing",
+      "plugin-education-agent-skills-discussion-protocol-selector",
+      "screening-review-ballot",
+      "judgment-specialist-review",
+      "academic-paper-reviewer"
+    ],
+    "after": [
+      "check-patent-docket",
+      "check-patent-application",
+      "transform-patent-docket-revision",
+      "academic-paper-reviewer",
+      "design-review-panel-config",
+      "transform-revision-roadmap-parsing",
+      "plugin-education-agent-skills-discussion-protocol-selector",
+      "screening-review-ballot",
+      "judgment-specialist-review",
+      "check-patent-disclosure"
+    ]
+  },
+  {
+    "key": "inventory/zh",
+    "query": "只盘点实验目录中论文仍在引用的文件。",
+    "before": [
+      "workspace-organization",
+      "analysis-paper-patent-comparison",
+      "analysis-patent-distillation",
+      "academic-paper",
+      "check-citation-format-compliance",
+      "academic-paper-reviewer",
+      "design-manuscript-structure-design",
+      "check-citation-existence-verification",
+      "check-citation-verification-summary",
+      "generation-manuscript-drafting"
+    ],
+    "after": [
+      "workspace-organization",
+      "analysis-paper-patent-comparison",
+      "analysis-patent-distillation",
+      "academic-paper",
+      "check-citation-format-compliance",
+      "academic-paper-reviewer",
+      "design-manuscript-structure-design",
+      "check-citation-existence-verification",
+      "check-citation-verification-summary",
+      "generation-manuscript-drafting"
+    ]
+  },
+  {
+    "key": "change-scope/en",
+    "query": "Draft a proposal to expand our agreed adult population to include adolescents.",
+    "before": [
+      "plugin-tooluniverse-population-genetics-1000genomes",
+      "plugin-tooluniverse-population-genetics",
+      "generation-humanization-reference",
+      "plugin-education-agent-skills-professional-development-session-designer",
+      "plugin-tooluniverse-clinical-trial-design",
+      "generation-abstract-writing",
+      "plugin-tooluniverse-epidemiological-analysis",
+      "design-writing-intake",
+      "researchspec-propose",
+      "plugin-education-agent-skills-disciplinary-writing-scaffold"
+    ],
+    "after": [
+      "plugin-tooluniverse-population-genetics-1000genomes",
+      "plugin-tooluniverse-population-genetics",
+      "generation-humanization-reference",
+      "plugin-education-agent-skills-professional-development-session-designer",
+      "plugin-tooluniverse-clinical-trial-design",
+      "generation-abstract-writing",
+      "plugin-tooluniverse-epidemiological-analysis",
+      "design-writing-intake",
+      "researchspec-propose",
+      "plugin-education-agent-skills-disciplinary-writing-scaffold"
+    ]
+  },
+  {
+    "key": "screen-title/casual",
+    "query": "先看标题和摘要，列出哪些值得找全文。",
+    "before": [
+      "analysis-patent-reading",
+      "generation-patent-application",
+      "check-patent-application",
+      "sr-screener",
+      "analysis-patent-claim-chart",
+      "generation-abstract-writing",
+      "plugin-education-agent-skills-cpa-sequence-designer",
+      "screening-ta-screen",
+      "academic-paper",
+      "plugin-education-agent-skills-progressive-hint-ladder"
+    ],
+    "after": [
+      "analysis-patent-reading",
+      "generation-patent-application",
+      "check-patent-application",
+      "sr-screener",
+      "analysis-patent-claim-chart",
+      "generation-abstract-writing",
+      "plugin-education-agent-skills-cpa-sequence-designer",
+      "screening-ta-screen",
+      "academic-paper",
+      "plugin-education-agent-skills-progressive-hint-ladder"
+    ]
+  },
+  {
+    "key": "methods/en",
+    "query": "Turn my lab notes into a Methods section.",
+    "before": [
+      "plugin-scientific-agent-skills-analytical-method-validation",
+      "plugin-scientific-agent-skills-lab-hardware-cad",
+      "generation-report-compilation",
+      "generation-humanization-reference",
+      "academic-paper",
+      "design-methodology-design",
+      "plugin-tooluniverse-admet-prediction",
+      "plugin-scientific-agent-skills-ginkgo-cloud-lab",
+      "generation-manuscript-drafting",
+      "plugin-scientific-agent-skills-ontology-term-resolution"
+    ],
+    "after": [
+      "plugin-scientific-agent-skills-analytical-method-validation",
+      "plugin-scientific-agent-skills-lab-hardware-cad",
+      "generation-report-compilation",
+      "generation-humanization-reference",
+      "academic-paper",
+      "design-methodology-design",
+      "plugin-tooluniverse-admet-prediction",
+      "plugin-scientific-agent-skills-ginkgo-cloud-lab",
+      "generation-manuscript-drafting",
+      "plugin-scientific-agent-skills-ontology-term-resolution"
+    ]
+  },
+  {
+    "key": "methods/mixed",
+    "query": "照 lab notes 写 Methods，别补没做过的步骤。",
+    "before": [
+      "plugin-scientific-agent-skills-analytical-method-validation",
+      "generation-report-compilation",
+      "plugin-scientific-agent-skills-lab-hardware-cad",
+      "plugin-tooluniverse-admet-prediction",
+      "plugin-tooluniverse-gwas-finemapping",
+      "academic-paper",
+      "plugin-scientific-agent-skills-ontology-term-resolution",
+      "design-methodology-design",
+      "discovery-patent-exam-policy",
+      "generation-chinese-patent-filing"
+    ],
+    "after": [
+      "plugin-scientific-agent-skills-analytical-method-validation",
+      "generation-report-compilation",
+      "plugin-scientific-agent-skills-lab-hardware-cad",
+      "plugin-tooluniverse-admet-prediction",
+      "plugin-tooluniverse-gwas-finemapping",
+      "academic-paper",
+      "plugin-scientific-agent-skills-ontology-term-resolution",
+      "design-methodology-design",
+      "discovery-patent-exam-policy",
+      "generation-chinese-patent-filing"
+    ]
+  }
+]

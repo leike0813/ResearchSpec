@@ -29,6 +29,7 @@ const SPECIFIC_SIBLING_WEIGHT = 1.2;
 const COVERAGE_BASE = 0.35;
 const FUSION_K = 60;
 const FUSION_BRANCH_LIMIT = 50;
+const LEXICAL_PAGE_LEADERS = 2;
 const LEXICAL_LEAD_RATIO = 1.5;
 const LEXICAL_AGREEMENT_DEPTH = 5;
 
@@ -134,16 +135,17 @@ export async function searchProcedures(
   let fallbackReason: string | undefined;
 
   if (requestedMode === "hybrid") {
+    const lexicalLeaders = new Set(lexical.slice(0, LEXICAL_AGREEMENT_DEPTH).map(hit => hit.id));
     const bounded = await runBounded(
       options.semanticSearch ?? searchSemanticDocuments,
       documents,
       query,
-      new Set(lexical.slice(0, LEXICAL_AGREEMENT_DEPTH).map(hit => hit.id)),
+      lexicalLeaders,
       options.timeoutMs ?? DEFAULT_SEMANTIC_TIMEOUT_MS,
     );
     if (bounded.ok) {
       effectiveMode = "hybrid";
-      items = fuse(catalog, lexical, bounded.hits, query);
+      items = fuse(catalog, lexical, bounded.hits, query, lexicalLeaders);
     } else {
       fallbackReason = bounded.reason;
     }
@@ -250,6 +252,7 @@ function fuse(
   lexical: readonly LexicalHit[],
   hits: readonly SemanticHit[],
   query: string,
+  lexicalLeaders: ReadonlySet<string>,
 ): ProcedureSearchItem[] {
   const fused = new Map<string, { score: number; lexical?: LexicalHit; similarity?: number }>();
   const record = (id: string, weight: number) => {
@@ -272,7 +275,7 @@ function fuse(
   // The encoder tends to cluster Han queries around the few Chinese catalog
   // entries. Keep room for a semantic discovery alongside the lexical results.
   const hasHan = /\p{Script=Han}/u.test(query);
-  const lexicalSlots = hasHan && !LATIN_PATTERN.test(query) ? DEFAULT_PROCEDURE_PAGE_SIZE - 1 : 2;
+  const lexicalSlots = hasHan && !LATIN_PATTERN.test(query) ? DEFAULT_PROCEDURE_PAGE_SIZE - 1 : LEXICAL_PAGE_LEADERS;
   const firstPage = new Set(lexical.slice(0, lexicalSlots).map((hit) => hit.id));
   if (semantic.length) firstPage.add(semantic[0].id);
   for (const [id] of ranked) {
@@ -280,7 +283,7 @@ function fuse(
     firstPage.add(id);
   }
   ranked.sort(([a], [b]) => Number(firstPage.has(b)) - Number(firstPage.has(a)));
-  const items = ranked.map(([id, entry]) => ({
+  let items: ProcedureSearchItem[] = ranked.map(([id, entry]) => ({
     procedure: catalog.get(id) as ProcedureDefinition,
     match: {
       fields: entry.lexical?.fields ?? [],
@@ -291,17 +294,29 @@ function fuse(
   }));
   const [best, second] = lexical;
   const leader = ranked[0]?.[1].lexical;
-  if (!best || leader === best) return items;
-
-  // Without semantic support, require a lead over the lexical runner-up too.
-  const rival = fused.get(best.id)?.similarity === undefined ? second : leader;
-  if (hasHan && best.score >= LEXICAL_LEAD_RATIO * (rival?.score ?? 0)) {
-    return hoist(items, catalog.get(best.id) as ProcedureDefinition);
+  if (best && leader !== best) {
+    // Without semantic support, require a lead over the lexical runner-up too.
+    const rival = fused.get(best.id)?.similarity === undefined ? second : leader;
+    if (hasHan && best.score >= LEXICAL_LEAD_RATIO * (rival?.score ?? 0)) {
+      items = hoist(items, catalog.get(best.id) as ProcedureDefinition);
+    } else if (leader && second && second.score >= 2 * leader.score) {
+      // Even the weaker of the two offline leaders has twice the lexical evidence.
+      const promoted = hoist(items, catalog.get(second.id) as ProcedureDefinition);
+      return hoist(promoted, catalog.get(best.id) as ProcedureDefinition);
+    }
   }
-  // Even the weaker of the two offline leaders has twice the lexical evidence.
-  if (leader && second && second.score >= 2 * leader.score) {
-    const promoted = hoist(items, catalog.get(second.id) as ProcedureDefinition);
-    return hoist(promoted, catalog.get(best.id) as ProcedureDefinition);
+
+  // Swap only the weak overlap so other high-ranking discoveries keep their positions.
+  for (const hit of lexical.slice(0, LEXICAL_PAGE_LEADERS)) {
+    const from = items.findIndex(item => item.procedure.id === hit.id);
+    if (from < LEXICAL_AGREEMENT_DEPTH) continue;
+    // If fusion missed the lexical leader, require a declared intent before promoting either result.
+    if (hit === best && !hit.fields.includes("intents")) break;
+    const to = items.slice(0, LEXICAL_AGREEMENT_DEPTH).findIndex(({ procedure, match }, index) =>
+      index > 0 && procedure.id !== semantic[0]?.id && !lexicalLeaders.has(procedure.id)
+      && match.semantic_similarity !== undefined && match.lexical_score !== undefined
+      && hit.score >= LEXICAL_LEAD_RATIO * match.lexical_score);
+    if (to > 0) [items[to], items[from]] = [items[from], items[to]];
   }
   return items;
 }

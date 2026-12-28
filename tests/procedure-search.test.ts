@@ -125,8 +125,20 @@ void test("hybrid discovery keeps branch leaders visible when weaker matches ove
   const page = items.slice(0, 10).map(item => item.procedure.id);
   for (const id of ["alpha", "beta", "patent"]) assert.ok(page.includes(id), id);
   assert.ok(overlap.includes(page[0]));
+  assert.ok(!page.slice(0, 5).includes("beta"));
   assert.equal(items.length, overlap.length + 3);
   assert.deepEqual(new Set(items.map(item => item.procedure.id)), new Set(["alpha", "beta", "patent", ...overlap]));
+
+  // The same title backed by a declared intent can displace a weak overlap.
+  const beta = catalog.get("beta");
+  assert.ok(beta);
+  const withIntent = new Map(catalog).set("beta", { ...beta, intents: ["find notes"] });
+  const promoted = await searchProcedures(withIntent, "Find alpha notes", options);
+  const prefix = promoted.items.slice(0, 5).map(item => item.procedure.id);
+  assert.equal(prefix[0], page[0]);
+  assert.ok(prefix.includes("beta"));
+  assert.ok(!prefix.includes("alpha"));
+  assert.ok(promoted.items.find(item => item.procedure.id === "beta")?.match.fields.includes("intents"));
 
   const strong = await searchProcedures(catalog, "Alpha notes for tables", options);
   assert.deepEqual(strong.items.slice(0, 2).map(item => item.procedure.id), ["beta", "alpha"]);
