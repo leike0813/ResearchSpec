@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readFile, readdir, rm, truncate, writeFile } from "node:fs/promises";
+import { once } from "node:events";
+import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -27,6 +28,7 @@ import {
 } from "../src/procedures/runtime.js";
 import type { SemanticModelFile, SemanticRuntimeEnvironment } from "../src/procedures/runtime.js";
 import { semanticEmbeddingInput } from "../src/procedures/semantic-worker.js";
+import { listenForQueries, querySession, sessionPath } from "../src/procedures/semantic-session.js";
 import { acquireSemanticCacheLock } from "../src/procedures/cache.js";
 
 const DOCUMENTS: readonly ProcedureSearchDocument[] = [
@@ -119,7 +121,8 @@ function markerVector(text: string): number[] {
 }
 
 async function withCacheRoot(run: (cacheRoot: string) => Promise<void>): Promise<void> {
-  const cacheRoot = await mkdtemp(path.join(tmpdir(), "researchspec-semantic-test-"));
+  // Leave room for Unix socket names under long macOS temporary paths.
+  const cacheRoot = await mkdtemp(path.join(tmpdir(), "rs-"));
   try {
     await run(cacheRoot);
   } finally {
@@ -165,6 +168,64 @@ function mockModelFetch(t: TestContext, responder: (url: URL) => Response): URL[
   });
   return requests;
 }
+
+void test("semantic reuse requires a private endpoint and the same prepared generation", { skip: !process.getuid }, async () => {
+  await withCacheRoot(async root => {
+    const before = process.env.XDG_RUNTIME_DIR;
+    const runtime_dir = path.join(root, "cache/runtime/id");
+    const model_dir = path.join(root, "cache/model/id");
+    const request = { mode: "query" as const, runtime_dir, model_dir, texts: ["first"] };
+    await mkdir(runtime_dir, { recursive: true });
+    await mkdir(model_dir, { recursive: true });
+    try {
+      process.env.XDG_RUNTIME_DIR = root;
+      const endpoint = await sessionPath(request);
+      assert.ok(endpoint);
+      assert.equal(await sessionPath({ ...request, texts: ["different"] }), endpoint);
+      await writeFile(endpoint, "unrelated");
+      assert.equal(await sessionPath(request), undefined);
+      await rename(model_dir, model_dir + "-old");
+      await mkdir(model_dir);
+      const replaced = await sessionPath(request);
+      assert.ok(replaced && replaced !== endpoint);
+      await chmod(root, 0o710);
+      assert.equal(await sessionPath(request), undefined);
+    } finally {
+      if (before === undefined) delete process.env.XDG_RUNTIME_DIR;
+      else process.env.XDG_RUNTIME_DIR = before;
+    }
+  });
+});
+
+void test("private inference isolates requests, declines contention and expires", { skip: !process.getuid, timeout: 5000 }, async () => {
+  await withCacheRoot(async root => {
+    const endpoint = path.join(root, "q.sock");
+    const query = (text: string) => querySession(endpoint, text, 2000);
+    let started!: () => void;
+    let resume!: () => void;
+    const ready = new Promise<void>(resolve => { started = resolve; });
+    const gate = new Promise<void>(resolve => { resume = resolve; });
+    const server = await listenForQueries(endpoint, async text => {
+      started();
+      await gate;
+      return { vectors: [[text.length]] };
+    }, 250);
+    assert.ok(server);
+    try {
+      const first = query("中文");
+      await ready;
+      assert.equal(await query("busy"), undefined);
+      resume();
+      assert.deepEqual(await first, { vectors: [[2]] });
+      assert.deepEqual(await query("second"), { vectors: [[6]] });
+      await once(server, "close");
+      assert.equal(await query("expired"), "start");
+    } finally {
+      resume();
+      if (server.listening) server.close();
+    }
+  });
+});
 
 void test("the encoder process returns a whole large batch and reports tokenizer failures", async () => {
   await withCacheRoot(async root => {

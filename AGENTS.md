@@ -402,6 +402,11 @@ Optional local embedding inference is discovery-only infrastructure, separate
 from scholarly LLM execution: explicit fresh-init confirmation or
 `init/update --procedure-search hybrid` prepares a pinned CPU runtime and model
 in the user OS cache. Project configuration stores only the selected mode.
+Queries revalidate cache resources and the catalog index on every call.
+Only hybrid queries may reuse a local worker through a user-private Unix
+socket outside the project and search cache. It keeps the encoder and full
+tokenizer, never caches requests or results, and exits after 60 idle seconds.
+Unavailable private IPC uses one-shot inference within the same query budget.
 Queries are read-only, local and bounded, with structured offline fallback;
 `status/check` and ordinary `doctor` inspect cache metadata without inference or repair.
 Preparation reports stages, actual download bytes, index progress and cache reuse.

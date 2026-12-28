@@ -1,0 +1,5 @@
+case,order,base_ms,base_user_s,base_sys_s,base_maxrss_kib,candidate_ms,candidate_user_s,candidate_sys_s,candidate_maxrss_kib,max_abs_diff
+disclose/casual,ab,1514.588,3.15,1.03,716032,1216.210,2.32,0.85,668456,0
+disclose/casual,ba,1476.656,3.13,1.01,716020,1153.108,2.22,0.81,666428,0
+disclose/casual,ab,1588.658,3.39,1.11,724460,1201.373,2.24,0.88,667272,0
+disclose/casual,ba,1514.853,3.28,1.09,770488,1190.451,2.24,0.85,682384,0

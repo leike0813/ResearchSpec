@@ -37,9 +37,21 @@ interface Tokenizer {
 
 type Encoder = (inputs: ModelInputs) => Promise<{ last_hidden_state: unknown }>;
 
+interface TokenizerData {
+  model: { type: string; unk_id: number; vocab: [string, number][] };
+  added_tokens: { id: number; content: string }[];
+}
+
 interface TransformersLibrary {
   env: Record<string, unknown>;
   AutoTokenizer: { from_pretrained(id: string): Promise<Tokenizer> };
+  XLMRobertaTokenizer?: {
+    from_pretrained(id: string): Promise<Tokenizer>;
+    new (data: TokenizerData, config: unknown): {
+      normalizer(text: string): string;
+      pre_tokenizer(text: string): string[];
+    };
+  };
   AutoModel: {
     from_pretrained(id: string, options: {
       dtype: "q8"; device: "cpu"; session_options?: { intraOpNumThreads: number };
@@ -68,11 +80,45 @@ async function loadLibrary(request: SemanticWorkerRequest): Promise<Transformers
   return library;
 }
 
+function queryTokenizer(Base: NonNullable<TransformersLibrary["XLMRobertaTokenizer"]>, text: string) {
+  return class extends Base {
+    constructor(data: TokenizerData, config: unknown) {
+      const { model, added_tokens } = data;
+      // Added tokens split the input before normalization. Keep the full trie in that case.
+      if (model.type === "Unigram" && !added_tokens.some(token => text.includes(token.content))) {
+        const vocab = model.vocab.slice(0, model.unk_id + 1);
+        const preview = new Base({ ...data, model: { ...model, vocab } }, config);
+        const chars = new Set(preview.pre_tokenizer(preview.normalizer(text)).join(""));
+        const special = new Set(added_tokens.map(token => token.id));
+        // Empty strings add no searchable prefix but preserve every ID and the global minimum score.
+        for (const [id, entry] of model.vocab.entries()) {
+          if (special.has(id)) continue;
+          for (const char of entry[0]) {
+            if (!chars.has(char)) {
+              entry[0] = "";
+              break;
+            }
+          }
+        }
+      }
+      super(data, config);
+    }
+  };
+}
+
+async function loadTokenizer(loader: TransformersLibrary["AutoTokenizer"], modelId: string): Promise<Tokenizer> {
+  const tokenizer = await loader.from_pretrained(modelId);
+  tokenizer.model_max_length = Number(process.env.RESEARCHSPEC_SEMANTIC_MAX_TOKENS ?? "512");
+  return tokenizer;
+}
+
 async function tokenize(request: SemanticWorkerRequest, modelId: string): Promise<ModelInputs> {
   const library = await loadLibrary(request);
-  const tokenizer = await library.AutoTokenizer.from_pretrained(modelId);
-  tokenizer.model_max_length = Number(process.env.RESEARCHSPEC_SEMANTIC_MAX_TOKENS ?? "512");
   const texts = request.texts.map(text => semanticEmbeddingInput(request.mode, text));
+  const Loader = request.mode === "query" && texts.length === 1 && library.XLMRobertaTokenizer
+    ? queryTokenizer(library.XLMRobertaTokenizer, texts[0])
+    : library.AutoTokenizer;
+  const tokenizer = await loadTokenizer(Loader, modelId);
   const inputs = tokenizer(texts, { padding: true, truncation: true });
   // Only the typed data and shape can cross the thread boundary, not native tensors.
   return Object.fromEntries(Object.entries(inputs).map(([key, { type, data, dims }]) => [key, { type, data, dims }]));
@@ -89,7 +135,14 @@ async function loadEncoder(request: SemanticWorkerRequest, modelId: string) {
   return { library, model };
 }
 
-async function embed(request: SemanticWorkerRequest, modelId: string): Promise<number[][]> {
+type LoadedEncoder = Awaited<ReturnType<typeof loadEncoder>>;
+
+async function encode({ library, model }: LoadedEncoder, inputs: ModelInputs): Promise<SemanticWorkerResult> {
+  const output = await model(inputs);
+  return { vectors: library.mean_pooling(output.last_hidden_state, inputs.attention_mask).normalize(2, -1).tolist() };
+}
+
+async function embed(request: SemanticWorkerRequest, modelId: string) {
   const worker = new Worker(new URL(import.meta.url), { workerData: request });
   const tokens = new Promise<ModelInputs>((resolve, reject) => {
     worker.once("message", resolve);
@@ -97,14 +150,28 @@ async function embed(request: SemanticWorkerRequest, modelId: string): Promise<n
     worker.once("exit", () => reject(new Error("Tokenizer exited without a result.")));
   });
   try {
-    const [inputs, { library, model }] = await Promise.all([tokens, loadEncoder(request, modelId)]);
+    const [inputs, encoder] = await Promise.all([tokens, loadEncoder(request, modelId)]);
     for (const [key, { type, data, dims }] of Object.entries(inputs)) {
-      inputs[key] = new library.Tensor(type, data, dims);
+      inputs[key] = new encoder.library.Tensor(type, data, dims);
     }
-    const output = await model(inputs);
-    return library.mean_pooling(output.last_hidden_state, inputs.attention_mask).normalize(2, -1).tolist();
+    return { encoder, result: await encode(encoder, inputs) };
   } finally {
     await worker.terminate();
+  }
+}
+
+// The first request's pruned vocabulary is not valid for any other input.
+async function retainEncoder(endpoint: string, encoder: LoadedEncoder, modelId: string): Promise<void> {
+  const { listenForQueries } = await import("./semantic-session.js");
+  let tokenizer: Promise<Tokenizer>;
+  const server = await listenForQueries(endpoint, async text => {
+    const full = await tokenizer;
+    return encode(encoder, full([semanticEmbeddingInput("query", text)], { padding: true, truncation: true }));
+  });
+  if (server) {
+    tokenizer = loadTokenizer(encoder.library.AutoTokenizer, modelId);
+    void tokenizer.catch(() => server.close());
+    server.once("close", () => process.exit(0));
   }
 }
 
@@ -144,7 +211,9 @@ async function main(modelId: string): Promise<void> {
     chunks.push(chunk.subarray(0, size));
   }
   const request = JSON.parse(Buffer.concat(chunks).toString("utf8")) as SemanticWorkerRequest;
-  const result: SemanticWorkerResult = { vectors: await embed(request, modelId) };
+  const { encoder, result } = await embed(request, modelId);
+  const endpoint = process.argv[2];
+  if (endpoint && request.mode === "query") await retainEncoder(endpoint, encoder, modelId);
   const bytes = Buffer.from(`${SEMANTIC_WORKER_RESULT_PREFIX}${JSON.stringify(result)}\n`);
   let offset = 0;
   while (offset < bytes.length) offset += await pipeIO(() => writeSync(1, bytes, offset));

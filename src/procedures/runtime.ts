@@ -13,6 +13,7 @@ import { searchDocumentIdentity, searchDocumentText } from "./search-contracts.j
 import type { ProcedureSearchDocument, SemanticHit, SemanticPreparation, SemanticPreparationProgress, SemanticSearchStatus } from "./search-contracts.js";
 import { acquireSemanticCacheLock, SemanticCacheError, semanticCacheRoot } from "./cache.js";
 import { SEMANTIC_WORKER_RESULT_PREFIX } from "./semantic-worker.js";
+import { querySession, sessionPath, SEMANTIC_MAX_INPUT_CHARACTERS, SEMANTIC_QUERY_TIMEOUT_MS } from "./semantic-session.js";
 import type { SemanticWorkerRequest, SemanticWorkerResult } from "./semantic-worker.js";
 
 export const SEMANTIC_RUNTIME_PACKAGE = "@huggingface/transformers";
@@ -22,11 +23,9 @@ export const SEMANTIC_MODEL_ID = "Xenova/multilingual-e5-small";
 export const SEMANTIC_MODEL_REVISION = "761b726dd34fb83930e26aab4e9ac3899aa1fa78";
 export const SEMANTIC_EMBEDDING_DIMENSIONS = 384;
 export const SEMANTIC_MAX_TOKENS = 512;
-/** Long inputs stall the tokenizer long before the token budget applies, so passages are bounded by characters first. */
-export const SEMANTIC_MAX_INPUT_CHARACTERS = 4_000;
+export { SEMANTIC_MAX_INPUT_CHARACTERS, SEMANTIC_QUERY_TIMEOUT_MS };
 export const SEMANTIC_CANDIDATE_LIMIT = 50;
 const HAN_PATTERN = /\p{Script=Han}/u;
-export const SEMANTIC_QUERY_TIMEOUT_MS = 10_000;
 export const SEMANTIC_PREPARE_TIMEOUT_MS = 600_000;
 export const SEMANTIC_INDEX_VERSION = 1;
 export const SEMANTIC_SELF_TEST_QUERY = "organize existing literature into a review";
@@ -321,7 +320,7 @@ export async function searchSemanticDocuments(
   if (typeof query !== "string" || query.trim() === "") throw new TypeError("A semantic search query is required.");
   const deadline = Date.now() + Math.max(1, options.timeoutMs ?? SEMANTIC_QUERY_TIMEOUT_MS);
   const cacheRoot = options.cacheRoot ?? semanticCacheRoot();
-  const environment = options.environment ?? defaultSemanticRuntimeEnvironment();
+  const environment = options.environment ?? { runInference: runQuery };
   const metadata = await semanticIndexMetadata(documents, options);
   if (!(await runtimeInstalled(cacheRoot, metadata.runtime_identity))) throw new SemanticSearchError("runtime_missing");
   if (!(await modelInstalled(cacheRoot, metadata.model_identity))) throw new SemanticSearchError("model_missing");
@@ -503,7 +502,7 @@ async function selfTest(
   if (!Number.isFinite(best)) throw new SemanticSearchError("inference_failed", "The self-test produced no comparable neighbor.");
 }
 
-async function runBounded(environment: SemanticRuntimeEnvironment, request: SemanticWorkerRequest, timeoutMs: number, waitForCompletion = false): Promise<SemanticWorkerResult> {
+async function runBounded(environment: Pick<SemanticRuntimeEnvironment, "runInference">, request: SemanticWorkerRequest, timeoutMs: number, waitForCompletion = false): Promise<SemanticWorkerResult> {
   try {
     return await runWithinBudget(
       environment.runInference(request, timeoutMs),
@@ -882,10 +881,19 @@ function runProcess(command: string, args: readonly string[], cwd: string, timeo
   });
 }
 
-function runSemanticWorker(request: SemanticWorkerRequest, timeoutMs: number): Promise<SemanticWorkerResult> {
+async function runQuery(request: SemanticWorkerRequest, timeoutMs: number): Promise<SemanticWorkerResult> {
+  const deadline = Date.now() + timeoutMs;
+  const endpoint = await sessionPath(request);
+  const response = endpoint && await querySession(endpoint, request.texts[0], remaining(deadline));
+  if (response && response !== "start") return response;
+  return runSemanticWorker(request, remaining(deadline), response === "start" ? endpoint : undefined);
+}
+
+function runSemanticWorker(request: SemanticWorkerRequest, timeoutMs: number, endpoint?: string): Promise<SemanticWorkerResult> {
   const worker = fileURLToPath(new URL("./semantic-worker.js", import.meta.url));
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [worker], {
+    const child = spawn(process.execPath, endpoint ? [worker, endpoint] : [worker], {
+      detached: Boolean(endpoint),
       stdio: ["pipe", "pipe", "pipe"],
       env: semanticWorkerEnvironment(),
     });
@@ -900,9 +908,6 @@ function runSemanticWorker(request: SemanticWorkerRequest, timeoutMs: number): P
       clearTimeout(timer);
       action();
     };
-    child.stdout?.on("data", (chunk: Buffer) => {
-      if (stdout.length < SEMANTIC_WORKER_OUTPUT_LIMIT) stdout += chunk.toString("utf8");
-    });
     child.stderr?.on("data", (chunk: Buffer) => {
       if (stderr.length < SEMANTIC_PROCESS_OUTPUT_LIMIT) stderr += chunk.toString("utf8");
     });
@@ -910,7 +915,7 @@ function runSemanticWorker(request: SemanticWorkerRequest, timeoutMs: number): P
     child.on("error", (error: Error) => finish(() => reject(deadlineExceeded
       ? new SemanticSearchError("deadline_exceeded", `semantic worker exceeded ${String(timeoutMs)}ms`)
       : new SemanticSearchError("inference_failed", error.message))));
-    child.on("close", () => finish(() => {
+    const receive = (): void => finish(() => {
       if (deadlineExceeded) {
         reject(new SemanticSearchError("deadline_exceeded", `semantic worker exceeded ${String(timeoutMs)}ms`));
         return;
@@ -925,7 +930,17 @@ function runSemanticWorker(request: SemanticWorkerRequest, timeoutMs: number): P
       } catch {
         reject(new SemanticSearchError("inference_failed", "The semantic worker result is unreadable."));
       }
-    }));
+    });
+    child.on("close", receive);
+    child.stdout.on("data", (chunk: Buffer) => {
+      if (stdout.length < SEMANTIC_WORKER_OUTPUT_LIMIT) stdout += chunk.toString("utf8");
+      if (endpoint && stdout.endsWith("\n") && stdout.includes(SEMANTIC_WORKER_RESULT_PREFIX)) {
+        receive();
+        child.stdout.destroy();
+        child.stderr.destroy();
+        child.unref();
+      }
+    });
   });
 }
 
