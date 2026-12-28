@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parse } from "yaml";
 import { z } from "zod";
 
+import { parseRegistryYaml } from "../core/registry-yaml.js";
 import {
   validateGraphAgainstCapabilityRegistry,
   loadBaseCapabilityRegistry,
@@ -137,7 +137,7 @@ export async function validateGraphProfileRegistry(
 
     let value: unknown;
     try {
-      value = parse(projection) as unknown;
+      value = await parseRegistryYaml(projection, profileSha256);
     } catch (error) {
       errors.push(fatal("graph_profile_invalid", `Cannot parse graph profile ${entry.profile_id}: ${error instanceof Error ? error.message : String(error)}`, sourcePath));
       continue;

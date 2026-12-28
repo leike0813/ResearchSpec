@@ -122,6 +122,11 @@ authored profile sources -> projected profiles -> workspace runs
 Converter 的 TypeScript profile source 是 authored SSOT；仓库中的 profile YAML、registry 和 Agent
 表面是确定性投影。Vendor converter 只生成自己的 bundle，中央 assembler 拥有跨 vendor registry。
 
+构建、测试和发现评测通过 `scripts/compile-registry-yaml.mjs` 预解析登记的能力清单和图配置。
+生成模块只包含可无损往返 JSON 的 YAML 解析值。每次加载仍读取当前文件，按实际内容摘要取出
+独立的解析值，再验证 schema、资源和依赖。文件变动或仅运行 `tsc` 缺少生成模块时直接解析 YAML。
+Procedure 目录、工作区资格和分页身份始终在运行时计算。
+
 ## Agent 与扩展边界
 
 宿主只常驻 Navigate。核对项目概览、正式状态与相关材料后，按交付范围路由。完整流程先看

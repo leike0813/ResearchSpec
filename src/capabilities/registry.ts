@@ -3,9 +3,9 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parse } from "yaml";
 import { z } from "zod";
 
+import { parseRegistryYaml } from "../core/registry-yaml.js";
 import {
   CapabilityManifestSchema,
   CapabilitySkillIdSchema,
@@ -150,7 +150,7 @@ export async function validateCapabilityRegistry(
 
     let manifestValue: unknown;
     try {
-      manifestValue = parse(manifestText) as unknown;
+      manifestValue = await parseRegistryYaml(manifestText, manifestSha256);
     } catch (error) {
       errors.push(fatal("capability_manifest_invalid", `Cannot parse manifest.yaml for ${entry.capability_id}: ${error instanceof Error ? error.message : String(error)}`, manifestPath));
       continue;

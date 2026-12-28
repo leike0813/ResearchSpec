@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parse } from "yaml";
 import { z } from "zod";
 
+import { parseRegistryYaml } from "../core/registry-yaml.js";
 import {
   CapabilityManifestSchema,
   type CapabilityManifest,
@@ -196,7 +196,7 @@ async function validatePluginExtensionRegistryData(
     }
     let manifestValue: unknown;
     try {
-      manifestValue = parse(manifestText) as unknown;
+      manifestValue = await parseRegistryYaml(manifestText, manifestSha256);
     } catch (error) {
       entryErrors.push(fatal("plugin_extension_capability_manifest_invalid", `Cannot parse manifest.yaml for ${entry.capability_id}: ${error instanceof Error ? error.message : String(error)}`, manifestPath));
       errors.push(...entryErrors);
@@ -272,7 +272,7 @@ async function validatePluginExtensionRegistryData(
     }
     let profileValue: unknown;
     try {
-      profileValue = parse(profileText) as unknown;
+      profileValue = await parseRegistryYaml(profileText, profileSha256);
     } catch (error) {
       entryErrors.push(fatal("plugin_extension_profile_invalid", `Cannot parse profile ${entry.profile_id}: ${error instanceof Error ? error.message : String(error)}`, sourcePath));
       errors.push(...entryErrors);
