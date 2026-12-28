@@ -7,7 +7,7 @@ const testRoot = path.resolve(".test-dist/tests");
 const files = (await collect(testRoot)).filter((file) => file.endsWith(".test.js")).sort();
 if (files.length === 0) throw new Error(`No compiled tests found under ${testRoot}`);
 
-const result = spawnSync(process.execPath, ["--test", ...files], {
+const result = spawnSync(process.execPath, ["--test", "--test-force-exit", ...files], {
   stdio: "inherit",
   env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" },
 });
