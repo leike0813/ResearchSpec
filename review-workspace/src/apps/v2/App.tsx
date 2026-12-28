@@ -22,7 +22,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   expandAnchorToBlockSlices,
   getFlowGroup,
@@ -825,7 +825,7 @@ export function App() {
 
   // Bind a direct native 'change' listener on #file so non-bubbling Event('change')
   // dispatched by offline preview harnesses works seamlessly alongside interactive picks.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const input = fileInputRef.current;
     if (!input) return;
     const onNativeChange = async () => {

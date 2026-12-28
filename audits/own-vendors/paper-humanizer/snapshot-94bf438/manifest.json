@@ -2,7 +2,7 @@
   "schema_version": "1",
   "vendor_id": "paper-humanizer",
   "anchor_id": "snapshot-94bf438",
-  "created_at": "2026-12-28T13:35:24.049Z",
+  "created_at": "2026-12-28T14:40:07.930Z",
   "upstream": {
     "source_meta": "vendor/paper-humanizer/SOURCE.json",
     "upstream_root": "vendor/paper-humanizer/upstream",
@@ -27,8 +27,8 @@
       "generation-humanization-reference",
       "transform-paper-humanization-revision"
     ],
-    "registry_subset_sha256": "7877efa094cc4b5ac40619b9445a5f92114723cd4804ba9b4d1481fac710fa1c",
-    "packages_tree_sha256": "202c637e2ed0525838a2fb9e2de16a9b6bdd520443c245f0d8d36c16261f27bc"
+    "registry_subset_sha256": "44e02ec0f7eeb19f0c340675d968f5723ede8d10c8df45b8128f26d91acc99c6",
+    "packages_tree_sha256": "480cb295cac2d4158bf4e4f8712b91604223876db491f75d962b22f4ed92b08f"
   },
   "delivery": {
     "assets": [
@@ -63,6 +63,6 @@
   "maintenance": {
     "skill_sha256": "08ff9d88ad989502c4b405729a90189ca66cd1b58bb02d6cef212156d1d211cf",
     "catalog_sha256": "49f6d0fca588ef65adc54d098ea0073e5d602cda5e56740b41cef26f58bf1a1e",
-    "record_sha256": "1b0c049a3b103134bd04fd8c4da187a70e5c426994eb83bad6e43b1f44bdc34f"
+    "record_sha256": "c4bd1f838871cf3e9de5cde6dd800b9142c00428e6549476ad63012887bdf076"
   }
 }
