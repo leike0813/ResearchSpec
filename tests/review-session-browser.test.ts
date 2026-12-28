@@ -210,10 +210,12 @@ void test("text handles, range edits and unfinished drafts survive browser resta
         const transfer = new DataTransfer();
         transfer.items.add(new File([JSON.stringify(workspace)], 'empty.json', { type: 'application/json' }));
         const picker = document.getElementById('file');
+        const imported = Promise.withResolvers();
+        picker.addEventListener('researchspec:review-import-complete', imported.resolve, { once: true });
         picker.files = transfer.files;
         picker.dispatchEvent(new Event('change', { bubbles: true }));
-        for (let n = 0; n < 100 && picker.files.length; n++) await delay(20);
-        check(!picker.files.length, 'file import completed: ' + label + ' files=' + picker.files.length + ' doc=' + document.getElementById('doc')?.textContent);
+        await imported.promise;
+        check(!picker.files.length, 'file import completed: ' + label);
         await delay();
       };
       await load(sample, 'sample');

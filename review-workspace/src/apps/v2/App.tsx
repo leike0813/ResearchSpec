@@ -839,6 +839,8 @@ export function App() {
         notifyToast("无法读取该文件：不是有效的 JSON。");
       } finally {
         input.value = "";
+        // Let offline harnesses wait for the async import without polling virtual timers.
+        input.dispatchEvent(new Event("researchspec:review-import-complete"));
       }
     };
     const handler = () => {
@@ -846,7 +848,7 @@ export function App() {
     };
     input.addEventListener("change", handler);
     return () => input.removeEventListener("change", handler);
-  }, [importRawWorkspace]);
+  }, [importRawWorkspace, workspace]);
 
   const activeListIndex = shownEntries.findIndex((e) => e.id === activeId);
   const previousRails = useRef([true, true]);
