@@ -4,7 +4,7 @@
 - Source: `vendor/ars`
 - Source commit: `b6452dd7294ca0c34eded07bc8e5fac723528359`
 - Output: `skills/arsu`
-- Generated at: `2026-12-27T14:37:33Z`
+- Generated at: `2026-12-28T15:10:56Z`
 - Validation: pass
 
 ## Source Checkout

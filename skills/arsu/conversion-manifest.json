@@ -11,7 +11,7 @@
     "remote_url": "https://github.com/Imbad0202/academic-research-skills",
     "dirty": false
   },
-  "generated_at": "2026-12-27T14:37:33Z",
+  "generated_at": "2026-12-28T15:10:56Z",
   "generated_groups": [
     "academic-paper",
     "academic-paper-reviewer",
@@ -1358,7 +1358,7 @@
           "source_path": "academic-paper/SKILL.md",
           "output_path": "academic-paper/SKILL.md",
           "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-          "sha256": "5912094907444c5eaff7fcb57fb34406194d49d21456384e092ed76a966e67fd"
+          "sha256": "ba2eb9f378c15f75b7a95e4dfd8325b6fc168ffbaf564983d16d694ce6324252"
         },
         {
           "group": "academic-paper",
@@ -25714,7 +25714,7 @@
           "source_path": "academic-pipeline/SKILL.md",
           "output_path": "academic-pipeline/SKILL.md",
           "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-          "sha256": "16c5206a204a5fecf26beca5f849ea1b0ecaea798a66ecf24dc9314506712ef1"
+          "sha256": "424396888eb6c3f6486a7bccd7e780238b460a086a69447885a66b33427ce248"
         },
         {
           "group": "academic-pipeline",
@@ -59871,7 +59871,7 @@
       "source_path": "academic-paper/SKILL.md",
       "output_path": "academic-paper/SKILL.md",
       "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-      "sha256": "5912094907444c5eaff7fcb57fb34406194d49d21456384e092ed76a966e67fd"
+      "sha256": "ba2eb9f378c15f75b7a95e4dfd8325b6fc168ffbaf564983d16d694ce6324252"
     },
     {
       "group": "academic-paper",
@@ -61131,7 +61131,7 @@
       "source_path": "academic-pipeline/SKILL.md",
       "output_path": "academic-pipeline/SKILL.md",
       "transform_rule": "text_copy_with_dependency_rewrite_routing_description_and_contract_preflight",
-      "sha256": "16c5206a204a5fecf26beca5f849ea1b0ecaea798a66ecf24dc9314506712ef1"
+      "sha256": "424396888eb6c3f6486a7bccd7e780238b460a086a69447885a66b33427ce248"
     },
     {
       "group": "academic-pipeline",
