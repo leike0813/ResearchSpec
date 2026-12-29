@@ -1332,7 +1332,10 @@ trade-off. Passing implementation checks alone cannot establish improvement.
 
 For npm candidate preparation, hosted checks, publication or repository release
 settings, follow [the release process](docs/maintainer/release-process.md).
-Bind evidence and publication authorization to the verified tarball and commit.
+Keep the six required host checks and Docs build. Run shared static checks,
+browser acceptance, converter audits and package verification once per candidate.
+Only a successful main push CI run supplies a publication artifact. Bind evidence
+and publication authorization to that verified tarball and commit.
 
 A change is acceptable when:
 

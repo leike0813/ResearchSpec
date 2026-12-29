@@ -31,11 +31,30 @@ pnpm dlx @fission-ai/openspec@1.5.0 validate --specs --strict --no-interactive
 git diff --check
 ```
 
-Run the converter and audit steps in CI for the same candidate. The hosted
-matrix covers Ubuntu, macOS and Windows on Node.js 22 and 24. Docs checks the
-generated documentation, builds both locales and deploys the checked artifact
-on pushes to `main`. Record separately any opt-in multilingual search smoke
-run, which downloads the pinned model and runtime.
+The six required checks cover Ubuntu, macOS and Windows on Node.js 22 and 24.
+Shared lint, type checking, strict OpenSpec validation and Linux Chrome tests
+must pass before the matrix runs. If the matrix reports a failed prerequisite,
+inspect the `quality` and `browser` jobs first.
+
+| Scope | Pull request | Push or manual CI |
+| --- | --- | --- |
+| Linux | Core tests on both Node versions | Core tests on both Node versions |
+| macOS and Windows | Platform tests with pinned Zotero fixtures | Core tests on both Node versions |
+| Linux Node 24 | Vendor checks for relevant changes, installed package smoke test and dogfood harness tests | All vendor checks, full package verification and dogfood harness tests |
+| Docs | Skip work for changes confined to tests, change proposals and maintainer docs | Check generated docs and build both locales. Deploy on main push only. |
+
+Use `pnpm test core`, `pnpm test platform`, `pnpm test browser` or
+`pnpm test vendors` to reproduce a group. Plain `pnpm test` includes them all.
+Set `REQUIRE_REVIEW_BROWSER=1` to require Chrome. The platform group exercises
+filesystem boundaries, migration, delivery, session handling and local cache behavior.
+For a pull request touching only the site, docs, READMEs, changelog or browser
+test, CI omits vendor checks. Missing comparison data triggers full checks.
+
+Run the converter and audit step from CI after test compilation. The vendor
+tests check real converter outputs and regeneration. Additional checks reuse
+`.test-dist`. Standalone converter commands still build their own inputs.
+Record separately any opt-in multilingual search smoke run, which downloads
+the pinned model and runtime.
 
 `release:verify` installs the packed tarball with scripts disabled and exercises
 the packaged CLI, including fresh workspace creation, the optional Zotero
@@ -45,6 +64,8 @@ tarball contains offline domain extensions with attribution, shared review
 templates and the Zotero Skill snapshot. Verify all seven bridge checksums
 against the checkout and simulate only the host download during setup.
 Keep bridge binaries, raw vendor payloads and ARSU conversion reports out of npm.
+For PR feedback, `pnpm release:verify --smoke` stops after installed CLI setup
+and strict checking. It cannot produce release evidence.
 
 ## Establish main
 
@@ -86,7 +107,10 @@ permission to distribute require their own evidence.
 
 Use the GitHub Actions **Release** workflow from `main` with mode `prepare`
 and the exact version in `package.json`. It requires successful CI and Docs
-push runs for that SHA and an unpublished npm version. Download and unzip its
+push runs for that SHA and an unpublished npm version. Both modes retrieve
+the package from that main push CI run and verify it before making it available.
+If the artifact has expired, rerun the original main push CI including the
+package job. Repeat sign-off if its integrity changes. Download and unzip the
 `npm-release` artifact. It contains the exact tarball that the verifier installed
 and `release.json` with the version, SHA, size and npm integrity. To retain a
 local verification artifact, run `pnpm release:verify --output-dir <new-dir>`.
@@ -132,7 +156,7 @@ The publish mode requires `0.1.0` to be present on the registry.
 
 For each subsequent candidate, repeat the checks and human sign-off. Dispatch
 `release.yml` on `main` in mode `publish` and approve the pending deployment
-after matching its SHA and version to the evidence. The publish job verifies the
+after matching its SHA, version and tarball integrity to the evidence. The publish job verifies the
 downloaded tarball again and uses the GitHub-hosted Node 24 runner's OIDC identity.
 Verify registry integrity, public installation and provenance before creating the
 corresponding tag and GitHub Release. For a faulty release, prefer a fixed patch

@@ -10,9 +10,10 @@ import MarkdownIt from "markdown-it";
 import { parse as parseYaml } from "yaml";
 
 const packageRoot = process.cwd();
-const { values: { "output-dir": outputDirectory } } = parseArgs({
-  options: { "output-dir": { type: "string" } },
+const { values: { "output-dir": outputDirectory, smoke } } = parseArgs({
+  options: { "output-dir": { type: "string" }, smoke: { type: "boolean" } },
 });
+if (smoke && outputDirectory !== undefined) throw new Error("Only full verification can retain a release artifact.");
 const sourcePackage = JSON.parse(await readFile(path.join(packageRoot, "package.json"), "utf8"));
 const source = outputDirectory === undefined ? undefined : {
   commit: run("git", ["rev-parse", "HEAD"], packageRoot).stdout.trim(),
@@ -51,6 +52,12 @@ const expectedNavigateSkillFiles = [
 let expectedDomains = [];
 
 try {
+  await verifyPackage();
+} finally {
+  await rm(temporaryRoot, { recursive: true, force: true });
+}
+
+async function verifyPackage() {
   run(process.execPath, ["scripts/check-authored-whitespace.mjs"], packageRoot);
   await verifyRepositoryRuntimeGuidance(packageRoot);
   await Promise.all([
@@ -238,6 +245,10 @@ globalThis.fetch = async url => {
     : [];
   assert(prompts.length === 0, `Legacy Codex prompts were unexpectedly generated: ${prompts.join(", ")}`);
   runCli(bin, ["check", "all", "--strict", "--json"], projectDirectory, environment);
+  if (smoke) {
+    process.stdout.write(`Installed package smoke check passed: ${metadata.filename}\n`);
+    return;
+  }
   await verifyInstalledMinimalJourney(bin, projectDirectory, environment);
   await verifyInstalledAcademicPipelineJourney(bin, projectDirectory, environment);
   for (const id of ["check-paper-humanization-review", "generation-review-response-round"]) {
@@ -320,8 +331,6 @@ globalThis.fetch = async url => {
   }
 
   process.stdout.write(`Release package verified: ${metadata.filename} (${String(metadata.files.length)} files, ${String(metadata.size)} bytes compressed, ${String(metadata.unpackedSize)} bytes unpacked)\n`);
-} finally {
-  await rm(temporaryRoot, { recursive: true, force: true });
 }
 
 function verifyTarballFiles(files) {

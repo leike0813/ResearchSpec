@@ -288,16 +288,15 @@ export async function planLiteratureAdapterDelivery(input: {
     }
     if (operation.action === "skip-drift") {
       diagnostics.push({
-        severity: value.owner === "agent-tool" ? "error" : "warning",
+        severity: "warning",
         code: "literature_adapter_file_drift",
         message: operation.reason,
         path: value.target,
-        blocking: value.owner === "agent-tool",
+        blocking: false,
         details: { source: value.source },
       });
     }
-    const hash = operation.action === "skip-drift" && prior ? prior.sha256 : installation.sha256;
-    installations.push({ ...installation, sha256: hash });
+    installations.push(operation.action === "skip-drift" && prior ? prior : installation);
   }
 }
 

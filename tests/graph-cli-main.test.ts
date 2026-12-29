@@ -450,6 +450,7 @@ void test("graph init projects only Navigate into selected Agent tools", async (
     };
     assert.equal(manifest.installations.filter((item) => item.source.kind === "custom-agent").length, 0);
     assert.ok(initialized.diagnostics.some((item) => (item as { code?: string }).code === "agent_profile_withheld"));
+    assert.equal(runCli(["check", "all", "--strict", "--json"], root, { CODEX_HOME: codexHome }).status, 0);
     await assert.rejects(access(path.join(root, ".agents", "skills", "design-research-question-formulation", "SKILL.md")));
     assert.equal(runCli(["update", "--tools", "none", "--json"], root, { CODEX_HOME: codexHome }).status, 0);
     await assert.rejects(access(executor));

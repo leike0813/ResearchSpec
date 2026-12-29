@@ -249,7 +249,7 @@ void test("adapter delivery never adopts or overwrites an unowned target", async
   }
 });
 
-void test("forced adapter refresh replaces a drifted v1 managed profile with the v2 release", async () => {
+void test("a drifted managed profile blocks a release switch until explicitly forced", async () => {
   const root = await tempProject();
   const relativePath = ".zotero-bridge/profile.template.json";
   const target = path.join(root, relativePath);
@@ -257,7 +257,7 @@ void test("forced adapter refresh replaces a drifted v1 managed profile with the
   try {
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, "locally modified v1 profile\n", "utf8");
-    const delivery = await planLiteratureAdapterDelivery({
+    const input: Parameters<typeof planLiteratureAdapterDelivery>[0] = {
       projectRoot: root,
       destinations: resolveDeliveryTargets([], "skills").skills,
       selectedAdapterIds: ["zotero-library"],
@@ -274,10 +274,13 @@ void test("forced adapter refresh replaces a drifted v1 managed profile with the
         target: { scope: "project", path: relativePath, executable: false },
         sha256: hash(priorContent),
       }],
-      force: true,
+      force: false,
       platform: "linux",
       architecture: "x64",
-    });
+    };
+    const blocked = await planLiteratureAdapterDelivery(input);
+    assert.ok(blocked.diagnostics.some(item => item.code === "literature_adapter_release_conflict" && item.blocking));
+    const delivery = await planLiteratureAdapterDelivery({ ...input, force: true });
     assert.equal(delivery.resolutions[0]?.release_set_id, "hbrs-4941ab678f4af83ec61ecda8");
     assert.equal(delivery.operations.find((item) => item.path === target)?.action, "refresh");
     await executeWritePlan({ operations: delivery.operations });

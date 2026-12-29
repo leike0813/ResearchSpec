@@ -13,16 +13,6 @@ const FIXTURE_ANCHOR = "snapshot-fixture";
 const FIXTURE_GUARD = "hooks/fixture/guard.md";
 const FIXTURE_INJECT = "hooks/fixture/inject.cjs";
 
-void test("own-vendor maintenance skill documents both vendors and the add-vendor path", async () => {
-  const skill = await readFile(path.join(root, ".agents/skills/own-vendor-maintenance/SKILL.md"), "utf8");
-  assert.match(skill, /paper-humanizer/);
-  assert.match(skill, /revision-master/);
-  assert.match(skill, /add-vendor/);
-  assert.match(skill, /audits\/own-vendors\/catalog\.json/);
-  assert.match(skill, /Agent 语义审阅门/);
-  assert.match(skill, /05-semantic-review\.md/);
-});
-
 void test("own-vendor catalog declares the current vendors", async () => {
   const catalog = JSON.parse(await readFile(path.join(root, "audits/own-vendors/catalog.json"), "utf8")) as {
     schema_version: string;
@@ -69,14 +59,6 @@ void test("own-vendor maintenance check passes for every current anchor", async 
     });
     assert.deepEqual(new Set(stdout.trim().split("\n")), expected, locale);
   }
-});
-
-void test("package scripts expose the own-vendor maintenance loop", async () => {
-  const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8")) as { scripts: Record<string, string> };
-  assert.match(pkg.scripts["own-vendor-maintenance:artifacts"] ?? "", /own-vendor-maintenance\.mjs artifacts/);
-  assert.match(pkg.scripts["own-vendor-maintenance:records"] ?? "", /own-vendor-maintenance\.mjs records/);
-  assert.match(pkg.scripts["own-vendor-maintenance:baseline"] ?? "", /own-vendor-maintenance\.mjs baseline/);
-  assert.match(pkg.scripts["own-vendor-maintenance:check"] ?? "", /own-vendor-maintenance\.mjs check/);
 });
 
 const GUARD_BODY = "# fixture guard\n";

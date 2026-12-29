@@ -176,7 +176,7 @@ function nativeLimitations(hosts: readonly ToolDefinition[], installations: read
   const diagnostics: Diagnostic[] = [];
   for (const host of hosts) {
     if (host.retiredAgentProfile) diagnostics.push({
-      severity: "warning", code: "agent_profile_withheld", blocking: false, details: { tool_id: host.id },
+      severity: "info", code: "agent_profile_withheld", blocking: false, details: { tool_id: host.id },
       message: `${host.name} worker permissions are unverified. Work inline and check for locally modified roles before delegating.`,
     });
     if (host.setupNote) diagnostics.push({

@@ -18,19 +18,32 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          fetch-depth: 2
           persist-credentials: false
+      - id: scope
+        name: Check for documentation inputs
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git diff --quiet HEAD^1 HEAD -- . \
+            ':!tests/' ':!openspec/changes/' ':!docs/maintainer/'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: pnpm/action-setup@v4
+        if: steps.scope.outputs.skip != 'true'
       - uses: actions/setup-node@v6
+        if: steps.scope.outputs.skip != 'true'
         with:
           node-version: 22
           cache: pnpm
           cache-dependency-path: |
             pnpm-lock.yaml
             website/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile --registry=https://registry.npmjs.org
-      - run: pnpm docs:check
-      - run: pnpm install --dir website --frozen-lockfile --registry=https://registry.npmjs.org
-      - run: pnpm --dir website build
+      - name: Verify generated documentation and build both locales
+        if: steps.scope.outputs.skip != 'true'
+        run: |
+          pnpm install --frozen-lockfile --registry=https://registry.npmjs.org
+          pnpm docs:check
+          pnpm install --dir website --frozen-lockfile --registry=https://registry.npmjs.org
+          pnpm --dir website build
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:

@@ -294,7 +294,7 @@ function resolvePaperHumanizerGuard(expression: string | undefined, configured: 
 
 function bootstrapWarningText(diagnostics: readonly Diagnostic[], searchResult: Record<string, unknown>): string | undefined {
   const lines = diagnostics
-    .filter((diagnostic) => diagnostic.severity === "warning" || diagnostic.code === "shared_agent_visibility")
+    .filter(({ severity, code }) => severity === "warning" || code === "shared_agent_visibility" || code === "agent_profile_withheld")
     .map((diagnostic) => `- [${diagnostic.code}] ${diagnostic.path ?? ""} ${diagnostic.message}`);
   const preparation = preparationWarning(searchResult);
   if (preparation) lines.push(preparation.trimEnd());

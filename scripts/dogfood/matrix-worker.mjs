@@ -40,7 +40,7 @@ try {
   const expectedDiagnostics = new Map();
   if (target !== 'agents' && !tool.promptGuard) expectedDiagnostics.set('prompt_guard_unsupported', 'warning');
   if (tool.setupNote) expectedDiagnostics.set('host_discovery_unverified', 'warning');
-  if (tool.retiredAgentProfile) expectedDiagnostics.set('agent_profile_withheld', 'warning');
+  if (tool.retiredAgentProfile) expectedDiagnostics.set('agent_profile_withheld', 'info');
   if (tool.agentProfile?.dir === '.agents/agents') expectedDiagnostics.set('shared_agent_visibility', 'info');
   check('strict-check', Array.isArray(diagnostics) && diagnostics.length === expectedDiagnostics.size
     && diagnostics.every(item => expectedDiagnostics.get(item.code) === item.severity && expectedDiagnostics.delete(item.code)

@@ -201,7 +201,7 @@ export async function handleGraphStatus(context: CommandContext): Promise<Comman
     pending_gates: pendingGateItems,
     pending_decisions: pendingDecisionItems,
     plugins,
-    diagnostics_summary: { blocking: diagnostics.filter((item) => item.blocking).length, warning: diagnostics.filter((item) => !item.blocking).length },
+    diagnostics_summary: { blocking: diagnostics.filter((item) => item.blocking).length, warning: diagnostics.filter((item) => item.severity === "warning").length },
   };
   const ok = data.diagnostics_summary.blocking === 0;
   return {
