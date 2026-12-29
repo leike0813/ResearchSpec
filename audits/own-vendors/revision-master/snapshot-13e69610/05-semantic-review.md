@@ -168,6 +168,10 @@ paper-humanizer 声明独立 delivery assets 后，共用 catalog / own-vendor S
 
 通用审阅页与共享模板同步，两个通用页面获得全屏图件批注画布与视觉证据包；`revision-master.html` 仅随共享样式令牌更新，保持纯审阅、无图件画布，且不改变 SQLite receipt 与正式确认边界。对照 RM-CAP-03 至 RM-CAP-06，判定为 adapted。
 
+## 共享模板复核（2026-12-29）
+
+对照 `authoring/revision-master/capabilities/stage-3-comment-atomization.md` 的“让用户确认原始审稿意见已被充分覆盖”、stage-4 的“默认进入确认门禁”和 stage-5/6 的逐项策略、执行与最终复核要求，检查了 `transform-review-response-comment-atomization`、`design-review-response-workboard-planning` 和 `generation-review-response-round`。三个交接入口通过 `review_workspace.asset_path` 使用同一份原始模板，后两包仍可恢复已有通用审阅。原有五份页面与对应的根模板逐字节相同，交付方式判定为 adapted。覆盖、整板、策略和轮次的确认范围未变，投影、SQLite 写入及 receipt 仍由包内工具与 Agent 负责。
+
 ## 结论
 
 declared-fit-with-notes。新增独立工作台保留五个能力的业务义务与流程权威；未发现阻塞性语义 gap。生产页的人工操作验收仍按本 change 的任务 7.3 等待用户复核，自动检查不替代该项。SQLite 事务仅覆盖数据库语义和 receipt，物理稿件编辑的中断恢复仍需要核对实际文件与日志。

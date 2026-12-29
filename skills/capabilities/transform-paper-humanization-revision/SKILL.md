@@ -28,13 +28,11 @@ Execute exactly one ResearchSpec capability node.
 - Load knowledge ID `paper-humanizer-taxonomy` from `knowledge/paper-humanizer-taxonomy.md`.
 - Load knowledge ID `document-yaml-contract` from `knowledge/document-yaml-contract.md`.
 - Load knowledge ID `scripts-prepare_humanization_plan.py` from `scripts/prepare_humanization_plan.py`.
-- Load knowledge ID `review-workspace-index.html` from `review-workspace/index.html`.
 
 ## Tools
 
 - `scripts/document_pipeline.py` is packaged from extraction artifact `PH-SCRIPT-01`; invoke it only through the declared runner and arguments.
 - `scripts/prepare_humanization_plan.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
-- `review-workspace/index.html` is an optional local static review surface; it exports advisory working material and never owns workflow state.
 
 ## Procedure
 

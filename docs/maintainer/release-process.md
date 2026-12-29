@@ -23,6 +23,7 @@ pnpm install --frozen-lockfile
 pnpm test
 pnpm lint
 pnpm check
+pnpm review-workspace:check
 pnpm docs:check
 pnpm --dir website install --frozen-lockfile
 pnpm --dir website build
@@ -41,14 +42,17 @@ inspect the `quality` and `browser` jobs first.
 | Linux | Core tests on both Node versions | Core tests on both Node versions |
 | macOS and Windows | Platform tests with pinned Zotero fixtures | Core tests on both Node versions |
 | Linux Node 24 | Vendor checks for relevant changes, installed package smoke test and dogfood harness tests | All vendor checks, full package verification and dogfood harness tests |
-| Docs | Skip work for changes confined to tests, change proposals and maintainer docs | Check generated docs and build both locales. Deploy on main push only. |
+| Docs | Skip work for changes confined to tests, change proposals, maintainer docs and the review frontend | Check generated docs and build both locales. Deploy on main push only. |
 
 Use `pnpm test core`, `pnpm test platform`, `pnpm test browser` or
 `pnpm test vendors` to reproduce a group. Plain `pnpm test` includes them all.
 Set `REQUIRE_REVIEW_BROWSER=1` to require Chrome. The platform group exercises
 filesystem boundaries, migration, delivery, session handling and local cache behavior.
-For a pull request touching only the site, docs, READMEs, changelog or browser
-test, CI omits vendor checks. Missing comparison data triggers full checks.
+For a pull request touching only the site, docs, READMEs, changelog, browser
+test or `review-workspace/`, CI omits vendor checks. Missing comparison data
+triggers full checks. Run `pnpm review-workspace:build` after frontend changes.
+Commit the rebuilt templates and `review-workspace/templates.json` with the source.
+Changes to package procedures or tools still require vendor review.
 
 Run the converter and audit step from CI after test compilation. The vendor
 tests check real converter outputs and regeneration. Additional checks reuse

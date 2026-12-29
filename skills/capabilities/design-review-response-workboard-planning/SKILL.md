@@ -29,11 +29,9 @@ Execute exactly one ResearchSpec capability node.
 - Load knowledge ID `helper-scripts` from `knowledge/helper-scripts.md`.
 - Load knowledge ID `assets-localization-messages-en.json` from `assets/localization/messages/en.json`.
 - Load knowledge ID `assets-localization-messages-zh-CN.json` from `assets/localization/messages/zh-CN.json`.
-- For an existing review workspace only, load knowledge ID `review-workspace-index.html` from `review-workspace/index.html`.
 - Load knowledge ID `workbench-review_workbench.py` from `workbench/review_workbench.py`.
 - Load knowledge ID `workbench-receipts.sql` from `workbench/receipts.sql`.
 - Load knowledge ID `workbench-README.md` from `workbench/README.md`.
-- Load knowledge ID `review-workspace-revision-master.html` from `review-workspace/revision-master.html`.
 
 ## Tools
 
@@ -72,7 +70,6 @@ Execute exactly one ResearchSpec capability node.
 - `workbench/review_workbench.py` implements the package's authored computation; invoke it only through the declared runner and arguments.
 - `workbench/receipts.sql` is a package resource; use it as directed by the Procedure.
 - `workbench/README.md` is a package resource; use it as directed by the Procedure.
-- `review-workspace/revision-master.html` is an optional local static review surface; it exports advisory working material and never owns workflow state.
 
 ## Procedure
 
@@ -99,7 +96,7 @@ Build the canonical atomic workboard: priority, dependencies, evidence gaps, tar
 6. Write `workflow_pending_user_confirmations`, run `scripts/gate_and_render_workspace.py --artifact-root <workspace>`, and present `08-atomic-comment-workboard.md` and `06-thread-to-atomic-mapping.md`.
 7. Keep the confirmation request open until the user explicitly accepts the workboard.
 
-Offer the workboard review in dialogue and through the board handoff. When browser review is selected or an applicable task preference already covers it, assemble the frozen `revision-master-review-workspace.v1` snapshot with the package's read-only `workbench/review_workbench.py` projection and follow `workbench/README.md`. Use the original package template as the session asset, otherwise review the same board in dialogue. Obtain one task network choice when the first session is created and wait. Append `--scope local|lan [--address PRIVATE_IPV4]` to `session_args` and report the `review_ready` session ID, URL, cursor and discussion availability. Revision Master is review-only: do not pass `--discussion` (it is rejected) and `review_ready.discussion` is false. Resume or publish never changes the network scope. Reuse the fixed address with `--resume` after a pause or restart, and publish later snapshots with `--session ID --publish`. Use a separate `--wait-once [--after CURSOR]` background command only when the host can wake the coordinator. On completion or a network/address change run `--session ID --revoke` and require a fresh network choice for a new grant. Explain that LAN uses unencrypted HTTP and the grant exposes later published snapshots and feedback submission until revoked. Keep the prepared embedded HTML for offline use and all handoff files in the task directory. The board confirmation binds the whole candidate board, so filtering the page view never narrows it. Keep each comment's source text, evidence gap, target location, priority, and next action visible. Apply accepted changes through the existing SQLite write recipes, and commit the processing receipt with the semantic write in the same task transaction. The receiving service writes only review results, not the database or task sources. Obtain the graph Gate confirmation separately in dialogue.
+Offer the workboard review in dialogue and through the board handoff. When browser review is selected or an applicable task preference already covers it, assemble the frozen `revision-master-review-workspace.v1` snapshot with the package's read-only `workbench/review_workbench.py` projection and follow `workbench/README.md`. Use `review_workspace.asset_path` as the session asset, otherwise review the same board in dialogue. Obtain one task network choice when the first session is created and wait. Append `--scope local|lan [--address PRIVATE_IPV4]` to `session_args` and report the `review_ready` session ID, URL, cursor and discussion availability. Revision Master is review-only: do not pass `--discussion` (it is rejected) and `review_ready.discussion` is false. Resume or publish never changes the network scope. Reuse the fixed address with `--resume` after a pause or restart, and publish later snapshots with `--session ID --publish`. Use a separate `--wait-once [--after CURSOR]` background command only when the host can wake the coordinator. On completion or a network/address change run `--session ID --revoke` and require a fresh network choice for a new grant. Explain that LAN uses unencrypted HTTP and the grant exposes later published snapshots and feedback submission until revoked. Keep the prepared embedded HTML for offline use and all handoff files in the task directory. The board confirmation binds the whole candidate board, so filtering the page view never narrows it. Keep each comment's source text, evidence gap, target location, priority, and next action visible. Apply accepted changes through the existing SQLite write recipes, and commit the processing receipt with the semantic write in the same task transaction. The receiving service writes only review results, not the database or task sources. Obtain the graph Gate confirmation separately in dialogue.
 
 ## Completion Criteria
 

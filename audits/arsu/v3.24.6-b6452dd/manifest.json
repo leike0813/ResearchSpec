@@ -13,28 +13,28 @@
     "error": 0
   },
   "conversion": {
-    "registry_sha256": "1a4d1e559a8ebca0106b61c0d13f68723184687e0fe165ee56b1320f3f77e882",
+    "registry_sha256": "12bc2d91fa896766e619376b8703af5ad55dbf641ef0669f28c2ef35c40d2c5d",
     "capability_count": 57,
     "operational_count": 57,
-    "packages_tree_sha256": "f2c72514530e02accb69c5315b56f868a3151a01a5eefb7bea81560ce85f6263"
+    "packages_tree_sha256": "7d64cc12a3870bc1a5defa41614cbdd5a7ff3ab7a19cef833d10b65792542d85"
   },
   "review": {
-    "parity_report_sha256": "244d6610736619de99bcb42675e7f0ce653604fe360aba8dd842fdda9ee1e36e",
+    "parity_report_sha256": "7470848541477ef16770d5fbb8d46cf9059d5866d5b55c5c87e25610c85625c9",
     "section_coverage": 0.9449521211216082,
     "rule_coverage": 0.9694004547388005,
     "below_section_threshold": [],
     "below_rule_threshold": [],
     "output_missing": [],
     "flow_retained": [],
-    "review_html_sha256": "2698ef894a8c2b7cb08eeb43710c9612479e736068d985d281279dbcab42954c",
-    "assessment_html_sha256": "d4d24bf2dfb0b072e373023bc6e6e71821f049b4c74ebd2ccd420be6578afade",
-    "gap_review_html_sha256": "88cc0beecc312db86c60801fcd5a8785bfb484f6b7dc30eb79449688ba28c84c"
+    "review_html_sha256": "6936c3312fa9bbd0657251396b5c41e9bb33b9a40daa866736c1149e886b0743",
+    "assessment_html_sha256": "6e7a71a0a8efc1f5d497a83bebca8fde7c86c5955a2d0a3ebf8ef41b7be1ba06",
+    "gap_review_html_sha256": "f625114b23d17eec3f21fb89d548ff2e60424824bfc9061a2f4726f833d345f6"
   },
   "maintenance": {
     "skill_sha256": "c256297cba434c2100955decdb25834fffa574b18fbd0989deb4db5f3200e286",
-    "record_sha256": "82547e42c74a51b252cca40c3a635e881182b357519bc5a681c6f217b2f9fe14"
+    "record_sha256": "aa58ee306df5e0e71e59cbf1b625141e1e4fe4abae54d57affc240fe0d92a9ea"
   },
   "schema_version": "1",
   "anchor_id": "v3.24.6-b6452dd",
-  "created_at": "2026-12-29T06:04:42.041Z"
+  "created_at": "2026-12-29T09:38:04.667Z"
 }

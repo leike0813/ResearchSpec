@@ -18,17 +18,17 @@
 
 | capability_id | section coverage | rule coverage | skill lines | knowledge refs | output format | flow headings |
 |---|---|---|---|---|---|---|
-| `check-paper-humanization-review` | 0.800 | 1.000 | 164 | 5 | yes | none |
+| `check-paper-humanization-review` | 0.800 | 1.000 | 162 | 4 | yes | none |
 | `check-paper-humanization-verification` | 1.000 | 1.000 | 133 | 5 | yes | none |
 | `generation-humanization-reference` | 0.964 | 1.000 | 365 | 1 | yes | none |
-| `transform-paper-humanization-revision` | 1.000 | 1.000 | 100 | 4 | yes | none |
+| `transform-paper-humanization-revision` | 1.000 | 1.000 | 98 | 3 | yes | none |
 
 ## Artifact Hashes
 
 | artifact | path | sha256 |
 |---|---|---|
-| parity report | `artifacts/generated/capability-parity-report.json` | `244d6610736619de99bcb42675e7f0ce653604fe360aba8dd842fdda9ee1e36e` |
-| parity package slice | `audits/own-vendors/paper-humanizer/snapshot-94bf438/artifacts/parity-packages.json` | `8414a44fc875b38ef17963aabca9166ed209be490b287fb545f12a1ad6374e5d` |
+| parity report | `artifacts/generated/capability-parity-report.json` | `7470848541477ef16770d5fbb8d46cf9059d5866d5b55c5c87e25610c85625c9` |
+| parity package slice | `audits/own-vendors/paper-humanizer/snapshot-94bf438/artifacts/parity-packages.json` | `9c98f4472c1d683973a698c582e62d6903d4f724993ffcf2fac7186413c133a8` |
 
 ## Delivery Assets
 

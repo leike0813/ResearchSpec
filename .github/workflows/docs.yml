@@ -24,7 +24,7 @@ jobs:
         name: Check for documentation inputs
         run: |
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git diff --quiet HEAD^1 HEAD -- . \
-            ':!tests/' ':!openspec/changes/' ':!docs/maintainer/'; then
+            ':!tests/' ':!openspec/changes/' ':!docs/maintainer/' ':!review-workspace/'; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: pnpm/action-setup@v4

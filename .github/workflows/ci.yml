@@ -64,7 +64,7 @@ jobs:
         run: |
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git diff --quiet HEAD^1 HEAD -- . \
             ':!website/' ':!docs/' ':!README.md' ':!README.zh-CN.md' ':!CHANGELOG.md' \
-            ':!tests/review-session-browser.test.ts'; then
+            ':!tests/review-session-browser.test.ts' ':!review-workspace/'; then
             echo "vendors=false" >> "$GITHUB_OUTPUT"
           else
             echo "vendors=true" >> "$GITHUB_OUTPUT"
@@ -76,6 +76,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint && pnpm check
+      - run: pnpm review-workspace:check
       - run: pnpm dlx @fission-ai/openspec@1.5.0 validate --specs --strict --no-interactive
 
   browser:

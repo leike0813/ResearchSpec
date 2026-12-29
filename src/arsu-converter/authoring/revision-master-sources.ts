@@ -3,13 +3,11 @@ import type { AuthoringPackageAsset, AuthoringKnowledgeSource, CapabilityAuthori
 const MIT = "MIT";
 const PROCEDURES = "src/arsu-converter/authoring/procedures/review-response";
 const INDEX = "authoring/revision-master/extraction-index.json";
-const REVIEW_WORKSPACE = { source_path: "review-workspace/index.html", output_path: "review-workspace/index.html", recovery_only: true };
 
 const WORKBENCH_ASSETS: AuthoringPackageAsset[] = [
   { source_path: "authoring/revision-master/workbench/review_workbench.py", output_path: "workbench/review_workbench.py" },
   { source_path: "authoring/revision-master/workbench/receipts.sql", output_path: "workbench/receipts.sql" },
   { source_path: "authoring/revision-master/workbench/README.md", output_path: "workbench/README.md" },
-  { source_path: "review-workspace/revision-master.html", output_path: "review-workspace/revision-master.html" },
 ];
 
 export const REVISION_MASTER_AUTHORING_OPTIONS = {
@@ -145,7 +143,7 @@ export const REVISION_MASTER_AUTHORING_SOURCES: readonly CapabilityAuthoringSour
     gate_policy: "required",
     license: MIT,
     extraction_artifact_id: "RM-CAP-04",
-    package_assets: [...GATE_RUNTIME_ASSETS, REVIEW_WORKSPACE, ...WORKBENCH_ASSETS],
+    package_assets: [...GATE_RUNTIME_ASSETS, ...WORKBENCH_ASSETS],
     knowledge_sources: COMMON_KNOWLEDGE,
     inputs: [{ role: "review_response_workspace", schema_ref: "review-response-workspace.v1", required: true, source_policy: "node_output" }],
     outputs: [{ role: "review_response_workboard", schema_ref: "review-response-workboard.v1", required: true }],
@@ -166,7 +164,6 @@ export const REVISION_MASTER_AUTHORING_SOURCES: readonly CapabilityAuthoringSour
       RM_ASSET("RM-SCRIPT-07", "scripts/commit_revision_round.py"),
       RM_ASSET("RM-SCRIPT-08", "scripts/export_manuscript_variants.py"),
       ...GATE_RUNTIME_ASSETS,
-      REVIEW_WORKSPACE,
       ...WORKBENCH_ASSETS,
     ],
     knowledge_sources: [

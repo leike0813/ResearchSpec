@@ -47,6 +47,7 @@
     "review-workspace/index.html",
     "review-workspace/paper-font.css",
     "review-workspace/revision-master.html",
+    "review-workspace/templates.json",
     "literature-adapters",
     "!literature-adapters/zotero/bin",
     "semantic-search/runtime/package.json",

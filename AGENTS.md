@@ -55,6 +55,11 @@ ResearchSpec should not become:
 - a hand-maintained copy of generated ARSU artifacts when converter rules should
   own the output.
 
+The framework owns both HTML templates under `review-workspace/`. Run
+`pnpm review-workspace:build` to refresh them and `templates.json` together.
+Bundled instructions resolve shared templates through `review_workspace.asset_path`.
+Keep capability knowledge, scripts and workbench tools in their owning packages.
+
 The optional interactive manuscript review workspace serves frozen
 `review-workspace.v2` documents. Both workbenches use the same task-grant and
 receipt-cursor protocol. When the first review session is created the

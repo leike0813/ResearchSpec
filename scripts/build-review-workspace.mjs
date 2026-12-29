@@ -1,4 +1,5 @@
 import react from "@vitejs/plugin-react";
+import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -236,21 +237,27 @@ async function main() {
   const selected = only ? TARGETS.filter((item) => item.id === only) : TARGETS;
   if (selected.length === 0) throw new Error(`Unknown target: ${String(only)}`);
 
+  const digestFile = path.join(repoRoot, "review-workspace/templates.json");
+  const hashes = check || only ? JSON.parse(await readFile(digestFile, "utf8")) : {};
   for (const target of selected) {
     const { jsCode, appCss } = await bundleTarget(target);
     const assembled = assembleHtml(target, tokensCss, appCss, jsCode);
     validateAssembled(assembled, target);
+    const name = path.basename(target.output);
+    const hash = createHash("sha256").update(assembled).digest("hex");
     if (check) {
       const existing = await readFile(target.output, "utf8");
-      if (existing !== assembled) {
+      if (existing !== assembled || hashes[name] !== hash) {
         throw new Error(`${path.relative(repoRoot, target.output)} is out of date; run pnpm review-workspace:build`);
       }
       process.stdout.write(`OK ${path.relative(repoRoot, target.output)}\n`);
     } else {
+      hashes[name] = hash;
       await writeFile(target.output, assembled, "utf8");
       process.stdout.write(`Built ${path.relative(repoRoot, target.output)} (${assembled.length} chars)\n`);
     }
   }
+  if (!check) await writeFile(digestFile, JSON.stringify(hashes, null, 2) + "\n");
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

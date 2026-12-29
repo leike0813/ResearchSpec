@@ -21,6 +21,10 @@ PH-KP-04 的「跨节移动须经明确批准」进入 hooks/paper-humanizer/gua
 
 两个通用审阅页替换为带全屏图件批注画布的共享模板，`review-workspace/index.html` 与根模板逐字节一致。画布、图形组合与视觉证据包只处理用户提交的批注内容，仍不写稿件、`researchspec/`、Gate 或 Decision；对照既有审阅与修订职责，判定为 adapted。`revision-master.html` 只随共享样式令牌更新，保持纯审阅且无图件画布。
 
+## 共享模板复核（2026-12-29）
+
+对照 `authoring/paper-humanizer/capabilities/01_review_workflow.md` 的 “Establish the review contract” 和 `04_revision_execution.md` 的 “Execute the approved plan”，核对 `check-paper-humanization-review` 与 `transform-paper-humanization-revision`。两包仍要求冻结来源、核对方案和候选稿，审批留给图中的 Gate。原两份页面与框架 `review-workspace/index.html` 逐字节相同。改由框架提供页面及摘要，判定为 adapted。提取件、重放脚本和写作保护钩子未改。
+
 ## 结论
 
 declared-fit-with-notes。四个包通过提取、重放和浏览器契约复核。没有验证真实宿主加载。

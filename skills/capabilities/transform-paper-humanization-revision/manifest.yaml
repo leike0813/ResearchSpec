@@ -46,10 +46,6 @@ knowledge_refs:
     path: scripts/prepare_humanization_plan.py
     content_hash: 2702a99d142e8b0f4e154f491a7fe887382c8779968e19a678d0de56dc3359ac
     license: MIT
-  - knowledge_id: review-workspace-index.html
-    path: review-workspace/index.html
-    content_hash: 645d678c670d992c8f639fdf12ef6d885b2aac3a8de87990e1e13146a2d594a5
-    license: MIT
 gate_policy: required
 provenance:
   origin: vendor-derived

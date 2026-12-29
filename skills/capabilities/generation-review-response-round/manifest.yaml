@@ -64,10 +64,6 @@ knowledge_refs:
     path: assets/localization/messages/zh-CN.json
     content_hash: f3c5ae24d9cecf4c8ec0851666f1d868472a4d60cfd6cd5458b548586d1f8f9e
     license: MIT
-  - knowledge_id: review-workspace-index.html
-    path: review-workspace/index.html
-    content_hash: 645d678c670d992c8f639fdf12ef6d885b2aac3a8de87990e1e13146a2d594a5
-    license: MIT
   - knowledge_id: workbench-review_workbench.py
     path: workbench/review_workbench.py
     content_hash: 4db2b7b1c6717f362e4a7acc571544de79ceb99e26197339dcf3783614cee347
@@ -78,11 +74,7 @@ knowledge_refs:
     license: MIT
   - knowledge_id: workbench-README.md
     path: workbench/README.md
-    content_hash: 829f878c9e3cd5fee82688f2a0ab8bdd9a47f7a2af45339246c37fc350701b22
-    license: MIT
-  - knowledge_id: review-workspace-revision-master.html
-    path: review-workspace/revision-master.html
-    content_hash: fa5c95a8a8d6652c510c96eef1ef06d5140b6935a3b849a2baf77f706875a0a6
+    content_hash: 6be595e0046005b6fd8cfff58cf45e52260beb8cd23a72fb23ed4d8a97bba7d1
     license: MIT
 gate_policy: required
 provenance:

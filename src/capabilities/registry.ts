@@ -20,9 +20,10 @@ import {
 import type { Diagnostic } from "../core/validation/types.js";
 import { STABLE_SPEC_PATHS } from "../core/contracts/research-schema.js";
 import { OPTIONAL_PATENT_CAPABILITY_IDS } from "../graph-profiles/intellectual-property.js";
+import { reviewTemplateNames } from "../review-workspace/templates.js";
 
 const NonEmptySchema = z.string().trim().min(1);
-const HexSha256Schema = z.string().regex(/^[0-9a-f]{64}$/, "manifest hash must be a lowercase SHA-256 hex string");
+const HexSha256Schema = z.string().regex(/^[0-9a-f]{64}$/, "hash must be a lowercase SHA-256 hex string");
 const RelativeSourcePathSchema = z.string().min(1).refine(isSafeRelativePath, "must be a safe relative POSIX path");
 
 export const CAPABILITY_REGISTRY_SCHEMA_VERSION = "1" as const;
@@ -85,6 +86,35 @@ export class CapabilityRegistryError extends Error {
 export const PACKAGE_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 export const CAPABILITY_ROOT = path.join(PACKAGE_ROOT, "skills/capabilities");
 
+const TemplateHashes = z.strictObject({ "index.html": HexSha256Schema, "revision-master.html": HexSha256Schema });
+
+async function verifyResource(file: string, expected: string, label: string, errors: Diagnostic[]) {
+  let bytes: Buffer;
+  try {
+    bytes = await readFile(file);
+  } catch {
+    errors.push(fatal("capability_knowledge_missing", `Cannot read ${label}.`, file));
+    return;
+  }
+  const actual = createHash("sha256").update(bytes).digest("hex");
+  if (actual !== expected) errors.push(fatal("capability_knowledge_hash_mismatch", `Hash mismatch for ${label}.`, file, { expected, actual }));
+}
+
+async function loadReviewTemplates(errors: Diagnostic[]) {
+  const root = path.join(PACKAGE_ROOT, "review-workspace");
+  const file = path.join(root, "templates.json");
+  let hashes: z.infer<typeof TemplateHashes>;
+  try {
+    hashes = TemplateHashes.parse(JSON.parse(await readFile(file, "utf8")));
+  } catch (error) {
+    throw new CapabilityRegistryError([fatal("review_templates_invalid", `Cannot load review template hashes: ${String(error)}`, file)]);
+  }
+  for (const [name, expected] of Object.entries(hashes)) {
+    await verifyResource(path.join(root, name), expected, `review template ${name}`, errors);
+  }
+  return hashes;
+}
+
 export function capabilityResourcePath(packageRoot: string, relative: string): string {
   if (path.dirname(packageRoot) === CAPABILITY_ROOT
       && (relative === "review-workspace/index.html" || relative === "review-workspace/revision-master.html")) {
@@ -131,9 +161,10 @@ export async function validateCapabilityRegistry(
   const errors: Diagnostic[] = [];
   const warnings: Diagnostic[] = [];
   uniqueIds(registry.capabilities.map((entry) => entry.capability_id), "capability", errors, registryPath);
+  const templates = path.resolve(capabilityRoot) === CAPABILITY_ROOT ? await loadReviewTemplates(errors) : undefined;
 
   const capabilities = await loadRegistryEntries(registry.capabilities, errors, async (entry, entryErrors, index) => {
-    const packageRoot = path.join(capabilityRoot, ...entry.source_path.split("/"));
+    const packageRoot = path.join(templates ? CAPABILITY_ROOT : capabilityRoot, ...entry.source_path.split("/"));
     const manifestPath = path.join(packageRoot, "manifest.yaml");
     const basePath = ["capabilities", index];
     let manifestText: string | undefined;
@@ -177,18 +208,8 @@ export async function validateCapabilityRegistry(
     }
 
     for (const knowledge of manifest.knowledge_refs) {
-      const knowledgePath = path.join(packageRoot, capabilityResourcePath(packageRoot, knowledge.path));
-      let knowledgeBytes: Buffer;
-      try {
-        knowledgeBytes = await readFile(knowledgePath);
-      } catch {
-        entryErrors.push(fatal("capability_knowledge_missing", `Capability ${entry.capability_id} references missing knowledge file ${knowledge.path}.`, knowledgePath));
-        continue;
-      }
-      const knowledgeHash = createHash("sha256").update(knowledgeBytes).digest("hex");
-      if (knowledgeHash !== knowledge.content_hash) {
-        entryErrors.push(fatal("capability_knowledge_hash_mismatch", `Capability ${entry.capability_id} knowledge file ${knowledge.path} hash does not match the manifest.`, knowledgePath, { expected: knowledge.content_hash, actual: knowledgeHash }));
-      }
+      await verifyResource(path.join(packageRoot, capabilityResourcePath(packageRoot, knowledge.path)), knowledge.content_hash,
+        `capability ${entry.capability_id} knowledge file ${knowledge.path}`, entryErrors);
     }
 
     if (options.knownSchemaIds) {
@@ -212,6 +233,15 @@ export async function validateCapabilityRegistry(
       }
     }
 
+    // Only the runtime view includes framework resources. The vendor manifest pins local knowledge.
+    if (templates) {
+      for (const name of reviewTemplateNames(entry.capability_id)) {
+        manifest.knowledge_refs.push({
+          knowledge_id: `review-workspace-${name}`, path: `review-workspace/${name}`,
+          content_hash: templates[name], license: "MIT",
+        });
+      }
+    }
     const files = await walkPackageFiles(packageRoot);
     return [entry.capability_id, { entry, manifest, packageRoot, manifestPath, manifestSha256, files }];
   });
