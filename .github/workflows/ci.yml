@@ -104,7 +104,7 @@ jobs:
     # A skipped required check would allow a failed prerequisite through the ruleset.
     if: ${{ !cancelled() }}
     name: ${{ matrix.os }} / Node ${{ matrix.node }}
-    runs-on: ${{ needs.quality.result == 'success' && needs.browser.result == 'success' && matrix.os || 'ubuntu-latest' }}
+    runs-on: ${{ needs.quality.result == 'success' && needs.browser.result == 'success' && (matrix.runner || matrix.os) || 'ubuntu-latest' }}
     timeout-minutes: 45
     env:
       RUN_VENDORS: ${{ matrix.os == 'ubuntu-latest' && matrix.node == 24 && needs.quality.outputs.vendors != 'false' }}
@@ -119,6 +119,11 @@ jobs:
         node:
           - 22
           - 24
+        # Keep the required check names stable while splitting macOS across architectures.
+        include:
+          - os: macos-latest
+            node: 22
+            runner: macos-26-intel
 
     steps:
       - name: Require shared checks
