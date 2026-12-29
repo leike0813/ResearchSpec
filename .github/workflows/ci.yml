@@ -217,7 +217,6 @@ jobs:
           node .test-dist/src/arsu-converter/runtime-policy/check.js
           node .test-dist/src/vendor-audits/education-agent-skills-cli.js check
           node .test-dist/src/vendor-evidence/education-agent-skills/cli.js check
-          node scripts/patent-source-audit.mjs --check
           node .test-dist/src/vendor-converters/patent-disclosure-skill/cli.js check
           node .test-dist/src/vendor-converters/patent-disclosure-skill/cli.js idempotence
 
@@ -230,6 +229,11 @@ jobs:
         run: |
           pnpm release:verify --output-dir "$RUNNER_TEMP/npm-release"
           node scripts/verify-release-artifact.mjs "$RUNNER_TEMP/npm-release" "$(node -p 'require("./package.json").version')" "$GITHUB_SHA"
+
+      # Both package checks run prepack, which builds the dist modules used by this audit.
+      - name: Verify patent sources against the package build
+        if: env.RUN_VENDORS == 'true'
+        run: node scripts/patent-source-audit.mjs --check
 
       - name: Test the maintainer dogfooding harness
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24

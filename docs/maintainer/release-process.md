@@ -59,9 +59,11 @@ triggers full checks. Run `pnpm review-workspace:build` after frontend changes.
 Commit the rebuilt templates and `review-workspace/templates.json` with the source.
 Changes to package procedures or tools still require vendor review.
 
-Run the converter and audit step from CI after test compilation. The vendor
-tests check real converter outputs and regeneration. Additional checks reuse
-`.test-dist`. Standalone converter commands still build their own inputs.
+Run the converter checks after test compilation to reuse `.test-dist`.
+The patent source audit imports production modules from `dist`. Both package
+verification modes build them during `prepack`, so CI runs
+`node scripts/patent-source-audit.mjs --check` after package verification
+and before artifact upload. For a standalone check, use `pnpm patent:check`.
 Record separately any opt-in multilingual search smoke run, which downloads
 the pinned model and runtime.
 
