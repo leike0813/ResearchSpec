@@ -229,7 +229,7 @@ const definitions: readonly CliCommandDefinition[] = [
     option("decision", "--decision <choice>", "accept, reject, defer, or supersede"),
     option("markApplied", "--mark-applied", "record verified application of an accepted change, preserving its decision"),
     option("actorName", "--actor-name <name>", "human actor name"),
-    option("reason", "--reason <text>", "decision rationale"),
+    option("reason", "--reason <text>", "decision rationale (required with --verdict)"),
     option("verdict", "--verdict <verdict>", "Gate verdict: pass, pass_with_conditions, or fail"),
     option("choice", "--choice <choice>", "confirmed local Decision choice"),
     option("override", "--override", "approve an override of the current failed Gate"),
@@ -237,7 +237,7 @@ const definitions: readonly CliCommandDefinition[] = [
   ], ["instructions", "show", "archive"], {
     whenToUse: "Record an explicit human choice for a Gate, override, graph branch or project change. Acceptance leaves specs untouched. After editing and verifying every approved target, use `--mark-applied` alone.",
     examples: [
-      'researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"',
+      'researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice" --reason "Evidence meets the review criteria"',
       'researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"',
       'researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"',
       "researchspec decide change:refine-scope --mark-applied",

@@ -62545,7 +62545,7 @@
       "source_path": "researchspec:src/arsu-converter/workflow/graph-profiles/paper-humanizer.ts",
       "output_path": "profiles/paper-humanizer.yaml",
       "transform_rule": "preset_graph_profile_projection",
-      "sha256": "a0c4e0f8bed22a3695d8152a99aac1a66c702ffb35a1b3e8860366e343939d9e"
+      "sha256": "d98ec6be9bb61786a95a7e687304a0fc5eb7caa21eb41dcf0e860e48c534eb49"
     },
     {
       "group": "root",
@@ -62594,7 +62594,7 @@
       "source_path": "generated:preset-graph-profile-registry",
       "output_path": "profiles/registry.json",
       "transform_rule": "preset_graph_profile_registry_projection",
-      "sha256": "9f65ad37c32df0027f0584fbabc1f3e158f10fca837200d6bc76e4d71e98a751"
+      "sha256": "b531961f5cdce2f91ff60c2ac42113fcf96b4e368c59be416fc2a1f12d95fbbe"
     },
     {
       "group": "root",
@@ -123844,7 +123844,7 @@
     "schema_version": "1",
     "registry_version": "0.1.0",
     "profile_count": 15,
-    "sha256": "9f65ad37c32df0027f0584fbabc1f3e158f10fca837200d6bc76e4d71e98a751"
+    "sha256": "b531961f5cdce2f91ff60c2ac42113fcf96b4e368c59be416fc2a1f12d95fbbe"
   },
   "anchor_replacements": {
     "profile_id": "researchspec-anchor-replacement-v4",

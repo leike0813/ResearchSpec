@@ -15,7 +15,7 @@ export const M3_AUTHORING_SOURCES: readonly CapabilityAuthoringSource[] = [
     license: CC,
     extraction_artifact_id: "CAP-M3-01",
     knowledge_sources: [{ knowledge_id: "7mode-failures", extraction_artifact_id: "KP-M3-01", output_path: "knowledge/7mode-failures.md" }, { knowledge_id: "integrity-protocol", extraction_artifact_id: "KP-M3-09", output_path: "knowledge/integrity-protocol.md" }],
-    inputs: [{ role: "manuscript_draft", schema_ref: "manuscript-draft.v1", required: true, source_policy: "node_output" }],
+    inputs: [{ role: "manuscript_draft", schema_ref: "manuscript-draft.v1", required: true, source_policy: ["handoff", "node_output"] }],
     outputs: [{ role: "integrity_report", schema_ref: "integrity-report.v1", required: true }],
   },
   {

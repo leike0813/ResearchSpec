@@ -11,6 +11,51 @@ import { CliError, type CommandContext } from "../src/cli/types.js";
 import { LITERATURE_ADAPTER_CATALOG, resolveLiteratureAdapterPlatform } from "../src/literature-adapters/index.js";
 import { cleanup, parseEnvelope, runCli, tempProject } from "./helpers/cli.js";
 
+void test("paper humanization resumes after approval and verifies each candidate before acceptance", async () => {
+  const root = await tempProject();
+  try {
+    function cli(...args: string[]) {
+      const result = runCli([...args, "--json"], root);
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      return result;
+    }
+    cli("init", root, "--tools", "none");
+    await writeFile(path.join(root, "paper.md"), "Original manuscript");
+    await writeFile(path.join(root, "start.yaml"), stringify({
+      schema_version: "2", confirmed_at: "2026-08-15T12:00:00Z", entry_id: "review", entry_node_id: "review",
+      prerequisites: [], handoff_inputs: [{ role: "manuscript_source", type: "markdown", path: "paper.md", purpose: "Review" }],
+      planned_outputs: [], formal_gates: ["paper-humanizer-plan", "paper-humanizer-exit"], cost: { effort: "medium", interaction: "iterative" },
+    }));
+    const id = parseEnvelope<{ run_id: string }>(cli("start", "paper-humanizer", "--input", "start.yaml", "--confirmed-by", "author")).data?.run_id;
+    assert.ok(id);
+    const advance = async (node: string, ...roles: string[]) => {
+      const outputs = roles.map(role => ({ role, path: node + "-" + role + ".md" }));
+      for (const output of outputs) await writeFile(path.join(root, output.path), output.role);
+      await writeFile(path.join(root, "advance.yaml"), stringify({ outputs }));
+      cli("advance", `node:${id}/${node}`, "--input", "advance.yaml");
+    };
+    const choose = (name: string, choice: string) => cli("decide", `decision:${id}/paper-humanizer-${name}`, "--choice", choice, "--actor-name", "author");
+    const pass = (name: string) => cli("decide", `gate:${id}/paper-humanizer-${name}`, "--verdict", "pass", "--actor-name", "author", "--reason", "Reviewed");
+    await advance("review", "humanization_review_report", "humanization_revision_plan");
+    pass("plan");
+    choose("plan-decision", "approve");
+    const unqualified = runCli(["instructions", `node:${id}/revision`, "--json"], root);
+    const error = (JSON.parse(unqualified.stdout) as { error: { details: { blockers: { code: string; refs: string[] }[] } } }).error;
+    assert.deepEqual(error.details.blockers[0].refs, [`node:${id}/revision@1`]);
+    assert.equal(error.details.blockers[0].code, "node_round_mismatch");
+    for (const round of ["1", "2"]) {
+      cli("instructions", `node:${id}/revision@${round}`);
+      await advance("revision@" + round, "humanized_manuscript", "humanization_candidate_artifact");
+      const premature = runCli(["decide", `decision:${id}/paper-humanizer-acceptance@${round}`, "--choice", "accept", "--actor-name", "author", "--json"], root);
+      assert.equal(parseEnvelope(premature).error?.code, "decision_not_pending");
+      await advance("verification@" + round, "humanization_verification_report");
+      choose("acceptance@" + round, round === "1" ? "revise" : "accept");
+    }
+    pass("exit");
+    assert.equal(parseEnvelope<{ runs: { active: number } }>(cli("status")).data?.runs.active, 0);
+  } finally { await cleanup(root); }
+});
+
 void test("source-compiled CLI initializes and completes a schema 2 graph workspace", async () => {
   const root = await tempProject();
   try {

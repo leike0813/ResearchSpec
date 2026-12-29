@@ -389,13 +389,15 @@ export async function handleGraphInstructions(selector: string, context: Command
     const validation = validateGraphAgainstCapabilityRegistry(registry, record.graph);
     if (validation.length > 0) throw new CliError("profile_capability_invalid", "Graph capability input contract is invalid.", 1, undefined, validation);
     const frontier = evaluateGraphFrontier(record.run, record.graph, nodes, graphChildRunSnapshots(index),
-      record.handoff ? { registry, handoff: record.handoff.frontmatter } : undefined);
+      record.handoff ? { registry, handoff: record.handoff.frontmatter, explainSelector: selector } : undefined);
     const eligible = [...frontier.eligible_nodes, ...frontier.pending_subgraph_starts].some((item) => item.node_id === nodeId && item.round === round);
     if (!eligible) {
-      const related = frontier.blockers.filter((blocker) => blocker.node_id === nodeId);
+      const related = frontier.blockers.filter(blocker => blocker.selector === selector || blocker.code === "run_not_active");
+      const alternatives = [...frontier.eligible_nodes, ...frontier.pending_subgraph_starts]
+        .filter(item => item.node_id === nodeId).map(item => item.selector);
       throw new CliError("node_not_eligible", `Node is not currently eligible: ${nodeId}`, 3, undefined, {
         selector,
-        blockers: related.length > 0 ? related : [{ code: "prerequisites_unmet", refs: definition.prerequisites }],
+        blockers: related.length > 0 ? related : [{ code: alternatives.length ? "node_round_mismatch" : "node_not_in_frontier", refs: alternatives }],
       });
     }
     let capability: Record<string, unknown> | null = null;

@@ -370,6 +370,10 @@ The locked direction is:
 - Capability graph profiles own nodes, parallel/join policy, Gates, Decisions,
   revision-round templates, and subgraph bindings. Do not hard-code any research
   graph in core.
+- Match choices to the control owner's round. A selected optional branch must
+  finish, while rejected branches do not hold the run open. A confirmed
+  mid-entry may use explicit handoff inputs for producers outside its slice
+  within manifest policy. Keep in-scope controls and round outputs authoritative.
 - Capability manifests own required input roles and allowed source policies (a
   source or explicit non-empty source list). Graph admission and consumption use
   the shared manifest contract; input bindings choose one allowed source and

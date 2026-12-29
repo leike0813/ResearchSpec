@@ -77,6 +77,7 @@ void test("paper-humanizer graph profile resolves against the bundled registry",
   assert.deepEqual(graph.gates.map((gate) => gate.gate_id), ["paper-humanizer-plan", "paper-humanizer-exit"]);
   assert.deepEqual(graph.revision_round_template, {
     revision_node_id: "revision",
+    review_execution_node_id: "verification",
     review_node_id: "acceptance",
     continue_option_id: "revise",
     exit_option_id: "accept",

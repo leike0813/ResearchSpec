@@ -13,10 +13,10 @@
     "error": 0
   },
   "conversion": {
-    "registry_sha256": "a521ceb066c4a29dfc6640278a101b59d5448c5b472b91670f87efc3d8ff8fad",
+    "registry_sha256": "1a4d1e559a8ebca0106b61c0d13f68723184687e0fe165ee56b1320f3f77e882",
     "capability_count": 57,
     "operational_count": 57,
-    "packages_tree_sha256": "db3570acaabc17c820540791302d7ad479faeebfa7a3ae05e65a0fd87ffca0ff"
+    "packages_tree_sha256": "f2c72514530e02accb69c5315b56f868a3151a01a5eefb7bea81560ce85f6263"
   },
   "review": {
     "parity_report_sha256": "244d6610736619de99bcb42675e7f0ce653604fe360aba8dd842fdda9ee1e36e",
@@ -32,9 +32,9 @@
   },
   "maintenance": {
     "skill_sha256": "c256297cba434c2100955decdb25834fffa574b18fbd0989deb4db5f3200e286",
-    "record_sha256": "033b2bf7816f6d585902e158b14201c939f51f2dddb5be9a5ba6100a90a496bb"
+    "record_sha256": "82547e42c74a51b252cca40c3a635e881182b357519bc5a681c6f217b2f9fe14"
   },
   "schema_version": "1",
   "anchor_id": "v3.24.6-b6452dd",
-  "created_at": "2026-12-28T15:54:13.796Z"
+  "created_at": "2026-12-29T06:04:42.041Z"
 }

@@ -125,7 +125,7 @@ export const CLI_PAYLOADS = {
   decide: payload("selector-options", "Choose one decision or application action for the selector.", [
     field("change:<id>", "--decision + --actor-name + --reason", false, "Project change outcome: accept, reject, defer, or supersede."),
     field("change:<id>", "--mark-applied", false, "Attest that the accepted scope matches the current specs after verifying references and delta results."),
-    field("gate:<run>/<gate>", "--verdict + --actor-name + optional --reason", false, "Append pass, pass_with_conditions, or fail."),
+    field("gate:<run>/<gate>", "--verdict + --actor-name + --reason", false, "Record pass, pass_with_conditions, or fail with a reason."),
     field("gate:<run>/<gate>", "--override + --actor-name + --reason", false, "Approve the current failed Gate override."),
     field("decision:<run>/<decision>", "--choice + --actor-name + optional --reason", false, "Record the confirmed branch choice."),
   ], [

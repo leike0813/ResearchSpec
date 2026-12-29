@@ -1,7 +1,7 @@
 # ARSU Anchor Conversion — v3.24.6-b6452dd
 
-- registry SHA-256: `a521ceb066c4a29dfc6640278a101b59d5448c5b472b91670f87efc3d8ff8fad`
-- packages tree SHA-256: `db3570acaabc17c820540791302d7ad479faeebfa7a3ae05e65a0fd87ffca0ff`
+- registry SHA-256: `1a4d1e559a8ebca0106b61c0d13f68723184687e0fe165ee56b1320f3f77e882`
+- packages tree SHA-256: `f2c72514530e02accb69c5315b56f868a3151a01a5eefb7bea81560ce85f6263`
 - capability count: 57 · operational: 57
 
 ## Capability Packages
@@ -13,7 +13,7 @@
 | `analysis-review-response-manuscript-analysis` | Review Response Manuscript Analysis | analysis | producer | mixed | none | operational | 1/1 | 6 | 1 | 38 | `eccbfd2ec9cc` |
 | `analysis-risk-of-bias-assessment` | Risk of Bias Assessment | analysis | checker | llm | required | operational | 1/1 | 1 | 1 | 3 | `83501a4db63c` |
 | `check-citation-existence-verification` | Citation Existence Verification | verification | checker | script | required | operational | 1/1 | 6 | 2 | 9 | `18b1fad24556` |
-| `check-citation-format-compliance` | Citation Format Compliance | verification | checker | llm | required | operational | 3/2 | 2 | 1 | 4 | `d1cca2ab2a9f` |
+| `check-citation-format-compliance` | Citation Format Compliance | verification | checker | llm | required | operational | 3/2 | 2 | 1 | 4 | `c34590fd1c33` |
 | `check-citation-verification-summary` | Citation Verification Summary | verification | checker | script | required | operational | 1/1 | 2 | 2 | 5 | `1dd7b7baaa16` |
 | `check-claim-faithfulness-audit` | Claim Faithfulness Audit | verification | checker | llm | required | operational | 1/1 | 1 | 1 | 3 | `fe4a279da524` |
 | `check-collaboration-depth-observer` | Collaboration Depth Observer | verification | observer | llm | required | operational | 1/1 | 1 | 1 | 3 | `d651c922357a` |
@@ -24,7 +24,7 @@
 | `check-passport-verifier` | Passport Verifier | verification | checker | script | required | operational | 1/1 | 2 | 2 | 5 | `10ce560216e9` |
 | `check-pdf-read-preflight` | PDF Read Preflight | verification | checker | script | required | operational | 1/1 | 2 | 2 | 5 | `9900cadaac67` |
 | `check-pre-submission-self-check` | Pre-submission Self Check | verification | checker | llm | required | operational | 3/2 | 3 | 1 | 5 | `65f64768f8c4` |
-| `check-reference-integrity-verification` | Reference Integrity Verification | verification | checker | llm | required | operational | 1/1 | 2 | 1 | 4 | `40a3e9dfbdcf` |
+| `check-reference-integrity-verification` | Reference Integrity Verification | verification | checker | llm | required | operational | 1/1 | 2 | 1 | 4 | `9e1c96785230` |
 | `check-submission-package-verifier` | Submission Package Verifier | verification | checker | script | required | operational | 1/1 | 3 | 2 | 6 | `30c4e7fe6056` |
 | `check-temporal-integrity-verification` | Temporal Integrity Verification | verification | checker | script | required | operational | 3/1 | 2 | 2 | 5 | `e0d04385aab4` |
 | `check-terminal-policy-gate` | Terminal Policy Gate | verification | checker | llm | required | operational | 1/1 | 1 | 1 | 3 | `6f10f8c94537` |

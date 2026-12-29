@@ -569,6 +569,14 @@ handoff，自己的 Gates、Decisions 与其它独立 consent 仍照常处理。
 `review`、`revision`、`re-review`、`format` 或 `final-integrity` 进入；冻结图只投影所选
 入口可达的切片。每个新 run 的 revision/re-review 从 round 1 开始，不继承旧 run 的状态或决定。
 
+中途进入时，切片外的上游材料按使用方的角色列入 `handoff_inputs`，计划输出不能代替输入。
+从 `review` 或 `revision` 进入时，为后续引文复核提供 `initial_citation_report`。
+从 `re-review` 进入时，先用 `manuscript_draft` 复审现有稿件，并在 `planned_outputs` 中
+为 `review_synthesis` 安排路径。如果直接结束修订，复核还需
+`revision_response` 和 `initial_citation_report`。如果选择继续，下一次修订是第 2 轮，
+为修订提供 `manuscript_source` 和 `review_comments_source`，后续复核使用该轮产生的稿件和回复。
+从 `final-integrity` 进入时，提供已排版的 `manuscript_draft`。
+
 完整流水线启动时，为写作子图的初审报告 `initial_citation_report`、复核报告
 `citation_compliance_report` 和含参考文献的复核稿 `checked_manuscript` 分别安排输出路径。
 修订决定选择 `complete` 后，`citation-recheck` 读取末轮稿件、回复及初审报告。
@@ -621,8 +629,17 @@ Agent 或 validator 可以准备 Gate findings，verdict 必须由人确认。`d
 追加到 Gate 所属 node instance。`pass`、`pass_with_conditions` 和 `fail` 都不会顺便完成节点。
 
 Failed-Gate override 需要单独确认、理由和 Decision identity，并保存在同一个 owning node。
-Graph Decision 同样逐项确认；记录 choice 后只有对应分支进入 frontier。探索笔记、普通工具调用和
+Graph Decision 同样逐项确认。选择的可选分支全部完成后，run 才能结束。探索笔记、普通工具调用和
 日常文件修改不应伪装成 Decision。
+
+恢复时查看 `status --json` 中当前 run 的 `frontier`、`pending_gates` 和 `pending_decisions`。
+控制节点的原始 `state` 可能仍为 `pending`，是否需要确认取决于对应的待办列表。记录 Gate
+裁决时，用 `--reason` 说明依据。
+
+`paper-humanizer` 的方案 Gate 通过且选择 `approve` 后，执行 `revision@1`。选择 `defer`
+则直接进入退出 Gate，不产生候选稿。每轮新候选稿都要核验，再由人决定是否接受。
+新建的 0.3.0 图用 `verification@1`、`verification@2` 等分别记录核验。已启动的 run
+沿用冻结图中的 selector，按当前 frontier 操作。
 
 动态 revision template 每轮实例化 revision、re-review 与 round Decision。选择继续会开启下一轮；
 选择接受才解锁 format。轮次计数属于 graph runtime，Capability Skills 不能另建计数器。

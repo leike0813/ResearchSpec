@@ -571,6 +571,47 @@ void test("pipeline exits revision through citation recheck and formats only the
   assert.equal(inputs("format")[0].path, "checked.md");
 });
 
+void test("review-first entry uses explicit inputs until the run produces its own revision", async () => {
+  const graph = parseCapabilityGraphProfile(ACADEMIC_PIPELINE_GRAPH_PROFILE);
+  const run: Parameters<typeof evaluateGraphFrontier>[0] = {
+    schema_version: "2", run_id: "run-1", profile_id: graph.profile_id, profile_version: graph.profile_version,
+    profile_sha256: "a".repeat(64), entry_id: "mid-entry", entry_node_id: "re-review", status: "active",
+    started_at: TIME_0, authorization_origin: "human",
+  };
+  const material = (role: string) => ({ role, path: role + ".md", purpose: role, type: "markdown" });
+  const handoff = {
+    schema_version: "2" as const, run_id: run.run_id, updated_at: TIME_0,
+    inputs: ["initial_citation_report", "revision_response"].map(material), outputs: [material("manuscript_draft")],
+  };
+  const registry = await loadCapabilityRegistry();
+  const nodes: Parameters<typeof evaluateGraphFrontier>[2][number][] = [];
+  const frontier = () => evaluateGraphFrontier(run, graph, nodes, [], { registry, handoff });
+  assert.equal(frontier().blockers[0].role, "manuscript_draft");
+  handoff.inputs.push(material("manuscript_draft"));
+  assert.deepEqual(frontier().pending_subgraph_starts.map(n => n.selector), ["node:run-1/re-review@1"]);
+  const instance = {
+    schema_version: "2" as const, run_id: run.run_id, updated_at: TIME_0, state: "complete" as const,
+    outputs: [], gate_attempts: [], decisions: [], round: 1,
+  };
+  nodes.push({ ...instance, node_id: "re-review", node_instance_id: "review1" }, {
+    ...instance, node_id: "round-outcome", node_instance_id: "outcome1", state: "pending",
+    decisions: [{ decision_id: "revision-outcome", choice: "complete", decided_by: "author", decided_at: TIME_0 }],
+  });
+  assert.deepEqual(frontier().eligible_node_ids, ["citation-recheck"]);
+  const inputs = () => resolveGraphNodeInputs({ run, graph, nodes, handoff, nodeId: "citation-recheck" });
+  assert.ok(inputs().every(input => input.source === "handoff"));
+  nodes[1].decisions[0].choice = "continue";
+  assert.deepEqual(frontier().eligible_node_ids, []);
+  assert.equal(frontier().blockers[0].role, "manuscript_source");
+  handoff.inputs.push(material("manuscript_source"), material("review_comments_source"));
+  assert.deepEqual(frontier().pending_subgraph_starts.map(n => n.selector), ["node:run-1/revision@2"]);
+  nodes.push({ ...instance, node_id: "revision", node_instance_id: "revision2", round: 2,
+    outputs: [{ role: "manuscript_draft", path: "new.md" }, { role: "response_to_reviewers", path: "new-response.md" }] });
+  assert.deepEqual(Object.fromEntries(inputs().map(input => [input.role, input.path])), {
+    manuscript_draft: "new.md", revision_response: "new-response.md", initial_citation_report: "initial_citation_report.md",
+  });
+});
+
 void test("frozen profile hash is used for run identity", () => {
   assert.equal(sha256(REVISION_TEXT).length, 64);
 });

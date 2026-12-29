@@ -55,7 +55,7 @@
     {
       "capability_id": "check-citation-format-compliance",
       "source_path": "check-citation-format-compliance",
-      "manifest_sha256": "d1cca2ab2a9f801bd20c871d6a05c3cd295876985d2cfdcf99a4d3b822746ec0"
+      "manifest_sha256": "c34590fd1c33db8bed81d499c8d45fec8f762e2785cdaab8309a28ad9d9ddf25"
     },
     {
       "capability_id": "check-citation-verification-summary",
@@ -130,7 +130,7 @@
     {
       "capability_id": "check-reference-integrity-verification",
       "source_path": "check-reference-integrity-verification",
-      "manifest_sha256": "40a3e9dfbdcfbf59e59e7b2ca6089160c8532892c8aa777aa5665b4beae68084"
+      "manifest_sha256": "9e1c96785230e521b945172d2a1a69f6c4036eed89e1a8062ab79241362313e0"
     },
     {
       "capability_id": "check-submission-package-verifier",
