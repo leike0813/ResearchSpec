@@ -177,7 +177,7 @@ export const TOOLS: readonly ToolDefinition[] = [
   tool("claude", "Claude Code", ".claude", ".claude/commands/researchspec/<id>.md", "claude"),
   tool("cline", "Cline", ".cline", ".clinerules/workflows/researchspec-<id>.md", "plain-heading"),
   skillsOnly("codeartsagent", "CodeArts", ".codeartsdoer"),
-  skillsOnly("codex", "Codex", ".agents", { legacySkillsDirs: [".codex"], detectionPaths: [".agents/skills", ".codex/skills"] }),
+  skillsOnly("codex", "Codex", ".agents", { legacySkillsDirs: [".codex"], detectionPaths: [".codex"] }),
   tool("devin", "Devin Desktop (formerly Windsurf)", ".devin", ".devin/workflows/researchspec-<id>.md", "named", { legacySkillsDirs: [".windsurf"], detectionPaths: [".devin", ".windsurf"] }),
   skillsOnly("forgecode", "ForgeCode", ".forge"),
   tool("codebuddy", "CodeBuddy Code (CLI)", ".codebuddy", ".codebuddy/commands/researchspec/<id>.md", "codebuddy"),
@@ -244,9 +244,8 @@ export function toolSkillsRoot(tool: ToolDefinition, projectRoot: string): { sco
   return { scope: "project", root, manifestRoot: path.posix.join(tool.skillsDir, "skills") };
 }
 
-export function sharedSkillTarget(toolId: string): "codex" | "agents" | undefined {
-  const resolved = resolveToolIdAlias(toolId);
-  return resolved === "codex" || resolved === "agents" ? resolved : undefined;
+export function skillWriter(tool: ToolDefinition): string {
+  return tool.skillsDir === ".agents" ? "agents" : tool.id;
 }
 
 export async function detectTools(projectRoot: string): Promise<string[]> {

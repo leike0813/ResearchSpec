@@ -35,7 +35,7 @@ export function renderCliHandbook(): string {
     "",
     "## Typical flows",
     "",
-    "1. **Initialize a project**: `researchspec init . --tools <id>` prepares `researchspec/` and projects `researchspec-navigate` into your AI agent(s) without starting research.",
+    "1. **Initialize a project**: `researchspec init .` prepares `researchspec/` and shares Navigate in `.agents/skills/`. Select native integrations with `--tools <ids>`.",
     "2. **Recover context** with `researchspec status --json`, the available `RESEARCH.md` and relevant materials. Resume a related unfinished run through its exact instructions.",
     "3. **Ordinary work** uses `list procedures --query \"<original request>\"` -> `show procedure:<id>` -> `instructions procedure:<id>`. Keep outputs outside `researchspec/` even across sessions.",
     "4. **Complete workflows or formal controls** use `instructions profile:<id> --json`. Offer a matching entry and wait for confirmation before starting a root run. Follow `status --json` -> `instructions <selector> --json` -> `start` / `decide` / `advance` -> `status --json`.",

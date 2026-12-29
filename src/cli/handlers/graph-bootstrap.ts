@@ -202,7 +202,9 @@ async function applyGraphWorkspaceProjection(input: {
   if (operations.some((operation) => operation.action === "conflict")) throw new CliError("workspace_projection_conflict", "Workspace files conflict with the projection.", 3);
   if (!input.context.dryRun) await executeWritePlan({ boundaryRoot: projectRoot, operations, ensureDirectories: [input.workspace, path.join(input.workspace, "profiles"), path.join(input.workspace, "specs"), path.join(input.workspace, "runs"), path.join(input.workspace, "changes")] });
   const report = zotero?.report;
-  const summary = report ? `Zotero Agents ${report.bundle_version} (CLI ${report.cli_version}, ${report.release_set_id}, ${report.source})\n` : "";
+  const shared = deliveryPlan.installations.some((item) => item.source.kind === "shared-skill-target");
+  const summary = (shared ? "Shared Skills: .agents/skills/ (visible to any host scanning this project directory)\n" : "")
+    + (report ? `Zotero Agents ${report.bundle_version} (CLI ${report.cli_version}, ${report.release_set_id}, ${report.source})\n` : "");
   return { zotero: report, summary, projected: deliveryPlan.installations.filter((item) => item.source.kind === "framework-capability").length, operations, diagnostics: deliveryPlan.diagnostics };
 }
 
@@ -269,7 +271,8 @@ export async function handleGraphUpdate(options: GraphUpdateOptions, context: Co
   const index = await loadGraphWorkspaceIndex(workspace);
   const configured = index.config.agent_tools.selected;
   const paperHumanizerGuard = resolvePaperHumanizerGuard(options.paperHumanizerGuard, index.config.agent_tools.paper_humanizer_guard);
-  const tools = options.tools === undefined ? configured : parseToolExpression(options.tools);
+  const requested = options.tools === undefined ? undefined : parseToolExpression(options.tools);
+  const tools = requested?.length ? [...new Set([...configured, ...requested])] : requested ?? configured;
   const adapters = options.literatureAdapters === undefined
     ? index.config.literature_adapters.selected
     : parseLiteratureAdapterExpression(options.literatureAdapters);
@@ -383,23 +386,22 @@ async function selectTools(input: {
 }): Promise<string[]> {
   try {
     if (input.expression !== undefined) return parseToolExpression(input.expression);
+    const defaults = input.fresh ? ["agents"] : input.configured;
     if (input.context.interactive) {
       const selected = await input.prompts.multiSelect({
         id: "agent-tools",
-        message: "Select agent tools",
-        choices: orderTools(input.configured, input.detected).map((tool) => ({
+        message: "Share Skills via .agents/skills. Select hosts for native integration.",
+        choices: orderTools(defaults, input.detected).map((tool) => ({
           name: tool.name,
           value: tool.id,
           configured: input.configured.includes(tool.id),
           detected: input.detected.includes(tool.id),
-          preSelected: input.configured.includes(tool.id) || (input.fresh && input.detected.includes(tool.id)),
+          preSelected: defaults.includes(tool.id),
         })),
       });
       return sameSelection(selected, input.configured) ? input.configured : selected;
     }
-    if (!input.fresh) return input.configured;
-    if (input.detected.length) return input.detected;
-    throw new CliError("tools_required", "No agent tools were selected or detected.", 2, "Pass --tools all, --tools none, or a comma-separated tool list.");
+    return defaults;
   } catch (error) {
     if (error instanceof CliError) throw error;
     throw selectionError("invalid_tools", error);

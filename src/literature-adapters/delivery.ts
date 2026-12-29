@@ -7,7 +7,7 @@ import {
   type ManagedInstallation,
   type ManagedInstallationSource,
 } from "../adapters/installations.js";
-import { getTool, toolSkillsRoot } from "../adapters/tools.js";
+import { getTool, skillWriter, toolSkillsRoot } from "../adapters/tools.js";
 import { managedTargetDiagnostic, resolveManagedTarget, validateManagedTarget } from "../adapters/managed-target.js";
 import type { Diagnostic } from "../core/validation/types.js";
 import { planFile, sha256, type PlannedWrite } from "../core/workspace/write-plan.js";
@@ -98,6 +98,7 @@ export async function reconcileLiteratureAdapterInstallations(input: {
 export async function planLiteratureAdapterDelivery(input: {
   projectRoot: string;
   toolIds: readonly string[];
+  selectedToolIds?: readonly string[];
   selectedAdapterIds: readonly string[];
   zoteroBundle?: ZoteroBundle;
   existingInstallations: readonly ManagedInstallation[];
@@ -243,7 +244,10 @@ export async function planLiteratureAdapterDelivery(input: {
       target_platform: platform.platform,
       runtime_asset: runtimeAsset,
       skill_ids: adapter.skills.map((skill) => skill.skill_id),
-      projected_tool_ids: projectedToolIds,
+      projected_tool_ids: input.selectedToolIds?.filter((id) => {
+        const tool = getTool(id);
+        return tool && projectedToolIds.includes(skillWriter(tool));
+      }) ?? projectedToolIds,
       projection_state: incomplete ? "incomplete" : input.toolIds.length === 0 ? "deferred" : "complete",
     });
   }
@@ -293,11 +297,11 @@ export async function planLiteratureAdapterDelivery(input: {
     }
     if (operation.action === "skip-drift") {
       diagnostics.push({
-        severity: "warning",
+        severity: value.owner === "agent-tool" ? "error" : "warning",
         code: "literature_adapter_file_drift",
         message: operation.reason,
         path: value.target,
-        blocking: false,
+        blocking: value.owner === "agent-tool",
         details: { source: value.source },
       });
     }

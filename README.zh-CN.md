@@ -113,7 +113,7 @@ Agent 接到上述请求后，请按以下顺序执行：
      researchspec list tools --json
      ```
 3. **在初始化前向用户确认可选配置**
-   - **目标宿主 (`--tools`)**：确认目标项目使用的工具 ID（常见值如 `codex`、`claude`、`cursor`、`antigravity`、`gemini`、`opencode`、`github-copilot`、`trae`、`kimi`；可用 `researchspec list tools` 查看全部 36 个 ID）。
+   - **目标宿主 (`--tools`)** 新项目默认选择 `agents`。需要原生集成时，用 `researchspec list tools` 查看可选宿主。
    - **交付形态 (`--delivery`)**：默认 `skills`，可选 `skills`、`commands`、`both`。
    - **Procedure 检索模式 (`--procedure-search`)**：默认 `offline`（零下载、即时可用）。**未经用户明确同意，不要自动传入 `hybrid`**——`hybrid` 会向用户共享缓存目录下载约 140 MB 多语言模型与独立 CPU runtime。
    - **Zotero 集成 (`--literature-adapters`)**：默认不启用。只有当用户已安装 Zotero 及 [Zotero-Agents](https://github.com/leike0813/zotero-agents) 且明确需要对接文献库时，才加入 `--literature-adapters zotero-library`。
@@ -141,13 +141,15 @@ Agent 接到上述请求后，请按以下顺序执行：
 
 ```bash
 mkdir my-research && cd my-research
-researchspec init . --tools codex
+researchspec init .
 researchspec check all --strict
 ```
 
 `init` 会完成两件事（**注意：它只准备环境，不会启动任何学术工作**）：
-1. 创建 `researchspec/` 工作区（包含 `config.yaml`、四份初始空白规约 `specs/`、预设 `profiles/` 及默认写作 guard）。
-2. 把唯一固定入口 `researchspec-navigate` 投影到你选择的宿主目录（例如 Codex 的 `.agents/skills/researchspec-navigate/`，Claude Code 的 `.claude/skills/researchspec-navigate/` 等）。
+1. 创建 `researchspec/` 工作区，包含配置、四份初始规约和预设流程。
+2. 默认把入口 `researchspec-navigate` 放到 `.agents/skills/`。MiniMax Code 启用外部工作区 Skill 后即可发现它。
+
+需要原生规则、命令、子代理或写作钩子时，请显式选择宿主，自动化脚本也一样。例如，`researchspec update --tools codex` 会追加 Codex。需要专属目录的宿主会收到受管副本。其他扫描共享目录的工具也可能发现 Navigate 和已启用的 Zotero Skill。已有项目可先用 `researchspec update --dry-run` 预览。
 
 ### 第二步：用自然语言开始工作（两种工作方式）
 

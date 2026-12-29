@@ -140,7 +140,8 @@ void test("graph init prompts for tools and Adapters and preserves omitted machi
     assert.equal(network.mock.callCount(), 2);
     assert.deepEqual(calls.map((call) => call.id), ["agent-tools", "literature-adapters"]);
     const qwen = calls[0]?.choices.find((choice) => choice.value === "qwen");
-    assert.deepEqual({ detected: qwen?.detected, preSelected: qwen?.preSelected }, { detected: true, preSelected: true });
+    assert.deepEqual({ detected: qwen?.detected, preSelected: qwen?.preSelected }, { detected: true, preSelected: false });
+    assert.deepEqual(calls[0]?.choices.filter((choice) => choice.preSelected).map((choice) => choice.value), ["agents"]);
     const zotero = calls[1]?.choices.find((choice) => choice.value === "zotero-library");
     assert.deepEqual({ configured: zotero?.configured, preSelected: zotero?.preSelected }, { configured: false, preSelected: false });
 
@@ -180,13 +181,19 @@ void test("graph init prompts for tools and Adapters and preserves omitted machi
   }
 });
 
-void test("fresh machine init requires an explicit or detected tool selection", async () => {
+void test("machine init defaults to shared discovery and update adds explicit hosts until cleared", async () => {
   const root = await tempProject();
   try {
-    const result = parseEnvelope(runCli(["init", root, "--json"], root, { HOME: path.join(root, "home") }));
-    assert.equal(result.ok, false);
-    assert.equal(result.error?.code, "tools_required");
-    await assert.rejects(access(path.join(root, "researchspec")));
+    const selected = (...args: string[]) => parseEnvelope<{ selected_tools: string[] }>(runCli([...args, "--json"], root)).data?.selected_tools;
+    assert.deepEqual(selected("init", root, "--dry-run"), ["agents"]);
+    await mkdir(path.join(root, ".claude"));
+    assert.deepEqual(selected("init", root), ["agents"]);
+    assert.equal(runCli(["check", "all", "--strict"], root).status, 0);
+    await access(path.join(root, ".agents/skills/researchspec-navigate/SKILL.md"));
+    assert.deepEqual(await readdir(path.join(root, ".claude")), []);
+    assert.deepEqual(selected("update", "--tools", "claude"), ["agents", "claude"]);
+    assert.deepEqual(selected("update", "--tools", "none"), []);
+    assert.deepEqual(selected("init", root), []);
   } finally {
     await cleanup(root);
   }

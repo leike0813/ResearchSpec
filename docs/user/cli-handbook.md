@@ -6,7 +6,7 @@ ResearchSpec separates **human/Agent collaboration** from **deterministic workfl
 
 ## Typical flows
 
-1. **Initialize a project**: `researchspec init . --tools <id>` prepares `researchspec/` and projects `researchspec-navigate` into your AI agent(s) without starting research.
+1. **Initialize a project**: `researchspec init .` prepares `researchspec/` and shares Navigate in `.agents/skills/`. Select native integrations with `--tools <ids>`.
 2. **Recover context** with `researchspec status --json`, the available `RESEARCH.md` and relevant materials. Resume a related unfinished run through its exact instructions.
 3. **Ordinary work** uses `list procedures --query "<original request>"` -> `show procedure:<id>` -> `instructions procedure:<id>`. Keep outputs outside `researchspec/` even across sessions.
 4. **Complete workflows or formal controls** use `instructions profile:<id> --json`. Offer a matching entry and wait for confirmation before starting a root run. Follow `status --json` -> `instructions <selector> --json` -> `start` / `decide` / `advance` -> `status --json`.
@@ -73,7 +73,7 @@ Initialize or reconfigure a ResearchSpec workspace
 
 | Command option | Required | Purpose |
 | --- | --- | --- |
-| `--tools <ids>` | no | replace with all, none, or comma-separated tool IDs |
+| `--tools <ids>` | no | fresh default agents (.agents/skills), or replace with all, none, or host IDs for native integration |
 | `--delivery <mode>` | no | skills, commands, or both |
 | `--literature-adapters <ids>` | no | replace with all, none, or comma-separated literature Adapter IDs |
 | `--procedure-search <mode>` | no | offline or hybrid; explicit hybrid prepares optional local search resources |
@@ -112,7 +112,7 @@ Refresh selected generated agent files
 
 | Command option | Required | Purpose |
 | --- | --- | --- |
-| `--tools <ids>` | no | refresh/add a tool subset |
+| `--tools <ids>` | no | add host IDs and refresh selected tools, or clear with none |
 | `--delivery <mode>` | no | skills, commands, or both |
 | `--literature-adapters <ids>` | no | replace selected literature Adapters |
 | `--procedure-search <mode>` | no | offline or hybrid; explicit hybrid prepares or refreshes optional local search resources |

@@ -131,7 +131,7 @@ export async function planLegacyToolReconciliation(input: {
 }
 
 function hasCodexReplacement(installations: readonly ManagedInstallation[]): boolean {
-  return installations.some((item) => item.tool_id === "codex" && item.target.scope === "project" && item.source.kind === "companion-skill" && item.source.skill_id === "researchspec-navigate");
+  return installations.some((item) => item.tool_id === "agents" && item.target.scope === "project" && item.source.kind === "companion-skill" && item.source.skill_id === "researchspec-navigate");
 }
 
 async function compareKnownTree(legacyRoot: string, currentRoot: string, desiredHashes: ReadonlyMap<string, string>): Promise<"clean" | "drift" | "unknown"> {

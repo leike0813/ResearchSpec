@@ -32,6 +32,18 @@ Skills、converter 与验收必须与本文一致。
 `researchspec init` 创建 schema `"2"` workspace、投影所选 Agent 表面和 preset profiles。它不会
 开始学术工作，也不会创建 run。
 
+新项目默认选择 `agents`，把 Navigate 放在 `.agents/skills/`。检测到的宿主只供选择。
+MiniMax Code 默认能发现这里的 Skill，关闭外部 Skill 或 `workspace-agents` 后需检查宿主设置。
+需要原生命令、项目规则、子代理或写作钩子时，用 `--tools` 指定支持这些能力的宿主。
+依赖自动检测的初始化脚本也要显式指定宿主。可用 `researchspec list tools` 查看选项。
+
+已有项目省略 `--tools` 时保留原选择，交互式重新初始化以确认的选择为准。
+`init --tools` 替换选择，`update --tools` 追加宿主，`--tools none` 清空选择。
+只要有宿主需要 Skill，所有扫描共享目录的工具都可能发现 Navigate 和已启用的七个 Zotero Skill。
+需要专属目录的宿主还会收到相同内容的受管副本。仅向支持命令的宿主交付命令时不写 Skill。
+更新前可用 `researchspec update --dry-run` 预览。遇到同名用户文件或被修改的 Skill 时，
+先备份并解决冲突，再更新。发现 Skill 不代表授权访问文献库或运行工具。
+
 首次交互初始化会分行说明用途、下载量和共享缓存路径，再询问是否启用本地多语言语义发现。
 确认后下载约 140 MB 的模型与 tokenizer，另加独立 CPU runtime，保存到用户缓存；准备过程显示
 下载进度、目录向量生成和自检状态，已有资源会直接复用。项目仅保存 `procedure_search.mode`。非交互初始化默认

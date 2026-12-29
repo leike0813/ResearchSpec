@@ -447,8 +447,15 @@ literature Skills when selected (`zotero-library-agent`,
 `zotero-library-curation`, `zotero-bridge-cli`). In `skills` mode, Skill-capable
 tools receive Navigate. In `commands` mode, command-capable tools receive one
 Navigate wrapper while Skill-only tools receive the Navigate Skill fallback. In
-`both` mode they receive both supported entry forms. Codex writes project `.agents/skills` and never generates global
-custom prompts; Kimi writes `.kimi-code/skills` and reads `.kimi` only for migration.
+`both` mode they receive both supported entry forms.
+Fresh init defaults to `agents`. Detection is advisory. Preserve existing
+selections on refresh, including none. Explicit init replaces the selection,
+update adds requested hosts, and `--tools none` clears it. Only selected
+hosts receive native integrations. Whenever any target needs Skills, plan
+one project `.agents/skills` tree and marker owned by `agents`. Render required
+host copies from the same package assets without symlinks. Validate legacy
+Codex ownership before transfer. Codex uses the shared root without global
+prompts. Kimi also receives `.kimi-code/skills` and reads `.kimi` only for migration.
 `windsurf` remains an input alias for `devin`.
 For commands-only delivery on a host without a reviewed project rule, report
 the Navigate command path and optional `both` mode without changing delivery.

@@ -94,6 +94,13 @@ void test("workspace delivery projects Navigate, seven Zotero Skills, and one wr
     }));
     const wrappers = delivery.installations.filter((item) => item.tool_id === "claude" && item.source.kind === "command");
     assert.equal(skillIds.size, 8);
+    const shared = delivery.installations.filter((item) => item.tool_id === "agents");
+    const contents = (prefix: string) => delivery.installations
+      .filter((item) => item.target.path.startsWith(prefix))
+      .map((item) => [item.target.path.slice(prefix.length), item.sha256, item.target.executable]);
+    assert.ok(shared.some((item) => item.source.kind === "shared-skill-target"));
+    assert.deepEqual(contents(".agents/skills/").filter(([name]) => name !== ".researchspec-target"), contents(".claude/skills/"));
+    assert.deepEqual(delivery.literatureAdapterResolutions[0]?.projected_tool_ids, ["claude"]);
     assert.equal(wrappers.length, 1);
     assert.equal(delivery.literatureAdapterResolutions[0]?.projection_state, "complete");
     assert.equal(delivery.literatureAdapterResolutions[0]?.runtime_asset?.installed_path, ".zotero-bridge/bin/zotero-bridge");

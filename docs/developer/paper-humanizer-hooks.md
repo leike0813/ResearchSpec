@@ -80,7 +80,7 @@ manifest 以 `source.kind: "prompt-guard"` 记录交付物：`component` 区分 
 `host_loading: "unverified"`，以及来自 catalog 的 `event`、`documentation`、
 `checked_on`、`prerequisites`。`check`（`tools` 目标）与 `doctor` 静态报告：
 
-- `prompt_guard_unsupported`：偏好为 on，但该宿主没有已审阅协议；
+- `prompt_guard_unsupported`：偏好为 on，但该宿主没有已审阅协议。通用目标 `agents` 只交付共享 Skill，不触发该警告。
 - `prompt_guard_missing`：有协议但安装不完整；
 - `prompt_guard_retirement_incomplete`：偏好为 off 时仍保留 writing hook，或宿主已取消选择但仍保留 hook 与依赖；
 - `prompt_guard_resource_missing`：已有 hook 安装，但 manifest 缺少 guard 或 publisher 的托管记录；

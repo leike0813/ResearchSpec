@@ -79,7 +79,7 @@ export const CLI_GLOBAL_OPTIONS: readonly CliGlobalOptionDefinition[] = [
 
 const definitions: readonly CliCommandDefinition[] = [
   command("init", ["init"], "init [path]", "bootstrap", "Initialize or reconfigure a ResearchSpec workspace", "none", "write", [
-    option("tools", "--tools <ids>", "replace with all, none, or comma-separated tool IDs"),
+    option("tools", "--tools <ids>", "fresh default agents (.agents/skills), or replace with all, none, or host IDs for native integration"),
     option("delivery", "--delivery <mode>", "skills, commands, or both"),
     option("literatureAdapters", "--literature-adapters <ids>", "replace with all, none, or comma-separated literature Adapter IDs"),
     option("procedureSearch", "--procedure-search <mode>", "offline or hybrid; explicit hybrid prepares optional local search resources"),
@@ -94,7 +94,7 @@ const definitions: readonly CliCommandDefinition[] = [
     ],
   }),
   command("update", ["update"], "update [path]", "bootstrap", "Refresh selected generated agent files", "required", "write", [
-    option("tools", "--tools <ids>", "refresh/add a tool subset"),
+    option("tools", "--tools <ids>", "add host IDs and refresh selected tools, or clear with none"),
     option("delivery", "--delivery <mode>", "skills, commands, or both"),
     option("literatureAdapters", "--literature-adapters <ids>", "replace selected literature Adapters"),
     option("procedureSearch", "--procedure-search <mode>", "offline or hybrid; explicit hybrid prepares or refreshes optional local search resources"),

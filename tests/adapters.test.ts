@@ -108,6 +108,16 @@ void test("companion manifest renders four fixed self-contained Skills", () => {
   assert.equal(files.get("references/arsu-routes.md"), renderNavigateRoutingProjection());
 });
 
+void test("shared Skill discovery alone does not identify Codex", async () => {
+  const root = await tempProject();
+  try {
+    await mkdir(path.join(root, ".agents/skills"), { recursive: true });
+    assert.deepEqual(await detectTools(root), ["agents"]);
+  } finally {
+    await cleanup(root);
+  }
+});
+
 void test("Copilot uses its explicit detection paths", async () => {
   const root = await tempProject();
   await mkdir(path.join(root, ".github/agents"), { recursive: true });
@@ -140,7 +150,7 @@ void test("delivery projects one Navigate entry per selected channel", async () 
     assert.equal(customAgents.filter((item) => item.source.kind === "custom-agent" && item.source.component === "definition").length, 48);
     assert.equal(customAgents.filter((item) => item.source.kind === "custom-agent" && item.source.component === "prompt").length, 2);
     assert.equal(customAgents.every((item) => item.tool_id !== "agents"), true);
-    for (const toolId of TOOL_IDS.filter((id) => id !== "agents")) {
+    for (const toolId of TOOL_IDS.filter((id) => id !== "codex")) {
       const skillIds = new Set(delivery.installations.flatMap((item) => {
         if (item.tool_id !== toolId) return [];
         if (item.source.kind === "arsu-skill" || item.source.kind === "core-skill" || item.source.kind === "companion-skill" || item.source.kind === "domain-skill") return [item.source.skill_id];

@@ -12,6 +12,7 @@ import {
 } from "../src/adapters/installations.js";
 import { resolveManagedTarget, validateManagedTarget } from "../src/adapters/managed-target.js";
 import { planToolDelivery } from "../src/adapters/delivery.js";
+import { planWorkspaceDelivery } from "../src/adapters/workspace-delivery.js";
 import { entryOwnedBytes, inspectProjectEntries, planProjectEntryDelivery } from "../src/adapters/project-entry.js";
 import { TOOLS } from "../src/adapters/tools.js";
 import { executeWritePlan, sha256 } from "../src/core/workspace/write-plan.js";
@@ -21,6 +22,49 @@ import type { LoadedPluginRegistry } from "../src/plugins/registry.js";
 import type { LoadedPluginExtensionRegistry } from "../src/plugins/extensions.js";
 
 const hash = (value: string): string => createHash("sha256").update(value).digest("hex");
+
+void test("v1 Codex ownership transfers once and the last consumer retires only managed files", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "researchspec-shared-"));
+  const marker = path.join(root, ".agents/skills/.researchspec-target");
+  const unrelated = path.join(root, ".agents/skills/notes");
+  const plan = (toolIds: string[], existingInstallations: ManagedInstallation[]) => planWorkspaceDelivery({
+    projectRoot: root, toolIds, selectedToolIds: toolIds, reconciledToolIds: ["codex", "kimi"],
+    selectedLiteratureAdapterIds: [], delivery: "skills", force: false, existingInstallations,
+  });
+  try {
+    const initial = await plan(["codex"], []);
+    await executeWritePlan(initial);
+    await writeFile(unrelated, "keep");
+    await writeFile(marker, "codex\n");
+    const legacy = initial.installations.map((item): ManagedInstallation => {
+      if (item.source.kind === "shared-skill-target") return {
+        ...item, tool_id: "codex", source: { kind: "shared-skill-target", target_id: "codex" }, sha256: hash("codex\n"),
+      };
+      return item.source.kind === "companion-skill" ? { ...item, tool_id: "codex" } : item;
+    });
+    const migration = await plan(["kimi", "codex"], legacy);
+    assert.ok(!migration.diagnostics.some((d) => d.blocking));
+    await executeWritePlan(migration, { dryRun: true });
+    assert.equal(await readFile(marker, "utf8"), "codex\n");
+    await assert.rejects(executeWritePlan(migration, { validateCommittedState: async () => { throw new Error("rollback"); } }), /rollback/);
+    assert.equal(await readFile(marker, "utf8"), "codex\n");
+    await executeWritePlan(migration);
+    assert.equal(await readFile(marker, "utf8"), "agents\n");
+    for (const existing of [[], migration.installations]) {
+      await writeFile(marker, "custom");
+      const blocked = await plan(["codex"], existing);
+      assert.ok(blocked.diagnostics.some((d) => d.blocking && d.path === marker));
+      assert.equal(await readFile(marker, "utf8"), "custom");
+    }
+    await writeFile(marker, "agents\n");
+    const repeat = await plan(["codex", "kimi"], migration.installations);
+    assert.ok(repeat.operations.filter((op) => op.path.includes("/skills/")).every((op) => op.action === "skip-unchanged"));
+    const removed = await plan([], repeat.installations);
+    await executeWritePlan(removed);
+    await assert.rejects(readFile(marker), { code: "ENOENT" });
+    assert.equal(await readFile(unrelated, "utf8"), "keep");
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
 
 void test("managed installation schema bounds project paths while allowing framework profiles", () => {
   const base = {

@@ -7,7 +7,7 @@ import { planDirectFileEdit, sha256, type PlannedWrite } from "../core/workspace
 import { navigateWorkflow, ROUTING_GUIDANCE } from "./companion/workflows/navigate.js";
 import type { ManagedInstallation } from "./installations.js";
 import { validateManagedTarget } from "./managed-target.js";
-import { getTool, resolveToolIdAlias, type ToolDefinition } from "./tools.js";
+import { getTool, resolveToolIdAlias, skillWriter, type ToolDefinition } from "./tools.js";
 
 const BEGIN = "<!-- researchspec:begin researchspec-entry -->";
 const END = "<!-- researchspec:end researchspec-entry -->";
@@ -55,7 +55,7 @@ export async function planProjectEntryDelivery(input: {
       continue;
     }
     const references = [...new Set(input.installedEntries
-      .filter((item) => consumers.some((consumer) => consumer.id === item.tool_id))
+      .filter((item) => consumers.some((consumer) => consumer.id === item.tool_id || skillWriter(consumer) === item.tool_id))
       .filter((item) => item.source.kind === "command" && item.source.command_id === "navigate"
         || item.source.kind === "companion-skill" && item.source.skill_id === "researchspec-navigate" && item.target.path.endsWith("/SKILL.md"))
       .map((item) => item.target.path))].sort();

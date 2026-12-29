@@ -91,7 +91,7 @@ export async function planWorkspaceDelivery(input: {
     projectRoot: input.projectRoot,
     existingInstallations: input.existingInstallations,
     desiredInstallations: toolDelivery.installations,
-    reconciledToolIds: input.reconciledToolIds,
+    reconciledToolIds: [...input.reconciledToolIds, "agents"],
     selectedToolIds: input.selectedToolIds,
     preserveSkillIds: [...LITERATURE_ADAPTER_SKILL_IDS, ...(input.preserveSkillIds ?? [])],
   });
@@ -111,6 +111,7 @@ export async function planWorkspaceDelivery(input: {
   const literatureDelivery = await planLiteratureAdapterDelivery({
     projectRoot: input.projectRoot,
     toolIds: toolDelivery.skillToolIds,
+    selectedToolIds: input.selectedToolIds,
     selectedAdapterIds: input.selectedLiteratureAdapterIds,
     zoteroBundle: input.zoteroBundle,
     existingInstallations: input.existingInstallations,

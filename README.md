@@ -113,7 +113,7 @@ After receiving the request above, the Agent should execute in the following ord
      researchspec list tools --json
      ```
 3. **Confirm optional configuration with the user before initialization**
-   - **Target host (`--tools`)**: Confirm the tool ID used by the target project (common values include `codex`, `claude`, `cursor`, `antigravity`, `gemini`, `opencode`, `github-copilot`, `trae`, `kimi`; run `researchspec list tools` to see all 36 IDs).
+   - **Target host (`--tools`)** — Fresh init defaults to `agents`. Use `researchspec list tools` to choose native integrations.
    - **Delivery mode (`--delivery`)**: Defaults to `skills`; options are `skills`, `commands`, and `both`.
    - **Procedure search mode (`--procedure-search`)**: Defaults to `offline` (zero downloads, immediately available). **Do not automatically pass `hybrid` without explicit user consent**—`hybrid` downloads about 140 MB of multilingual models and an independent CPU runtime into the user's shared cache directory.
    - **Zotero integration (`--literature-adapters`)**: Disabled by default. Add `--literature-adapters zotero-library` only when the user has already installed Zotero and [Zotero-Agents](https://github.com/leike0813/zotero-agents) and explicitly needs to connect to the library.
@@ -141,13 +141,15 @@ Run the initialization command in your research project folder (interactive mode
 
 ```bash
 mkdir my-research && cd my-research
-researchspec init . --tools codex
+researchspec init .
 researchspec check all --strict
 ```
 
 `init` does two things (**note: it only prepares the environment and does not start any academic work**):
-1. Creates the `researchspec/` workspace (including `config.yaml`, four initial blank specifications under `specs/`, preset `profiles/`, and the default writing guard).
-2. Projects the single fixed entry `researchspec-navigate` into the host directory you selected (for example Codex's `.agents/skills/researchspec-navigate/`, Claude Code's `.claude/skills/researchspec-navigate/`, etc.).
+1. Creates `researchspec/` with configuration, four initial specifications and preset profiles.
+2. Shares `researchspec-navigate` in `.agents/skills/` by default. MiniMax Code can discover it when external workspace Skills are enabled.
+
+For native rules, commands, subagents or writing hooks, select the host explicitly, including in automation. For example, `researchspec update --tools codex` adds Codex to the current selection. Hosts that require their own Skill directory receive managed copies. Other tools scanning the shared directory may also discover Navigate and any enabled Zotero Skills. Preview existing projects with `researchspec update --dry-run`.
 
 ### Step 2: Start Working in Natural Language (Two Working Modes)
 
