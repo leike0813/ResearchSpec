@@ -7,8 +7,8 @@ import {
   type ManagedInstallation,
   type ManagedInstallationSource,
 } from "../adapters/installations.js";
-import { getTool, skillWriter, toolSkillsRoot } from "../adapters/tools.js";
-import { managedTargetDiagnostic, resolveManagedTarget, validateManagedTarget } from "../adapters/managed-target.js";
+import { projectSkillFiles, type SkillDestinations } from "../adapters/skill-delivery.js";
+import { managedTargetDiagnostic, resolveManagedTarget, skillManifestOwner, validateManagedTarget } from "../adapters/managed-target.js";
 import type { Diagnostic } from "../core/validation/types.js";
 import { planFile, sha256, type PlannedWrite } from "../core/workspace/write-plan.js";
 import { desiredLiteratureAdapters } from "./catalog.js";
@@ -97,8 +97,7 @@ export async function reconcileLiteratureAdapterInstallations(input: {
 
 export async function planLiteratureAdapterDelivery(input: {
   projectRoot: string;
-  toolIds: readonly string[];
-  selectedToolIds?: readonly string[];
+  destinations: SkillDestinations;
   selectedAdapterIds: readonly string[];
   zoteroBundle?: ZoteroBundle;
   existingInstallations: readonly ManagedInstallation[];
@@ -120,7 +119,7 @@ export async function planLiteratureAdapterDelivery(input: {
     const platform = resolveLiteratureAdapterPlatform(adapter, input.platform, input.architecture);
     const targetIsWindows = platform.platform.startsWith("win32-");
     let incomplete = false;
-    const projectedToolIds: string[] = [];
+    const projectedRoots = new Set<string>();
     if (bundle?.archive) {
       await addManaged({
         target: path.join(input.projectRoot, ZOTERO_CACHE_PATH),
@@ -201,28 +200,23 @@ export async function planLiteratureAdapterDelivery(input: {
       });
     }
 
-    const skills = input.toolIds.length ? bundle?.skills ?? await readLiteratureAdapterSkillAssets(adapter) : [];
-    for (const toolId of input.toolIds) {
-      const tool = getTool(toolId);
-      if (!tool) continue;
+    const { roots, byConsumer } = input.destinations;
+    const skills = roots.length ? bundle?.skills ?? await readLiteratureAdapterSkillAssets(adapter) : [];
+    for (const root of roots) {
       const operationStart = operations.length;
-      const skillRoot = toolSkillsRoot(tool, input.projectRoot);
-      for (const sourceFile of skills) {
-        const target = path.join(skillRoot.root, sourceFile.skillId, sourceFile.relativePath);
+      const toolId = skillManifestOwner(root);
+      for (const { skillId, ...file } of projectSkillFiles(input.projectRoot, root.directory, skills)) {
         await addManaged({
-          target,
-          manifestPath: posix(path.relative(input.projectRoot, target)),
-          content: sourceFile.content,
-          source: literatureSource(adapter.adapter_id, adapter.identity.release_set_id, "skill", sourceFile.skillId),
+          ...file,
+          source: literatureSource(adapter.adapter_id, adapter.identity.release_set_id, "skill", skillId),
           owner: "agent-tool",
           toolId,
-          executable: sourceFile.executable,
-          mode: targetIsWindows || !sourceFile.executable ? undefined : 0o755,
+          mode: targetIsWindows || !file.executable ? undefined : 0o755,
         });
       }
-      const projected = operations.slice(operationStart).every((operation) => operation.action !== "conflict" && operation.action !== "skip-drift");
-      if (projected) projectedToolIds.push(toolId);
-      else incomplete = true;
+      if (operations.slice(operationStart).every((op) => op.action !== "conflict" && op.action !== "skip-drift")) {
+        projectedRoots.add(root.directory);
+      }
     }
 
     if (operations.slice(adapterOperationStart).some((operation) => operation.action === "conflict" || operation.action === "skip-drift")) incomplete = true;
@@ -244,11 +238,8 @@ export async function planLiteratureAdapterDelivery(input: {
       target_platform: platform.platform,
       runtime_asset: runtimeAsset,
       skill_ids: adapter.skills.map((skill) => skill.skill_id),
-      projected_tool_ids: input.selectedToolIds?.filter((id) => {
-        const tool = getTool(id);
-        return tool && projectedToolIds.includes(skillWriter(tool));
-      }) ?? projectedToolIds,
-      projection_state: incomplete ? "incomplete" : input.toolIds.length === 0 ? "deferred" : "complete",
+      projected_tool_ids: [...byConsumer].flatMap(([id, root]) => projectedRoots.has(root) ? [id] : []),
+      projection_state: incomplete ? "incomplete" : roots.length === 0 ? "deferred" : "complete",
     });
   }
 

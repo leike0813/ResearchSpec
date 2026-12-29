@@ -266,7 +266,7 @@ export async function inspectPaperHumanizerHooks(projectRoot: string, toolIds: r
     const definition = getTool(id)?.promptGuard;
     const entries = hooks.filter((item) => item.tool_id === id);
     const state = { tool_id: id, enabled, supported: !!definition, installed: false, host_loading: "unverified", ...(definition ? { event: definition.event, documentation: definition.documentation, checked_on: definition.checked_on, prerequisites: definition.limitation } : {}) };
-    if (enabled && id !== "agents" && !definition) diagnostics.push(diagnostic("prompt_guard_unsupported", "This host has no reviewed writing guard protocol.", projectRoot, { tool_id: id }));
+    if (enabled && !definition) diagnostics.push(diagnostic("prompt_guard_unsupported", "This host has no reviewed writing guard protocol.", projectRoot, { tool_id: id }));
     state.installed = entries.length > 0;
     if (enabled && definition && !entries.length) diagnostics.push(diagnostic("prompt_guard_missing", "Writing guard installation is incomplete.", path.join(projectRoot, definition.path), { tool_id: id }));
     if (!enabled && entries.length) diagnostics.push(diagnostic("prompt_guard_retirement_incomplete", "Preserved writing hooks remain installed.", projectRoot, { tool_id: id }));

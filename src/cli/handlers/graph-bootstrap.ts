@@ -130,7 +130,6 @@ async function applyGraphWorkspaceProjection(input: {
     zoteroBundle: zotero?.bundle,
     projectRoot,
     workspaceRoot: input.workspace,
-    toolIds: input.tools,
     delivery: input.delivery,
     selectedToolIds: input.tools,
     reconciledToolIds: [...new Set([...priorTools, ...input.tools])],

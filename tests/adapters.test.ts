@@ -132,7 +132,6 @@ void test("delivery projects one Navigate entry per selected channel", async () 
   try {
     const delivery = await planWorkspaceDelivery({
       projectRoot: root,
-      toolIds: TOOL_IDS,
       selectedToolIds: TOOL_IDS,
       reconciledToolIds: TOOL_IDS,
       selectedLiteratureAdapterIds: [],

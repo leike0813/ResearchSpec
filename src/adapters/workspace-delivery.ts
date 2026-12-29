@@ -14,7 +14,7 @@ import { loadBaseGraphProfileRegistry } from "../graph-profiles/registry.js";
 import type { DomainResolutionSnapshot } from "./installations.js";
 import { planToolDelivery } from "./delivery.js";
 import { resolveManagedTarget, validateManagedTarget } from "./managed-target.js";
-import type { DeliveryMode } from "./tools.js";
+import { isNativeHost, resolveDeliveryTargets, type DeliveryMode } from "./tools.js";
 import { planLegacyToolReconciliation } from "./legacy-reconciliation.js";
 import { planPaperHumanizerHooks } from "./prompt-guard.js";
 import {
@@ -35,7 +35,6 @@ export interface WorkspaceDeliveryPlan {
 export async function planWorkspaceDelivery(input: {
   projectRoot: string;
   workspaceRoot?: string;
-  toolIds: readonly string[];
   delivery?: DeliveryMode;
   selectedToolIds: readonly string[];
   reconciledToolIds: readonly string[];
@@ -80,10 +79,12 @@ export async function planWorkspaceDelivery(input: {
     }));
     profileInstallations.push(installation);
   }
+  const targets = resolveDeliveryTargets(input.selectedToolIds, input.delivery ?? "both");
+  const hostIds = targets.hosts.map((host) => host.id);
+  const reconciledHosts = input.reconciledToolIds.filter(isNativeHost);
   const toolDelivery = await planToolDelivery({
     projectRoot: input.projectRoot,
-    toolIds: input.toolIds,
-    delivery: input.delivery ?? "both",
+    targets,
     existingInstallations: input.existingInstallations,
     force: input.force,
   });
@@ -91,27 +92,26 @@ export async function planWorkspaceDelivery(input: {
     projectRoot: input.projectRoot,
     existingInstallations: input.existingInstallations,
     desiredInstallations: toolDelivery.installations,
-    reconciledToolIds: [...input.reconciledToolIds, "agents"],
+    reconciledToolIds: input.reconciledToolIds,
     selectedToolIds: input.selectedToolIds,
     preserveSkillIds: [...LITERATURE_ADAPTER_SKILL_IDS, ...(input.preserveSkillIds ?? [])],
   });
   const legacyReconciliation = input.reconcileLegacy
     ? await planLegacyToolReconciliation({
         projectRoot: input.projectRoot,
-        selectedToolIds: input.selectedToolIds,
+        selectedToolIds: hostIds,
         desiredInstallations: toolDelivery.installations,
         existingInstallations: input.existingInstallations,
         plannedOperations: [...toolDelivery.operations, ...toolReconciliation.operations],
         operation: input.operation ?? "update",
         globalCleanupAuthorized: input.globalCleanupAuthorized ?? false,
-        reconciledToolIds: input.reconciledToolIds,
-        delivery: input.delivery ?? "both",
+        reconciledToolIds: reconciledHosts,
+        delivery: targets.delivery,
       })
     : { operations: [] as PlannedWrite[], diagnostics: [] as Diagnostic[] };
   const literatureDelivery = await planLiteratureAdapterDelivery({
     projectRoot: input.projectRoot,
-    toolIds: toolDelivery.skillToolIds,
-    selectedToolIds: input.selectedToolIds,
+    destinations: targets.skills,
     selectedAdapterIds: input.selectedLiteratureAdapterIds,
     zoteroBundle: input.zoteroBundle,
     existingInstallations: input.existingInstallations,
@@ -128,8 +128,8 @@ export async function planWorkspaceDelivery(input: {
     ? await planPluginProjection({
         projectRoot: input.projectRoot,
         workspaceRoot: input.workspaceRoot ?? path.join(input.projectRoot, "researchspec"),
-        toolIds: input.toolIds,
-        delivery: input.delivery ?? "both",
+        toolIds: hostIds,
+        delivery: targets.delivery,
         registry: input.pluginRegistry,
         selectedDomainIds: input.selectedPluginIds ?? [],
         existingInstallations: input.existingInstallations,
@@ -139,8 +139,8 @@ export async function planWorkspaceDelivery(input: {
     : undefined;
 
   const promptGuard = await planPaperHumanizerHooks({
-    projectRoot: input.projectRoot, selectedToolIds: input.selectedToolIds,
-    reconciledToolIds: input.reconciledToolIds, existingInstallations: input.existingInstallations,
+    projectRoot: input.projectRoot, selectedToolIds: hostIds,
+    reconciledToolIds: reconciledHosts, existingInstallations: input.existingInstallations,
     enabled: input.paperHumanizerGuard !== "off",
   });
   return {

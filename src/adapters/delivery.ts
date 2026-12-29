@@ -5,67 +5,61 @@ import { planFile, type PlannedWrite, sha256 } from "../core/workspace/write-pla
 import { COMPANION_INTENTS, renderCompanionSkillFiles } from "./companion/index.js";
 import { COMMAND_WRAPPER_CONTENTS, renderCommand } from "./command-renderer.js";
 import { renderAgentProfileFiles } from "./agent-profiles.js";
-import { getTool, resolveToolIdAlias, skillWriter, TOOLS, toolSkillsRoot, type DeliveryMode } from "./tools.js";
-import type { LoadedPluginRegistry } from "../plugins/registry.js";
+import type { DeliveryTargets, ToolDefinition } from "./tools.js";
+import { projectSkillFiles } from "./skill-delivery.js";
 import { installationKey, type ManagedInstallation, type ManagedInstallationSource } from "./installations.js";
-import { resolveManagedTarget, validateManagedTarget } from "./managed-target.js";
+import { resolveManagedTarget, SHARED_SKILL_OWNER, skillManifestOwner, validateManagedTarget } from "./managed-target.js";
 import { planProjectEntryDelivery } from "./project-entry.js";
 
 export interface DeliveryPlan {
   operations: PlannedWrite[];
   installations: ManagedInstallation[];
   diagnostics: Diagnostic[];
-  skillToolIds: string[];
-  commandToolIds: string[];
 }
 
 const SHARED_TARGET_MARKER = ".researchspec-target";
 
 export async function planToolDelivery(input: {
   projectRoot: string;
-  toolIds: readonly string[];
-  delivery?: DeliveryMode;
+  targets: DeliveryTargets;
   existingInstallations: readonly ManagedInstallation[];
   force: boolean;
-  pluginRegistry?: LoadedPluginRegistry;
-  selectedPluginIds?: readonly string[];
 }): Promise<DeliveryPlan> {
   for (const installation of input.existingInstallations) await validateManagedTarget(input.projectRoot, installation);
   const operations: PlannedWrite[] = [];
   const installations: ManagedInstallation[] = [];
   const diagnostics: Diagnostic[] = [];
   const recorded = new Map(input.existingInstallations.map((item) => [installationKey(item), item]));
-  const selected = [...new Set(input.toolIds.map(resolveToolIdAlias))];
-  const delivery = input.delivery ?? "both";
-  const skillToolIds = selectSkillWriters(selected, delivery);
-  const commandToolIds = selected.filter((id) => Boolean(getTool(id)?.command));
+  const { selected, hosts, skills, delivery } = input.targets;
   const navigate = COMPANION_INTENTS.find((intent) => intent.id === "navigate");
   if (!navigate) throw new Error("Navigate Companion is unavailable.");
 
-  const files = skillToolIds.length ? renderCompanionSkillFiles(navigate) : [];
-  for (const writer of skillToolIds) {
+  const files = skills.roots.length ? renderCompanionSkillFiles(navigate).map((file) => ({
+    skillId: navigate.skillId, relativePath: file.path, content: file.content, executable: false,
+  })) : [];
+  for (const root of skills.roots) {
+    const owner = skillManifestOwner(root);
     try {
-      const tool = getTool(writer)!;
-      const { root } = toolSkillsRoot(tool, input.projectRoot);
-      if (writer === "agents") {
-        const marker = path.join(root, SHARED_TARGET_MARKER);
-        await addPlanned(marker, relativeProject(marker), "agents\n", { kind: "shared-skill-target", target_id: writer }, writer);
+      if (root.kind === "shared") {
+        const marker = path.join(input.projectRoot, root.directory, SHARED_TARGET_MARKER);
+        await addPlanned(marker, relativeProject(marker), `${owner}\n`, { kind: "shared-skill-target", target_id: SHARED_SKILL_OWNER }, owner);
       }
-      for (const file of files) {
-        const target = path.join(root, navigate.skillId, file.path);
-        await addPlanned(target, relativeProject(target), file.content, { kind: "companion-skill", skill_id: navigate.skillId }, writer);
+      for (const file of projectSkillFiles(input.projectRoot, root.directory, files)) {
+        await addPlanned(file.target, file.manifestPath, file.content, { kind: "companion-skill", skill_id: file.skillId }, owner);
       }
     } catch (error) {
-      reportFailure(writer, error);
+      reportFailure(owner, error);
     }
   }
 
-  for (const toolId of selected) {
-    const tool = getTool(toolId);
-    if (!tool) continue;
+  for (const tool of selected) {
     if (delivery !== "skills" && !tool.command) {
       diagnostics.push({ severity: "info", code: "commands_not_supported", message: `${tool.name} supports skills only.`, blocking: false, details: { tool_id: tool.id, delivery } });
     }
+    if (hosts.includes(tool)) await planNativeFiles(tool);
+  }
+
+  async function planNativeFiles(tool: ToolDefinition): Promise<void> {
     try {
       if (delivery !== "skills") {
         const command = tool.command;
@@ -105,7 +99,7 @@ export async function planToolDelivery(input: {
 
   const entries = await planProjectEntryDelivery({
     projectRoot: input.projectRoot,
-    toolIds: selected,
+    targets: input.targets,
     installedEntries: installations,
     existingInstallations: input.existingInstallations,
   });
@@ -113,7 +107,7 @@ export async function planToolDelivery(input: {
   installations.push(...entries.installations);
   diagnostics.push(...entries.diagnostics);
 
-  return { operations, installations, diagnostics, skillToolIds, commandToolIds };
+  return { operations, installations, diagnostics };
 
   async function addPlanned(target: string, manifestPath: string, content: string | Uint8Array, source: ManagedInstallationSource, toolId: string): Promise<void> {
     const scope = "project" as const;
@@ -139,17 +133,6 @@ export async function planToolDelivery(input: {
   }
 
   function relativeProject(target: string): string { return targetPath(path.relative(input.projectRoot, target)); }
-}
-
-export function selectSkillWriters(toolIds: readonly string[], delivery: DeliveryMode): string[] {
-  const selected = new Set(toolIds.map(resolveToolIdAlias));
-  const writers = new Set<string>();
-  for (const tool of TOOLS) {
-    if (!selected.has(tool.id) || (delivery === "commands" && tool.command)) continue;
-    writers.add("agents");
-    writers.add(skillWriter(tool));
-  }
-  return [...writers];
 }
 
 function targetPath(value: string): string { return value.split(path.sep).join("/"); }

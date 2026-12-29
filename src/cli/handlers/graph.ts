@@ -37,6 +37,7 @@ import { loadProcedureEligibilityContext, procedureEligibility, procedureEligibi
 import { inspectProcedureMaterials, ProcedureMaterialError, readProcedureMaterialBindings } from "../../procedures/materials.js";
 import { inspectWorkspaceSearch } from "../../procedures/workspace-search.js";
 import { reviewWorkspaceInstruction } from "../../review-workspace/instructions.js";
+import { isNativeHost, resolveToolIdAlias } from "../../adapters/tools.js";
 import { inspectProjectEntries } from "../../adapters/project-entry.js";
 import { inspectPaperHumanizerHooks } from "../../adapters/prompt-guard.js";
 import { CliError, success, type CommandContext, type CommandResult } from "../types.js";
@@ -83,6 +84,22 @@ function requireActor(actor: string | undefined): string {
   const trimmed = actor?.trim();
   if (!trimmed) throw new CliError("actor_required", "This command requires --actor-name.", 2);
   return trimmed;
+}
+
+async function inspectWorkspaceGuards(index: GraphWorkspaceIndex) {
+  const { selected, paper_humanizer_guard } = index.config.agent_tools;
+  const enabled = paper_humanizer_guard !== "off";
+  const ids = [...new Set(selected.map(resolveToolIdAlias))];
+  const { diagnostics, states } = await inspectPaperHumanizerHooks(
+    index.projectRoot, ids.filter(isNativeHost), enabled, index.manifest.installations,
+  );
+  const byId = new Map(states.map((state) => [state.tool_id, state]));
+  return {
+    diagnostics,
+    states: ids.map((tool_id) => byId.get(tool_id) ?? {
+      tool_id, enabled, supported: false, installed: false, host_loading: "unverified",
+    }),
+  };
 }
 
 function requiresPatentDomain(index: GraphWorkspaceIndex, profileId: string): boolean {
@@ -141,7 +158,7 @@ export async function handleGraphStatus(context: CommandContext): Promise<Comman
     for (const selector of frontier.pending_decisions) pendingDecisionItems.push({ selector, run_id: record.run.run_id });
   }
   const diagnostics = [...index.diagnostics];
-  const promptGuard = await inspectPaperHumanizerHooks(index.projectRoot, index.config.agent_tools.selected, index.config.agent_tools.paper_humanizer_guard !== "off", index.manifest.installations);
+  const promptGuard = await inspectWorkspaceGuards(index);
   diagnostics.push(...promptGuard.diagnostics);
   const search = await inspectWorkspaceSearch(index.config);
   diagnostics.push(...search.diagnostics);
@@ -613,7 +630,7 @@ export async function handleGraphCheck(strict: boolean, context: CommandContext,
   }
   if (target === "all" || target === "plugins") diagnostics.push(...await pluginWorkspaceDiagnostics(index, target === "plugins"));
   if (target === "all" || target === "tools") diagnostics.push(...(await inspectWorkspaceSearch(index.config)).diagnostics);
-  if (target === "all" || target === "tools") diagnostics.push(...(await inspectPaperHumanizerHooks(index.projectRoot, index.config.agent_tools.selected, index.config.agent_tools.paper_humanizer_guard !== "off", index.manifest.installations)).diagnostics);
+  if (target === "all" || target === "tools") diagnostics.push(...(await inspectWorkspaceGuards(index)).diagnostics);
   const ok = diagnostics.every((item) => !item.blocking && (!strict || item.severity !== "warning"));
   const human = ok
     ? { stdout: `ResearchSpec graph check passed: ${workspace}\n` }
@@ -651,7 +668,7 @@ export async function handleGraphDoctor(context: CommandContext): Promise<Comman
   const index = await loadGraphWorkspaceIndex(workspace);
   const diagnostics = [...index.diagnostics, ...await pluginWorkspaceDiagnostics(index, true),
     ...await inspectProjectEntries(index.projectRoot, index.config.agent_tools.selected, index.manifest.installations),
-    ...(await inspectPaperHumanizerHooks(index.projectRoot, index.config.agent_tools.selected, index.config.agent_tools.paper_humanizer_guard !== "off", index.manifest.installations)).diagnostics,
+    ...(await inspectWorkspaceGuards(index)).diagnostics,
     ...(await inspectWorkspaceSearch(index.config)).diagnostics];
   const report = { workspace, healthy: diagnostics.every((item) => !item.blocking), diagnostics };
   const message = diagnostics.length

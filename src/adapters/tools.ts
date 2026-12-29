@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import { fileExists } from "../utils/fs.js";
+import { SHARED_SKILL_ROOT, type SkillDestination, type SkillDestinations } from "./skill-delivery.js";
 
 export type CommandFormat =
   | "description"
@@ -240,12 +241,47 @@ export function toolSupportsCommands(tool: ToolDefinition): boolean {
 }
 
 export function toolSkillsRoot(tool: ToolDefinition, projectRoot: string): { scope: "project"; root: string; manifestRoot: string } {
-  const root = path.join(projectRoot, tool.skillsDir, "skills");
-  return { scope: "project", root, manifestRoot: path.posix.join(tool.skillsDir, "skills") };
+  const manifestRoot = skillDirectory(tool);
+  return { scope: "project", root: path.join(projectRoot, manifestRoot), manifestRoot };
 }
 
-export function skillWriter(tool: ToolDefinition): string {
-  return tool.skillsDir === ".agents" ? "agents" : tool.id;
+function skillDirectory(tool: ToolDefinition): string {
+  return path.posix.join(tool.skillsDir, "skills");
+}
+
+export function isNativeHost(id: string): boolean {
+  return id !== "agents";
+}
+
+export function resolveTools(ids: readonly string[]): ToolDefinition[] {
+  return [...new Set(ids.map(resolveToolIdAlias))].flatMap((id) => getTool(id) ?? []);
+}
+
+export interface DeliveryTargets {
+  selected: readonly ToolDefinition[];
+  hosts: readonly ToolDefinition[];
+  skills: SkillDestinations;
+  delivery: DeliveryMode;
+}
+
+export function resolveDeliveryTargets(ids: readonly string[], delivery: DeliveryMode): DeliveryTargets {
+  const selected = resolveTools(ids);
+  const hosts = selected.filter((tool) => isNativeHost(tool.id));
+  const byConsumer = new Map<string, string>();
+  for (const tool of selected) {
+    if (delivery !== "commands" || !tool.command) byConsumer.set(tool.id, skillDirectory(tool));
+  }
+  const roots = new Map<string, SkillDestination>();
+  if (byConsumer.size) {
+    roots.set(SHARED_SKILL_ROOT, { kind: "shared", directory: SHARED_SKILL_ROOT });
+    for (const tool of TOOLS) {
+      const directory = byConsumer.get(tool.id);
+      if (directory && !roots.has(directory)) {
+        roots.set(directory, { kind: "compatibility", directory, hostId: tool.id });
+      }
+    }
+  }
+  return { selected, hosts, skills: { roots: [...roots.values()], byConsumer }, delivery };
 }
 
 export async function detectTools(projectRoot: string): Promise<string[]> {

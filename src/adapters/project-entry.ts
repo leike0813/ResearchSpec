@@ -7,7 +7,7 @@ import { planDirectFileEdit, sha256, type PlannedWrite } from "../core/workspace
 import { navigateWorkflow, ROUTING_GUIDANCE } from "./companion/workflows/navigate.js";
 import type { ManagedInstallation } from "./installations.js";
 import { validateManagedTarget } from "./managed-target.js";
-import { getTool, resolveToolIdAlias, skillWriter, type ToolDefinition } from "./tools.js";
+import { isNativeHost, resolveTools, type DeliveryTargets, type ToolDefinition } from "./tools.js";
 
 const BEGIN = "<!-- researchspec:begin researchspec-entry -->";
 const END = "<!-- researchspec:end researchspec-entry -->";
@@ -24,7 +24,7 @@ export function entryOwnedBytes(bytes: Uint8Array, installation: ManagedInstalla
 
 export async function planProjectEntryDelivery(input: {
   projectRoot: string;
-  toolIds: readonly string[];
+  targets: Pick<DeliveryTargets, "hosts" | "skills">;
   installedEntries: readonly ManagedInstallation[];
   existingInstallations: readonly ManagedInstallation[];
 }): Promise<{ operations: PlannedWrite[]; installations: ManagedInstallation[]; diagnostics: Diagnostic[] }> {
@@ -32,7 +32,7 @@ export async function planProjectEntryDelivery(input: {
   const installations: ManagedInstallation[] = [];
   const diagnostics: Diagnostic[] = [];
   const recorded = new Map(input.existingInstallations.map((item) => [entryKey(item), item]));
-  for (const [relative, consumers] of entryGroups(input.toolIds)) {
+  for (const [relative, consumers] of entryGroups(input.targets.hosts)) {
     const tool = consumers[0];
     const mode = tool.entry.mechanism;
     if (mode === "discovery") continue;
@@ -55,9 +55,12 @@ export async function planProjectEntryDelivery(input: {
       continue;
     }
     const references = [...new Set(input.installedEntries
-      .filter((item) => consumers.some((consumer) => consumer.id === item.tool_id || skillWriter(consumer) === item.tool_id))
-      .filter((item) => item.source.kind === "command" && item.source.command_id === "navigate"
-        || item.source.kind === "companion-skill" && item.source.skill_id === "researchspec-navigate" && item.target.path.endsWith("/SKILL.md"))
+      .filter((item) => consumers.some(({ id }) => {
+        if (item.source.kind === "command") return item.source.command_id === "navigate" && item.tool_id === id;
+        const root = input.targets.skills.byConsumer.get(id);
+        return root && item.source.kind === "companion-skill" && item.source.skill_id === "researchspec-navigate"
+          && item.target.path === `${root}/researchspec-navigate/SKILL.md`;
+      }))
       .map((item) => item.target.path))].sort();
     if (!references.length) {
       diagnostics.push(entryDiagnostic("project_entry_asset_missing", "No delivered Navigate entry is available for this agreement.", resolved.path, consumers));
@@ -132,7 +135,7 @@ export async function planProjectEntryRemoval(projectRoot: string, installation:
 export async function inspectProjectEntries(projectRoot: string, toolIds: readonly string[], installations: readonly ManagedInstallation[]): Promise<Diagnostic[]> {
   const diagnostics: Diagnostic[] = [];
   const recorded = new Map(installations.map((item) => [entryKey(item), item]));
-  for (const [relative, consumers] of entryGroups(toolIds)) {
+  for (const [relative, consumers] of entryGroups(resolveTools(toolIds.filter(isNativeHost)))) {
     const tool = consumers[0];
     const mode = tool.entry.mechanism;
     if (mode === "discovery") continue;
@@ -171,11 +174,10 @@ export async function inspectProjectEntries(projectRoot: string, toolIds: readon
   return diagnostics;
 }
 
-function entryGroups(toolIds: readonly string[]): Map<string, ToolDefinition[]> {
+function entryGroups(hosts: readonly ToolDefinition[]): Map<string, ToolDefinition[]> {
   const groups = new Map<string, ToolDefinition[]>();
-  for (const id of [...new Set(toolIds.map(resolveToolIdAlias))].sort()) {
-    const tool = getTool(id);
-    if (!tool || !tool.entry.path) continue;
+  for (const tool of [...hosts].sort((a, b) => a.id.localeCompare(b.id))) {
+    if (!tool.entry.path) continue;
     const group = groups.get(tool.entry.path) ?? [];
     group.push(tool);
     groups.set(tool.entry.path, group);

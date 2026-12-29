@@ -4,6 +4,7 @@ import { lstat, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 
+import { resolveDeliveryTargets } from "../src/adapters/tools.js";
 import { planWorkspaceDelivery } from "../src/adapters/workspace-delivery.js";
 import { executeWritePlan, hashPath } from "../src/core/workspace/write-plan.js";
 import {
@@ -77,7 +78,6 @@ void test("workspace delivery projects Navigate, seven Zotero Skills, and one wr
   try {
     const delivery = await planWorkspaceDelivery({
       projectRoot: root,
-      toolIds: ["claude"],
       selectedToolIds: ["claude"],
       reconciledToolIds: ["claude"],
       selectedLiteratureAdapterIds: ["zotero-library"],
@@ -113,12 +113,33 @@ void test("workspace delivery projects Navigate, seven Zotero Skills, and one wr
   }
 });
 
+void test("mixed commands delivery reports only Skill consumers and keeps host entries separate", async () => {
+  const root = await tempProject();
+  try {
+    const selected = ["kimi", "claude", "codex", "agents"];
+    const plan = await planWorkspaceDelivery({
+      projectRoot: root, selectedToolIds: selected, reconciledToolIds: selected, delivery: "commands",
+      selectedLiteratureAdapterIds: ["zotero-library"], zoteroBundle: await catalogBundle("linux-x64"),
+      existingInstallations: [], force: false, platform: "linux", architecture: "x64",
+    });
+    assert.deepEqual(plan.literatureAdapterResolutions[0].projected_tool_ids, ["kimi", "codex", "agents"]);
+    const skills = plan.installations.filter((item) => item.target.path.endsWith("/SKILL.md"));
+    assert.equal(skills.length, 16);
+    assert.equal(skills.some((item) => item.target.path.startsWith(".claude/skills/")), false);
+    const sharedEntry = plan.operations.find((op) => op.relativePath === "AGENTS.md");
+    assert.ok(sharedEntry?.content);
+    assert.match(Buffer.from(sharedEntry.content).toString(), /\.agents\/skills\/researchspec-navigate\/SKILL\.md/);
+  } finally {
+    await cleanup(root);
+  }
+});
+
 void test("unselected literature adapters produce no managed delivery", async () => {
   const root = await tempProject();
   try {
     const delivery = await planLiteratureAdapterDelivery({
       projectRoot: root,
-      toolIds: ["claude"],
+      destinations: resolveDeliveryTargets(["claude"], "skills").skills,
       selectedAdapterIds: [],
       existingInstallations: [],
       force: false,
@@ -136,7 +157,7 @@ void test("unselected literature adapters produce no managed delivery", async ()
 void test("selected runtime installs without Agent tools and defers only Skill projection", async () => {
   const root = await tempProject();
   try {
-    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, toolIds: [], selectedAdapterIds: ["zotero-library"], zoteroBundle: await catalogBundle("linux-x64"), existingInstallations: [], force: false, platform: "linux", architecture: "x64" });
+    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, destinations: resolveDeliveryTargets([], "skills").skills, selectedAdapterIds: ["zotero-library"], zoteroBundle: await catalogBundle("linux-x64"), existingInstallations: [], force: false, platform: "linux", architecture: "x64" });
     assert.equal(delivery.resolutions[0]?.projection_state, "deferred");
     assert.ok(delivery.resolutions[0]?.runtime_asset);
     assert.equal(delivery.installations.filter((item) => item.source.kind === "literature-adapter" && item.source.component === "skill").length, 0);
@@ -150,7 +171,7 @@ void test("selected runtime installs without Agent tools and defers only Skill p
 void test("unsupported targets keep static projection but do not select a runtime", async () => {
   const root = await tempProject();
   try {
-    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, toolIds: ["claude"], selectedAdapterIds: ["zotero-library"], existingInstallations: [], force: false, platform: "freebsd", architecture: "x64" });
+    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, destinations: resolveDeliveryTargets(["claude"], "skills").skills, selectedAdapterIds: ["zotero-library"], existingInstallations: [], force: false, platform: "freebsd", architecture: "x64" });
     assert.equal(delivery.resolutions[0]?.target_platform, "freebsd-x64");
     assert.equal(delivery.resolutions[0]?.runtime_asset, null);
     assert.equal(delivery.resolutions[0]?.projection_state, "complete");
@@ -164,7 +185,7 @@ void test("unsupported targets keep static projection but do not select a runtim
 void test("Windows delivery selects the exe and deterministic cmd shim", async () => {
   const root = await tempProject();
   try {
-    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, toolIds: [], selectedAdapterIds: ["zotero-library"], zoteroBundle: await catalogBundle("win32-x64"), existingInstallations: [], force: false, platform: "win32", architecture: "x64" });
+    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, destinations: resolveDeliveryTargets([], "skills").skills, selectedAdapterIds: ["zotero-library"], zoteroBundle: await catalogBundle("win32-x64"), existingInstallations: [], force: false, platform: "win32", architecture: "x64" });
     const targets = new Set(delivery.installations.map((item) => item.target.path));
     assert.ok(targets.has(".zotero-bridge/bin/zotero-bridge.exe"));
     assert.ok(targets.has(".zotero-bridge/bin/zotero-bridge.cmd"));
@@ -181,7 +202,7 @@ void test("adapter delivery never adopts or overwrites an unowned target", async
   try {
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, "user binary");
-    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, toolIds: [], selectedAdapterIds: ["zotero-library"], zoteroBundle: await catalogBundle("linux-x64"), existingInstallations: [], force: true, platform: "linux", architecture: "x64" });
+    const delivery = await planLiteratureAdapterDelivery({ projectRoot: root, destinations: resolveDeliveryTargets([], "skills").skills, selectedAdapterIds: ["zotero-library"], zoteroBundle: await catalogBundle("linux-x64"), existingInstallations: [], force: true, platform: "linux", architecture: "x64" });
     assert.equal(delivery.operations.find((item) => item.path === target)?.action, "conflict");
     assert.equal(delivery.resolutions[0]?.projection_state, "incomplete");
     const before = await hashPath(root);
@@ -203,7 +224,7 @@ void test("forced adapter refresh replaces a drifted v1 managed profile with the
     await writeFile(target, "locally modified v1 profile\n", "utf8");
     const delivery = await planLiteratureAdapterDelivery({
       projectRoot: root,
-      toolIds: [],
+      destinations: resolveDeliveryTargets([], "skills").skills,
       selectedAdapterIds: ["zotero-library"],
       zoteroBundle: await catalogBundle("linux-x64"),
       existingInstallations: [{
@@ -239,7 +260,7 @@ void test("owner-aware upgrade adds five Skill trees and preserves drifted legac
   try {
     const initial = await planLiteratureAdapterDelivery({
       projectRoot: root,
-      toolIds: ["claude"],
+      destinations: resolveDeliveryTargets(["claude"], "skills").skills,
       selectedAdapterIds: ["zotero-library"],
       zoteroBundle: await catalogBundle("linux-x64"),
       existingInstallations: [],
@@ -271,7 +292,7 @@ void test("owner-aware upgrade adds five Skill trees and preserves drifted legac
 
     const upgraded = await planLiteratureAdapterDelivery({
       projectRoot: root,
-      toolIds: ["claude"],
+      destinations: resolveDeliveryTargets(["claude"], "skills").skills,
       selectedAdapterIds: ["zotero-library"],
       zoteroBundle: await catalogBundle("linux-x64"),
       existingInstallations: legacyInstallations,

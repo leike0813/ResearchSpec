@@ -8,8 +8,15 @@ import { ZOTERO_CACHE_PATH } from "../literature-adapters/assets.js";
 import { getLiteratureAdapter } from "../literature-adapters/catalog.js";
 import { COMMAND_WRAPPER_CONTENTS, LEGACY_COMMAND_IDS } from "./command-renderer.js";
 import { renderAgentProfileFiles } from "./agent-profiles.js";
-import { getTool, skillWriter, toolSkillsRoot } from "./tools.js";
+import { getTool, toolSkillsRoot } from "./tools.js";
+import { SHARED_SKILL_ROOT, type SkillDestination } from "./skill-delivery.js";
 import type { ManagedInstallation, ManagedInstallationSource } from "./installations.js";
+
+export const SHARED_SKILL_OWNER = "agents";
+
+export function skillManifestOwner(root: SkillDestination): string {
+  return root.kind === "shared" ? SHARED_SKILL_OWNER : root.hostId;
+}
 
 /** The absolute target and the trusted root used for all later filesystem work. */
 export interface ManagedTarget {
@@ -124,7 +131,7 @@ function resolveAgentTarget(
 
   if (source.kind === "shared-skill-target") {
     // v1 Codex markers remain valid inputs for in-place ownership transfer.
-    if (skillWriter(tool) !== "agents" || tool.id !== source.target_id) fail(`marker source does not match tool ${tool.id}`);
+    if (root.manifestRoot !== SHARED_SKILL_ROOT || tool.id !== source.target_id) fail(`marker source does not match tool ${tool.id}`);
     const expected = path.join(root.root, ".researchspec-target");
     return resolveExactTarget(projectRoot, scope, targetPath, expected, boundaryForScope(projectRoot, scope));
   }

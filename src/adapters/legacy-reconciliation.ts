@@ -8,6 +8,7 @@ import { assertPathWithinRoot } from "../core/workspace/path-boundary.js";
 import { validateManagedTarget } from "./managed-target.js";
 import { COMMAND_WRAPPER_CONTENTS, LEGACY_COMMAND_IDS, renderCommand } from "./command-renderer.js";
 import type { ManagedInstallation } from "./installations.js";
+import { SHARED_SKILL_ROOT } from "./skill-delivery.js";
 import { getTool, toolSkillsRoot, type DeliveryMode } from "./tools.js";
 
 export interface LegacyReconciliationPlan {
@@ -131,7 +132,7 @@ export async function planLegacyToolReconciliation(input: {
 }
 
 function hasCodexReplacement(installations: readonly ManagedInstallation[]): boolean {
-  return installations.some((item) => item.tool_id === "agents" && item.target.scope === "project" && item.source.kind === "companion-skill" && item.source.skill_id === "researchspec-navigate");
+  return installations.some((item) => item.target.path === `${SHARED_SKILL_ROOT}/researchspec-navigate/SKILL.md` && item.target.scope === "project" && item.source.kind === "companion-skill" && item.source.skill_id === "researchspec-navigate");
 }
 
 async function compareKnownTree(legacyRoot: string, currentRoot: string, desiredHashes: ReadonlyMap<string, string>): Promise<"clean" | "drift" | "unknown"> {

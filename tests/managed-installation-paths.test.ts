@@ -14,7 +14,7 @@ import { resolveManagedTarget, validateManagedTarget } from "../src/adapters/man
 import { planToolDelivery } from "../src/adapters/delivery.js";
 import { planWorkspaceDelivery } from "../src/adapters/workspace-delivery.js";
 import { entryOwnedBytes, inspectProjectEntries, planProjectEntryDelivery } from "../src/adapters/project-entry.js";
-import { TOOLS } from "../src/adapters/tools.js";
+import { resolveDeliveryTargets, TOOLS } from "../src/adapters/tools.js";
 import { executeWritePlan, sha256 } from "../src/core/workspace/write-plan.js";
 import { reconcileLiteratureAdapterInstallations } from "../src/literature-adapters/delivery.js";
 import { PluginProjectionError, planPluginProjection } from "../src/plugins/graph-delivery.js";
@@ -28,7 +28,7 @@ void test("v1 Codex ownership transfers once and the last consumer retires only 
   const marker = path.join(root, ".agents/skills/.researchspec-target");
   const unrelated = path.join(root, ".agents/skills/notes");
   const plan = (toolIds: string[], existingInstallations: ManagedInstallation[]) => planWorkspaceDelivery({
-    projectRoot: root, toolIds, selectedToolIds: toolIds, reconciledToolIds: ["codex", "kimi"],
+    projectRoot: root, selectedToolIds: toolIds, reconciledToolIds: ["codex", "kimi"],
     selectedLiteratureAdapterIds: [], delivery: "skills", force: false, existingInstallations,
   });
   try {
@@ -325,7 +325,7 @@ void test("documented hosts receive mode-correct project entries and all other h
     assert.equal(documented.length, 6);
     assert.equal(TOOLS.filter((tool) => tool.entry.mechanism === "discovery").length, 30);
     for (const tool of TOOLS) for (const delivery of ["skills", "commands", "both"] as const) {
-      const plan = await planToolDelivery({ projectRoot: root, toolIds: [tool.id], delivery, existingInstallations: [], force: false });
+      const plan = await planToolDelivery({ projectRoot: root, targets: resolveDeliveryTargets([tool.id], delivery), existingInstallations: [], force: false });
       const entry = plan.installations.find((item) => item.source.kind === "project-entry");
       const hints = plan.diagnostics.filter((item) => item.code === "navigate_command_only");
       const command = plan.installations.find((item) => item.source.kind === "command");
@@ -364,7 +364,7 @@ void test("shared entry keeps BOM, CRLF, user edits and surviving consumers whil
   const openCodeAsset = navigateAsset("opencode", ".opencode/commands/researchspec-navigate.md", "command");
   try {
     await writeFile(target, original);
-    const first = await planProjectEntryDelivery({ projectRoot: root, toolIds: ["codex", "opencode"], installedEntries: [codexAsset, openCodeAsset], existingInstallations: [] });
+    const first = await planProjectEntryDelivery({ projectRoot: root, targets: resolveDeliveryTargets(["codex", "opencode"], "both"), installedEntries: [codexAsset, openCodeAsset], existingInstallations: [] });
     assert.equal(first.operations.length, 1);
     assert.equal(first.installations.length, 1);
     await executeWritePlan({ operations: first.operations });
@@ -378,7 +378,7 @@ void test("shared entry keeps BOM, CRLF, user edits and surviving consumers whil
 
     const userPrefix = Buffer.from("\uFEFF# User rules updated\r\nKeep this text without a trailing newline");
     await writeFile(target, Buffer.concat([userPrefix, created.subarray(original.length)]));
-    const remaining = await planProjectEntryDelivery({ projectRoot: root, toolIds: ["opencode"], installedEntries: [openCodeAsset], existingInstallations: [record] });
+    const remaining = await planProjectEntryDelivery({ projectRoot: root, targets: resolveDeliveryTargets(["opencode"], "both"), installedEntries: [openCodeAsset], existingInstallations: [record] });
     assert.equal(remaining.installations[0]?.tool_id, "opencode");
     await executeWritePlan({ operations: remaining.operations });
     assert.deepEqual((await readFile(target)).subarray(0, userPrefix.length), userPrefix);
@@ -396,7 +396,7 @@ void test("unowned, malformed and drifted regions are preserved and stale snapsh
   const target = path.join(root, "AGENTS.md");
   const asset = navigateAsset("codex", ".agents/skills/researchspec-navigate/SKILL.md");
   const plan = (existingInstallations: ManagedInstallation[]) => planProjectEntryDelivery({ projectRoot: root,
-    toolIds: ["codex"], installedEntries: [asset], existingInstallations });
+    targets: resolveDeliveryTargets(["codex"], "both"), installedEntries: [asset], existingInstallations });
   try {
     const initial = await plan([]);
     await executeWritePlan({ operations: initial.operations });
@@ -414,7 +414,7 @@ void test("unowned, malformed and drifted regions are preserved and stale snapsh
     assert.equal((await plan([record])).operations.length, 0);
 
     await writeFile(target, owned);
-    const refresh = await planProjectEntryDelivery({ projectRoot: root, toolIds: ["codex", "opencode"],
+    const refresh = await planProjectEntryDelivery({ projectRoot: root, targets: resolveDeliveryTargets(["codex", "opencode"], "both"),
       installedEntries: [asset, navigateAsset("opencode", ".opencode/commands/researchspec-navigate.md", "command")], existingInstallations: [record] });
     await writeFile(target, Buffer.concat([Buffer.from("Concurrent edit\n"), owned]));
     await assert.rejects(executeWritePlan({ operations: refresh.operations }));
@@ -430,7 +430,7 @@ void test("project entries reject unsafe manifests and symlinks, and restore mis
   try {
     await mkdir(root);
     await writeFile(outside, "Keep this file\n", "utf8");
-    const initial = await planProjectEntryDelivery({ projectRoot: root, toolIds: ["codex"], installedEntries: [asset], existingInstallations: [] });
+    const initial = await planProjectEntryDelivery({ projectRoot: root, targets: resolveDeliveryTargets(["codex"], "both"), installedEntries: [asset], existingInstallations: [] });
     const record = initial.installations[0];
     for (const forged of [
       { ...record, target: { ...record.target, path: "../outside.md" } },
@@ -443,11 +443,11 @@ void test("project entries reject unsafe manifests and symlinks, and restore mis
     assert.equal(ManagedInstallationSchema.safeParse({ ...record, source: { kind: "project-entry", mode: "region", region_id: "unexpected" } }).success, false);
 
     await symlink(outside, path.join(root, "AGENTS.md"));
-    await assert.rejects(planProjectEntryDelivery({ projectRoot: root, toolIds: ["codex"], installedEntries: [asset], existingInstallations: [] }));
+    await assert.rejects(planProjectEntryDelivery({ projectRoot: root, targets: resolveDeliveryTargets(["codex"], "both"), installedEntries: [asset], existingInstallations: [] }));
     assert.equal(await readFile(outside, "utf8"), "Keep this file\n");
     await rm(path.join(root, "AGENTS.md"));
 
-    const restored = await planProjectEntryDelivery({ projectRoot: root, toolIds: ["codex"], installedEntries: [asset], existingInstallations: [record] });
+    const restored = await planProjectEntryDelivery({ projectRoot: root, targets: resolveDeliveryTargets(["codex"], "both"), installedEntries: [asset], existingInstallations: [record] });
     assert.equal(restored.operations.length, 1);
     await executeWritePlan({ operations: restored.operations });
     const restoredOwned = entryOwnedBytes(await readFile(path.join(root, "AGENTS.md")), restored.installations[0]);
@@ -460,7 +460,7 @@ void test("OpenCode fallback and optional entry collisions preserve user files w
   const root = await mkdtemp(path.join(tmpdir(), "researchspec-entry-fallback-"));
   try {
     await writeFile(path.join(root, "CLAUDE.md"), "Existing OpenCode guidance\n", "utf8");
-    const fallback = await planToolDelivery({ projectRoot: root, toolIds: ["codex", "opencode"], delivery: "commands", existingInstallations: [], force: false });
+    const fallback = await planToolDelivery({ projectRoot: root, targets: resolveDeliveryTargets(["codex", "opencode"], "commands"), existingInstallations: [], force: false });
     assert.ok(fallback.diagnostics.some((item) => item.code === "project_entry_fallback_preserved" && !item.blocking));
     assert.equal(fallback.operations.some((item) => item.relativePath === "AGENTS.md"), false);
     assert.ok(fallback.operations.some((item) => item.relativePath?.includes("researchspec-navigate")));
@@ -468,7 +468,7 @@ void test("OpenCode fallback and optional entry collisions preserve user files w
 
     await mkdir(path.join(root, ".claude/rules"), { recursive: true });
     await writeFile(path.join(root, ".claude/rules/researchspec.md"), "Personal rule\n", "utf8");
-    const conflict = await planToolDelivery({ projectRoot: root, toolIds: ["claude"], delivery: "skills", existingInstallations: [], force: true });
+    const conflict = await planToolDelivery({ projectRoot: root, targets: resolveDeliveryTargets(["claude"], "skills"), existingInstallations: [], force: true });
     assert.ok(conflict.diagnostics.some((item) => item.code === "project_entry_content_conflict" && !item.blocking));
     assert.equal(conflict.operations.some((item) => item.relativePath === ".claude/rules/researchspec.md"), false);
     assert.ok(conflict.operations.some((item) => item.relativePath?.endsWith("/SKILL.md")));

@@ -456,6 +456,11 @@ one project `.agents/skills` tree and marker owned by `agents`. Render required
 host copies from the same package assets without symlinks. Validate legacy
 Codex ownership before transfer. Codex uses the shared root without global
 prompts. Kimi also receives `.kimi-code/skills` and reads `.kimi` only for migration.
+Resolve public selections once in `resolveDeliveryTargets`. Navigate and Zotero
+share the ordered directories and consumer mapping. Native integrations receive
+only real hosts. Keep v1 owner translation at the manifest boundary. Use the
+consumer mapping for project entries and reports, since a shared file can serve
+multiple selected tools.
 `windsurf` remains an input alias for `devin`.
 For commands-only delivery on a host without a reviewed project rule, report
 the Navigate command path and optional `both` mode without changing delivery.
