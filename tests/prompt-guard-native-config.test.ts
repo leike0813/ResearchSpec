@@ -37,6 +37,7 @@ async function installHooks(root: string, toolIds: readonly string[]) {
 }
 
 const GROUPS_HOSTS = [
+  { id: "bob", file: ".bob/settings.json", events: ["UserPromptSubmit"], protocol: "plain" },
   { id: "claude", file: ".claude/settings.json", events: ["UserPromptSubmit", "SubagentStart"], protocol: "context" },
   { id: "codex", file: ".codex/hooks.json", events: ["UserPromptSubmit", "SubagentStart"], protocol: "context" },
   { id: "qwen", file: ".qwen/settings.json", events: ["UserPromptSubmit", "SubagentStart"], protocol: "context" },
@@ -142,6 +143,41 @@ void test("cursor writes version 1 with a timed command entry array", async () =
     assert.deepEqual(Object.keys(entry).sort(), ["command", "timeout"]);
     assert.equal(entry.timeout, 5);
     assert.ok(asString(entry.command, "cursor").includes(".run('cursor','beforeSubmitPrompt')"));
+  } finally {
+    await cleanup(root);
+  }
+});
+
+void test("devin writes standalone hooks and bob merges workspace settings, preserving user hooks on retirement", async () => {
+  const root = await tempProject();
+  try {
+    await mkdir(path.join(root, ".devin"));
+    await mkdir(path.join(root, ".bob"));
+    const devinOriginal = { PreToolUse: [{ matcher: "exec", hooks: [{ type: "command", command: "echo user" }] }] };
+    const bobOriginal = { theme: "dark", hooks: { PreToolUse: [{ hooks: [{ type: "command", command: "echo user" }] }] } };
+    await writeFile(path.join(root, ".devin/hooks.v1.json"), JSON.stringify(devinOriginal));
+    await writeFile(path.join(root, ".bob/settings.json"), JSON.stringify(bobOriginal));
+
+    const installed = await installHooks(root, ["devin", "bob"]);
+    const devin = readJson(await readFile(path.join(root, ".devin/hooks.v1.json"), "utf8"));
+    assert.equal("hooks" in devin, false);
+    assert.deepEqual(devin.PreToolUse, devinOriginal.PreToolUse);
+    const devinHandler = handlerOf(asArray(devin.UserPromptSubmit)[0]);
+    assert.equal(devinHandler.timeout, 5);
+    assert.ok(asString(devinHandler.command, "devin").includes(".run('context','UserPromptSubmit')"));
+
+    const bob = readJson(await readFile(path.join(root, ".bob/settings.json"), "utf8"));
+    assert.equal(bob.theme, "dark");
+    const bobHooks = asObject(bob.hooks);
+    assert.deepEqual(bobHooks.PreToolUse, bobOriginal.hooks.PreToolUse);
+    const bobHandler = handlerOf(asArray(bobHooks.UserPromptSubmit)[0]);
+    assert.equal(bobHandler.timeout, 5);
+    assert.ok(asString(bobHandler.command, "bob").includes(".run('plain','UserPromptSubmit')"));
+
+    const off = await planPaperHumanizerHooks({ projectRoot: root, selectedToolIds: [], reconciledToolIds: ["devin", "bob"], existingInstallations: installed.installations, enabled: false });
+    await executeWritePlan({ boundaryRoot: root, operations: off.operations });
+    assert.deepEqual(readJson(await readFile(path.join(root, ".devin/hooks.v1.json"), "utf8")), devinOriginal);
+    assert.deepEqual(readJson(await readFile(path.join(root, ".bob/settings.json"), "utf8")), bobOriginal);
   } finally {
     await cleanup(root);
   }

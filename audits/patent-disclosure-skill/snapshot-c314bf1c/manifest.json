@@ -160,7 +160,7 @@
     },
     {
       "path": "scripts/prepare-patent-authoring.mjs",
-      "sha256": "f487af3664829f111fef4be7b5a4a06368a7482d32fc3d136b8bf296638789cf"
+      "sha256": "275bec612f332b68f6a2ae5b8a2a85782e4f18ee298cd4940da26fe7f474e54f"
     },
     {
       "path": "scripts/patent-disclosure-skill-maintenance.mjs",
@@ -172,7 +172,7 @@
     },
     {
       "path": "src/arsu-converter/authoring/author.ts",
-      "sha256": "5efc369c449ca37eef109e7c436e46468b595d53ae6c0c0ff571c87e585ecb13"
+      "sha256": "57743aefbfcd8216ad47558b23851f7e01f3c2d358d8b7c851d278da79946bf0"
     },
     {
       "path": "docs/user/patent-workflows.md",
@@ -184,7 +184,7 @@
     },
     {
       "path": "NOTICE",
-      "sha256": "d848d6acfcdbd5891ed471810e22b0a0d6d8951113de90aa4d6507e7236fe053"
+      "sha256": "3825cba9586d29c5e647fe35da01d4ffe5e2281317cac305590a938203282849"
     },
     {
       "path": "LICENSE",
@@ -195,6 +195,6 @@
       "sha256": "cb387230c401c77a1a7703fca7c962b46f94ce2bda66bf5a0f8af141c88d6092"
     }
   ],
-  "review_sha256": "86f9c0a0109ecbf6ca126492544f2ff1925d26f794d7b990c0e286b085b73c2c",
-  "record_sha256": "da29802fe13e0a67b27e88c48d75a72749db3e3d9ff700c7a5822dde59e9564a"
+  "review_sha256": "26c0bffcd777a828d0de7bea681dc7efc1ae1afe7bc373365a57f9e3a6889a0e",
+  "record_sha256": "6d0854249e86e0759a0c0171a871a87af90a86a224b4d32ce21ccccb7425f7e0"
 }

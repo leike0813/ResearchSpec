@@ -6,7 +6,9 @@
 
 两套工作台使用相同的任务授权和回执机制，各自保留会话。网络范围只在任务首次创建审阅会话时选择一次，暂停、重启和后续换稿都复用该授权。
 
-paper-humanizer 方案审阅、已核验候选稿比较以及 annotation-intake 修订使用通用 `review-workspace.v2` 页面（`review-workspace/index.html`，可能来自具体 capability package），保留工作区须先保存为 `workspace.json` 再启动会话；review-response 的语义审阅使用独立的 `revision-master-review-workspace.v1` 业务工作台（`review-workspace/revision-master.html`）。两者互不混用。通用 v2 结果可包含图片标记，Revision Master 的结果契约保持不变。
+paper-humanizer 方案审阅、已核验候选稿比较以及 annotation-intake 修订共用 `review-workspace.v2` 页面（`review-workspace/index.html`）。启动会话前，先将冻结的工作区保存为 `workspace.json`。通用 v2 结果可包含图片标记。
+
+review-response 的语义审阅使用独立的 `revision-master-review-workspace.v1` 工作台（`review-workspace/revision-master.html`）。两份模板均由 ResearchSpec 提供，Agent 使用当前任务指令中的 `review_workspace.asset_path` 选择会话页面。
 
 “冻结”是这套流程的核心。准备阶段，Agent 把入口稿以及所有本地解析到的、构成审阅内容的手稿文件和图片复制到 `researchspec/` 之外的一个普通工作目录，记录按路径排序的 SHA-256 清单、入口路径和一个新的工作区标识。此后无论原稿是否被改动，页面始终显示并批注这份冻结版本。工作区 JSON 只携带可见的静态正文、公式和本地图片，不包含项目脚本，也不包含源文件树的可执行副本。工作区可以包含零个或多个 Agent 审阅项，因此也能用于纯用户批注。
 
@@ -174,7 +176,7 @@ LaTeX 默认打开排版稿。已确认现成 PDF 对应这份源稿时，准备
 
 review-response 的审核使用独立业务工作台 `revision-master-review-workspace.v1`，结果契约为
 `revision-master-review-result.v1`。Agent 经包内生产准备路径生成已校验的冻结工作区和嵌入式离线
-HTML，默认以包内原始 `review-workspace/revision-master.html` 作为会话页面并交付 URL，无需手动导入；
+HTML，以原始模板作为会话页面并交付 URL，无需手动导入。
 准备 API 返回的嵌入版 HTML 只用于离线备用。工作区、结果和历史都留在当前任务目录；直接打开离线
 HTML 时仍可使用显式备用下载。
 该工作台始终仅审阅，不提供浏览器讨论或草稿同步，且禁止显式传入 `--discussion` 与 `--draft-sync`。它使用上面同一套任务授权、固定地址恢复、发布、回执游标和撤销规则，不另设每次启动询问。

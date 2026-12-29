@@ -10,7 +10,7 @@ description: ResearchSpec — Agent-neutral framework for academic research, pap
 
 Instead of locking prompts inside one tool or stuffing dozens of skills into your agent's context window, ResearchSpec installs **one stable entry (`researchspec-navigate`)** into your agent host, discovers the right capability on demand from **436 Procedures** and **63 curated domain packs**, and stores all manuscripts, reports, and notes in ordinary project files.
 
-> **Current release (`v0.2.2`):** Published on npm as [`researchspec`](https://www.npmjs.com/package/researchspec). Install globally with `npm install --global researchspec`, or see [Installation](/installation) for Agent-assisted setup.
+> **Current release (`v0.2.3`):** Published on npm as [`researchspec`](https://www.npmjs.com/package/researchspec). Install globally with `npm install --global researchspec`, or see [Installation](/installation) for Agent-assisted setup.
 
 ## What You Can Do with ResearchSpec
 
@@ -27,7 +27,7 @@ Instead of locking prompts inside one tool or stuffing dozens of skills into you
 
 ## How It Works
 
-1. **One fixed entry, 436 on-demand Procedures**: `researchspec init` projects only `researchspec-navigate` into your agent host (supporting **36 AI tools** including Codex, Claude Code, Cursor, Antigravity, Gemini CLI, and OpenCode). Matching capabilities are discovered at runtime via `list procedures --query` and loaded only when selected.
+1. **One fixed entry, 436 on-demand Procedures**: `researchspec init` projects only `researchspec-navigate` into your agent host (supporting **39 integration targets** including Codex, Claude Code, Cursor, Antigravity, Gemini CLI, and OpenCode). Matching capabilities are discovered at runtime via `list procedures --query` and loaded only when selected.
 2. **Ordinary work stays lightweight.** Literature synthesis, drafting and review can use **Standalone mode**. Outputs live in your project outside `researchspec/`. The main Agent can reuse an existing report to pick up where you left off.
 3. **You choose whether to start.** For a whole paper, systematic screening or full revision and response, Navigate offers a matching Graph and explains the work and cost. Only the CLI records formal progress.
 4. **Files remain the interface**: ResearchSpec never calls LLM APIs, sends telemetry, or takes over your manuscripts. Confirmed commitments live in `researchspec/specs/`, while drafts and deliverables live in your normal project folders.

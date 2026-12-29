@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+- Unified project Skill delivery around the shared `.agents/skills` target: fresh initialization defaults to `agents`, fans Navigate and enabled Adapter packages out to required compatibility roots, and reconciles existing v1 Codex ownership without duplicating Skill trees.
+- Expanded reviewed native host integrations with project entries and prompt guards for additional Agent clients, while withholding unverified custom-agent worker roles on hosts whose role permissions could not be confirmed.
+- Fixed graph branch eligibility and run completion to follow the recorded choice on the owning control instance, resolved mid-entry declared inputs from explicit handoff roles under each capability's source policy, and bound paper-humanizer verification to its review execution slot per round.
+
 ## 0.2.2
 
 - Upgraded the generic review workspace image annotator into a full-viewport studio with cursor-anchored zoom and pan, minimap, rotation, nine primitive shapes, flat composite groups and inline figure overlays; legacy four-shape v2 results remain readable.

@@ -127,7 +127,7 @@ The variables above are Agent-resolved task and installed-package paths.
 `blocks` may come from an independently authorized frozen render. Without a
 render, captured source remains readable. The preparation API captures sources,
 rechecks the SQL projection and file contents, and publishes a fresh workspace
-and HTML only after validation. Pass the original package template as the
+and HTML only after validation. Pass `review_workspace.asset_path` as the
 session `assetPath`; the server embeds the retained workspace itself. Use
 `ready.htmlPath` only for the offline fallback and do not deliver the original
 template directly.

@@ -4,7 +4,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [English Docs](https://leike0813.github.io/ResearchSpec/) · [中文文档站](https://leike0813.github.io/ResearchSpec/zh-Hans/) · [User Usage Model](docs/user/usage-model.md) · [CLI Handbook](docs/user/cli-handbook.md) · [Changelog](CHANGELOG.md)
 
-> **Current release (v0.2.2):** Published on npm ([`researchspec`](https://www.npmjs.com/package/researchspec)). Install directly with `npm install --global researchspec`; no source build is required.
+> **Current release (v0.2.3):** Published on npm ([`researchspec`](https://www.npmjs.com/package/researchspec)). Install directly with `npm install --global researchspec`; no source build is required.
 
 ---
 
@@ -32,7 +32,7 @@ Typical AI workflows for paper writing, literature reviews, or patent materials 
 | **Patents & Software Copyright Materials** | Patent search/intelligence/comparison/OA response, disclosure, CNIPA XML filing package, software copyright R11 | [Patent Workflows](docs/user/patent-workflows.md) · [Software Copyright Materials](docs/user/software-copyright-materials.md) |
 | **63 Discipline & Tool Plugins** | Bioinformatics, pharma, chemistry, materials, finance, history, education, etc. (organized by ANZSRC 2020) | `researchspec plugin list --summary` |
 | **Zotero Library (Optional)** | Read/write your Zotero library via the `zotero-library` Adapter (requires Zotero-Agents) | [Literature Adapters](docs/user/literature-adapters.md) |
-| **36 AI Agent Hosts** | Codex, Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode, etc. | [Agent Entry Matrix](docs/user/agent-entry-matrix.md) |
+| **39 Agent Targets** | Codex, Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode, etc. | [Agent Entry Matrix](docs/user/agent-entry-matrix.md) |
 
 ---
 
@@ -113,7 +113,7 @@ After receiving the request above, the Agent should execute in the following ord
      researchspec list tools --json
      ```
 3. **Confirm optional configuration with the user before initialization**
-   - **Target host (`--tools`)**: Confirm the tool ID used by the target project (common values include `codex`, `claude`, `cursor`, `antigravity`, `gemini`, `opencode`, `github-copilot`, `trae`, `kimi`; run `researchspec list tools` to see all 36 IDs).
+   - **Target host (`--tools`)** — Fresh init defaults to `agents`. Use `researchspec list tools` to choose native integrations.
    - **Delivery mode (`--delivery`)**: Defaults to `skills`; options are `skills`, `commands`, and `both`.
    - **Procedure search mode (`--procedure-search`)**: Defaults to `offline` (zero downloads, immediately available). **Do not automatically pass `hybrid` without explicit user consent**—`hybrid` downloads about 140 MB of multilingual models and an independent CPU runtime into the user's shared cache directory.
    - **Zotero integration (`--literature-adapters`)**: Disabled by default. Add `--literature-adapters zotero-library` only when the user has already installed Zotero and [Zotero-Agents](https://github.com/leike0813/zotero-agents) and explicitly needs to connect to the library.
@@ -141,13 +141,15 @@ Run the initialization command in your research project folder (interactive mode
 
 ```bash
 mkdir my-research && cd my-research
-researchspec init . --tools codex
+researchspec init .
 researchspec check all --strict
 ```
 
 `init` does two things (**note: it only prepares the environment and does not start any academic work**):
-1. Creates the `researchspec/` workspace (including `config.yaml`, four initial blank specifications under `specs/`, preset `profiles/`, and the default writing guard).
-2. Projects the single fixed entry `researchspec-navigate` into the host directory you selected (for example Codex's `.agents/skills/researchspec-navigate/`, Claude Code's `.claude/skills/researchspec-navigate/`, etc.).
+1. Creates `researchspec/` with configuration, four initial specifications and preset profiles.
+2. Shares `researchspec-navigate` in `.agents/skills/` by default. MiniMax Code can discover it when external workspace Skills are enabled.
+
+For native rules, commands, subagents or writing hooks, select the host explicitly, including in automation. For example, `researchspec update --tools codex` adds Codex to the current selection. Hosts that require their own Skill directory receive managed copies. Other tools scanning the shared directory may also discover Navigate and any enabled Zotero Skills. Preview existing projects with `researchspec update --dry-run`.
 
 ### Step 2: Start Working in Natural Language (Two Working Modes)
 
@@ -208,7 +210,7 @@ ResearchSpec provides **16 top-level commands** (run `researchspec --help` or `r
 | Category | Commands | Purpose |
 | --- | --- | --- |
 | **Initialization & Update** | `init`, `update` | Prepare the workspace and Agent entry, update projections and optional configuration |
-| **Discovery & Inspection** | `list`, `show`, `check`, `doctor` | Search Procedures, view the 36 supported hosts, validate specifications, run read-only diagnostics |
+| **Discovery & Inspection** | `list`, `show`, `check`, `doctor` | Search Procedures, view all 39 integration targets, validate specifications, run read-only diagnostics |
 | **Workflow Control** | `status`, `instructions`, `start`, `advance` | View state, load the current contract, start runs, and advance nodes |
 | **Delivery & Specification Evolution** | `handoff`, `pack`, `propose`, `decide`, `archive` | Maintain deliverable mappings, export context packages, manage specification changes and human Gate/Decision |
 | **Domain Plugins** | `plugin` (`list`/`show`/`install`/`uninstall`/`update`) | Discover and manage 63 discipline/tool plugin domains |

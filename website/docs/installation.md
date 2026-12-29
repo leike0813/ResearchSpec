@@ -6,7 +6,7 @@ description: Install ResearchSpec via npm or with an AI Agent, and initialize a 
 
 # Installation
 
-ResearchSpec (**`0.2.2`**) is published on npm. Install it globally with `npm` (or have your AI Agent install and configure it for you); source builds are only needed when testing unreleased repository branches.
+ResearchSpec (**`0.2.3`**) is published on npm. Install it globally with `npm` (or have your AI Agent install and configure it for you); source builds are only needed when testing unreleased repository branches.
 
 ## Requirements
 
@@ -84,14 +84,14 @@ researchspec check all --strict
 
 | Flag | Values | Behavior |
 | --- | --- | --- |
-| `--tools <ids>` | `all` \| `none` \| comma-separated IDs | Replace the complete Agent tool selection (36 supported IDs) |
+| `--tools <ids>` | `all` \| `none` \| comma-separated IDs | Replace the complete Agent tool selection (39 supported IDs) |
 | `--delivery <mode>` | `skills` \| `commands` \| `both` | Entry surface mode (default `skills` on fresh init; omitted preserves current value) |
 | `--literature-adapters <ids>` | `all` \| `none` \| `zotero-library` | Enable or remove the optional 7-Skill Zotero Adapter |
 | `--procedure-search <mode>` | `offline` \| `hybrid` | `offline` needs no downloads; `hybrid` prepares the local ~140 MB multilingual model + CPU runtime |
 | `--paper-humanizer-guard <mode>` | `on` \| `off` | Toggle the project-level writing guard (defaults to `on`) |
 | `--yes` | boolean | Confirm low-risk prompts in non-interactive runs (`--yes` alone never authorizes `hybrid` download) |
 
-Common `--tools` IDs include `codex`, `claude`, `cursor`, `antigravity`, `gemini`, `github-copilot`, `opencode`, `cline`, `kilocode`, `kimi`, `trae`, `qoder`, `qwen`, `devin` (`windsurf` alias), and `agents`. Run `researchspec list tools` to inspect all 36 supported hosts and their entry mechanisms.
+Common `--tools` IDs include `codex`, `claude`, `cursor`, `antigravity`, `gemini`, `github-copilot`, `opencode`, `cline`, `kilocode`, `kimi`, `trae`, `qoder`, `qwen`, `devin` (`windsurf` alias), `minimax-code`, `command-code`, `amp`, and `agents`. Run `researchspec list tools` to inspect all 39 targets and their entry mechanisms.
 
 The `zotero-library` Adapter requires Zotero with the [Zotero-Agents plugin](https://github.com/leike0813/zotero-agents). ResearchSpec never probes or installs Zotero itself.
 

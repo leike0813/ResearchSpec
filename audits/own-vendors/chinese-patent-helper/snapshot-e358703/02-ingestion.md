@@ -22,8 +22,3 @@
 | `CPH-12` | chinese-patent-helper | runtime-asset | `vendor/chinese-patent-helper/upstream/chinese-patent-helper/scripts/filing_markdown.py` | `494089584b1a51b05823e1fbe720c806584ed7dde1aa4b4e6357c9b6729c4384` |
 | `CPH-13` | chinese-patent-helper | runtime-asset | `vendor/chinese-patent-helper/upstream/chinese-patent-helper/scripts/filing_xml_writer.py` | `f3d48ecb0a15bed24a928daaa6206b6413e5b5b0de30171bb2395197eb0b4287` |
 | `CPH-14` | chinese-patent-helper | runtime-asset | `vendor/chinese-patent-helper/upstream/chinese-patent-helper/scripts/filing_table_image.py` | `c3cf60e8679407d734102f81f577889acafba409a183681fe2175648fddc3086` |
-
-## Verification
-
-- 上游 source mapping 逐项 byte-for-byte 校验。
-- 新增/修改/删除 artifact 必须在后续增量锚点中显式列出。

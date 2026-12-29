@@ -53,8 +53,3 @@
 | `RM-ASSET-25` | revision-master | template | `authoring/revision-master/assets/templates/supplement-intake-plan.md.j2` | `58bd92ae5ca5d416a71d0a2fef072ccc78706c51a99a6c606e36c326862dbe46` |
 | `RM-ASSET-26` | revision-master | template | `authoring/revision-master/assets/templates/supplement-suggestion-plan.md.j2` | `742cb463e10053c78b6d240892449c4e64bb3fab3d309b364cbefbfa4b36bae6` |
 | `RM-ASSET-27` | revision-master | template | `authoring/revision-master/assets/templates/thread-to-atomic-mapping.md.j2` | `8ab4f321a3b1a5186a2cb4f33acbfd1406e234ff002c21b6040d4b94666ddcaf` |
-
-## Verification
-
-- 上游 source mapping 逐项 byte-for-byte 校验。
-- 新增/修改/删除 artifact 必须在后续增量锚点中显式列出。

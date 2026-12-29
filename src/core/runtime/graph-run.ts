@@ -352,7 +352,7 @@ export function evaluateGraphFrontier(
   graph: CapabilityGraphProfile,
   nodes: readonly GraphNodeInstance[],
   childRuns: readonly GraphChildRunSnapshot[] = [],
-  inputContext?: { handoff: RunHandoff; registry: LoadedCapabilityRegistry },
+  inputContext?: { handoff: RunHandoff; registry: LoadedCapabilityRegistry; explainSelector?: string },
 ): GraphFrontier {
   const eligibleNodes: GraphFrontierNode[] = [];
   const pendingSubgraphStarts: GraphFrontierNode[] = [];
@@ -385,6 +385,7 @@ export function evaluateGraphFrontier(
 
   const projectedNodes = projectCompletedSubgraphs(run, graph, nodes, childRuns, new Set([run.run_id]));
   const selectedNodeIds = selectedGraphNodeIds(entryNodeId, graph);
+  const midEntry = isMidEntry(run, graph);
   for (const node of graph.nodes) {
     if (!selectedNodeIds.has(node.node_id)) continue;
     for (const round of candidateRounds(run, graph, projectedNodes, node.node_id)) {
@@ -415,20 +416,33 @@ export function evaluateGraphFrontier(
         continue;
       }
 
-      const entryExempt = node.node_id === entryNodeId && isFirstEntryRound(run, graph, projectedNodes, node.node_id, round);
-      const prerequisitesOk = entryExempt || prerequisitesSatisfiedForRound(graph, node.node_id, node.prerequisites, projectedNodes, round);
-      const branchOk = entryExempt || branchUnlocksForRound(graph, projectedNodes, node.node_id, round);
-      const gatesOk = requiredGates(graph, node.required_gate_ids).every((gate) => {
-        // Only the preceding stage outside a confirmed child entry is absent.
-        // Failed verdicts were checked above, even outside this slice.
-        if (!selectedNodeIds.has(gate.owner_node_id) && node.prerequisites.includes(gate.owner_node_id)
-          && isMidEntrySubgraph(run, graph, node)) return true;
-        return gateAccepted(projectedNodes, gate, controlRound(graph, gate.owner_node_id, round));
+      const entryExempt = node.node_id === entryNodeId && (round === undefined || round === 1);
+      const template = graph.revision_round_template;
+      const outsideEntry = (id: string) => midEntry && !selectedNodeIds.has(id)
+        && (node.node_id === entryNodeId || (entryNodeId === template?.review_execution_node_id && node.node_id === template.revision_node_id));
+      const prerequisites = node.prerequisites.filter(id => !outsideEntry(id));
+      const missing = entryExempt ? [] : missingPrerequisites(graph, node.node_id, prerequisites, projectedNodes, round);
+      const branch = branchSelection(graph, projectedNodes, node.node_id, round);
+      const branchOk = entryExempt || branch === "unconditional" || branch === "selected";
+      const missingGates = requiredGates(graph, node.required_gate_ids).filter((gate) => {
+        // A preceding stage outside the confirmed slice stays absent across rounds.
+        if (outsideEntry(gate.owner_node_id) && node.prerequisites.includes(gate.owner_node_id)) return false;
+        return !gateAccepted(projectedNodes, gate, controlRound(graph, gate.owner_node_id, round));
       });
-      const decisionsOk = requiredDecisions(graph, node.required_decision_ids)
-        .every((decision) => decisionRecordedForRound(projectedNodes, decision, controlRound(graph, decision.owner_node_id, round)));
+      const missingDecisions = requiredDecisions(graph, node.required_decision_ids)
+        .filter(decision => !decisionRecordedForRound(projectedNodes, decision, controlRound(graph, decision.owner_node_id, round)));
 
-      if (!prerequisitesOk || !branchOk || !gatesOk || !decisionsOk) continue;
+      if (missing.length || !branchOk || missingGates.length || missingDecisions.length) {
+        if (inputContext?.explainSelector === graphRecordSelector("node", run.run_id, node.node_id, round)) {
+          const code = missing.length ? "prerequisites_unmet" : !branchOk ? "branch_" + branch : "controls_unmet";
+          const refs = missing.length ? missing : !branchOk
+            ? graph.decisions.filter(d => d.options.some(o => o.unlocks.includes(node.node_id))).map(d => d.decision_id)
+            : [...missingGates.map(g => g.gate_id), ...missingDecisions.map(d => d.decision_id)];
+          blockers.push({ node_id: node.node_id, ...graphBlockRound(run.run_id, node.node_id, round), code, refs,
+            message: `Node ${node.node_id} is unavailable (${code}).` });
+        }
+        continue;
+      }
 
       if (node.kind === "gate") {
         for (const gate of graph.gates.filter((item) => item.owner_node_id === node.node_id)) {
@@ -824,16 +838,14 @@ export function graphRunCompletionReady(run: GraphRun, graph: CapabilityGraphPro
   if (run.status === "complete") return true;
   if (run.status !== "active") return false;
   const template = graph.revision_round_template;
-  const selectedNodeIds = selectedGraphNodeIds(run.entry_node_id, graph);
+  const selectedNodeIds = selectedGraphNodeIds(run.entry_node_id, graph, nodes);
   for (const node of graph.nodes.filter((item) => selectedNodeIds.has(item.node_id))) {
-    if (node.multiplicity === "optional") continue;
+    if (node.multiplicity === "optional" && branchSelection(graph, nodes, node.node_id) !== "selected") continue;
     if (node.kind === "gate") {
       const owned = graph.gates.filter((gate) => gate.owner_node_id === node.node_id);
       if (owned.length === 0) return false;
       if (node.multiplicity === "repeatable" && template) {
-        const rounds = nodes
-          .filter((item) => item.node_id === template.revision_node_id && item.state === "complete" && item.round !== undefined)
-          .map((item) => item.round as number);
+        const rounds = reviewRounds(run, template, nodes);
         if (rounds.length === 0 || rounds.some((round) => !owned.every((gate) => gateAccepted(nodes, gate, round)))) return false;
       } else if (!owned.every((gate) => gateAccepted(nodes, gate))) {
         return false;
@@ -844,9 +856,7 @@ export function graphRunCompletionReady(run: GraphRun, graph: CapabilityGraphPro
       const owned = graph.decisions.filter((decision) => decision.owner_node_id === node.node_id);
       if (owned.length === 0) return false;
       if (node.multiplicity === "repeatable" && template && node.node_id === template.review_node_id) {
-        const rounds = nodes
-          .filter((item) => item.node_id === template.revision_node_id && item.state === "complete" && item.round !== undefined)
-          .map((item) => item.round as number);
+        const rounds = reviewRounds(run, template, nodes);
         if (rounds.length === 0 || rounds.some((round) => !owned.every((decision) => decisionRecordedForRound(nodes, decision, round)))) return false;
       } else if (!owned.every((decision) => decisionRecordedForRound(nodes, decision, undefined))) {
         return false;
@@ -854,7 +864,10 @@ export function graphRunCompletionReady(run: GraphRun, graph: CapabilityGraphPro
       continue;
     }
     if (node.multiplicity === "repeatable") {
-      if (template && (node.node_id === template.revision_node_id || node.node_id === template.review_node_id)) {
+      if (template && node.node_id === template.review_execution_node_id) {
+        const rounds = reviewRounds(run, template, nodes);
+        if (!rounds.length || rounds.some(round => instanceFor(nodes, node.node_id, round)?.state !== "complete")) return false;
+      } else if (template && (node.node_id === template.revision_node_id || node.node_id === template.review_node_id)) {
         if (!templateClosed(graph, nodes)) return false;
       } else if (!nodes.some((item) => item.node_id === node.node_id && item.state === "complete")) {
         return false;
@@ -906,7 +919,7 @@ export function resolveGraphNodeInputs(input: {
   const definition = input.graph.nodes.find((node) => node.node_id === input.nodeId);
   if (!definition) throw new GraphRunError("node_not_found", `Node is not declared by the frozen graph: ${input.nodeId}`, "usage");
   const projectedNodes = projectCompletedSubgraphs(input.run, input.graph, input.nodes, input.childRuns ?? [], new Set([input.run.run_id]));
-  const slice = isMidEntrySubgraph(input.run, input.graph, definition)
+  const slice = isMidEntry(input.run, input.graph)
     ? selectedGraphNodeIds(input.run.entry_node_id, input.graph) : undefined;
   return definition.input_bindings.map((binding) => {
     if (binding.source === "parameter") {
@@ -919,13 +932,22 @@ export function resolveGraphNodeInputs(input: {
       if (!stablePath) throw unresolvedGraphInputError(`Stable-spec input has no bounded path: ${binding.role}`, binding);
       return { role: binding.role, source: binding.source, path: stablePath };
     }
-    // A declared child entry can receive existing materials in place of a
-    // producer outside the slice. Never infer these from planned outputs.
-    const entryInput = slice && binding.from_node_id !== undefined && !slice.has(binding.from_node_id);
+    // Review-first runs start with a supplied draft. A later revision owns its own outputs.
+    const template = input.graph.revision_round_template;
+    const suppliedRevision = template && input.run.entry_node_id === template.review_execution_node_id
+      && binding.from_node_id === template.revision_node_id
+      && (input.round === 1 || (input.round === undefined && !projectedNodes.some(n => n.node_id === binding.from_node_id)));
+    const entryInput = slice && binding.from_node_id !== undefined && (!slice.has(binding.from_node_id) || suppliedRevision);
     if (binding.source === "handoff" || entryInput) {
+      if (entryInput && input.manifest) {
+        const policy = input.manifest.inputs.find(item => item.role === binding.role)?.source_policy;
+        if (!(Array.isArray(policy) ? policy.includes("handoff") : policy === "handoff")) {
+          throw unresolvedGraphInputError(`Input does not allow mid-entry handoff: ${binding.role}`, binding);
+        }
+      }
       const sources = entryInput ? input.handoff.inputs : [...input.handoff.inputs, ...input.handoff.outputs];
       const handoff = sources.find((entry) => entry.role === binding.role);
-      if (!handoff) throw unresolvedGraphInputError(`Run handoff does not provide input: ${binding.role}`, binding);
+      if (!handoff) throw unresolvedGraphInputError(`Run handoff does not provide input: ${binding.role}`, { role: binding.role, source: "handoff" });
       return {
         role: binding.role,
         source: "handoff",
@@ -1079,6 +1101,15 @@ function validateNodeOutputs(node: CapabilityGraphProfile["nodes"][number], outp
   if (duplicates.length > 0) throw new GraphRunError("node_output_duplicate", "Node submission repeats output roles.", "usage");
 }
 
+function reviewRounds(run: GraphRun, template: NonNullable<CapabilityGraphProfile["revision_round_template"]>, nodes: readonly GraphNodeInstance[]): number[] {
+  const rounds = new Set<number>();
+  if (run.entry_node_id === template.review_execution_node_id) rounds.add(1);
+  for (const n of nodes) {
+    if (n.node_id === template.revision_node_id && n.state === "complete" && n.round !== undefined) rounds.add(n.round);
+  }
+  return [...rounds].sort((a, b) => a - b);
+}
+
 function candidateRounds(run: GraphRun, graph: CapabilityGraphProfile, nodes: readonly GraphNodeInstance[], nodeId: string): Array<number | undefined> {
   const definition = graph.nodes.find((item) => item.node_id === nodeId);
   if (!definition) return [];
@@ -1086,44 +1117,20 @@ function candidateRounds(run: GraphRun, graph: CapabilityGraphProfile, nodes: re
     return instanceFor(nodes, nodeId, undefined)?.state === "complete" ? [] : [undefined];
   }
   const template = graph.revision_round_template;
-  if (template && (nodeId === template.revision_node_id || nodeId === template.review_node_id)) {
-    return repeatableTemplateRounds(run, graph, nodes, nodeId).filter((round) => instanceFor(nodes, nodeId, round) === undefined);
-  }
-  if (template?.review_execution_node_id === nodeId) {
-    return nodes
-      .filter((item) => item.node_id === template.revision_node_id && item.state === "complete" && item.round !== undefined)
-      .map((item) => item.round as number)
-      .filter((round) => instanceFor(nodes, nodeId, round) === undefined)
-      .sort((left, right) => left - right);
-  }
-  if (template && definition.kind === "gate") {
-    const ownedGates = graph.gates.filter((gate) => gate.owner_node_id === nodeId);
-    return nodes
-      .filter((item) => item.node_id === template.revision_node_id && item.state === "complete" && item.round !== undefined)
-      .map((item) => item.round as number)
-      .filter((round) => ownedGates.some((gate) => !gateAccepted(nodes, gate, round)))
-      .sort((left, right) => left - right);
-  }
-  return genericRepeatableRounds(nodes, nodeId).filter((round) => instanceFor(nodes, nodeId, round) === undefined);
-}
-
-function repeatableTemplateRounds(run: GraphRun, graph: CapabilityGraphProfile, nodes: readonly GraphNodeInstance[], nodeId: string): number[] {
-  const template = graph.revision_round_template;
-  if (!template) return [];
-  const rounds = new Set<number>();
-  if (nodeId === template.revision_node_id) {
-    if (instanceFor(nodes, nodeId, 1) === undefined) rounds.add(1);
+  if (template && nodeId === template.revision_node_id) {
+    const rounds = new Set<number>();
+    if (run.entry_node_id !== template.review_execution_node_id) rounds.add(1);
     for (const review of nodes.filter((item) => item.node_id === template.review_node_id && item.round !== undefined)) {
       const continueChoice = review.decisions.some((item) => item.decision_id === revisionDecisionId(graph, template.review_node_id) && item.choice === template.continue_option_id);
       if (continueChoice) rounds.add((review.round ?? 0) + 1);
     }
-  } else if (nodeId === template.review_node_id) {
-    if (instanceFor(nodes, nodeId, 1) === undefined) rounds.add(1);
-    for (const revision of nodes.filter((item) => item.node_id === template.revision_node_id && item.state === "complete" && item.round !== undefined)) {
-      rounds.add(revision.round ?? 1);
-    }
+    return [...rounds].filter(round => !instanceFor(nodes, nodeId, round)).sort((a, b) => a - b);
   }
-  return [...rounds].filter((round) => round > 0).sort((a, b) => a - b);
+  if (template && (nodeId === template.review_node_id || nodeId === template.review_execution_node_id || definition.kind === "gate")) {
+    // Partially recorded controls must remain reachable for retries and other owned controls.
+    return reviewRounds(run, template, nodes);
+  }
+  return genericRepeatableRounds(nodes, nodeId);
 }
 
 function genericRepeatableRounds(nodes: readonly GraphNodeInstance[], nodeId: string): number[] {
@@ -1133,30 +1140,23 @@ function genericRepeatableRounds(nodes: readonly GraphNodeInstance[], nodeId: st
   return [maxRound + 1];
 }
 
-function isFirstEntryRound(run: GraphRun, graph: CapabilityGraphProfile, nodes: readonly GraphNodeInstance[], nodeId: string, round: number | undefined): boolean {
-  if (nodeId !== run.entry_node_id) return false;
-  const definition = graph.nodes.find((item) => item.node_id === nodeId);
-  if (definition?.multiplicity !== "repeatable") return true;
-  if (round === 1) return true;
-  return nodes.filter((item) => item.node_id === nodeId && item.state === "complete").length === 0;
-}
-
-function prerequisitesSatisfiedForRound(
+function missingPrerequisites(
   graph: CapabilityGraphProfile,
   nodeId: string,
   prerequisites: readonly string[],
   nodes: readonly GraphNodeInstance[],
   round: number | undefined,
-): boolean {
+): string[] {
   const pending = new Set(prerequisites);
   for (const group of graph.parallel_groups) {
+    if (group.join_policy === "all") continue;
     const members = group.node_ids.filter((item) => pending.has(item));
     if (members.length < 2) continue;
-    const completed = members.filter((member) => prerequisiteComplete(graph, nodeId, member, nodes, round));
-    if (group.join_policy === "all" ? completed.length !== members.length : completed.length === 0) return false;
-    for (const member of members) pending.delete(member);
+    if (members.some(member => prerequisiteComplete(graph, nodeId, member, nodes, round))) {
+      for (const member of members) pending.delete(member);
+    }
   }
-  return [...pending].every((prerequisite) => prerequisiteComplete(graph, nodeId, prerequisite, nodes, round));
+  return [...pending].filter(id => !prerequisiteComplete(graph, nodeId, id, nodes, round));
 }
 
 function prerequisiteComplete(
@@ -1193,27 +1193,23 @@ function prerequisiteComplete(
   return nodes.some((item) => item.node_id === prerequisiteNodeId && item.state === "complete");
 }
 
-function branchUnlocksForRound(graph: CapabilityGraphProfile, nodes: readonly GraphNodeInstance[], nodeId: string, round: number | undefined): boolean {
+function branchSelection(graph: CapabilityGraphProfile, nodes: readonly GraphNodeInstance[], nodeId: string, round?: number) {
   const template = graph.revision_round_template;
-  const options = graph.decisions.flatMap((decision) => decision.options.map((option) => ({ decision, option })))
-    .filter(({ decision, option }) => option.unlocks.includes(nodeId)
-      && !(template
-        && nodeId === template.revision_node_id
-        && round === 1
-        && decision.owner_node_id === template.review_node_id
-        && option.option_id === template.continue_option_id));
-  if (options.length === 0) return true;
-  return options.some(({ decision, option }) => {
-    const owners = nodes.filter((item) => item.node_id === decision.owner_node_id);
-    if (owners.length === 0) return false;
-    const expectedRound = template && nodeId === template.revision_node_id && decision.owner_node_id === template.review_node_id && round !== undefined
-      ? round - 1
-      : round;
-    const candidates = expectedRound === undefined
-      ? owners
-      : owners.filter((item) => item.round === expectedRound);
-    return candidates.some((owner) => owner.decisions.some((item) => item.decision_id === decision.decision_id && item.choice === option.option_id));
-  });
+  let state: "unconditional" | "pending" | "excluded" = "unconditional";
+  for (const decision of graph.decisions) {
+    const loop = nodeId === template?.revision_node_id && decision.owner_node_id === template.review_node_id;
+    // The continue edge governs later rounds only. It never selects the initial branch.
+    if (loop && (round === undefined || round === 1)) continue;
+    const options = decision.options.filter(option => option.unlocks.includes(nodeId));
+    if (options.length === 0) continue;
+    const expected = loop && round !== undefined ? round - 1 : controlRound(graph, decision.owner_node_id, round);
+    const choices = nodes.filter(n => n.node_id === decision.owner_node_id && (expected === undefined || n.round === expected))
+      .flatMap(n => n.decisions.filter(d => d.decision_id === decision.decision_id));
+    if (choices.some(choice => options.some(o => o.option_id === choice.choice))) return "selected";
+    if (choices.length === 0) state = "pending";
+    else if (state === "unconditional") state = "excluded";
+  }
+  return state;
 }
 
 function requiredGates(graph: CapabilityGraphProfile, gateIds: readonly string[]): GraphGate[] {
@@ -1289,18 +1285,18 @@ function nodeInstanceId(runId: string, nodeId: string, round: number | undefined
   return round === undefined ? `${runId}.${nodeId}` : `${runId}.${nodeId}.r${String(round)}`;
 }
 
-function isMidEntrySubgraph(run: GraphRun, graph: CapabilityGraphProfile, node: CapabilityGraphProfile["nodes"][number]): boolean {
-  return node.kind === "subgraph" && node.node_id === run.entry_node_id
-    && graph.entries.some((entry) => entry.entry_id === run.entry_id && entry.kind === "mid-entry" && entry.entry_points.includes(node.node_id));
+function isMidEntry(run: GraphRun, graph: CapabilityGraphProfile): boolean {
+  return graph.entries.some(entry => entry.entry_id === run.entry_id && entry.kind === "mid-entry" && entry.entry_points.includes(run.entry_node_id));
 }
 
-export function selectedGraphNodeIds(entryNodeId: string, graph: CapabilityGraphProfile): Set<string> {
+export function selectedGraphNodeIds(entryNodeId: string, graph: CapabilityGraphProfile, nodes?: readonly GraphNodeInstance[]): Set<string> {
   const selected = new Set<string>([entryNodeId]);
   let changed = true;
   while (changed) {
     changed = false;
     for (const node of graph.nodes) {
       if (selected.has(node.node_id)) continue;
+      if (nodes && branchSelection(graph, nodes, node.node_id) === "excluded") continue;
       const followsSelectedNode = node.prerequisites.some((item) => selected.has(item));
       const unlockedBySelectedDecision = graph.decisions.some((decision) => selected.has(decision.owner_node_id)
         && decision.options.some((option) => option.unlocks.includes(node.node_id)));

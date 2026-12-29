@@ -6,7 +6,7 @@ description: 通过 npm 或让 AI Agent 自动安装 ResearchSpec，并初始化
 
 # 安装指南
 
-ResearchSpec（**`0.2.2`**）已正式发布至 npm，直接通过 `npm` 即可全局安装（或让你的 AI Agent 自动安装并配置）；仅在参与开发或试用未发布分支时才需要从源码构建。
+ResearchSpec（**`0.2.3`**）已正式发布至 npm，直接通过 `npm` 即可全局安装（或让你的 AI Agent 自动安装并配置）；仅在参与开发或试用未发布分支时才需要从源码构建。
 
 ## 环境要求
 
@@ -84,14 +84,14 @@ researchspec check all --strict
 
 | 参数 | 可选值 | 说明 |
 | --- | --- | --- |
-| `--tools <ids>` | `all` \| `none` \| 逗号分隔的工具 ID | 替换完整的宿主工具选择（共支持 36 个宿主） |
+| `--tools <ids>` | `all` \| `none` \| 逗号分隔的工具 ID | 替换完整的宿主工具选择（共 39 个目标） |
 | `--delivery <mode>` | `skills` \| `commands` \| `both` | 投影形式（新建默认 `skills`；省略保留现有配置） |
 | `--literature-adapters <ids>` | `all` \| `none` \| `zotero-library` | 启用或移除可选 7 Skill Zotero 文献适配器 |
 | `--procedure-search <mode>` | `offline` \| `hybrid` | `offline` 零下载；`hybrid` 准备约 140 MB 本地模型与 CPU runtime |
 | `--paper-humanizer-guard <mode>` | `on` \| `off` | 开关默认项目级写作 Guard（默认 `on`） |
 | `--yes` | 布尔标志 | 跳过低风险交互确认（仅 `--yes` 不会授权下载 `hybrid` 模型） |
 
-常见 `--tools` ID 包括：`codex`、`claude`、`cursor`、`antigravity`、`gemini`、`github-copilot`、`opencode`、`cline`、`kilocode`、`kimi`、`trae`、`qoder`、`qwen`、`devin`（兼容别名 `windsurf`）以及 `agents`。运行 `researchspec list tools` 可查看全部 36 个支持列表。
+常见 `--tools` ID 包括：`codex`、`claude`、`cursor`、`antigravity`、`gemini`、`github-copilot`、`opencode`、`cline`、`kilocode`、`kimi`、`trae`、`qoder`、`qwen`、`devin`（兼容别名 `windsurf`）、`minimax-code`、`command-code`、`amp` 以及 `agents`。运行 `researchspec list tools` 可查看全部 39 个选项。
 
 启用 `zotero-library` 需要提前安装 Zotero 与 [Zotero-Agents 插件](https://github.com/leike0813/zotero-agents)。ResearchSpec 不会探测或安装它们。
 

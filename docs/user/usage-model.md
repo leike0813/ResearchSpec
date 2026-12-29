@@ -32,6 +32,25 @@ Skills、converter 与验收必须与本文一致。
 `researchspec init` 创建 schema `"2"` workspace、投影所选 Agent 表面和 preset profiles。它不会
 开始学术工作，也不会创建 run。
 
+新项目默认选择 `agents`，把 Navigate 放在 `.agents/skills/`。检测到的宿主只供选择。
+MiniMax Code、Amp 和 Command Code 都能使用共享 Skill。选择 `minimax-code` 或 `amp` 时，
+ResearchSpec 还会维护 `AGENTS.md` 中的项目规则。MiniMax Code 优先读取同级非空的
+`CLAUDE.md`，也可关闭外部 Skill 或 `workspace-agents`。若创建 `AGENTS.md` 会遮蔽
+Amp 已有的 `AGENT.md` 或 `CLAUDE.md`，初始化会保留原入口并提示。选择 `command-code`
+并启用命令交付后，可用 `/researchspec-navigate`。Amazon Q CLI 的 Skill 发现未核实，
+需要时可选择 Kiro。已有项目不会自动切换。
+需要原生命令、项目规则、子代理或写作钩子时，用 `--tools` 指定支持这些能力的宿主。
+依赖自动检测的初始化脚本也要显式指定宿主。可用 `researchspec list tools` 查看选项。
+
+已有项目省略 `--tools` 时保留原选择，交互式重新初始化以确认的选择为准。
+`init --tools` 替换选择，`update --tools` 追加宿主，`--tools none` 清空选择。
+只要有宿主需要 Skill，所有扫描共享目录的工具都可能发现 Navigate 和已启用的七个 Zotero Skill。
+需要专属目录的宿主还会收到相同内容的受管副本。Pi 在受信项目使用共享目录。
+更新会移除未修改的 Pi 受管副本。若保留的同名本地文件优先加载，请先核对内容。
+Antigravity 的命令位于 `.agents/workflows`。仅向支持命令的宿主交付命令时不写 Skill。
+更新前可用 `researchspec update --dry-run` 预览。遇到同名用户文件或被修改的 Skill 时，
+先备份并解决冲突，再更新。发现 Skill 不代表授权访问文献库或运行工具。
+
 首次交互初始化会分行说明用途、下载量和共享缓存路径，再询问是否启用本地多语言语义发现。
 确认后下载约 140 MB 的模型与 tokenizer，另加独立 CPU runtime，保存到用户缓存；准备过程显示
 下载进度、目录向量生成和自检状态，已有资源会直接复用。项目仅保存 `procedure_search.mode`。非交互初始化默认
@@ -337,11 +356,15 @@ Navigate 从 Procedure 目录识别任务，预览「知识产权材料」工具
 需要完整登记流程时先检查适用的 profile，域安装、graph 启动和浏览器协助分别确认。
 申请人负责身份核验、声明、签章和正式提交。见[软件著作权登记材料](software-copyright-materials.md)。
 
-支持项目级 custom agent 的 24 个宿主还会收到两个非入口角色：`researchspec-executor` 与
+用 `researchspec list tools --limit 50 --json` 查看 `native_roles`。Codex、Cursor、CodeArts、
+iFlow、ForgeCode、Rovo Dev 和 Kiro 标记为 `withheld`，由主 Agent 直接完成工作。
+更新时会移除未修改的旧角色，保留并报告本地修改。标记为 `available` 的宿主会收到 `researchspec-executor` 与
 `researchspec-reviewer`。它们不增加 Skill、Command 或 Procedure，也不能自行接单；只有当前
 activation packet 明确推荐相应角色时，Navigate 才考虑委派。纯 LLM 的 checker/observer 默认用
 Reviewer 获得独立上下文；producer 只在隔离或并行确有帮助时用 Executor。`mixed`、`script`、
 无输出参考程序和协调程序留在主 Agent。
+无法确认角色权限时由主 Agent 直接处理。宿主选择控制文件写入范围，其他客户端仍可能
+读取 `.agents/agents` 等共享目录中的角色。委派前检查当前客户端实际授予的工具权限。
 
 每个 worker 只执行一个 packet，只写声明的普通输出，不能调用 ResearchSpec mutation command、
 询问用户、选择模型或继续委派。它返回 Procedure hash、输出路径、检查结果和 blocker；Navigate
@@ -546,6 +569,14 @@ handoff，自己的 Gates、Decisions 与其它独立 consent 仍照常处理。
 `review`、`revision`、`re-review`、`format` 或 `final-integrity` 进入；冻结图只投影所选
 入口可达的切片。每个新 run 的 revision/re-review 从 round 1 开始，不继承旧 run 的状态或决定。
 
+中途进入时，切片外的上游材料按使用方的角色列入 `handoff_inputs`，计划输出不能代替输入。
+从 `review` 或 `revision` 进入时，为后续引文复核提供 `initial_citation_report`。
+从 `re-review` 进入时，先用 `manuscript_draft` 复审现有稿件，并在 `planned_outputs` 中
+为 `review_synthesis` 安排路径。如果直接结束修订，复核还需
+`revision_response` 和 `initial_citation_report`。如果选择继续，下一次修订是第 2 轮，
+为修订提供 `manuscript_source` 和 `review_comments_source`，后续复核使用该轮产生的稿件和回复。
+从 `final-integrity` 进入时，提供已排版的 `manuscript_draft`。
+
 完整流水线启动时，为写作子图的初审报告 `initial_citation_report`、复核报告
 `citation_compliance_report` 和含参考文献的复核稿 `checked_manuscript` 分别安排输出路径。
 修订决定选择 `complete` 后，`citation-recheck` 读取末轮稿件、回复及初审报告。
@@ -598,8 +629,17 @@ Agent 或 validator 可以准备 Gate findings，verdict 必须由人确认。`d
 追加到 Gate 所属 node instance。`pass`、`pass_with_conditions` 和 `fail` 都不会顺便完成节点。
 
 Failed-Gate override 需要单独确认、理由和 Decision identity，并保存在同一个 owning node。
-Graph Decision 同样逐项确认；记录 choice 后只有对应分支进入 frontier。探索笔记、普通工具调用和
+Graph Decision 同样逐项确认。选择的可选分支全部完成后，run 才能结束。探索笔记、普通工具调用和
 日常文件修改不应伪装成 Decision。
+
+恢复时查看 `status --json` 中当前 run 的 `frontier`、`pending_gates` 和 `pending_decisions`。
+控制节点的原始 `state` 可能仍为 `pending`，是否需要确认取决于对应的待办列表。记录 Gate
+裁决时，用 `--reason` 说明依据。
+
+`paper-humanizer` 的方案 Gate 通过且选择 `approve` 后，执行 `revision@1`。选择 `defer`
+则直接进入退出 Gate，不产生候选稿。每轮新候选稿都要核验，再由人决定是否接受。
+新建的 0.3.0 图用 `verification@1`、`verification@2` 等分别记录核验。已启动的 run
+沿用冻结图中的 selector，按当前 frontier 操作。
 
 动态 revision template 每轮实例化 revision、re-review 与 round Decision。选择继续会开启下一轮；
 选择接受才解锁 format。轮次计数属于 graph runtime，Capability Skills 不能另建计数器。

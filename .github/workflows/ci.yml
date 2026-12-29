@@ -49,10 +49,66 @@ jobs:
         env:
           RESEARCHSPEC_SEARCH_CACHE: ${{ runner.temp }}/researchspec-search
 
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      vendors: ${{ steps.scope.outputs.vendors }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: scope
+        name: Check the merged PR tree against its base
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && git diff --quiet HEAD^1 HEAD -- . \
+            ':!website/' ':!docs/' ':!README.md' ':!README.zh-CN.md' ':!CHANGELOG.md' \
+            ':!tests/review-session-browser.test.ts' ':!review-workspace/'; then
+            echo "vendors=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "vendors=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint && pnpm check
+      - run: pnpm review-workspace:check
+      - run: pnpm dlx @fission-ai/openspec@1.5.0 validate --specs --strict --no-interactive
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: r-lib/actions/setup-pandoc@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
+        with:
+          pandoc-version: '3.8.3'
+      - run: pnpm test browser
+        env:
+          REQUIRE_REVIEW_BROWSER: '1'
+
   verify:
+    needs: [quality, browser]
+    # A skipped required check would allow a failed prerequisite through the ruleset.
+    if: ${{ !cancelled() }}
     name: ${{ matrix.os }} / Node ${{ matrix.node }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ needs.quality.result == 'success' && needs.browser.result == 'success' && (matrix.runner || matrix.os) || 'ubuntu-latest' }}
     timeout-minutes: 45
+    env:
+      RUN_VENDORS: ${{ matrix.os == 'ubuntu-latest' && matrix.node == 24 && needs.quality.outputs.vendors != 'false' }}
+      PLATFORM_ONLY: ${{ github.event_name == 'pull_request' && matrix.os != 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -63,8 +119,17 @@ jobs:
         node:
           - 22
           - 24
+        # Keep the required check names stable while splitting macOS across architectures.
+        include:
+          - os: macos-latest
+            node: 22
+            runner: macos-26-intel
 
     steps:
+      - name: Require shared checks
+        if: needs.quality.result != 'success' || needs.browser.result != 'success'
+        run: exit 1
+
       - name: Preserve Git bytes and enable Windows long paths
         shell: bash
         run: |
@@ -84,7 +149,11 @@ jobs:
           persist-credentials: false
 
       - name: Check out pinned vendor inputs
+        if: env.RUN_VENDORS == 'true'
         run: git submodule update --init --jobs 4
+      - name: Check out the pinned Zotero runtime fixtures
+        if: env.RUN_VENDORS != 'true'
+        run: git submodule update --init vendor/zotero-library-agent-bundle
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -108,10 +177,11 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - uses: actions/setup-python@v6
+        if: env.PLATFORM_ONLY != 'true'
         with:
           python-version: '3.12'
       - name: Expose Python 3 to Windows validators
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && env.PLATFORM_ONLY != 'true'
         shell: pwsh
         run: |
           $python = (Get-Command python.exe -ErrorAction Stop).Source
@@ -120,68 +190,65 @@ jobs:
             Copy-Item -LiteralPath $python -Destination $python3
           }
       - uses: astral-sh/setup-uv@v7
+        if: env.PLATFORM_ONLY != 'true'
         with:
           version: '0.9.17'
       - name: Install locked Python test environment
+        if: env.PLATFORM_ONLY != 'true'
         run: uv sync --project tests/python --locked
         env:
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/researchspec-test-python
 
       - name: Set up Pandoc for review workspace tests
+        if: env.PLATFORM_ONLY != 'true'
         uses: r-lib/actions/setup-pandoc@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2
         with:
           pandoc-version: '3.8.3'
 
-      - name: Run public and focused tests
-        run: pnpm test
-        env:
-          REQUIRE_REVIEW_BROWSER: ${{ runner.os == 'Linux' && '1' || '' }}
+      - name: Run runtime tests
+        run: pnpm test ${{ env.PLATFORM_ONLY == 'true' && 'platform' || 'core' }}
+        env: &python-tests
           RESEARCHSPEC_TEST_PYTHON_PROJECT: ${{ github.workspace }}/tests/python
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/researchspec-test-python
           PYTHONUTF8: '1'
 
-      - name: Run lint and typecheck
-        run: pnpm lint && pnpm check
-
-      - name: Validate converter output
-        run: pnpm arsu:check
-
-      - name: Validate converter idempotence
-        run: pnpm arsu:idempotence
-
-      - name: Validate fixed Zotero adapter output
-        run: pnpm zotero-adapter:check && pnpm zotero-adapter:idempotence
-
-      - name: Verify installable package
-        run: pnpm release:verify
-
-      - name: Validate main OpenSpec capabilities
-        run: pnpm dlx @fission-ai/openspec@1.5.0 validate --specs --strict --no-interactive
-
-      - name: Validate reviewed converter and audit inputs
-        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+      - name: Check converters and reviewed vendor inputs
+        if: env.RUN_VENDORS == 'true'
+        env: *python-tests
         run: |
-          pnpm arsu:anchors:check
-          pnpm arsu:runtime-policy:check
-          pnpm zotero-adapter:audit
-          pnpm tooluniverse:check
-          pnpm tooluniverse:idempotence
-          pnpm scientific-agent-skills:check
-          pnpm scientific-agent-skills:idempotence
-          pnpm materials-science-skills-for-llm:check
-          pnpm materials-science-skills-for-llm:idempotence
-          pnpm finrobot:check
-          pnpm finrobot:idempotence
-          pnpm histagent:check
-          pnpm histagent:idempotence
-          pnpm education-agent-skills:audit:check
-          pnpm education-agent-skills:evidence:check
-          pnpm education-agent-skills:check
-          pnpm education-agent-skills:idempotence
-          pnpm patent:check
-          pnpm patent:idempotence
-          pnpm own-vendor-maintenance:check
+          node scripts/run-tests.mjs vendors
+          node .test-dist/src/arsu-converter/cli.js check
+          node .test-dist/src/arsu-converter/cli.js idempotence
+          node .test-dist/src/arsu-converter/runtime-policy/check.js
+          node .test-dist/src/vendor-audits/education-agent-skills-cli.js check
+          node .test-dist/src/vendor-evidence/education-agent-skills/cli.js check
+          node .test-dist/src/vendor-converters/patent-disclosure-skill/cli.js check
+          node .test-dist/src/vendor-converters/patent-disclosure-skill/cli.js idempotence
+
+      - name: Smoke test the installed PR package
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24 && github.event_name == 'pull_request'
+        run: pnpm release:verify --smoke
+
+      - name: Verify the release candidate
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24 && github.event_name != 'pull_request'
+        run: |
+          pnpm release:verify --output-dir "$RUNNER_TEMP/npm-release"
+          node scripts/verify-release-artifact.mjs "$RUNNER_TEMP/npm-release" "$(node -p 'require("./package.json").version')" "$GITHUB_SHA"
+
+      # Both package checks run prepack, which builds the dist modules used by this audit.
+      - name: Verify patent sources against the package build
+        if: env.RUN_VENDORS == 'true'
+        run: node scripts/patent-source-audit.mjs --check
 
       - name: Test the maintainer dogfooding harness
         if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         run: node --test tests/dogfood-harness.test.mjs
+
+      - uses: actions/upload-artifact@v7
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24 && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: npm-release
+          path: ${{ runner.temp }}/npm-release
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true

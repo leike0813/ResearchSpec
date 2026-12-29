@@ -11,15 +11,21 @@ inputs:
   - role: manuscript_draft
     schema_ref: manuscript-draft.v1
     required: true
-    source_policy: node_output
+    source_policy:
+      - handoff
+      - node_output
   - role: initial_citation_report
     schema_ref: citation-compliance.v1
     required: false
-    source_policy: node_output
+    source_policy:
+      - handoff
+      - node_output
   - role: revision_response
     schema_ref: response-letter.v1
     required: false
-    source_policy: node_output
+    source_policy:
+      - handoff
+      - node_output
 outputs:
   - role: citation_compliance_report
     schema_ref: citation-compliance.v1

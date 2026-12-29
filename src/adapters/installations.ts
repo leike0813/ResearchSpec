@@ -5,7 +5,7 @@ import { z } from "zod";
 import { isCanonicalAbsolutePath, isSafePathComponent, isSafeRelativePath } from "../core/contracts/project-path.js";
 import type { Diagnostic } from "../core/validation/types.js";
 import { sha256, type PlannedWrite } from "../core/workspace/write-plan.js";
-import { managedTargetDiagnostic, validateManagedTarget } from "./managed-target.js";
+import { managedTargetDiagnostic, SHARED_SKILL_OWNER, validateManagedTarget } from "./managed-target.js";
 import { planProjectEntryRemoval } from "./project-entry.js";
 
 const IdentifierSchema = z.string().trim().min(1);
@@ -261,7 +261,8 @@ export async function reconcileAgentToolInstallations(input: {
       retainedInstallations.push(installation);
       continue;
     }
-    if (!reconciledTools.has(installation.tool_id)) {
+    // The shared tree is reconciled even when its v1 owner is not a selected tool.
+    if (installation.tool_id !== SHARED_SKILL_OWNER && !reconciledTools.has(installation.tool_id)) {
       retainedInstallations.push(installation);
       continue;
     }
@@ -300,7 +301,9 @@ export async function reconcileAgentToolInstallations(input: {
       diagnostics.push({
         severity: "warning",
         code: "generated_file_drift",
-        message: "Stale generated file has user modifications and was preserved.",
+        message: installation.source.kind === "custom-agent"
+          ? "A modified worker role was preserved and may still be discovered. Check its permissions before delegating."
+          : "Stale generated file has user modifications and was preserved.",
         path: target,
         blocking: false,
         details: { source: installation.source },

@@ -10,9 +10,10 @@ import MarkdownIt from "markdown-it";
 import { parse as parseYaml } from "yaml";
 
 const packageRoot = process.cwd();
-const { values: { "output-dir": outputDirectory } } = parseArgs({
-  options: { "output-dir": { type: "string" } },
+const { values: { "output-dir": outputDirectory, smoke } } = parseArgs({
+  options: { "output-dir": { type: "string" }, smoke: { type: "boolean" } },
 });
+if (smoke && outputDirectory !== undefined) throw new Error("Only full verification can retain a release artifact.");
 const sourcePackage = JSON.parse(await readFile(path.join(packageRoot, "package.json"), "utf8"));
 const source = outputDirectory === undefined ? undefined : {
   commit: run("git", ["rev-parse", "HEAD"], packageRoot).stdout.trim(),
@@ -34,16 +35,29 @@ let expectedSkills = [];
 let expectedProfiles = [];
 let expectedOptionalProfiles = [];
 let expectedProjectToolIds = [];
-let expectedProjectSkillWriterIds = [];
+let expectedProjectSkillRoots = [];
 let expectedCommandToolIds = [];
 const expectedCommands = [
   "advance", "archive", "check", "decide", "doctor", "handoff", "init", "instructions", "list",
   "pack", "plugin", "propose", "show", "start", "status", "update",
 ];
 const expectedCommandWrappers = ["navigate"];
+const sharedSkillRoot = ".agents/skills";
+const expectedNavigateSkillFiles = [
+  "SKILL.md",
+  "LICENSE",
+  "references/cli-handbook.md",
+  "references/arsu-routes.md",
+];
 let expectedDomains = [];
 
 try {
+  await verifyPackage();
+} finally {
+  await rm(temporaryRoot, { recursive: true, force: true });
+}
+
+async function verifyPackage() {
   run(process.execPath, ["scripts/check-authored-whitespace.mjs"], packageRoot);
   await verifyRepositoryRuntimeGuidance(packageRoot);
   await Promise.all([
@@ -231,6 +245,10 @@ globalThis.fetch = async url => {
     : [];
   assert(prompts.length === 0, `Legacy Codex prompts were unexpectedly generated: ${prompts.join(", ")}`);
   runCli(bin, ["check", "all", "--strict", "--json"], projectDirectory, environment);
+  if (smoke) {
+    process.stdout.write(`Installed package smoke check passed: ${metadata.filename}\n`);
+    return;
+  }
   await verifyInstalledMinimalJourney(bin, projectDirectory, environment);
   await verifyInstalledAcademicPipelineJourney(bin, projectDirectory, environment);
   for (const id of ["check-paper-humanization-review", "generation-review-response-round"]) {
@@ -313,8 +331,6 @@ globalThis.fetch = async url => {
   }
 
   process.stdout.write(`Release package verified: ${metadata.filename} (${String(metadata.files.length)} files, ${String(metadata.size)} bytes compressed, ${String(metadata.unpackedSize)} bytes unpacked)\n`);
-} finally {
-  await rm(temporaryRoot, { recursive: true, force: true });
 }
 
 function verifyTarballFiles(files) {
@@ -342,7 +358,7 @@ function verifyTarballFiles(files) {
     "skills/plugins/registry.json", "skills/plugins/extensions/registry.json",
     "skills/plugins/extensions/capabilities/plugin-software-copyright-materials/manifest.yaml",
     "skills/plugins/extensions/profiles/plugin-software-copyright-materials.yaml",
-    "skills/arsu/researchspec-contracts.json", "artifacts/release/mvp-release-checklist.md", "review-workspace/paper-font.css", "LICENSES/NotoSerifSC-OFL.txt", "review-workspace/index.html", "review-workspace/revision-master.html", "dist/src/cli/bin.js", "dist/src/annotation-intake.js", "dist/src/annotation-intake.d.ts", "dist/src/review-workspace.js", "dist/src/review-workspace.d.ts", "dist/src/review-workspace/session-cli.js", "dist/src/review-workspace/prepare-cli.js",
+    "skills/arsu/researchspec-contracts.json", "artifacts/release/mvp-release-checklist.md", "review-workspace/paper-font.css", "LICENSES/NotoSerifSC-OFL.txt", "review-workspace/index.html", "review-workspace/revision-master.html", "review-workspace/templates.json", "dist/src/cli/bin.js", "dist/src/annotation-intake.js", "dist/src/annotation-intake.d.ts", "dist/src/review-workspace.js", "dist/src/review-workspace.d.ts", "dist/src/review-workspace/session-cli.js", "dist/src/review-workspace/prepare-cli.js",
   ];
   for (const file of ["SKILL.md", "LICENSE", "NOTICE", "DERIVATION.json", "references/filing.md",
     "scripts/materials.py", "scripts/common.py", "scripts/generate_application_info.py",
@@ -388,7 +404,7 @@ function verifyTarballFiles(files) {
   );
   assert(adapterOpaqueFiles.length === 14, `Tarball Zotero opaque runtime metadata count mismatch: ${String(adapterOpaqueFiles.length)}`);
 
-  const allowed = /^(?:package\.json|README(?:\.zh-CN)?\.md|CHANGELOG\.md|SECURITY\.md|LICENSE|NOTICE|LICENSES\/[^/]+|docs\/.*|hooks\/paper-humanizer\/(?:guard\.md|inject\.cjs|LICENSE)|artifacts\/(?:README\.md|release\/mvp-release-checklist\.md)|review-workspace\/paper-font\.css|review-workspace\/(?:index|revision-master)\.html|dist\/src\/.*\.(?:js|d\.ts)|skills\/.*|literature-adapters\/.*|semantic-search\/runtime\/(?:package|package-lock)\.json)$/;
+  const allowed = /^(?:package\.json|README(?:\.zh-CN)?\.md|CHANGELOG\.md|SECURITY\.md|LICENSE|NOTICE|LICENSES\/[^/]+|docs\/.*|hooks\/paper-humanizer\/(?:guard\.md|inject\.cjs|LICENSE)|artifacts\/(?:README\.md|release\/mvp-release-checklist\.md)|review-workspace\/paper-font\.css|review-workspace\/(?:(?:index|revision-master)\.html|templates\.json)|dist\/src\/.*\.(?:js|d\.ts)|skills\/.*|literature-adapters\/.*|semantic-search\/runtime\/(?:package|package-lock)\.json)$/;
   const retired = /^dist\/src\/adapters\/companion\/workflows\/(?:archive|check|context|explore|next|submit)\.js$/;
   for (const file of files) {
     assert(allowed.test(file), `Tarball contains a path outside the release allowlist: ${file}`);
@@ -507,21 +523,34 @@ async function verifyAllProjectToolDelivery(projectRoot, handbookDigest) {
     item?.source?.kind === "companion-skill"
     && item.source.skill_id === "researchspec-navigate"
     && typeof item?.target?.path === "string");
-  const navigateSkills = navigateFiles.filter((item) => item.target.path.replaceAll("\\", "/").endsWith("/researchspec-navigate/SKILL.md"));
-  assert(navigateSkills.length === expectedProjectSkillWriterIds.length, `Navigate Skill projection count mismatch: ${String(navigateSkills.length)}.`);
-  assert(navigateFiles.length === expectedProjectSkillWriterIds.length * 4, `Navigate file projection count mismatch: ${String(navigateFiles.length)}.`);
-  assert(equal([...new Set(navigateSkills.map((item) => item.tool_id))].sort(), expectedProjectSkillWriterIds), "Navigate Skill projections do not cover every project-scoped physical Skill writer.");
+  const expectedNavigateFiles = new Map(expectedProjectSkillRoots.flatMap(({ root, owner }) =>
+    expectedNavigateSkillFiles.map((file) => [`${root}/researchspec-navigate/${file}`, owner])));
+  const navigatePaths = navigateFiles.map((item) => item.target.path.replaceAll("\\", "/")).sort();
+  assert(equal(navigatePaths, [...expectedNavigateFiles.keys()].sort()), "Navigate Skill projection paths do not match the packaged Skill directory contract.");
   for (const reference of navigateFiles) {
-    const absolute = reference.target.scope === "project"
-      ? path.join(projectRoot, reference.target.path)
-      : reference.target.path;
-    const bytes = await readFile(absolute);
+    const relativePath = reference.target.path.replaceAll("\\", "/");
+    const expectedOwner = expectedNavigateFiles.get(relativePath);
+    assert(reference.owner === "agent-tool" && reference.target.scope === "project", `Navigate Skill manifest ownership is invalid for ${relativePath}.`);
+    assert(reference.tool_id === expectedOwner, `Navigate Skill owner differs for ${relativePath}: ${String(reference.tool_id)}.`);
+    const bytes = await readFile(path.join(projectRoot, reference.target.path));
     assert(sha256(bytes) === reference.sha256, `Navigate file bytes differ for ${String(reference.tool_id)}: ${String(reference.target.path)}.`);
-    if (reference.target.path.replaceAll("\\", "/").endsWith("/references/cli-handbook.md")) {
+    if (relativePath.endsWith("/references/cli-handbook.md")) {
       assert(reference.sha256 === handbookDigest, `Navigate handbook digest differs for ${String(reference.tool_id)}.`);
     }
   }
   assert(handbookDigest.length === 64, "CLI handbook digest is invalid.");
+
+  const sharedTargets = installations.filter((item) => item?.source?.kind === "shared-skill-target");
+  assert(sharedTargets.length === 1, `Shared Skill target marker count mismatch: ${String(sharedTargets.length)}.`);
+  const sharedTarget = sharedTargets[0];
+  assert(
+    sharedTarget.owner === "agent-tool"
+      && sharedTarget.tool_id === "agents"
+      && sharedTarget.source.target_id === "agents"
+      && sharedTarget.target?.scope === "project"
+      && sharedTarget.target?.path?.replaceAll("\\", "/") === `${sharedSkillRoot}/.researchspec-target`,
+    "Shared Skill target marker ownership or path is invalid.",
+  );
 
   const commandInstallations = installations.filter((item) => item?.source?.kind === "command");
   assert(commandInstallations.length === expectedCommandToolIds.length * expectedCommandWrappers.length, `Command-wrapper installation count mismatch: ${String(commandInstallations.length)}.`);
@@ -537,6 +566,7 @@ async function verifyAllProjectToolDelivery(projectRoot, handbookDigest) {
   }
 
   const baseSkillsByTool = new Map();
+  const expectedSkillOwners = expectedProjectSkillRoots.map(({ owner }) => owner).sort();
   for (const installation of installations) {
     const source = installation?.source;
     const skillId = source?.kind === "arsu-skill" || source?.kind === "core-skill" || source?.kind === "companion-skill"
@@ -544,12 +574,17 @@ async function verifyAllProjectToolDelivery(projectRoot, handbookDigest) {
       : source?.kind === "framework-capability"
         ? source.capability_id
         : undefined;
-    if (!skillId || !installation.tool_id) continue;
+    if (!skillId) continue;
+    const targetPath = typeof installation.target?.path === "string" ? installation.target.path.replaceAll("\\", "/") : "";
+    const destination = expectedProjectSkillRoots.find(({ root }) => targetPath.startsWith(`${root}/${skillId}/`));
+    assert(destination, `Base Skill installation has an unexpected target path: ${targetPath}.`);
+    assert(installation.owner === "agent-tool" && installation.target?.scope === "project", `Base Skill manifest ownership is invalid for ${targetPath}.`);
+    assert(installation.tool_id === destination.owner, `Base Skill owner differs for ${targetPath}: ${String(installation.tool_id)}.`);
     const skills = baseSkillsByTool.get(installation.tool_id) ?? new Set();
     skills.add(skillId);
     baseSkillsByTool.set(installation.tool_id, skills);
   }
-  assert(equal([...baseSkillsByTool.keys()].sort(), expectedProjectSkillWriterIds), "Base Skills do not cover every project-scoped physical Skill writer.");
+  assert(equal([...baseSkillsByTool.keys()].sort(), expectedSkillOwners), "Base Skills do not cover every expected project-scoped Skill directory owner.");
   for (const [toolId, skills] of baseSkillsByTool) {
     assert(equal([...skills].sort(), expectedBaseSkills), `Base Skill surface differs for ${String(toolId)}.`);
   }
@@ -562,7 +597,6 @@ async function loadPackagedSurface(root) {
   const companionModule = await import(`${pathToFileURL(path.join(root, "dist", "src", "adapters", "companion", "manifest.js")).href}?surface=${Date.now().toString()}`);
   const adapterModule = await import(`${pathToFileURL(path.join(root, "dist", "src", "literature-adapters", "catalog.js")).href}?surface=${Date.now().toString()}`);
   const toolModule = await import(`${pathToFileURL(path.join(root, "dist", "src", "adapters", "tools.js")).href}?surface=${Date.now().toString()}`);
-  const deliveryModule = await import(`${pathToFileURL(path.join(root, "dist", "src", "adapters", "delivery.js")).href}?surface=${Date.now().toString()}`);
   const pluginModule = await import(`${pathToFileURL(path.join(root, "dist", "src", "plugins", "registry.js")).href}?surface=${Date.now().toString()}`);
   const { OPTIONAL_PATENT_PROFILE_IDS } = await import(pathToFileURL(path.join(root, "dist/src/graph-profiles/intellectual-property.js")).href);
   const plugins = await pluginModule.loadPluginRegistry(path.join(root, "skills", "plugins"), root === packageRoot);
@@ -573,7 +607,7 @@ async function loadPackagedSurface(root) {
   const profiles = uniqueSorted(profileRegistry.profiles?.map((item) => item.profile_id), "profile registry entries");
   const adapters = uniqueSorted(adapterModule.LITERATURE_ADAPTER_SKILL_IDS, "literature Adapter catalog Skills");
   const projectTools = uniqueSorted(toolModule.TOOLS?.map((tool) => tool.id), "project-scoped tool catalog");
-  const projectSkillWriters = uniqueSorted(deliveryModule.selectSkillWriters?.(projectTools, "both"), "project-scoped Skill writers");
+  const projectSkillRoots = expectedProjectSkillDirectoryContract(toolModule.TOOLS);
   const commandTools = uniqueSorted(toolModule.TOOLS?.filter((tool) => tool.command).map((tool) => tool.id), "project-scoped command-capable tools");
   return {
     arsu,
@@ -583,7 +617,7 @@ async function loadPackagedSurface(root) {
     optionalProfiles: profiles.filter((id) => OPTIONAL_PATENT_PROFILE_IDS.has(id)),
     adapters,
     projectTools,
-    projectSkillWriters,
+    projectSkillRoots,
     commandTools,
     domains,
     base: companions,
@@ -600,9 +634,23 @@ function applyExpectedSurface(surface) {
   expectedProfiles = surface.profiles;
   expectedOptionalProfiles = surface.optionalProfiles;
   expectedProjectToolIds = surface.projectTools;
-  expectedProjectSkillWriterIds = surface.projectSkillWriters;
+  expectedProjectSkillRoots = surface.projectSkillRoots;
   expectedCommandToolIds = surface.commandTools;
   expectedDomains = surface.domains;
+}
+
+function expectedProjectSkillDirectoryContract(tools) {
+  assert(Array.isArray(tools) && tools.length > 0, "Project-scoped tool catalog is missing or invalid.");
+  const owners = new Map([[sharedSkillRoot, "agents"]]);
+  for (const tool of tools) {
+    assert(typeof tool?.id === "string" && tool.id.length > 0 && typeof tool?.skillsDir === "string" && tool.skillsDir.length > 0,
+      "Project-scoped tool directory contract is missing or invalid.");
+    const root = path.posix.join(tool.skillsDir, "skills");
+    if (root === sharedSkillRoot) continue;
+    assert(!owners.has(root), `Unexpected duplicate compatibility Skill root: ${root}.`);
+    owners.set(root, tool.id);
+  }
+  return [...owners].map(([root, owner]) => ({ root, owner })).sort((left, right) => left.root.localeCompare(right.root));
 }
 
 function uniqueSorted(value, label) {

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { parse as parseYaml } from "yaml";
-import { compareText, fileSha, isIgnored, sha256 } from "./lib/vendor-maintenance.mjs";
+import { compareText, esc, fileSha, inventory, isIgnored, json, recordSha, sha256 } from "./lib/vendor-maintenance.mjs";
+import { anchorProblems, baselineCreatedAt, capabilityRows, paritySlice, writeAuditFile, writeInventory } from "./lib/capability-audit.mjs";
 
 const ROOT = process.cwd();
 const ARS_DIR = path.join(ROOT, "vendor", "ars");
@@ -17,32 +18,23 @@ const GRAPH_PROFILES = path.join(ROOT, "skills", "arsu", "profiles");
 const PARITY_REPORT = path.join(ROOT, "artifacts", "generated", "capability-parity-report.json");
 const MAINTENANCE_SKILL = path.join(ROOT, ".agents", "skills", "arsu-maintenance", "SKILL.md");
 
-let currentAnchorForRecords = "";
-function currentAnchorIdFromArgs() { return currentAnchorForRecords; }
 function auditArtifactsDir(anchorId) { return path.join(AUDIT_ROOT, anchorId, "artifacts"); }
-function reviewHtmlPath() { return path.join(auditArtifactsDir(currentAnchorForRecords), "arsu-mode-capability-review.html"); }
-function assessmentHtmlPath() { return path.join(auditArtifactsDir(currentAnchorForRecords), "arsu-mode-graph-match-assessment.html"); }
-function gapReviewHtmlPath() { return path.join(auditArtifactsDir(currentAnchorForRecords), "arsu-mode-gap-semantic-review.html"); }
-const RECORD_FILES = ["01-analysis.md", "02-ingestion.md", "03-conversion.md", "04-review.md", "05-semantic-review.md"];
+function reviewHtmlPath(anchorId) { return path.join(auditArtifactsDir(anchorId), "arsu-mode-capability-review.html"); }
+function assessmentHtmlPath(anchorId) { return path.join(auditArtifactsDir(anchorId), "arsu-mode-graph-match-assessment.html"); }
+function gapReviewHtmlPath(anchorId) { return path.join(auditArtifactsDir(anchorId), "arsu-mode-gap-semantic-review.html"); }
 
-function json(pathName) { return JSON.parse(readFileSync(pathName, "utf8")); }
-function esc(text) { return String(text ?? "").replaceAll("|", "\\|").replaceAll("\n", " "); }
-
-function treeSha(root, includedRoots, registryContent, trackedFiles) {
-  const files = trackedFiles ?? [];
-  if (!trackedFiles) {
-    const walk = (dir) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareText(a.name, b.name))) {
-        if (isIgnored(entry.name)) continue;
-        const target = path.join(dir, entry.name);
-        if (dir === root && includedRoots && !includedRoots.has(entry.name)) continue;
-        if (entry.isDirectory()) walk(target);
-        else if (entry.isFile()) files.push(target);
-      }
-    };
-    walk(root);
-  }
-  return sha256(files.map((file) => `${path.relative(root, file).split(path.sep).join("/")}\0${registryContent && file === REGISTRY ? sha256(registryContent) : fileSha(file)}`).join("\n"));
+function treeSha(root, includedRoots, registryContent) {
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareText(a.name, b.name))) {
+      if (isIgnored(entry.name) || (dir === root && !includedRoots.has(entry.name))) continue;
+      const target = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(target);
+      else if (entry.isFile()) files.push(target);
+    }
+  };
+  walk(root);
+  return sha256(files.map((file) => `${path.relative(root, file).split(path.sep).join("/")}\0${file === REGISTRY ? sha256(registryContent) : fileSha(file)}`).join("\n"));
 }
 
 // ARSU's fixed-package anchor includes its extracted capabilities and the owned
@@ -59,42 +51,22 @@ function maintainedRegistry() {
   }) };
 }
 
-function maintainedParity() {
-  const ids = new Set(maintainedRegistry().capabilities.map((entry) => entry.capability_id));
-  const packages = json(PARITY_REPORT).packages.filter((entry) => ids.has(entry.capability_id));
-  return {
-    avg_section_coverage: packages.reduce((sum, entry) => sum + entry.section_coverage, 0) / packages.length,
-    avg_rule_coverage: packages.reduce((sum, entry) => sum + entry.rule_coverage, 0) / packages.length,
-    below_section_threshold: packages.filter((entry) => entry.section_coverage < 0.7).map((entry) => entry.capability_id),
-    below_rule_threshold: packages.filter((entry) => entry.rule_coverage < 0.6).map((entry) => entry.capability_id),
-    output_missing: packages.filter((entry) => !entry.output_format_preserved).map((entry) => entry.capability_id),
-    flow_retained: packages.filter((entry) => entry.flow_sections_retained.length).map((entry) => ({ capability_id: entry.capability_id, headings: entry.flow_sections_retained })),
-  };
-}
-
 function git(cwd, args) {
   return execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 }
 
 function upstreamInventory() {
-  const trackedFiles = execFileSync("git", ["ls-files", "-z"], { cwd: ARS_DIR, encoding: "utf8" }).split("\0").filter(Boolean)
-    .map((rel) => path.join(ARS_DIR, rel)).filter((file) => existsSync(file) && statSync(file).isFile());
-  const files = trackedFiles;
-  const byArea = new Map();
-  const byExt = new Map();
+  const { total, files, byTop: byArea, byExt, treeSha } = inventory(ARS_DIR, true);
   let agentFiles = 0;
   let referenceFiles = 0;
   let templateFiles = 0;
   for (const file of files) {
     const rel = path.relative(ARS_DIR, file);
-    const top = rel.split(path.sep)[0] ?? ".";
-    byArea.set(top, (byArea.get(top) ?? 0) + 1);
-    byExt.set(path.extname(file) || "(none)", (byExt.get(path.extname(file) || "(none)") ?? 0) + 1);
     if (rel.includes(`${path.sep}agents${path.sep}`)) agentFiles += 1;
     if (rel.includes(`${path.sep}references${path.sep}`)) referenceFiles += 1;
     if (rel.includes(`${path.sep}templates${path.sep}`)) templateFiles += 1;
   }
-  return { total: files.length, byArea: Object.fromEntries([...byArea].sort()), byExt: Object.fromEntries([...byExt].sort()), agentFiles, referenceFiles, templateFiles, treeSha: treeSha(ARS_DIR, undefined, undefined, files) };
+  return { total, byArea, byExt, agentFiles, referenceFiles, templateFiles, treeSha };
 }
 
 function modeRegistryRows() {
@@ -112,42 +84,8 @@ function modeRegistryRows() {
   return rows;
 }
 
-function capabilityRows() {
-  const registry = maintainedRegistry();
-  return registry.capabilities.map((entry) => {
-    const manifest = parseYaml(readFileSync(path.join(PACKAGES, entry.source_path, "manifest.yaml"), "utf8"));
-    const files = [];
-    const walk = (dir) => {
-      for (const item of readdirSync(dir, { withFileTypes: true }).sort((a, b) => compareText(a.name, b.name))) {
-        if (isIgnored(item.name)) continue;
-        const target = path.join(dir, item.name);
-        if (item.isDirectory()) walk(target);
-        else files.push(path.relative(path.join(PACKAGES, entry.source_path), target).split(path.sep).join("/"));
-      }
-    };
-    walk(path.join(PACKAGES, entry.source_path));
-    return {
-      capability_id: manifest.capability_id,
-      source_path: entry.source_path,
-      manifest_sha256: entry.manifest_sha256,
-      title: manifest.title,
-      class: manifest.class,
-      node_kind: manifest.node_kind,
-      execution_type: manifest.execution_type,
-      gate_policy: manifest.gate_policy,
-      maturity: manifest.maturity ?? "skeleton",
-      inputs: manifest.inputs?.length ?? 0,
-      outputs: manifest.outputs?.length ?? 0,
-      knowledge_refs: manifest.knowledge_refs?.length ?? 0,
-      validators: manifest.validators?.length ?? 0,
-      files: files.length,
-    };
-  });
-}
-
-function graphProfileRows() {
+function graphProfileRows(owned) {
   const registry = json(path.join(GRAPH_PROFILES, "registry.json"));
-  const owned = new Set(maintainedRegistry().capabilities.map((entry) => entry.capability_id));
   const profiles = new Map(registry.profiles.map((entry) => [entry.profile_id, parseYaml(readFileSync(path.join(GRAPH_PROFILES, entry.source_path), "utf8"))]));
   const belongsToArsu = (id, visited = new Set()) => {
     const profile = profiles.get(id);
@@ -156,7 +94,7 @@ function graphProfileRows() {
       && profile.subgraphs.every((child) => belongsToArsu(child.profile_id, new Set([...visited, id])));
   };
   return registry.profiles.filter((entry) => belongsToArsu(entry.profile_id)).map((entry) => {
-    const profile = parseYaml(readFileSync(path.join(GRAPH_PROFILES, entry.source_path), "utf8"));
+    const profile = profiles.get(entry.profile_id);
     return {
       profile_id: profile.profile_id,
       file: entry.source_path,
@@ -172,22 +110,8 @@ function graphProfileRows() {
   });
 }
 
-function parityPackageRows() {
-  const report = json(PARITY_REPORT);
-  const owned = new Set(maintainedRegistry().capabilities.map((entry) => entry.capability_id));
-  return report.packages.filter((pkg) => owned.has(pkg.capability_id)).map((pkg) => ({
-    capability_id: pkg.capability_id,
-    section_coverage: pkg.section_coverage,
-    rule_coverage: pkg.rule_coverage,
-    skill_lines: pkg.skill_lines,
-    knowledge_refs: pkg.knowledge_refs,
-    output_format_preserved: pkg.output_format_preserved,
-    flow_headings: pkg.flow_sections_retained ?? [],
-  }));
-}
-
-function assessmentRows() {
-  const html = readFileSync(assessmentHtmlPath(), "utf8");
+function assessmentRows(anchorId) {
+  const html = readFileSync(assessmentHtmlPath(anchorId), "utf8");
   return html.split(/<section class="mode-panel"[^>]*>/).slice(1).map((panel) => {
     const route = /<div class="mode-route">([^<]+)<\/div>/.exec(panel)?.[1] ?? "?";
     const title = /<h2>([^<]+)<\/h2>/.exec(panel)?.[1] ?? "";
@@ -217,28 +141,24 @@ function assessmentRows() {
 function writeRecords(anchorId) {
   const dir = path.join(AUDIT_ROOT, anchorId);
   mkdirSync(dir, { recursive: true });
-  const state = currentState();
+  const { state, capabilities, owned, parityPackages, extraction } = currentState(anchorId);
   const inventory = upstreamInventory();
   const modes = modeRegistryRows();
-  const capabilities = capabilityRows();
-  const profiles = graphProfileRows();
-  const parityPackages = parityPackageRows();
-  const modesReview = assessmentRows();
+  const profiles = graphProfileRows(owned);
+  const modesReview = assessmentRows(anchorId);
   const modeMd = modes.map((m) => `| ${esc(m.skill)} | \`${esc(m.mode)}\` | ${esc(m.spectrum)} | ${esc(m.output)} | ${esc(m.oversight)} | ${esc(m.triggers)} |`).join("\n");
   const capabilityMd = capabilities.map((c) => `| \`${c.capability_id}\` | ${esc(c.title)} | ${c.class} | ${c.node_kind} | ${c.execution_type} | ${c.gate_policy} | ${c.maturity} | ${c.inputs}/${c.outputs} | ${c.knowledge_refs} | ${c.validators} | ${c.files} | \`${c.manifest_sha256.slice(0, 12)}\` |`).join("\n");
   const profileMd = profiles.map((p) => {
     const nodes = p.nodes.map((n) => `| ${n.node_id} | ${n.kind} | ${n.capability_id ?? n.subgraph_id ?? "—"} | ${n.prerequisites || "—"} | ${n.required_gate_ids || "—"} |`).join("\n");
     return `### ${p.profile_id}\n\n\`${p.file}\`\n\n| node | kind | capability/subgraph | prerequisites | required gates |\n|---|---|---|---|---|\n${nodes}`;
   }).join("\n\n");
-  const parityMd = parityPackages.map((p) => `| \`${p.capability_id}\` | ${p.section_coverage.toFixed(3)} | ${p.rule_coverage.toFixed(3)} | ${p.skill_lines} | ${p.knowledge_refs} | ${p.output_format_preserved ? "yes" : "no"} | ${p.flow_headings.length ? p.flow_headings.join("; ") : "none"} |`).join("\n");
+  const parityMd = parityPackages.map((p) => `| \`${p.capability_id}\` | ${p.section_coverage.toFixed(3)} | ${p.rule_coverage.toFixed(3)} | ${p.skill_lines} | ${p.knowledge_refs} | ${p.output_format_preserved ? "yes" : "no"} | ${p.flow_sections_retained.length ? p.flow_sections_retained.join("; ") : "none"} |`).join("\n");
   const reviewModeMd = modesReview.map((m) => `| \`${esc(m.route)}\` | ${esc(m.title)} | ${m.required_docs} / ${m.required_lines} | ${m.optional_docs} / ${m.optional_lines} | ${m.converted_nodes} / ${m.converted_lines} | ${m.preservation_rate} (${m.preservation_detail}) | ${m.gaps || "none"} | ${m.flow_anchors || "none"} |`).join("\n");
-  const skillSha = existsSync(MAINTENANCE_SKILL) ? fileSha(MAINTENANCE_SKILL) : "missing";
 
   const analysis = `# ARSU Anchor Analysis — ${anchorId}
 
-- generated: ${new Date().toISOString()}
 - upstream: ${state.upstream.repository_url} @ ${state.upstream.version} (${state.upstream.commit})
-- maintenance skill SHA-256: \`${skillSha}\`
+- maintenance skill SHA-256: \`${state.maintenance.skill_sha256}\`
 
 ## Upstream Inventory
 
@@ -263,21 +183,14 @@ ${modeMd}
 ## Impact Mapping
 
 Detailed per-mode upstream instruction lists and converted graph nodes are embedded in
-\`${path.relative(ROOT, reviewHtmlPath())}\`; the matching audit is
-\`${path.relative(ROOT, assessmentHtmlPath())}\`. This record freezes their hashes in the
+\`${path.relative(ROOT, reviewHtmlPath(anchorId)).split(path.sep).join("/")}\`; the matching audit is
+\`${path.relative(ROOT, assessmentHtmlPath(anchorId)).split(path.sep).join("/")}\`. This record freezes their hashes in the
 manifest so any regeneration is auditable.
-
-## Decisions
-
-- [x] 以 \`${state.upstream.version} @ ${state.upstream.commit}\` 作为当前锚点。
-- [x] extraction index 固定为 ${state.extraction.artifact_count} artifacts。
-- [x] capability package 命名采用 kebab-case，并由 manifest/registry schema 强制。
-- [x] 上游 phase/orchestration 文本只进入审计与分析，不进入 capability SKILL 节点内指令。
 `;
 
   const ingestion = `# ARSU Anchor Ingestion — ${anchorId}
 
-- extraction index: \`${path.relative(ROOT, EXTRACTION_INDEX)}\`
+- extraction index: \`${path.relative(ROOT, EXTRACTION_INDEX).split(path.sep).join("/")}\`
 - index SHA-256: \`${state.extraction.index_sha256}\`
 - artifact count: ${state.extraction.artifact_count} · pass: ${state.extraction.pass} · fail: ${state.extraction.fail} · error: ${state.extraction.error}
 
@@ -285,13 +198,7 @@ manifest so any regeneration is auditable.
 
 | artifact_id | milestone | kind | path | sha256 |
 |---|---|---|---|---|
-${json(EXTRACTION_INDEX).artifacts.map((a) => `| \`${a.artifact_id}\` | ${a.milestone} | ${a.kind} | \`${a.path}\` | \`${a.sha256}\` |`).join("\n")}
-
-## Verification
-
-- \`pnpm extraction:index\` 生成结果已固化在 index SHA-256。
-- 上游 source mapping 逐项 byte-for-byte slice 校验。
-- 新增/修改/删除 artifact 必须在后续增量锚点中显式列出。
+${extraction.artifacts.map((a) => `| \`${a.artifact_id}\` | ${a.milestone} | ${a.kind} | \`${a.path}\` | \`${a.sha256}\` |`).join("\n")}
 `;
 
   const conversion = `# ARSU Anchor Conversion — ${anchorId}
@@ -345,10 +252,10 @@ ${parityMd}
 
 | artifact | path | sha256 |
 |---|---|---|
-| parity report | \`${path.relative(ROOT, PARITY_REPORT)}\` | \`${state.review.parity_report_sha256}\` |
-| mode-capability review HTML | \`${path.relative(ROOT, reviewHtmlPath())}\` | \`${state.review.review_html_sha256}\` |
-| graph-match assessment HTML | \`${path.relative(ROOT, assessmentHtmlPath())}\` | \`${state.review.assessment_html_sha256}\` |
-| gap semantic review HTML | \`${path.relative(ROOT, gapReviewHtmlPath())}\` | \`${state.review.gap_review_html_sha256}\` |
+| maintained parity subset | \`${path.relative(ROOT, PARITY_REPORT).split(path.sep).join("/")}\` | \`${state.review.parity_subset_sha256}\` |
+| mode-capability review HTML | \`${path.relative(ROOT, reviewHtmlPath(anchorId)).split(path.sep).join("/")}\` | \`${state.review.review_html_sha256}\` |
+| graph-match assessment HTML | \`${path.relative(ROOT, assessmentHtmlPath(anchorId)).split(path.sep).join("/")}\` | \`${state.review.assessment_html_sha256}\` |
+| gap semantic review HTML | \`${path.relative(ROOT, gapReviewHtmlPath(anchorId)).split(path.sep).join("/")}\` | \`${state.review.gap_review_html_sha256}\` |
 
 ## Semantic Review
 
@@ -384,25 +291,22 @@ Mode coverage, flow authority and identity conclusions belong to
 <declared-fit / declared-fit-with-notes / not-fit> 及理由。
 `, "utf8");
   }
-  const records = {
-    "01-analysis.md": analysis,
-    "02-ingestion.md": ingestion,
-    "03-conversion.md": conversion,
-    "04-review.md": review,
-  };
-  for (const [name, content] of Object.entries(records)) writeFileSync(path.join(dir, name), content, "utf8");
-  process.stdout.write(`wrote ${dir}/{${Object.keys(records).join(", ")}}${existsSync(semanticReviewPath) ? "; preserved 05-semantic-review.md" : ""}\n`);
+  writeInventory(dir, analysis, ingestion, conversion, review);
+  return state;
 }
 
-function currentState() {
-  const reviewHtml = reviewHtmlPath();
-  const assessmentHtml = assessmentHtmlPath();
-  const gapReviewHtml = gapReviewHtmlPath();
+function currentState(anchorId) {
+  const reviewHtml = reviewHtmlPath(anchorId);
+  const assessmentHtml = assessmentHtmlPath(anchorId);
+  const gapReviewHtml = gapReviewHtmlPath(anchorId);
   const extraction = json(EXTRACTION_INDEX);
   const registry = maintainedRegistry();
   const registryContent = `${JSON.stringify(registry, null, 2)}\n`;
-  const parity = maintainedParity();
-  return {
+  const owned = new Set(registry.capabilities.map((entry) => entry.capability_id));
+  const capabilities = capabilityRows(PACKAGES, registry.capabilities);
+  const slice = paritySlice(json(PARITY_REPORT), owned);
+  const parity = slice.summary;
+  const state = {
     upstream: {
       submodule_path: "vendor/ars",
       repository_url: "https://github.com/Imbad0202/academic-research-skills",
@@ -419,11 +323,11 @@ function currentState() {
     conversion: {
       registry_sha256: sha256(registryContent),
       capability_count: registry.capabilities.length,
-      operational_count: operationalCount(),
+      operational_count: capabilities.filter((entry) => entry.maturity === "operational").length,
       packages_tree_sha256: treeSha(PACKAGES, new Set(["registry.json", ...registry.capabilities.map((entry) => entry.source_path)]), registryContent),
     },
     review: {
-      parity_report_sha256: fileSha(PARITY_REPORT),
+      parity_subset_sha256: sha256(JSON.stringify(slice)),
       section_coverage: parity.avg_section_coverage,
       rule_coverage: parity.avg_rule_coverage,
       below_section_threshold: parity.below_section_threshold,
@@ -436,94 +340,29 @@ function currentState() {
     },
     maintenance: {
       skill_sha256: existsSync(MAINTENANCE_SKILL) ? fileSha(MAINTENANCE_SKILL) : null,
-      record_sha256: recordSha(),
+      record_sha256: recordSha(path.join(AUDIT_ROOT, anchorId)),
     },
   };
-}
-
-function recordSha() {
-  const values = [];
-  for (const name of RECORD_FILES) {
-    const p = path.join(AUDIT_ROOT, currentAnchorIdFromArgs(), name);
-    if (existsSync(p)) values.push(`${name}\0${fileSha(p)}`);
-  }
-  return values.length ? sha256(values.join("\n")) : null;
+  return { state, capabilities, owned, parityPackages: slice.packages, extraction };
 }
 
 function baseline(anchorId) {
-  currentAnchorForRecords = anchorId;
-  writeRecords(anchorId);
-  const semanticReviewPath = path.join(AUDIT_ROOT, anchorId, "05-semantic-review.md");
-  const semanticText = existsSync(semanticReviewPath) ? readFileSync(semanticReviewPath, "utf8") : "";
-  if (!semanticText.includes("## 结论") || semanticText.includes("[NOT-COMPLETED]")) {
-    throw new Error(`Semantic review is not completed: ${semanticReviewPath}`);
-  }
-  const state = currentState();
+  const dir = path.join(AUDIT_ROOT, anchorId);
+  const createdAt = baselineCreatedAt(dir);
+  const state = writeRecords(anchorId);
+  state.maintenance.record_sha256 = recordSha(dir);
   state.schema_version = "1";
   state.anchor_id = anchorId;
-  state.created_at = new Date().toISOString();
-  const dir = path.join(AUDIT_ROOT, anchorId);
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(path.join(dir, "manifest.json"), `${JSON.stringify(state, null, 2)}\n`, "utf8");
+  state.created_at = createdAt;
+  writeAuditFile(path.join(dir, "manifest.json"), `${JSON.stringify(state, null, 2)}\n`);
   process.stdout.write(`wrote ${path.join(dir, "manifest.json")}\n`);
 }
 
-function records(anchorId) {
-  currentAnchorForRecords = anchorId;
-  writeRecords(anchorId);
-}
-
-function operationalCount() {
-  const registry = maintainedRegistry();
-  let count = 0;
-  for (const entry of registry.capabilities) {
-    const manifest = readFileSync(path.join(PACKAGES, entry.source_path, "manifest.yaml"), "utf8");
-    if (/^maturity:\s*operational$/m.test(manifest)) count += 1;
-  }
-  return count;
-}
-
-function compareValue(pathParts, expected, actual) {
-  return JSON.stringify(expected) === JSON.stringify(actual) ? null : `${pathParts.join(".")}: expected ${JSON.stringify(expected)}, actual ${JSON.stringify(actual)}`;
-}
-
 function check(anchorId) {
-  currentAnchorForRecords = anchorId;
   const manifestPath = path.join(AUDIT_ROOT, anchorId, "manifest.json");
   if (!existsSync(manifestPath)) throw new Error(`Missing anchor manifest: ${manifestPath}`);
-  const manifest = json(manifestPath);
-  const state = currentState();
-  const problems = [];
-  for (const key of ["submodule_path", "repository_url", "version", "commit"]) {
-    const issue = compareValue(["upstream", key], manifest.upstream?.[key], state.upstream[key]);
-    if (issue) problems.push(issue);
-  }
-  for (const key of ["index_sha256", "artifact_count", "pass", "fail", "error"]) {
-    const issue = compareValue(["extraction", key], manifest.extraction?.[key], state.extraction[key]);
-    if (issue) problems.push(issue);
-  }
-  for (const key of ["registry_sha256", "capability_count", "operational_count", "packages_tree_sha256"]) {
-    const issue = compareValue(["conversion", key], manifest.conversion?.[key], state.conversion[key]);
-    if (issue) problems.push(issue);
-  }
-  for (const key of ["section_coverage", "rule_coverage", "below_section_threshold", "below_rule_threshold", "output_missing", "flow_retained"]) {
-    const issue = compareValue(["review", key], manifest.review?.[key], state.review[key]);
-    if (issue) problems.push(issue);
-  }
-  for (const key of ["review_html_sha256", "assessment_html_sha256", "gap_review_html_sha256"]) {
-    if (manifest.review?.[key] !== undefined) {
-      const issue = compareValue(["review", key], manifest.review[key], state.review[key]);
-      if (issue) problems.push(issue);
-    }
-  }
-  if (manifest.maintenance?.skill_sha256 !== undefined) {
-    const issue = compareValue(["maintenance", "skill_sha256"], manifest.maintenance.skill_sha256, state.maintenance.skill_sha256);
-    if (issue) problems.push(issue);
-  }
-  if (manifest.maintenance?.record_sha256 !== undefined) {
-    const issue = compareValue(["maintenance", "record_sha256"], manifest.maintenance.record_sha256, state.maintenance.record_sha256);
-    if (issue) problems.push(issue);
-  }
+  const { state } = currentState(anchorId);
+  const problems = anchorProblems(json(manifestPath), state);
   if (problems.length) {
     process.stdout.write(`FAIL ${anchorId}\n${problems.map((item) => `- ${item}`).join("\n")}\n`);
     process.exitCode = 1;
@@ -533,14 +372,13 @@ function check(anchorId) {
 }
 
 function artifacts(anchorId) {
-  currentAnchorForRecords = anchorId;
   const dir = auditArtifactsDir(anchorId);
   mkdirSync(dir, { recursive: true });
   const options = { stdio: "inherit", env: { ...process.env, ARSU_ANCHOR: anchorId } };
   execFileSync(process.execPath, [path.join(ROOT, "scripts", "audit-capability-parity.mjs"), "--json", PARITY_REPORT], options);
-  execFileSync(process.execPath, [path.join(ROOT, "scripts", "generate-arsu-capability-review-html.mjs"), reviewHtmlPath()], options);
-  execFileSync(process.execPath, [path.join(ROOT, "scripts", "generate-arsu-graph-match-assessment-html.mjs"), assessmentHtmlPath()], options);
-  execFileSync(process.execPath, [path.join(ROOT, "scripts", "generate-arsu-gap-semantic-review-html.mjs"), gapReviewHtmlPath()], options);
+  execFileSync(process.execPath, [path.join(ROOT, "scripts", "generate-arsu-capability-review-html.mjs"), reviewHtmlPath(anchorId)], options);
+  execFileSync(process.execPath, [path.join(ROOT, "scripts", "generate-arsu-graph-match-assessment-html.mjs"), assessmentHtmlPath(anchorId)], options);
+  execFileSync(process.execPath, [path.join(ROOT, "scripts", "generate-arsu-gap-semantic-review-html.mjs"), gapReviewHtmlPath(anchorId)], options);
   process.stdout.write(`wrote ${dir}\n`);
 }
 
@@ -559,7 +397,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const command = args[0];
   const anchor = command === "diff" ? args[1] : (args[1] ?? process.env.ARSU_ANCHOR ?? "v3.24.6-b6452dd");
   if (command === "baseline" && anchor) baseline(anchor);
-  else if (command === "records" && anchor) records(anchor);
+  else if (command === "records" && anchor) writeRecords(anchor);
   else if (command === "artifacts" && anchor) artifacts(anchor);
   else if (command === "check" && anchor) check(anchor);
   else if (command === "diff" && args[2]) diff(anchor, args[2]);

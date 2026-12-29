@@ -12,7 +12,7 @@ It gives AI Agents a portable, file-based system for academic research, paper wr
 
 ### Which AI Agents are supported?
 
-ResearchSpec supports **36 Agent tool targets** (`codex`, `claude`, `cursor`, `antigravity`, `gemini`, `github-copilot`, `opencode`, `cline`, `kilocode`, `kimi`, `trae`, `qoder`, `qwen`, `devin`/`windsurf`, and more). Run `researchspec list tools` to see the complete list and how each host discovers `researchspec-navigate`.
+ResearchSpec supports **39 Agent tool targets** (`codex`, `claude`, `cursor`, `antigravity`, `gemini`, `github-copilot`, `opencode`, `cline`, `kilocode`, `kimi`, `trae`, `qoder`, `qwen`, `devin`/`windsurf`, and more). Run `researchspec list tools` to see the complete list and how each host discovers `researchspec-navigate`.
 
 ### Does ResearchSpec call LLM APIs or cost extra tokens on its own?
 

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -223,6 +223,30 @@ void test("procedure packets recommend native roles only for eligible LLM work",
     assert.ok(procedure, id);
     const packet = await buildProcedurePacket(procedure, { mode: "standalone", workspace: "/workspace" });
     assert.deepEqual(packet.delegation, expected, id);
+  }
+});
+
+void test("review handoffs resolve the shared template and any recovery page in both modes", async () => {
+  const catalog = await loadProcedureCatalog();
+  const generic = path.resolve("review-workspace/index.html");
+  const workbench = path.resolve("review-workspace/revision-master.html");
+  for (const [id, active, ...recovery] of [
+    ["check-paper-humanization-review", generic],
+    ["transform-paper-humanization-revision", generic],
+    ["transform-review-response-comment-atomization", workbench],
+    ["design-review-response-workboard-planning", workbench, generic],
+    ["generation-review-response-round", workbench, generic],
+  ]) {
+    const procedure = catalog.get(id);
+    assert.ok(procedure);
+    for (const mode of ["standalone", "graph"] as const) {
+      const packet = await buildProcedurePacket(procedure, { mode, workspace: "/workspace" });
+      assert.equal(packet.review_workspace?.asset_path, active, id);
+      for (const file of [active, ...recovery]) {
+        const resource = packet.package.resources.find(item => path.resolve(packet.package.root, item.path) === file);
+        assert.equal(resource?.sha256, sha256(await readFile(file, "utf8")), id);
+      }
+    }
   }
 });
 

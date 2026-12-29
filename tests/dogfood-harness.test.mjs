@@ -17,7 +17,7 @@ const { catalog } = loadCatalog();
 test('init matrix verifies native hook ownership and hosts without a reviewed guard', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'researchspec-dogfood-matrix-'));
   const campaignId = '20260927T000000Z-babcde';
-  const targets = ['codex', 'agents'];
+  const targets = ['codex', 'agents', 'kimi'];
   writeJson(path.join(campaignDir(root, campaignId), 'campaign.json'), {
     id: campaignId, schema_version: '2', build_hash: buildHash(),
     selection: { matrix: { targets, modes: ['skills'] } },

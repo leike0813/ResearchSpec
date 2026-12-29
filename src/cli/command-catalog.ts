@@ -79,7 +79,7 @@ export const CLI_GLOBAL_OPTIONS: readonly CliGlobalOptionDefinition[] = [
 
 const definitions: readonly CliCommandDefinition[] = [
   command("init", ["init"], "init [path]", "bootstrap", "Initialize or reconfigure a ResearchSpec workspace", "none", "write", [
-    option("tools", "--tools <ids>", "replace with all, none, or comma-separated tool IDs"),
+    option("tools", "--tools <ids>", "fresh default agents (.agents/skills), or replace with all, none, or host IDs for native integration"),
     option("delivery", "--delivery <mode>", "skills, commands, or both"),
     option("literatureAdapters", "--literature-adapters <ids>", "replace with all, none, or comma-separated literature Adapter IDs"),
     option("procedureSearch", "--procedure-search <mode>", "offline or hybrid; explicit hybrid prepares optional local search resources"),
@@ -94,7 +94,7 @@ const definitions: readonly CliCommandDefinition[] = [
     ],
   }),
   command("update", ["update"], "update [path]", "bootstrap", "Refresh selected generated agent files", "required", "write", [
-    option("tools", "--tools <ids>", "refresh/add a tool subset"),
+    option("tools", "--tools <ids>", "add host IDs and refresh selected tools, or clear with none"),
     option("delivery", "--delivery <mode>", "skills, commands, or both"),
     option("literatureAdapters", "--literature-adapters <ids>", "replace selected literature Adapters"),
     option("procedureSearch", "--procedure-search <mode>", "offline or hybrid; explicit hybrid prepares or refreshes optional local search resources"),
@@ -181,7 +181,7 @@ const definitions: readonly CliCommandDefinition[] = [
     option("cursor", "--cursor <cursor>", "opaque cursor returned by the prior page"),
     option("query", "--query <text>", "original natural-language request for Procedure discovery"),
   ], ["show", "status"], {
-    whenToUse: "Run to discover matching capabilities by natural-language query (works even outside a workspace), list the 36 supported AI tools, or browse runs.",
+    whenToUse: "Run to discover matching capabilities by natural-language query (works even outside a workspace), list the available Agent integration targets, or browse runs.",
     examples: [
       'researchspec list procedures --query "systematic review screening" --json',
       "researchspec list tools",
@@ -229,7 +229,7 @@ const definitions: readonly CliCommandDefinition[] = [
     option("decision", "--decision <choice>", "accept, reject, defer, or supersede"),
     option("markApplied", "--mark-applied", "record verified application of an accepted change, preserving its decision"),
     option("actorName", "--actor-name <name>", "human actor name"),
-    option("reason", "--reason <text>", "decision rationale"),
+    option("reason", "--reason <text>", "decision rationale (required with --verdict)"),
     option("verdict", "--verdict <verdict>", "Gate verdict: pass, pass_with_conditions, or fail"),
     option("choice", "--choice <choice>", "confirmed local Decision choice"),
     option("override", "--override", "approve an override of the current failed Gate"),
@@ -237,7 +237,7 @@ const definitions: readonly CliCommandDefinition[] = [
   ], ["instructions", "show", "archive"], {
     whenToUse: "Record an explicit human choice for a Gate, override, graph branch or project change. Acceptance leaves specs untouched. After editing and verifying every approved target, use `--mark-applied` alone.",
     examples: [
-      'researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"',
+      'researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice" --reason "Evidence meets the review criteria"',
       'researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"',
       'researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"',
       "researchspec decide change:refine-scope --mark-applied",

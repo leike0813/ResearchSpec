@@ -24,8 +24,7 @@
 
 | artifact | path | sha256 |
 |---|---|---|
-| parity report | `artifacts/generated/capability-parity-report.json` | `973e108ae482bb411f87d8086fb5ed570b7d470a65efff6571c9c7571706e353` |
-| parity package slice | `audits/own-vendors/chinese-patent-helper/snapshot-e358703/artifacts/parity-packages.json` | `908783070d482df264485c5761d2e6a7ada12b5e42667cff38b1dabe351ff1a4` |
+| parity package slice | `audits/own-vendors/chinese-patent-helper/snapshot-e358703/artifacts/parity-packages.json` | `af8dd72b65fe18fd60dca60e0cb4a600b56111b70907157fc77b968651ecf924` |
 
 ## Delivery Assets
 
@@ -34,9 +33,6 @@
 | `skills/capabilities/generation-chinese-patent-filing/assets/sRGB-v4.icc` | `d25e5802044c70ad354c8931ae945814a1826aa954ebe9e74efb68945c3ce2fd` |
 | `skills/capabilities/generation-chinese-patent-filing/assets/WORD转XML编辑器五书模板文件.docx` | `e52e39abec20f433c635e0586109465371ba7f5c144a01845e5dd49d04844c21` |
 
-## Human Confirmation
+## Semantic Review
 
-- [x] 所有 vendor capability 包均在 parity report 中可见且无缺口。
-- [x] 上游语义文件与转换后 SKILL 节点一一对应。
-- [x] capability SKILL 不含 next-node / next-phase 指令。
-- [x] 命名、registry、审计记录、锚点 manifest 身份一致。
+See `05-semantic-review.md` for the assessment and its limitations.

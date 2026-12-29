@@ -8,6 +8,7 @@ import { assertPathWithinRoot } from "../core/workspace/path-boundary.js";
 import { validateManagedTarget } from "./managed-target.js";
 import { COMMAND_WRAPPER_CONTENTS, LEGACY_COMMAND_IDS, renderCommand } from "./command-renderer.js";
 import type { ManagedInstallation } from "./installations.js";
+import { SHARED_SKILL_ROOT } from "./skill-delivery.js";
 import { getTool, toolSkillsRoot, type DeliveryMode } from "./tools.js";
 
 export interface LegacyReconciliationPlan {
@@ -80,9 +81,10 @@ export async function planLegacyToolReconciliation(input: {
 
   for (const toolId of reconciled) {
     const tool = getTool(toolId);
-    if (!tool?.command || (input.delivery !== "skills" && selected.has(toolId))) continue;
+    // Command Code has only ever used manifest ownership.
+    if (!tool?.command || tool.id === "command-code" || (input.delivery !== "skills" && selected.has(toolId))) continue;
     for (const content of COMMAND_WRAPPER_CONTENTS) {
-      const target = tool.command.path(content.id, input.projectRoot);
+      const target = (tool.command.legacyPath ?? tool.command.path)(content.id, input.projectRoot);
       await assertPathWithinRoot(input.projectRoot, target);
       if (input.plannedOperations.some((item) => item.path === target && item.action === "remove-owned")) continue;
       const exact = await exactFile(target, renderCommand(tool, content));
@@ -131,7 +133,7 @@ export async function planLegacyToolReconciliation(input: {
 }
 
 function hasCodexReplacement(installations: readonly ManagedInstallation[]): boolean {
-  return installations.some((item) => item.tool_id === "codex" && item.target.scope === "project" && item.source.kind === "companion-skill" && item.source.skill_id === "researchspec-navigate");
+  return installations.some((item) => item.target.path === `${SHARED_SKILL_ROOT}/researchspec-navigate/SKILL.md` && item.target.scope === "project" && item.source.kind === "companion-skill" && item.source.skill_id === "researchspec-navigate");
 }
 
 async function compareKnownTree(legacyRoot: string, currentRoot: string, desiredHashes: ReadonlyMap<string, string>): Promise<"clean" | "drift" | "unknown"> {

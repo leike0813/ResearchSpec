@@ -55,6 +55,19 @@ ARS 子模块、提取件与学术流程未变。复核上列模式与差异结�
 
 `audits/own-vendors/paper-humanizer/snapshot-94bf438` 和 `audits/own-vendors/revision-master/snapshot-13e69610` 的通用审阅页更新为带全屏图件批注画布与视觉证据包的共享模板，Revision Master 保持纯审阅样式同步。ARS 上游、提取件和学术流程未变，既有语义判断沿用。
 
+## 中途入口与修订轮次复核（2026-12-29）
+
+对照 `academic-paper/agents/citation_compliance_agent.md` 的 “read the latest draft” 和
+`academic-pipeline/agents/integrity_verification_agent.md` 的 “registered reference population”，
+两项检查的资料来源判为 adapted。核对 `check-citation-format-compliance` 和
+`check-reference-integrity-verification` 的 manifest 与 SKILL，确认中途进入时可显式交接
+上游材料。引文复核仍需稿件、初审报告和修订回复，完整性检查仍需实际稿件。后续轮次使用
+本轮产物。Paper-Humanizer 0.3.0 逐轮核验候选稿，修订与核验共用原方案，接受仍由人决定。
+
+## 共享模板复核（2026-12-29）
+
+对照 `audits/own-vendors/` 下 Paper-Humanizer 和 Revision Master 的本次复核，五个能力改用框架模板，判定为 adapted。逐一核对 pipeline 的 end-to-end 和 resume_from_passport，转换侧行数减少来自移出页面副本及调整交接指引。抽检 deep-research、academic-paper、academic-paper-reviewer 的 full 以及 sr-screener 的 protocol，原有节点、控制和上表的非命中判定不变。78 个能力的知识覆盖检查均通过，未发现新增流程调度指令。
+
 ## 结论
 
 declared-fit-with-notes。增量义务已映射到上述材料、能力与图。旧有校准实验缺口仍在。离线验证不能证明宿主联网结果、真实编辑判断或特定机器上的 PDF 编译成功。

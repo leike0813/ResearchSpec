@@ -37,20 +37,34 @@ try {
   const status = call('status', ['status']);
   check('fresh-workspace', status.schema_version === '2' && status.runs?.total === 0 && status.agent_tools?.selected?.length === 1 && status.agent_tools.selected[0] === target && status.agent_tools.delivery === mode, ['status.stdout']);
   const { diagnostics } = call('check', ['check', 'all']);
-  check('strict-check', Array.isArray(diagnostics) && diagnostics.length === Number(!tool.promptGuard)
-    && diagnostics.every(item => item.code === 'prompt_guard_unsupported' && item.severity === 'warning'
-      && item.blocking === false && item.details?.tool_id === target), ['check.stdout']);
+  const expectedDiagnostics = new Map();
+  if (target !== 'agents' && !tool.promptGuard) expectedDiagnostics.set('prompt_guard_unsupported', 'warning');
+  if (tool.setupNote) expectedDiagnostics.set('host_discovery_unverified', 'warning');
+  if (tool.retiredAgentProfile) expectedDiagnostics.set('agent_profile_withheld', 'info');
+  if (tool.agentProfile?.dir === '.agents/agents') expectedDiagnostics.set('shared_agent_visibility', 'info');
+  check('strict-check', Array.isArray(diagnostics) && diagnostics.length === expectedDiagnostics.size
+    && diagnostics.every(item => expectedDiagnostics.get(item.code) === item.severity && expectedDiagnostics.delete(item.code)
+      && item.blocking === false && (item.details?.tool_id === target || item.details?.tool_ids?.includes(target))), ['check.stdout']);
   const manifestPath = path.join(project, 'researchspec/tool-installation-manifest.json');
   fs.copyFileSync(manifestPath, path.join(dir, 'manifest.json'));
   const manifest = readJson(manifestPath);
   const owned = manifest.installations.filter(item => item.tool_id === target);
-  const skill = owned.filter(item => item.source.kind === 'companion-skill' && item.target.path.endsWith('/researchspec-navigate/SKILL.md'));
+  const skills = manifest.installations.filter(item => item.source.kind === 'companion-skill');
   const command = owned.filter(item => item.source.kind === 'command' && item.source.command_id === 'navigate');
   const profiles = [...new Set(owned.filter(item => item.source.kind === 'custom-agent').map(item => item.source.role_id))].sort();
   const entries = owned.filter(item => item.source.kind === 'project-entry');
   const wantsSkill = mode !== 'commands' || !tool.command;
   const wantsCommand = mode !== 'skills' && !!tool.command;
-  check('navigate-skill', skill.length === Number(wantsSkill), ['manifest.json']);
+  const roots = wantsSkill ? [...new Set(['.agents', tool.skillsDir])] : [];
+  const expected = roots.flatMap(root => ['SKILL.md', 'LICENSE', 'references/cli-handbook.md', 'references/arsu-routes.md']
+    .map(file => `${root}/skills/researchspec-navigate/${file}`));
+  check('navigate-skill', skills.length === expected.length && expected.every(file => skills.some(item =>
+    item.target.path === file && item.tool_id === (file.startsWith('.agents/') ? 'agents' : target))), ['manifest.json']);
+  const markers = manifest.installations.filter(item => item.source.kind === 'shared-skill-target');
+  check('shared-marker', markers.length === Number(wantsSkill) && markers.every(item =>
+    item.tool_id === 'agents' && item.target.path === '.agents/skills/.researchspec-target'), ['manifest.json']);
+  check('native-isolation', manifest.installations.every(item => !item.tool_id || item.tool_id === target ||
+    ['companion-skill', 'shared-skill-target'].includes(item.source.kind)), ['manifest.json']);
   check('navigate-command', command.length === Number(wantsCommand), ['manifest.json']);
   check('project-entry', entries.length === Number(tool.entry.mechanism !== 'discovery') && (!entries.length || entries[0].target.path === tool.entry.path), ['manifest.json']);
   check('agent-profiles', JSON.stringify(profiles) === JSON.stringify(tool.agentProfile ? ['researchspec-executor', 'researchspec-reviewer'] : []), ['manifest.json']);
@@ -63,6 +77,11 @@ try {
     if (!fs.existsSync(source) || !fs.lstatSync(source).isFile()) continue;
     const copy = path.join(dir, 'projected', relative);
     const bytes = fs.readFileSync(source);
+    if (item.source.kind === 'companion-skill') {
+      const shared = path.join(project, '.agents', relative.slice(relative.indexOf('skills/')));
+      installedFilesMatch &&= bytes.equals(fs.readFileSync(shared));
+      if (process.platform !== 'win32') installedFilesMatch &&= Boolean(fs.statSync(source).mode & 0o111) === item.target.executable;
+    }
     const ownedBytes = item.source.kind === 'prompt-guard'
       ? promptGuardOwnedBytes(bytes, item)
       : entryOwnedBytes(bytes, item);

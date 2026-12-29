@@ -22,7 +22,7 @@ Record an explicit human choice for a Gate, override, graph branch or project ch
 | `--decision <choice>` | no | accept, reject, defer, or supersede |
 | `--mark-applied` | no | record verified application of an accepted change, preserving its decision |
 | `--actor-name <name>` | no | human actor name |
-| `--reason <text>` | no | decision rationale |
+| `--reason <text>` | no | decision rationale (required with --verdict) |
 | `--verdict <verdict>` | no | Gate verdict: pass, pass_with_conditions, or fail |
 | `--choice <choice>` | no | confirmed local Decision choice |
 | `--override` | no | approve an override of the current failed Gate |
@@ -36,7 +36,7 @@ Choose one decision or application action for the selector.
 | --- | --- | --- | --- |
 | `change:<id>` | `--decision + --actor-name + --reason` | no | Project change outcome: accept, reject, defer, or supersede. |
 | `change:<id>` | `--mark-applied` | no | Attest that the accepted scope matches the current specs after verifying references and delta results. |
-| `gate:<run>/<gate>` | `--verdict + --actor-name + optional --reason` | no | Append pass, pass_with_conditions, or fail. |
+| `gate:<run>/<gate>` | `--verdict + --actor-name + --reason` | no | Record pass, pass_with_conditions, or fail with a reason. |
 | `gate:<run>/<gate>` | `--override + --actor-name + --reason` | no | Approve the current failed Gate override. |
 | `decision:<run>/<decision>` | `--choice + --actor-name + optional --reason` | no | Record the confirmed branch choice. |
 
@@ -49,7 +49,7 @@ Constraints:
 ### Examples
 
 ```bash
-researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"
+researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice" --reason "Evidence meets the review criteria"
 researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"
 researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"
 researchspec decide change:refine-scope --mark-applied

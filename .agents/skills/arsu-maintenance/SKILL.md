@@ -60,7 +60,7 @@ audits/arsu/<anchor>/
    - Agent 指令变化 -> 对应 `authoring/ars/<milestone>/capabilities/*.md` 或新增 extraction artifact。
    - Reference 变化 -> 对应 knowledge pack 或 procedure 语义。
    - Orchestration 变化 -> 仅记录，不得进入 capability `SKILL.md` 的节点内指令。
-4. 将分析写入 `audits/arsu/<anchor>/01-analysis.md`，必须包含：上游身份、diff 摘要、受影响文件清单、受影响 capability/知识包映射、需要用户确认的决策。
+4. 核对 `01-analysis.md` 的机器清单，将分析写入 `audits/arsu/<anchor>/05-semantic-review.md`，必须包含：上游身份、diff 摘要、受影响文件清单、受影响 capability/知识包映射、需要用户确认的决策。
 
 ## 阶段二：吸纳
 
@@ -72,7 +72,7 @@ audits/arsu/<anchor>/
 3. 知识包与 capability 原文的映射必须重新核对：
    - `CAP-*` -> authoring source procedure
    - `KP-*` -> authoring source knowledge_sources
-4. 将结果写入 `audits/arsu/<anchor>/02-ingestion.md`：extraction index 统计、新增/修改/删除 artifact 清单、验证摘要。
+4. 核对 `02-ingestion.md` 的提取统计，在 `05-semantic-review.md` 记录新增、修改、删除的 artifact 和验证结果。
 
 ## 阶段三：转换
 
@@ -91,7 +91,7 @@ audits/arsu/<anchor>/
    - `pnpm check`、`pnpm lint`。
    - 全量测试：`UV_CACHE_DIR=/tmp/researchspec-uv-cache pnpm test`。
    - 涉及脚本能力时，运行真实生成/提交验证测试及 `node scripts/verify-arsu-checkers.mjs`；该检查使用已安装的依赖，不执行依赖安装。静态 operational 标签不证明脚本可执行。
-4. 将结果写入 `audits/arsu/<anchor>/03-conversion.md`：变更 capability/manifest/graph 清单、generated tree hash、测试结果。
+4. 核对 `03-conversion.md` 的能力包、graph 与树哈希，在 `05-semantic-review.md` 记录变更影响和实际测试结果。
 
 ## 阶段四：审阅
 
@@ -109,7 +109,7 @@ audits/arsu/<anchor>/
    - 执行流程权威检查：grep 生成 SKILL 的 next-node/next-phase/agent-team 模式；确认流程锚点由 graph profile 承接。
    - 将结果写入 `audits/arsu/<anchor>/05-semantic-review.md`，必须以 `## 结论` 给出 `declared-fit / declared-fit-with-notes / not-fit`。
    - `05-semantic-review.md` 含 `[NOT-COMPLETED]` 时，`arsu-maintenance.mjs baseline` 必须拒绝生成 manifest。
-4. 将机器结果写入 `audits/arsu/<anchor>/04-review.md`；语义结论单独写入 `05-semantic-review.md`。
+4. 核对 `04-review.md` 的机器结果；语义结论单独写入 `05-semantic-review.md`。
 
 ## 阶段五：审计固化
 
@@ -117,9 +117,9 @@ audits/arsu/<anchor>/
    - `01-analysis.md`：上游库存、mode registry、影响映射
    - `02-ingestion.md`：当前 extraction artifacts 全量清单与 hash
    - `03-conversion.md`：当前 ARSU capability 全表 + graph profiles 节点表
-   - `04-review.md`：parity 全表、per-mode 评估、per-package 覆盖率、工件 hash
-2. 运行 `node scripts/arsu-maintenance.mjs baseline <anchor>`：验证 `05-semantic-review.md` 已完成（含 `## 结论` 且无 `[NOT-COMPLETED]`），生成 `manifest.json`，并固化维护 Skill、01–05 记录与三份 HTML 工件的 SHA-256。
-3. 运行 `node scripts/arsu-maintenance.mjs check <anchor>`，必须 `ok`。
+   - `04-review.md`：ARS 提取能力与自有 vendor 的 parity 条目、子集哈希、per-mode 评估、per-package 覆盖率、工件 hash
+2. 运行 `node scripts/arsu-maintenance.mjs baseline <anchor>`：写入前验证 `05-semantic-review.md` 的 `## 结论` 为 `declared-fit`、`declared-fit-with-notes` 或 `not-fit`，且无 `[NOT-COMPLETED]`。生成 `manifest.json` 时沿用锚点创建时间，固化维护范围内的 parity 条目与共享阈值、维护 Skill、01–05 记录与三份 HTML 工件的 SHA-256。
+3. 运行 `node scripts/arsu-maintenance.mjs check <anchor>`，必须 `OK`。
 4. 若为增量更新，运行 `node scripts/arsu-maintenance.mjs diff <old-anchor> <new-anchor>` 并归档到新锚点记录。
 5. 提交时保持审计目录与生成物同步；审计记录必须可独立验证，不依赖聊天历史。
 
@@ -134,9 +134,9 @@ audits/arsu/<anchor>/
 ## 审计文件格式
 
 - `manifest.json`：机器可验证锚点状态，固化上游、extraction、conversion、review、维护 Skill 与全部审计记录 hash。
-- `01-analysis.md`：上游全量库存、mode registry、影响映射与决策。
+- `01-analysis.md`：上游全量库存、mode registry、影响映射。
 - `02-ingestion.md`：全部 extraction artifact 清单与 SHA-256。
-- `03-conversion.md`：全部 capability package、graph profiles、验证结果。
+- `03-conversion.md`：维护范围内的 capability package、graph profiles 与树哈希。
 - `04-review.md`：parity、per-mode 评估、per-package 覆盖率、HTML 工件 hash。
 - `05-semantic-review.md`：**Agent 语义审阅记录**，逐项 preserved / adapted / removed / gap 判定与证据。
 

@@ -10,7 +10,7 @@ description: 面向任意 AI Agent 的学术研究、论文写作、同行评议
 
 它不会把能力锁死在某一个 Agent 平台里，也不会把几十上百个 Skill 一次性塞进上下文。ResearchSpec 只向宿主安装 **1 个固定入口（`researchspec-navigate`）**，根据你的自然语言需求从 **436 个按需 Procedure** 与 **63 个学科/工具领域包** 中检索并加载当前所需步骤，把论文、报告、交底书与笔记保留在你自己的普通项目目录里。
 
-> **当前版本（v0.2.2）**：已正式发布至 npm（[`researchspec`](https://www.npmjs.com/package/researchspec)）。直接运行 `npm install --global researchspec` 即可安装，也可按 [安装指南](/installation) 让 AI Agent 自动完成安装与初始化。
+> **当前版本（v0.2.3）**：已正式发布至 npm（[`researchspec`](https://www.npmjs.com/package/researchspec)）。直接运行 `npm install --global researchspec` 即可安装，也可按 [安装指南](/installation) 让 AI Agent 自动完成安装与初始化。
 
 ## 它能帮你做什么？
 
@@ -27,7 +27,7 @@ description: 面向任意 AI Agent 的学术研究、论文写作、同行评议
 
 ## 核心工作方式
 
-1. **单一固定入口、436 个按需 Procedure**：`researchspec init` 只向你的 Agent 宿主投影 `researchspec-navigate`（支持 **36 个 AI 工具**，包括 Codex、Claude Code、Cursor、Antigravity、Gemini CLI 与 OpenCode）。匹配能力在运行时通过 `list procedures --query` 发现，仅在选中后按需加载。
+1. **单一固定入口、436 个按需 Procedure**：`researchspec init` 只向你的 Agent 宿主投影 `researchspec-navigate`（支持 **39 个交付目标**，包括 Codex、Claude Code、Cursor、Antigravity、Gemini CLI 与 OpenCode）。匹配能力在运行时通过 `list procedures --query` 发现，仅在选中后按需加载。
 2. **普通工作保持轻量。** 文献综合、起草或审阅可以使用 **Standalone 模式**。产物保存在 `researchspec/` 之外，主 Agent 可以直接借助已有报告接续工作。
 3. **由你决定是否启动。** 写整篇论文、做系统纳排或完成整轮返修和回复时，Navigate 会推荐匹配的 Graph，说明工作内容和成本。只有 CLI 能记录正式进度。
 4. **文件即接口**：ResearchSpec 从不调用 LLM API、不发送遥测，也不接管你的稿件。已确认的承诺保存在 `researchspec/specs/`，草稿与交付物保存在你的普通项目目录中。

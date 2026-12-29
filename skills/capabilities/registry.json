@@ -55,7 +55,7 @@
     {
       "capability_id": "check-citation-format-compliance",
       "source_path": "check-citation-format-compliance",
-      "manifest_sha256": "d1cca2ab2a9f801bd20c871d6a05c3cd295876985d2cfdcf99a4d3b822746ec0"
+      "manifest_sha256": "c34590fd1c33db8bed81d499c8d45fec8f762e2785cdaab8309a28ad9d9ddf25"
     },
     {
       "capability_id": "check-citation-verification-summary",
@@ -85,7 +85,7 @@
     {
       "capability_id": "check-paper-humanization-review",
       "source_path": "check-paper-humanization-review",
-      "manifest_sha256": "c71f5c697d2868331a593e398cfcb013a6002e149afd4238d4698b5afe1fea23"
+      "manifest_sha256": "4d6b6a69df3d03093f488064ca7df05bc8d0fa438c5aa8ed59e668dcf6a08363"
     },
     {
       "capability_id": "check-paper-humanization-verification",
@@ -130,7 +130,7 @@
     {
       "capability_id": "check-reference-integrity-verification",
       "source_path": "check-reference-integrity-verification",
-      "manifest_sha256": "40a3e9dfbdcfbf59e59e7b2ca6089160c8532892c8aa777aa5665b4beae68084"
+      "manifest_sha256": "9e1c96785230e521b945172d2a1a69f6c4036eed89e1a8062ab79241362313e0"
     },
     {
       "capability_id": "check-submission-package-verifier",
@@ -195,7 +195,7 @@
     {
       "capability_id": "design-review-response-workboard-planning",
       "source_path": "design-review-response-workboard-planning",
-      "manifest_sha256": "8672d5e5d4a66785162023aa9fd3e744e5f825fd6b528e191ab62c69a29fd5eb"
+      "manifest_sha256": "c8c7ca950f43814e3a50e53515902da56b6bbdffc4f2e8500ef7cfcfe8875f3c"
     },
     {
       "capability_id": "design-writing-intake",
@@ -285,7 +285,7 @@
     {
       "capability_id": "generation-review-response-round",
       "source_path": "generation-review-response-round",
-      "manifest_sha256": "67bb72e5c06bf6df9f13e5127ec034b016a9c71394f82da17f20fcc0a19b7345"
+      "manifest_sha256": "87b6ba11ded8875c669d040fa814eeab0ce414b6cdbc32f93a8a18aecc81bfc6"
     },
     {
       "capability_id": "judgment-devils-advocate-stress-test",
@@ -355,7 +355,7 @@
     {
       "capability_id": "transform-paper-humanization-revision",
       "source_path": "transform-paper-humanization-revision",
-      "manifest_sha256": "0aaa07f0b99da8cdd18af5766320bedf9d206f5cf27286520ac5f0b80e79a05c"
+      "manifest_sha256": "2d1f1a5392488c47b437866233325a59c17d6f5e499195b63de0a7ef9bf44c1a"
     },
     {
       "capability_id": "transform-patent-docket-revision",
@@ -370,7 +370,7 @@
     {
       "capability_id": "transform-review-response-comment-atomization",
       "source_path": "transform-review-response-comment-atomization",
-      "manifest_sha256": "bf5b9b2620b6a14cc3dd3fa38e2beaec43e87688f0bf2e395af3630204d80f59"
+      "manifest_sha256": "7cf392f9e256380015a378912888eefd6b2566943124412f9680509936d9edb3"
     },
     {
       "capability_id": "transform-revision-patching",

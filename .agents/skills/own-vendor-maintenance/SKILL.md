@@ -86,14 +86,14 @@ pnpm own-vendor-maintenance:check
 2. 确定分析范围：完整 `upstream_root` 文件清单、extension 分布、与已有 extraction artifact 的映射。
 3. 更新 `audits/own-vendors/catalog.json`：
    - `vendor_id`、`release_label`、`anchor_id`、`source_meta`、`upstream_root`、`extraction_index`、`author_script`、`capability_ids`；可选 `delivery_assets`。
-4. 将分析写入 `01-analysis.md`。
+4. 核对 `01-analysis.md` 的机器清单，将影响分析与判断写入 `05-semantic-review.md`。
 
 ## 阶段二：吸纳
 
 1. 只改受影响的 extraction artifact；未受影响 artifact 一个字节都不能改。
 2. 每个 artifact 保留 verbatim body，并更新来源对照、变更台账与说明。
 3. 运行 extraction 回归测试，确认 `extraction-index.json` 全部 pass。
-4. 将结果写入 `02-ingestion.md`。
+4. 核对 `02-ingestion.md` 的提取清单，在 `05-semantic-review.md` 记录变更及验证结果。
 
 ## 阶段三：转换
 
@@ -110,7 +110,7 @@ pnpm own-vendor-maintenance:check
    - `pnpm capability:parity`。
    - `pnpm check`、`pnpm lint`。
    - 全量测试：`UV_CACHE_DIR=/tmp/researchspec-uv-cache pnpm test`。
-4. 将结果写入 `03-conversion.md`。
+4. 核对 `03-conversion.md` 的能力包和交付资产，在 `05-semantic-review.md` 记录实际测试结果。
 
 ## 阶段四：审阅
 
@@ -127,12 +127,12 @@ pnpm own-vendor-maintenance:check
    - 若 vendor 声明 `delivery_assets`，逐项记录 derivation 与 runtime 权威边界；该判定独立于 capability parity 结论。
    - 将结果写入 `audits/own-vendors/<vendor>/<anchor>/05-semantic-review.md`，必须以 `## 结论` 给出 `declared-fit / declared-fit-with-notes / not-fit`。
    - `05-semantic-review.md` 含 `[NOT-COMPLETED]` 时，`baseline` 必须拒绝生成 manifest。
-4. 将机器结果写入 `04-review.md`；语义结论单独写入 `05-semantic-review.md`。
+4. 核对 `04-review.md` 的机器结果；语义结论单独写入 `05-semantic-review.md`。
 
 ## 阶段五：审计固化
 
-1. 运行 `node scripts/own-vendor-maintenance.mjs records <vendor> <anchor>`，自动生成/刷新 `01–04`；已存在的 `05-semantic-review.md` 不会被覆盖。
-2. 运行 `node scripts/own-vendor-maintenance.mjs baseline <vendor> <anchor>`，生成 `manifest.json`，固化上游树、extraction index、registry subset、packages tree、delivery assets（若声明）、parity slice、维护 Skill、catalog 与五份记录 SHA-256。
+1. 运行 `node scripts/own-vendor-maintenance.mjs records <vendor> <anchor>`，从全局报告提取本 vendor 的条目和共享阈值，刷新 `parity-packages.json` 与 `01–04`；已存在的 `05-semantic-review.md` 不会被覆盖。
+2. 运行 `node scripts/own-vendor-maintenance.mjs baseline <vendor> <anchor>`，先校验语义结论，再生成 `manifest.json`，沿用本锚点的创建时间，固化上游树、extraction index、registry subset、packages tree、delivery assets（若声明）、parity slice、维护 Skill、catalog 共享元数据和当前条目、五份记录 SHA-256。
 3. 运行 `node scripts/own-vendor-maintenance.mjs check <vendor> <anchor>`，必须 `OK`。
 4. 若为增量更新，运行 `diff <vendor> <old-anchor> <new-anchor>` 并归档到新锚点记录。
 5. 提交时保持审计目录与生成物同步；审计记录必须可独立验证，不依赖聊天历史。
@@ -155,5 +155,5 @@ pnpm own-vendor-maintenance:check
 - 先 `diff` 后改文件；未变化的 extraction artifact 不得重写。
 - capability 重命名或删除属于破坏性变更，必须同步 tests、docs、审阅工件、OpenSpec change 和引用该 capability 的 graph profiles。
 - 上游脚本/示例文件只做审计或参考；打包后也不由 ResearchSpec 执行。
-- catalog 或本 Skill 的变化影响所有当前 own-vendor 锚点的共享维护身份；先核对其他 vendor 的生产身份不变，再刷新其维护记录与 baseline。
+- 单个 catalog 条目或 parity 包变化时，只刷新所属 vendor 的锚点。catalog 共享元数据、共享阈值或本 Skill 变化时，核对各 vendor 生产身份后刷新受影响锚点。
 - own-vendor 包同时属于 ARSU 聚合锚点；更新后按 `arsu-maintenance` 刷新当前聚合审阅工件、语义复核、records、baseline 和 check。保留 ARS 上游、提取件、能力包和 graph 的未变字节。

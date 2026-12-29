@@ -1,21 +1,15 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { z } from "zod";
 
 import { CAPABILITY_ROOT, PACKAGE_ROOT, capabilityResourcePath } from "../capabilities/registry.js";
 import { REVIEW_DISCUSSION, REVIEW_MANUSCRIPT, REVIEW_OFFER, REVIEW_SCOPE } from "../manuscript-guidance.js";
 import type { ReviewWorkspaceAdapter } from "./contracts.js";
-import { RevisionMasterStageSchema } from "./revision-master.js";
+import { HUMANIZER_CAPABILITIES, REVISION_MASTER_STAGES, type RevisionMasterReviewStage } from "./templates.js";
 
 const ADAPTERS = new Map<string, ReviewWorkspaceAdapter>([
   ["paper-humanizer", "paper-humanizer"],
   ["review-response", "review-response"],
-]);
-
-const HUMANIZER_CAPABILITIES = new Set([
-  "check-paper-humanization-review",
-  "transform-paper-humanization-revision",
 ]);
 
 const ANNOTATION_INTAKE_CAPABILITIES = new Set([
@@ -23,14 +17,6 @@ const ANNOTATION_INTAKE_CAPABILITIES = new Set([
   "generation-manuscript-drafting",
   "transform-revision-roadmap-parsing",
   "transform-revision-patching",
-]);
-
-type RevisionMasterReviewStage = z.infer<typeof RevisionMasterStageSchema>;
-
-const REVISION_MASTER_STAGES = new Map<string, readonly RevisionMasterReviewStage[]>([
-  ["transform-review-response-comment-atomization", ["coverage"]],
-  ["design-review-response-workboard-planning", ["board"]],
-  ["generation-review-response-round", ["strategy", "round"]],
 ]);
 
 export function revisionMasterResources(stage: RevisionMasterReviewStage) {

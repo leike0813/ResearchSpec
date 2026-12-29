@@ -1,4 +1,12 @@
 {
+  "schema_version": "1",
+  "thresholds": {
+    "section_coverage": 0.7,
+    "rule_coverage": 0.6,
+    "output_format": true,
+    "knowledge_coverage": 1,
+    "knowledge_refs_referenced": 1
+  },
   "summary": {
     "package_count": 1,
     "operational_count": 1,

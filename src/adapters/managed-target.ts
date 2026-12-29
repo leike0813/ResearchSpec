@@ -7,9 +7,16 @@ import { assertPathWithinRoot } from "../core/workspace/path-boundary.js";
 import { ZOTERO_CACHE_PATH } from "../literature-adapters/assets.js";
 import { getLiteratureAdapter } from "../literature-adapters/catalog.js";
 import { COMMAND_WRAPPER_CONTENTS, LEGACY_COMMAND_IDS } from "./command-renderer.js";
-import { renderAgentProfileFiles } from "./agent-profiles.js";
-import { getTool, sharedSkillTarget, toolSkillsRoot } from "./tools.js";
+import { AGENT_PROFILE_ROLE_IDS } from "./agent-profiles.js";
+import { getTool, toolSkillsRoot } from "./tools.js";
+import { SHARED_SKILL_ROOT, type SkillDestination } from "./skill-delivery.js";
 import type { ManagedInstallation, ManagedInstallationSource } from "./installations.js";
+
+export const SHARED_SKILL_OWNER = "agents";
+
+export function skillManifestOwner(root: SkillDestination): string {
+  return root.kind === "shared" ? SHARED_SKILL_OWNER : root.hostId;
+}
 
 /** The absolute target and the trusted root used for all later filesystem work. */
 export interface ManagedTarget {
@@ -118,28 +125,36 @@ function resolveAgentTarget(
     }
     if (!tool.command) fail(`tool ${tool.id} does not define command destinations`);
     if (tool.command.scope !== scope) fail(`command scope does not match tool ${tool.id}`);
-    const expected = path.resolve(tool.command.path(source.command_id, projectRoot));
+    const legacy = tool.command.legacyPath?.(source.command_id, projectRoot);
+    const expected = legacy && path.resolve(projectRoot, targetPath) === path.resolve(legacy)
+      ? legacy : tool.command.path(source.command_id, projectRoot);
     return resolveExactTarget(projectRoot, scope, targetPath, expected, boundaryForScope(projectRoot, scope));
   }
 
   if (source.kind === "shared-skill-target") {
-    const expectedTarget = sharedSkillTarget(tool.id);
-    if (expectedTarget !== source.target_id) fail(`marker source does not match tool ${tool.id}`);
+    // v1 Codex markers remain valid inputs for in-place ownership transfer.
+    if (root.manifestRoot !== SHARED_SKILL_ROOT || tool.id !== source.target_id) fail(`marker source does not match tool ${tool.id}`);
     const expected = path.join(root.root, ".researchspec-target");
     return resolveExactTarget(projectRoot, scope, targetPath, expected, boundaryForScope(projectRoot, scope));
   }
 
   if (source.kind === "custom-agent") {
     if (scope !== "project") fail("custom-agent files are project-scoped");
-    const expected = renderAgentProfileFiles(tool.id, projectRoot).find(
-      (file) => file.roleId === source.role_id && file.component === source.component,
-    );
-    if (!expected) fail(`custom-agent destination is not defined for tool ${tool.id}`);
-    return resolveExactTarget(projectRoot, scope, targetPath, expected.target, projectRoot);
+    const profile = tool.agentProfile ?? tool.retiredAgentProfile;
+    if (!profile || !AGENT_PROFILE_ROLE_IDS.includes(source.role_id)) fail(`custom-agent destination is not defined for tool ${tool.id}`);
+    const expected = source.component === "definition"
+      ? path.join(projectRoot, profile.dir, source.role_id + profile.suffix)
+      : source.component === "prompt" && profile.promptRef && path.join(projectRoot, profile.promptRef.dir, source.role_id + ".md");
+    if (!expected) fail(`custom-agent component is not defined for tool ${tool.id}`);
+    return resolveExactTarget(projectRoot, scope, targetPath, expected, projectRoot);
   }
 
   const namespaceId = agentNamespaceId(source);
   assertSafeComponent(namespaceId, "source namespace");
+  if (root.manifestRoot === SHARED_SKILL_ROOT && tool.id !== SHARED_SKILL_OWNER && tool.id !== "codex") {
+    if (!tool.retiredSkillRoot) fail("only the shared owner or a legacy Codex record may claim a shared Skill");
+    return resolveNamespaceTarget(projectRoot, scope, targetPath, path.join(projectRoot, tool.retiredSkillRoot, namespaceId), projectRoot);
+  }
   const namespaceRoot = path.join(root.root, namespaceId);
   return resolveNamespaceTarget(projectRoot, scope, targetPath, namespaceRoot, boundaryForScope(projectRoot, scope));
 }

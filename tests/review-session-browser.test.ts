@@ -16,6 +16,8 @@ import { shareReviewEditions, publishReviewSnapshot, revokeReviewSession, review
 import { revisionMasterFixture } from "./helpers/revision-master.js";
 
 const exec = promisify(execFile);
+// Disposable profiles must not wait for a desktop keyring to unlock.
+const chromeFlags = ["--headless", "--disable-gpu", "--no-sandbox", "--no-first-run", "--password-store=basic"];
 async function chromeBinary(): Promise<string | undefined> {
   const candidates = ["google-chrome", "chromium", "chromium-browser"];
   if (process.platform === "win32") {
@@ -165,7 +167,7 @@ for (const revisionMaster of [false, true]) {
     await writeFile(assetPath, source.replace("<body>", () => `<body>${storageBlocked}`).replace("</body>", () => probe + "</body>"));
     const session = await startReviewSession({ projectRoot: root, workspacePath, assetPath, scope: "local" });
     t.after(() => session.close());
-    const { stdout } = await exec(chrome, ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "chrome-profile"), "--virtual-time-budget=12000", "--dump-dom", session.url], { maxBuffer: 16 * 1024 * 1024, timeout: 35_000 });
+    const { stdout } = await exec(chrome, [...chromeFlags, "--user-data-dir=" + path.join(root, "chrome-profile"), "--virtual-time-budget=12000", "--dump-dom", session.url], { maxBuffer: 16 * 1024 * 1024, timeout: 35_000 });
     assert.ok(stdout.includes("<title>REVIEW-BROWSER-PASS</title>"), stdout.match(/<title>[^<]*<\/title>/)?.[0]);
     const result: unknown = JSON.parse(await readFile(session.resultPath, "utf8"));
     if (revisionMaster) assert.equal(validateRevisionMasterResult(result, workspace).feedback.annotations.length, 1);
@@ -332,7 +334,7 @@ void test("malicious HTML/XSS manuscript payloads render inert as plain text", a
   await writeFile(file, source.replace("</body>", () => probe + "</body>"));
   const { stdout } = await exec(
     chrome,
-    ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"), "--virtual-time-budget=4000", "--dump-dom", pathToFileURL(file).href],
+    [...chromeFlags, "--user-data-dir=" + path.join(root, "profile"), "--virtual-time-budget=4000", "--dump-dom", pathToFileURL(file).href],
     { maxBuffer: 8 * 1024 * 1024, timeout: 20_000 },
   );
   assert.equal(stdout.match(/<title>([^<]*)<\/title>/)?.[1], "XSS-SAFE");
@@ -493,7 +495,7 @@ void test("selections spanning inline formulas annotate, highlight, adjust, and 
   for (const expected of ["INLINE-MATH-PASS", "INLINE-MATH-RESTORED"]) {
     const { stdout }: { stdout: string } = await exec(
       chrome,
-      ["--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + path.join(root, "profile"), "--virtual-time-budget=12000", "--dump-dom", session.url],
+      [...chromeFlags, "--user-data-dir=" + path.join(root, "profile"), "--virtual-time-budget=12000", "--dump-dom", session.url],
       { maxBuffer: 16 * 1024 * 1024, timeout: 35_000 },
     );
     assert.equal(stdout.match(/<title>([^<]*)<\/title>/)?.[1], expected);
@@ -718,7 +720,7 @@ for (const width of [1280, 390]) {
 async function openPage(t: TestContext, chrome: string, root: string, width: number, url: string) {
   const profile = path.join(root, "profile");
   await rm(path.join(profile, "DevToolsActivePort"), { force: true });
-  const browser = spawn(chrome, ["--headless", "--no-sandbox", "--disable-gpu", "--no-first-run",
+  const browser = spawn(chrome, [...chromeFlags,
     "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"], { stdio: "ignore" });
   browser.unref();
   const refs: { socket?: WebSocket; closed?: boolean } = {};
@@ -763,7 +765,7 @@ async function openPage(t: TestContext, chrome: string, root: string, width: num
       ws.send(JSON.stringify({ id: ++id, method, params }));
     });
   }
-  const evaluate = (expression: string) => send("Runtime.evaluate", { expression, returnByValue: true });
+  const evaluate = (expression: string) => send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
   const until = async (expression: string) => {
     for (let i = 0; i < 160; i++) {
       if (await evaluate(expression)) return;
@@ -1043,22 +1045,15 @@ void test("draft continuity protects two independent browser profiles and recove
   };
   const a = await device(1360);
   await a.until("phase()==='saved'");
-  await a.evaluate(`{
-    window.phaseLog = [phase()];
-    new MutationObserver(() => phaseLog.push(phase())).observe(el('#draft-sync'), { attributes: true, attributeFilter: ['data-phase'] });
+  const draft = `window.researchspecReviewSession.draft(${JSON.stringify({ workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id })})`;
+  await a.evaluate(`document.fonts.ready.then(() => new Promise(requestAnimationFrame)).then(() => {
     const sc = el('#paper-scroll');
     const box = sc.getBoundingClientRect();
     const rect = passage.getBoundingClientRect();
     sc.scrollTop += rect.top + rect.height * 0.5 - (box.top + sc.clientHeight * 0.23);
-  }`);
+  })`);
   await a.until("visible()");
-  await a.until("phaseLog.includes('saving') && phase()==='saved'");
-  const savedPosition = await a.send("Runtime.evaluate", {
-    expression: `window.researchspecReviewSession.draft(${JSON.stringify({ workspace_id: workspace.workspace_id, snapshot_id: workspace.snapshot_id })}).then(d => d.draft?.position ?? null)`,
-    awaitPromise: true,
-    returnByValue: true,
-  });
-  assert.equal((savedPosition as { block?: string } | null)?.block, "p-18", "saved reading position " + JSON.stringify(savedPosition));
+  await a.until(`${draft}.then(d => d.draft?.position?.block === 'p-18')`);
   await a.evaluate("passage.querySelector('.whole').click()");
   await a.until("!!el('#body')");
   const edit = async (page: typeof a, text: string) => {
@@ -1068,7 +1063,7 @@ void test("draft continuity protects two independent browser profiles and recove
     await delay(450);
   };
   await edit(a, "尚未提交的意见");
-  await a.until("phase()==='saved'");
+  await a.until(`${draft}.then(d => d.draft?.editor?.body === '尚未提交的意见' && d.draft.position?.block === 'p-18')`);
   const b = await device(980);
   await b.until("!!el('#draft-load')");
   await b.evaluate("el('#paper').style.setProperty('--font-manuscript','monospace');el('#draft-load').click()");

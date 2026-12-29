@@ -50,10 +50,6 @@ knowledge_refs:
     path: knowledge/document-yaml-contract.md
     content_hash: e6b507016ef2f382edd3a810a56a8fbaa4678a9642c1664f466484926a6b917b
     license: MIT
-  - knowledge_id: review-workspace-index.html
-    path: review-workspace/index.html
-    content_hash: 645d678c670d992c8f639fdf12ef6d885b2aac3a8de87990e1e13146a2d594a5
-    license: MIT
 gate_policy: none
 provenance:
   origin: vendor-derived

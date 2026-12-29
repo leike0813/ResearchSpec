@@ -6,7 +6,7 @@ ResearchSpec separates **human/Agent collaboration** from **deterministic workfl
 
 ## Typical flows
 
-1. **Initialize a project**: `researchspec init . --tools <id>` prepares `researchspec/` and projects `researchspec-navigate` into your AI agent(s) without starting research.
+1. **Initialize a project**: `researchspec init .` prepares `researchspec/` and shares Navigate in `.agents/skills/`. Select native integrations with `--tools <ids>`.
 2. **Recover context** with `researchspec status --json`, the available `RESEARCH.md` and relevant materials. Resume a related unfinished run through its exact instructions.
 3. **Ordinary work** uses `list procedures --query "<original request>"` -> `show procedure:<id>` -> `instructions procedure:<id>`. Keep outputs outside `researchspec/` even across sessions.
 4. **Complete workflows or formal controls** use `instructions profile:<id> --json`. Offer a matching entry and wait for confirmation before starting a root run. Follow `status --json` -> `instructions <selector> --json` -> `start` / `decide` / `advance` -> `status --json`.
@@ -73,7 +73,7 @@ Initialize or reconfigure a ResearchSpec workspace
 
 | Command option | Required | Purpose |
 | --- | --- | --- |
-| `--tools <ids>` | no | replace with all, none, or comma-separated tool IDs |
+| `--tools <ids>` | no | fresh default agents (.agents/skills), or replace with all, none, or host IDs for native integration |
 | `--delivery <mode>` | no | skills, commands, or both |
 | `--literature-adapters <ids>` | no | replace with all, none, or comma-separated literature Adapter IDs |
 | `--procedure-search <mode>` | no | offline or hybrid; explicit hybrid prepares optional local search resources |
@@ -112,7 +112,7 @@ Refresh selected generated agent files
 
 | Command option | Required | Purpose |
 | --- | --- | --- |
-| `--tools <ids>` | no | refresh/add a tool subset |
+| `--tools <ids>` | no | add host IDs and refresh selected tools, or clear with none |
 | `--delivery <mode>` | no | skills, commands, or both |
 | `--literature-adapters <ids>` | no | replace selected literature Adapters |
 | `--procedure-search <mode>` | no | offline or hybrid; explicit hybrid prepares or refreshes optional local search resources |
@@ -329,7 +329,7 @@ researchspec check procedure:academic-paper --input materials.yaml --json
 
 List procedures, supported tools, profiles, runs, nodes, changes, or diagnostics
 
-- When to use: Run to discover matching capabilities by natural-language query (works even outside a workspace), list the 36 supported AI tools, or browse runs.
+- When to use: Run to discover matching capabilities by natural-language query (works even outside a workspace), list the available Agent integration targets, or browse runs.
 - Workspace: `optional`
 - Static effect: `read`
 - Related commands: `show`, `status`
@@ -568,7 +568,7 @@ Record a human decision or mark an accepted project change as applied
 | `--decision <choice>` | no | accept, reject, defer, or supersede |
 | `--mark-applied` | no | record verified application of an accepted change, preserving its decision |
 | `--actor-name <name>` | no | human actor name |
-| `--reason <text>` | no | decision rationale |
+| `--reason <text>` | no | decision rationale (required with --verdict) |
 | `--verdict <verdict>` | no | Gate verdict: pass, pass_with_conditions, or fail |
 | `--choice <choice>` | no | confirmed local Decision choice |
 | `--override` | no | approve an override of the current failed Gate |
@@ -582,7 +582,7 @@ Choose one decision or application action for the selector.
 | --- | --- | --- | --- |
 | `change:<id>` | `--decision + --actor-name + --reason` | no | Project change outcome: accept, reject, defer, or supersede. |
 | `change:<id>` | `--mark-applied` | no | Attest that the accepted scope matches the current specs after verifying references and delta results. |
-| `gate:<run>/<gate>` | `--verdict + --actor-name + optional --reason` | no | Append pass, pass_with_conditions, or fail. |
+| `gate:<run>/<gate>` | `--verdict + --actor-name + --reason` | no | Record pass, pass_with_conditions, or fail with a reason. |
 | `gate:<run>/<gate>` | `--override + --actor-name + --reason` | no | Approve the current failed Gate override. |
 | `decision:<run>/<decision>` | `--choice + --actor-name + optional --reason` | no | Record the confirmed branch choice. |
 
@@ -594,7 +594,7 @@ Constraints:
 Examples:
 
 ```bash
-researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"
+researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice" --reason "Evidence meets the review criteria"
 researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"
 researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"
 researchspec decide change:refine-scope --mark-applied

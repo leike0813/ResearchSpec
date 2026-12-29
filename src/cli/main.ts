@@ -177,7 +177,7 @@ function createProgram(): Command {
     .addHelpText("after", [
       "",
       "Quick start:",
-      "  1. researchspec init . --tools codex        # Initialize workspace and project researchspec-navigate",
+      "  1. researchspec init .                      # Share researchspec-navigate in .agents/skills",
       "  2. Open your AI agent and describe your research goal in plain language.",
       "  3. researchspec check all --strict          # Verify workspace health at any time",
       "",

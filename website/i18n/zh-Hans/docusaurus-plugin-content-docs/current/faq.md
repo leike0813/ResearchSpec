@@ -12,7 +12,7 @@ description: 关于安装、AI Agent 支持、工作流模式、插件与许可�
 
 ### 支持哪些 AI Agent 工具？
 
-目前共支持 **36 个宿主目标**（包括 `codex`、`claude`、`cursor`、`antigravity`、`gemini`、`github-copilot`、`opencode`、`cline`、`kilocode`、`kimi`、`trae`、`qoder`、`qwen`、`devin`/`windsurf` 等）。运行 `researchspec list tools` 可查看完整清单及各宿主的入口发现机制。
+目前共支持 **39 个交付目标**（包括 `codex`、`claude`、`cursor`、`antigravity`、`gemini`、`github-copilot`、`opencode`、`cline`、`kilocode`、`kimi`、`trae`、`qoder`、`qwen`、`devin`/`windsurf` 等）。运行 `researchspec list tools` 可查看完整清单及各宿主的入口发现机制。
 
 ### ResearchSpec 会自己调用大模型 API 或额外扣费吗？
 

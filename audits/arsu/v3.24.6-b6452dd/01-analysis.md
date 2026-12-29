@@ -1,8 +1,7 @@
 # ARSU Anchor Analysis — v3.24.6-b6452dd
 
-- generated: 2026-12-28T15:54:13.261Z
 - upstream: https://github.com/Imbad0202/academic-research-skills @ v3.24.6 (b6452dd7294ca0c34eded07bc8e5fac723528359)
-- maintenance skill SHA-256: `c256297cba434c2100955decdb25834fffa574b18fbd0989deb4db5f3200e286`
+- maintenance skill SHA-256: `5486eb09dc7cc52025dafec5ae20fb6eac3da9af9e539bfecce2c295d35c425e`
 
 ## Upstream Inventory
 
@@ -134,10 +133,3 @@ Detailed per-mode upstream instruction lists and converted graph nodes are embed
 `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-capability-review.html`; the matching audit is
 `audits/arsu/v3.24.6-b6452dd/artifacts/arsu-mode-graph-match-assessment.html`. This record freezes their hashes in the
 manifest so any regeneration is auditable.
-
-## Decisions
-
-- [x] 以 `v3.24.6 @ b6452dd7294ca0c34eded07bc8e5fac723528359` 作为当前锚点。
-- [x] extraction index 固定为 131 artifacts。
-- [x] capability package 命名采用 kebab-case，并由 manifest/registry schema 强制。
-- [x] 上游 phase/orchestration 文本只进入审计与分析，不进入 capability SKILL 节点内指令。

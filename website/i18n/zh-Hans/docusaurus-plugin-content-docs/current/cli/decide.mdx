@@ -22,7 +22,7 @@ description: "记录人类决定，或将已接受且经核实的变更标记为
 | `--decision <choice>` | 否 | accept、reject、defer 或 supersede |
 | `--mark-applied` | 否 | 标记已落实的变更，保留原决定及其依据 |
 | `--actor-name <name>` | 否 | 人类操作者姓名 |
-| `--reason <text>` | 否 | 决策理由 |
+| `--reason <text>` | 否 | 决策理由（使用 `--verdict` 时必填） |
 | `--verdict <verdict>` | 否 | Gate 裁决：pass、pass_with_conditions 或 fail |
 | `--choice <choice>` | 否 | 已确认的本地 Decision 选项 |
 | `--override` | 否 | 批准覆盖当前失败的 Gate |
@@ -36,7 +36,7 @@ description: "记录人类决定，或将已接受且经核实的变更标记为
 | --- | --- | --- | --- |
 | `change:<id>` | `--decision + --actor-name + --reason` | 否 | 记录 accept、reject、defer 或 supersede。 |
 | `change:<id>` | `--mark-applied` | 否 | 确认所有目标与已批准内容一致，已核对引用和可选 delta 的实际结果。 |
-| `gate:<run>/<gate>` | `--verdict + --actor-name + optional --reason` | 否 | 追加 pass、pass_with_conditions 或 fail。 |
+| `gate:<run>/<gate>` | `--verdict + --actor-name + --reason` | 否 | 记录 pass、pass_with_conditions 或 fail 及裁决理由。 |
 | `gate:<run>/<gate>` | `--override + --actor-name + --reason` | 否 | 批准覆盖当前失败的 Gate。 |
 | `decision:<run>/<decision>` | `--choice + --actor-name + optional --reason` | 否 | 记录已确认的分支选择。 |
 
@@ -49,7 +49,7 @@ description: "记录人类决定，或将已接受且经核实的变更标记为
 ### 示例
 
 ```bash
-researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice"
+researchspec decide gate:run-01/review-gate --verdict pass --actor-name "Alice" --reason "证据符合评审标准"
 researchspec decide decision:run-01/layout --choice option-a --actor-name "Alice"
 researchspec decide change:refine-scope --decision accept --actor-name "Alice" --reason "Approved updated scope"
 researchspec decide change:refine-scope --mark-applied

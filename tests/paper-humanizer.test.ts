@@ -61,9 +61,6 @@ void test("paper-humanizer capability packages are authored and registered", asy
     assert.ok(registered.manifest.provenance.extraction_artifact_ids?.some((id) => id.startsWith("PH-")));
     assert.match(await readFile(path.join(registered.packageRoot, "SKILL.md"), "utf8"), /## Completion/);
     assert.equal((await readdir(path.join(registered.packageRoot, "knowledge"))).length > 0, true);
-    if (["check-paper-humanization-review", "transform-paper-humanization-revision"].includes(capabilityId)) {
-      assert.match(await readFile(path.join(registered.packageRoot, "review-workspace/index.html"), "utf8"), /review-workspace-result\.v2/);
-    }
   }
 });
 
@@ -77,6 +74,7 @@ void test("paper-humanizer graph profile resolves against the bundled registry",
   assert.deepEqual(graph.gates.map((gate) => gate.gate_id), ["paper-humanizer-plan", "paper-humanizer-exit"]);
   assert.deepEqual(graph.revision_round_template, {
     revision_node_id: "revision",
+    review_execution_node_id: "verification",
     review_node_id: "acceptance",
     continue_option_id: "revise",
     exit_option_id: "accept",

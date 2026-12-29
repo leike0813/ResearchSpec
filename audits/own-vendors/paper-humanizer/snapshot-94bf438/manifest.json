@@ -2,7 +2,7 @@
   "schema_version": "1",
   "vendor_id": "paper-humanizer",
   "anchor_id": "snapshot-94bf438",
-  "created_at": "2026-12-28T15:54:02.473Z",
+  "created_at": "2026-12-29T09:39:12.262Z",
   "upstream": {
     "source_meta": "vendor/paper-humanizer/SOURCE.json",
     "upstream_root": "vendor/paper-humanizer/upstream",
@@ -27,8 +27,8 @@
       "generation-humanization-reference",
       "transform-paper-humanization-revision"
     ],
-    "registry_subset_sha256": "44e02ec0f7eeb19f0c340675d968f5723ede8d10c8df45b8128f26d91acc99c6",
-    "packages_tree_sha256": "480cb295cac2d4158bf4e4f8712b91604223876db491f75d962b22f4ed92b08f"
+    "registry_subset_sha256": "c889807745840ddba5c54d836442aafa46d117d9ae4268cc79e9bfde96d34616",
+    "packages_tree_sha256": "57c68a38de5ef3d12bacb96e106426d046c77e3b0ebf5c9a4c7f8314f0a35537"
   },
   "delivery": {
     "assets": [
@@ -49,7 +49,7 @@
   "review": {
     "parity_report_path": "artifacts/generated/capability-parity-report.json",
     "parity_artifact_path": "audits/own-vendors/paper-humanizer/snapshot-94bf438/artifacts/parity-packages.json",
-    "parity_artifact_sha256": "8414a44fc875b38ef17963aabca9166ed209be490b287fb545f12a1ad6374e5d",
+    "parity_artifact_sha256": "ee74d036c3c42fc933d0c7e28b2e92ef093cc001aba3f6f27ef97ae923c1907e",
     "package_count": 4,
     "operational_count": 4,
     "avg_section_coverage": 0.9410714285714286,
@@ -61,8 +61,8 @@
     "flow_retained": []
   },
   "maintenance": {
-    "skill_sha256": "08ff9d88ad989502c4b405729a90189ca66cd1b58bb02d6cef212156d1d211cf",
-    "catalog_sha256": "49f6d0fca588ef65adc54d098ea0073e5d602cda5e56740b41cef26f58bf1a1e",
-    "record_sha256": "42bfbceab0a429ae0dba9bda6df96c3d608890eefc17ee6e7db28c1da391cf1e"
+    "skill_sha256": "ed8a88286a97789225afa90ffb548084ca9fff4356a3dc303bdee16e9a630571",
+    "catalog_subset_sha256": "2c8b5092751696208e8d24a7a9d30e3ed1a792c6876f0e5688371fae3bd6945e",
+    "record_sha256": "aab825343a89d106767bc676ea3dac392781ce436de045c5bd5fb2d7281b55cd"
   }
 }

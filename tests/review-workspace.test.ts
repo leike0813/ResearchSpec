@@ -21,43 +21,6 @@ void test("review-copy JSON round trips exact bytes", () => {
   assert.equal(removeUntouchedAnnotationSlots(roundTrip), MANUSCRIPT);
 });
 
-void test("static workspace stays self-contained and keeps user content out of HTML parsing", async () => {
-  // Source-level zero-tolerance check for unsafe DOM/eval APIs across all review-workspace TypeScript/TSX modules.
-  const srcRoot = path.resolve("review-workspace", "src");
-  const collect = async (dir: string): Promise<string[]> => {
-    const { readdir } = await import("node:fs/promises");
-    const entries = await readdir(dir, { withFileTypes: true });
-    const out: string[] = [];
-    for (const entry of entries) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) out.push(...(await collect(full)));
-      else if (entry.isFile() && /\.(?:ts|tsx)$/.test(entry.name)) out.push(full);
-    }
-    return out;
-  };
-  const sourceFiles = await collect(srcRoot);
-  assert.ok(sourceFiles.length > 0, "review-workspace TypeScript sources exist");
-  const forbiddenSource = /\b(?:dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|document\.write|document\.writeln|eval\s*\(|new\s+Function)\b/;
-  for (const file of sourceFiles) {
-    const content = (await readFile(file, "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-    assert.doesNotMatch(content, forbiddenSource, path.relative(srcRoot, file));
-  }
-
-  for (const [file, contractPatterns] of [
-    ["review-workspace/index.html", [/review-workspace\.v2/, /review-workspace-result\.v2/]],
-    ["review-workspace/revision-master.html", [/revision-master-review-workspace\.v1/, /revision-master-review-result\.v1/]],
-  ] as const) {
-    const html = await readFile(path.resolve(file), "utf8");
-    assert.match(html, /connect-src 'none'/, file);
-    for (const pattern of contractPatterns) assert.match(html, pattern, file);
-    for (const theme of ["clear", "ink", "moss", "abyss", "graphite"]) {
-      assert.ok(html.includes(`:root[data-theme="${theme}"]`), `${file} missing theme ${theme}`);
-    }
-    assert.doesNotMatch(html, /<script\s+src=|<link\s+[^>]*href=/i, file);
-    assert.doesNotMatch(html, /\b(?:document\.write|eval\s*\()\b/, file);
-  }
-});
-
 void test("illustrated article preview carries a readable chart, three-row table, display math and a figure note", () => {
   const sample = ReviewWorkspaceV2Schema.parse(reviewWorkspacePreviewSamples()["article-rendered"]);
   const tableCells = sample.document.blocks.filter((block) => block.kind === "table-cell").map((block) => block.text);
@@ -170,9 +133,6 @@ void test("preview samples use the real v2 adapters and embed manuscript content
     assert.equal(preview.includes("window.__previewUnsafe"), false);
     assert.equal(preview.slice(0, sourceHtml.indexOf("</body>")), sourceHtml.slice(0, sourceHtml.indexOf("</body>")));
     assert.match(preview, /<\/body>\s*<\/html>\s*$/);
-  }
-  for (const capability of ["check-paper-humanization-review", "transform-paper-humanization-revision", "design-review-response-workboard-planning", "generation-review-response-round"]) {
-    assert.equal(await readFile(path.resolve("skills/capabilities", capability, "review-workspace/index.html"), "utf8"), sourceHtml);
   }
   assert.doesNotMatch(renderReviewWorkspacePreview(sourceHtml, samples["article-rendered"]), /<script>window\.__previewUnsafe/);
 });

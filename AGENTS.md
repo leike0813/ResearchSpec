@@ -55,6 +55,11 @@ ResearchSpec should not become:
 - a hand-maintained copy of generated ARSU artifacts when converter rules should
   own the output.
 
+The framework owns both HTML templates under `review-workspace/`. Run
+`pnpm review-workspace:build` to refresh them and `templates.json` together.
+Bundled instructions resolve shared templates through `review_workspace.asset_path`.
+Keep capability knowledge, scripts and workbench tools in their owning packages.
+
 The optional interactive manuscript review workspace serves frozen
 `review-workspace.v2` documents. Both workbenches use the same task-grant and
 receipt-cursor protocol. When the first review session is created the
@@ -370,6 +375,10 @@ The locked direction is:
 - Capability graph profiles own nodes, parallel/join policy, Gates, Decisions,
   revision-round templates, and subgraph bindings. Do not hard-code any research
   graph in core.
+- Match choices to the control owner's round. A selected optional branch must
+  finish, while rejected branches do not hold the run open. A confirmed
+  mid-entry may use explicit handoff inputs for producers outside its slice
+  within manifest policy. Keep in-scope controls and round outputs authoritative.
 - Capability manifests own required input roles and allowed source policies (a
   source or explicit non-empty source list). Graph admission and consumption use
   the shared manifest contract; input bindings choose one allowed source and
@@ -447,8 +456,22 @@ literature Skills when selected (`zotero-library-agent`,
 `zotero-library-curation`, `zotero-bridge-cli`). In `skills` mode, Skill-capable
 tools receive Navigate. In `commands` mode, command-capable tools receive one
 Navigate wrapper while Skill-only tools receive the Navigate Skill fallback. In
-`both` mode they receive both supported entry forms. Codex writes project `.agents/skills` and never generates global
-custom prompts; Kimi writes `.kimi-code/skills` and reads `.kimi` only for migration.
+`both` mode they receive both supported entry forms.
+Fresh init defaults to `agents`. Detection is advisory. Preserve existing
+selections on refresh, including none. Explicit init replaces the selection,
+update adds requested hosts, and `--tools none` clears it. Only selected
+hosts receive native integrations. Whenever any target needs Skills, plan
+one project `.agents/skills` tree and marker owned by `agents`. Render required
+host copies from the same package assets without symlinks. Validate legacy
+Codex ownership before transfer. Codex, Pi, MiniMax Code, Amp and Command Code
+use shared Skills. They require independent detection evidence. Retire old
+Pi copies only through exact manifest ownership. Codex uses no global
+prompts. Kimi also receives `.kimi-code/skills` and reads `.kimi` only for migration.
+Resolve public selections once in `resolveDeliveryTargets`. Navigate and Zotero
+share the ordered directories and consumer mapping. Native integrations receive
+only real hosts. Keep v1 owner translation at the manifest boundary. Use the
+consumer mapping for project entries and reports, since a shared file can serve
+multiple selected tools.
 `windsurf` remains an input alias for `devin`.
 For commands-only delivery on a host without a reviewed project rule, report
 the Navigate command path and optional `both` mode without changing delivery.
@@ -471,8 +494,10 @@ hooks keep their shared resources and report a nonblocking diagnostic.
 Optional ResearchSpec-maintained domains select extension Procedures and graph
 profiles without projecting their raw or extension Skills into the host catalog.
 
-The 24 registered class-A hosts with project-local native custom-agent support
-also receive exactly two managed non-entry profiles: `researchspec-executor`
+Only selected clients with reviewed project-local role permissions
+receive two managed non-entry profiles. Work inline when the host cannot
+enforce worker restrictions. Other clients may load `.agents/agents` regardless
+of selection. The roles are `researchspec-executor`
 for eligible pure-LLM producers and `researchspec-reviewer` for eligible
 pure-LLM checkers or observers. Activation packet schema `"1"` carries the
 advisory recommendation; `mixed`, `script`, outputless reference and
@@ -971,6 +996,9 @@ and `chinese-patent-helper`). `scripts/own-vendor-maintenance.mjs` and
 `artifacts / records / baseline / check / diff` anchors and the Agent semantic
 review gate. A future owned vendor is added through its extraction index,
 authoring sources, package script, and one additive catalog entry.
+Each anchor binds its catalog entry, shared metadata, maintenance Skill and
+its own parity rows with the shared thresholds. Refresh sibling anchors only
+when their inputs change. Keep the original creation time on regeneration.
 Owned bundles may expose domain-delivered standalone Procedures without graph
 profiles; add a profile only where graph composition is needed.
 
@@ -1012,7 +1040,10 @@ the current revision-patch contract; upstream revision authorization and
 role-scoped reviewer criteria are adapted without importing upstream passport,
 model-transport or optional workflow-ledger authority. Audit generators render
 observations; command success and semantic fitness require actual verification
-recorded in `05-semantic-review.md`.
+recorded in `05-semantic-review.md`. ARSU parity covers the ARS extraction
+and owned companion packages with the shared thresholds. Independent vendors
+retain their own anchors. Validate the recorded conclusion before rewriting
+any baseline records.
 The academic-paper preset binds intake configuration to drafting and abstract
 nodes through their optional `writing_configuration` role. Output-language pair
 and abstract cardinality travel as ordinary configuration material; omission
@@ -1312,7 +1343,10 @@ trade-off. Passing implementation checks alone cannot establish improvement.
 
 For npm candidate preparation, hosted checks, publication or repository release
 settings, follow [the release process](docs/maintainer/release-process.md).
-Bind evidence and publication authorization to the verified tarball and commit.
+Keep the six required host checks and Docs build. Run shared static checks,
+browser acceptance, converter audits and package verification once per candidate.
+Only a successful main push CI run supplies a publication artifact. Bind evidence
+and publication authorization to that verified tarball and commit.
 
 A change is acceptable when:
 

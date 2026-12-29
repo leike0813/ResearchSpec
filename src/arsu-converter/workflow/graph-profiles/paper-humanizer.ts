@@ -5,7 +5,7 @@ import type { CapabilityGraphProfile } from "../../../core/contracts/capability-
 export const PAPER_HUMANIZER_GRAPH_PROFILE = {
   schema_version: "2",
   profile_id: "paper-humanizer",
-  profile_version: "0.2.0",
+  profile_version: "0.3.0",
   capability_registry_version: "0.1.0",
   entries: [{ entry_id: "review", kind: "end-to-end", node_id: "review" }],
   nodes: [
@@ -80,8 +80,8 @@ export const PAPER_HUMANIZER_GRAPH_PROFILE = {
       prerequisites: ["revision"],
       required_gate_ids: [],
       required_decision_ids: [],
-      multiplicity: "one",
-      round_role: null,
+      multiplicity: "repeatable",
+      round_role: "review",
     },
     {
       node_id: "acceptance",
@@ -132,6 +132,7 @@ export const PAPER_HUMANIZER_GRAPH_PROFILE = {
   ],
   revision_round_template: {
     revision_node_id: "revision",
+    review_execution_node_id: "verification",
     review_node_id: "acceptance",
     continue_option_id: "revise",
     exit_option_id: "accept",

@@ -500,7 +500,7 @@ void test("a failed formal Gate blocks completion until a recorded human overrid
   }
 });
 
-void test("interpretation-only patent intelligence completes without selecting the chart, map or policy branches", async () => {
+for (const choice of ["interpret-only", "chart-and-map"]) void test(`patent intelligence waits for the selected branches: ${choice}`, async () => {
   const root = await mkdtemp(path.join(tmpdir(), "researchspec-patent-interpret-"));
   try {
     const workspace = await writeBaseWorkspace(root);
@@ -531,8 +531,13 @@ void test("interpretation-only patent intelligence completes without selecting t
     await submitGraphNode({ index, capabilityRegistry: registry, runId: run.run_id, nodeId: "reading", outputs: [{ role: "patent_notes", path: "patent/patent-notes.md" }, { role: "claim_features", path: "patent/claim-features.md" }], submittedAt: TIME });
     index = await reload(workspace);
     assert.deepEqual(frontierFor(index, run.run_id).pending_decisions, [`decision:${run.run_id}/patent-intelligence-branch`]);
-    await recordGraphDecision({ index, runId: run.run_id, decisionId: "patent-intelligence-branch", choice: "interpret-only", decidedBy: "researcher", decidedAt: TIME });
+    await recordGraphDecision({ index, runId: run.run_id, decisionId: "patent-intelligence-branch", choice, decidedBy: "researcher", decidedAt: TIME });
     index = await reload(workspace);
+    if (choice === "chart-and-map") {
+      assert.equal(frontierFor(index, run.run_id).completion_ready, false);
+      assert.deepEqual(frontierFor(index, run.run_id).eligible_node_ids, ["claim-chart", "patent-map"]);
+      return;
+    }
     assert.equal(frontierFor(index, run.run_id).completion_ready, true);
     assert.deepEqual(frontierFor(index, run.run_id).eligible_node_ids, []);
     const record = index.runs.find((item) => item.run?.run_id === run.run_id);

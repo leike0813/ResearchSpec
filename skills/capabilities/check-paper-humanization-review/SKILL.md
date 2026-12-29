@@ -29,12 +29,10 @@ Execute exactly one ResearchSpec capability node.
 - Load knowledge ID `diagnostic-guidance` from `knowledge/diagnostic-guidance.md`.
 - When reviewing or verifying academic prose and consulting supporting examples under the Procedure's preservation and section-context rules, load knowledge ID `academic-diagnostic-guidance` from `knowledge/academic-diagnostic-guidance.md`.
 - Load knowledge ID `document-yaml-contract` from `knowledge/document-yaml-contract.md`.
-- Load knowledge ID `review-workspace-index.html` from `review-workspace/index.html`.
 
 ## Tools
 
 - `scripts/document_pipeline.py` is packaged from extraction artifact `PH-SCRIPT-01`; invoke it only through the declared runner and arguments.
-- `review-workspace/index.html` is an optional local static review surface; it exports advisory working material and never owns workflow state.
 
 ## Procedure
 

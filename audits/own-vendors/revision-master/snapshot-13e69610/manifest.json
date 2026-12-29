@@ -2,7 +2,7 @@
   "schema_version": "1",
   "vendor_id": "revision-master",
   "anchor_id": "snapshot-13e69610",
-  "created_at": "2026-12-28T15:54:02.960Z",
+  "created_at": "2026-12-29T09:39:12.538Z",
   "upstream": {
     "source_meta": "vendor/revision-master/SOURCE.json",
     "upstream_root": "vendor/revision-master/upstream/skills/revision-master",
@@ -28,13 +28,13 @@
       "generation-review-response-round",
       "transform-review-response-comment-atomization"
     ],
-    "registry_subset_sha256": "79ae80264881ded43f11783ff5c6d481a1d9c33fc85c62cbd182bc9a3cb17b54",
-    "packages_tree_sha256": "9f1c15ec7c2c1b839b4f48d70037d8e1edf22e7d9e2c1c78ce0b2ce08f0b29f3"
+    "registry_subset_sha256": "4e31342aee7fed085cb1f97c1996aebae264e7cee8ad1bc26b1a58d9e108d05f",
+    "packages_tree_sha256": "8715b8c4c217db87258c3735e382516a3bb7797f47bbcb257f0dd19baaee5bf1"
   },
   "review": {
     "parity_report_path": "artifacts/generated/capability-parity-report.json",
     "parity_artifact_path": "audits/own-vendors/revision-master/snapshot-13e69610/artifacts/parity-packages.json",
-    "parity_artifact_sha256": "4386c228383c8fa85b94b565789e1e973301cd37f3dd7931320499509e162206",
+    "parity_artifact_sha256": "318b69236ae53a5afec5ce76f9f064a6a53a185f9358bd5d232224d16a5084e0",
     "package_count": 5,
     "operational_count": 5,
     "avg_section_coverage": 0.9766666666666668,
@@ -46,8 +46,8 @@
     "flow_retained": []
   },
   "maintenance": {
-    "skill_sha256": "08ff9d88ad989502c4b405729a90189ca66cd1b58bb02d6cef212156d1d211cf",
-    "catalog_sha256": "49f6d0fca588ef65adc54d098ea0073e5d602cda5e56740b41cef26f58bf1a1e",
-    "record_sha256": "c530c53d54c62c60a8879db3d86b3e353cb92ce8d75b1d29582b6edf40ca619f"
+    "skill_sha256": "ed8a88286a97789225afa90ffb548084ca9fff4356a3dc303bdee16e9a630571",
+    "catalog_subset_sha256": "9fffbf1eec39d5d9341f78e402dd1839f67d50c1f81247218e996d07dd2bd19a",
+    "record_sha256": "af8f4eb70f3c6d2f39c05c32ea32b7134896780a860a84c56b0f96abf90fd458"
   }
 }

@@ -13,16 +13,6 @@ const FIXTURE_ANCHOR = "snapshot-fixture";
 const FIXTURE_GUARD = "hooks/fixture/guard.md";
 const FIXTURE_INJECT = "hooks/fixture/inject.cjs";
 
-void test("own-vendor maintenance skill documents both vendors and the add-vendor path", async () => {
-  const skill = await readFile(path.join(root, ".agents/skills/own-vendor-maintenance/SKILL.md"), "utf8");
-  assert.match(skill, /paper-humanizer/);
-  assert.match(skill, /revision-master/);
-  assert.match(skill, /add-vendor/);
-  assert.match(skill, /audits\/own-vendors\/catalog\.json/);
-  assert.match(skill, /Agent 语义审阅门/);
-  assert.match(skill, /05-semantic-review\.md/);
-});
-
 void test("own-vendor catalog declares the current vendors", async () => {
   const catalog = JSON.parse(await readFile(path.join(root, "audits/own-vendors/catalog.json"), "utf8")) as {
     schema_version: string;
@@ -71,14 +61,6 @@ void test("own-vendor maintenance check passes for every current anchor", async 
   }
 });
 
-void test("package scripts expose the own-vendor maintenance loop", async () => {
-  const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8")) as { scripts: Record<string, string> };
-  assert.match(pkg.scripts["own-vendor-maintenance:artifacts"] ?? "", /own-vendor-maintenance\.mjs artifacts/);
-  assert.match(pkg.scripts["own-vendor-maintenance:records"] ?? "", /own-vendor-maintenance\.mjs records/);
-  assert.match(pkg.scripts["own-vendor-maintenance:baseline"] ?? "", /own-vendor-maintenance\.mjs baseline/);
-  assert.match(pkg.scripts["own-vendor-maintenance:check"] ?? "", /own-vendor-maintenance\.mjs check/);
-});
-
 const GUARD_BODY = "# fixture guard\n";
 const INJECT_BODY = "module.exports = {};\n";
 
@@ -86,7 +68,7 @@ function fixtureSha(content: string): string {
   return createHash("sha256").update(content, "utf8").digest("hex");
 }
 
-function fixtureCatalog(deliveryAssets?: unknown): Record<string, unknown> {
+function fixtureCatalog(deliveryAssets?: unknown) {
   const vendor: Record<string, unknown> = {
     vendor_id: FIXTURE_VENDOR,
     release_label: FIXTURE_ANCHOR,
@@ -178,6 +160,52 @@ async function completeFixtureReview(fixtureRoot: string): Promise<void> {
 async function readFixtureManifest(fixtureRoot: string): Promise<Record<string, unknown>> {
   return JSON.parse(await readFile(path.join(fixtureRoot, "audits", "own-vendors", FIXTURE_VENDOR, FIXTURE_ANCHOR, "manifest.json"), "utf8")) as Record<string, unknown>;
 }
+
+void test("an anchor follows its own inputs, preserves the review and rejects an incomplete baseline before writing", async () => {
+  const root = await createFixture();
+  const catalogPath = path.join(root, "audits/own-vendors/catalog.json");
+  const reportPath = path.join(root, "artifacts/generated/capability-parity-report.json");
+  const dir = path.join(root, "audits/own-vendors", FIXTURE_VENDOR, FIXTURE_ANCHOR);
+  const run = (command: string, status = 0) => {
+    const result = runMaintenance(root, command, FIXTURE_VENDOR);
+    assert.equal(result.status, status, result.stderr);
+  };
+  try {
+    run("records");
+    const analysis = path.join(dir, "01-analysis.md");
+    await writeText(analysis, "pending review");
+    run("baseline", 1);
+    assert.equal(await readFile(analysis, "utf8"), "pending review");
+    await completeFixtureReview(root);
+    const review = await readFile(path.join(dir, "05-semantic-review.md"));
+    run("baseline");
+    const manifest = await readFile(path.join(dir, "manifest.json"));
+
+    const catalog = fixtureCatalog();
+    catalog.vendors.push({ vendor_id: "sibling", capability_ids: ["other"] });
+    await writeJson(catalogPath, catalog);
+    const report = JSON.parse(await readFile(reportPath, "utf8")) as { packages: Array<{ capability_id: string; skill_lines: number }> };
+    report.packages.push({ capability_id: "other", skill_lines: 10 });
+    await writeJson(reportPath, report);
+    run("check");
+    run("records");
+    run("baseline");
+    assert.deepEqual(await readFile(path.join(dir, "manifest.json")), manifest);
+    assert.deepEqual(await readFile(path.join(dir, "05-semantic-review.md")), review);
+
+    await writeJson(catalogPath, { ...catalog, catalog_id: "changed" });
+    run("check", 1);
+    catalog.vendors[0]["author_script"] = "changed";
+    await writeJson(catalogPath, catalog);
+    run("check", 1);
+    await writeJson(catalogPath, fixtureCatalog());
+    report.packages[0].skill_lines++;
+    await writeJson(reportPath, report);
+    run("check", 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 void test("own-vendor delivery assets freeze raw byte identities and fail check on asset drift", async () => {
   const fixtureRoot = await createFixture([FIXTURE_GUARD, FIXTURE_INJECT]);

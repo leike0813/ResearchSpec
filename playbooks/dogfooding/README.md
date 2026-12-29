@@ -216,7 +216,7 @@ run/node 的 terminal status、空 frontier、handoff 和严格 workspace health
 ## 10. 固定自动化 harness
 
 `pnpm dogfood` 是维护者验收工具。每轮固定对工具目录中的全部目标（含共享 `agents`）运行
-`skills`、`commands`、`both` 三种模式的本地初始化投影检查：当前为 36 × 3 = 108 格。
+`skills`、`commands`、`both` 三种模式的本地初始化投影检查：当前为 39 × 3 = 117 格。
 检查 `init` 交付、manifest、Navigate Skill/命令、项目入口、执行与审阅 Agent profile、
 `status`、`check all --strict` 和 Procedure 的 `list/show/instructions` 选择器。每格在独立
 `/tmp` 项目运行，不调用宿主模型或 Orca。此结果只说明静态交付及 ResearchSpec CLI 可发现、
@@ -230,7 +230,7 @@ Orca 注册的本项目工作树、`bwrap`、宿主 CLI 和凭据；OMP 另需 `
 
 `assessor.host`、`assessor.model` 和 `assessor.timeout_sec` 单独配置验收 Agent。它在被测尝试
 结束后以新隔离会话读取封存证据并起草报告；可以与被测宿主同种，但不得复用其会话。`plan`
-会列出所选行为宿主和验收模型、108 次本地初始化、行为尝试数与验收调用数。命令行可用
+会列出所选行为宿主和验收模型、117 次本地初始化、行为尝试数与验收调用数。命令行可用
 `--assessor-host`、`--assessor-model` 覆盖，`--assess-jobs` 控制报告并发（默认 1）。
 
 示例中的 Claude Code 使用本机 `opus` 别名；其宿主设置将该别名映射到 MiniMax-M3。
@@ -274,7 +274,7 @@ pnpm dogfood assess --campaign <campaign-id>
 `assess --session <attempt-id>` 可只补写一个报告；未指定时补写全部待生成或失败的报告。
 模型服务限流时可降低 `--assess-jobs` 并重跑 `assess`，不会重跑被测宿主。
 
-页面首先给出 36 × 3 静态矩阵；每格可查看检查项、manifest 和投影文件。行为区域再给出
+页面首先给出 39 × 3 静态矩阵；每格可查看检查项、manifest 和投影文件。行为区域再给出
 逐次尝试的待审队列和验收报告：原始 prompt、关键行动、交付物、逐项断言、
 四项评分、建议结论与失败模式。每项关键判断链接到具体事件或文件片段；完整原始文件放在
 报告后供回查。验收 Agent 的结论仅供参考，不计入人工通过。填写审阅者并核对报告后，

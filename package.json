@@ -1,6 +1,6 @@
 {
   "name": "researchspec",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Agent-neutral spec-driven framework for ARSU-facing academic writing workflows.",
   "repository": {
     "type": "git",
@@ -47,6 +47,7 @@
     "review-workspace/index.html",
     "review-workspace/paper-font.css",
     "review-workspace/revision-master.html",
+    "review-workspace/templates.json",
     "literature-adapters",
     "!literature-adapters/zotero/bin",
     "semantic-search/runtime/package.json",

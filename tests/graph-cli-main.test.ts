@@ -11,6 +11,51 @@ import { CliError, type CommandContext } from "../src/cli/types.js";
 import { LITERATURE_ADAPTER_CATALOG, resolveLiteratureAdapterPlatform } from "../src/literature-adapters/index.js";
 import { cleanup, parseEnvelope, runCli, tempProject } from "./helpers/cli.js";
 
+void test("paper humanization resumes after approval and verifies each candidate before acceptance", async () => {
+  const root = await tempProject();
+  try {
+    function cli(...args: string[]) {
+      const result = runCli([...args, "--json"], root);
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      return result;
+    }
+    cli("init", root, "--tools", "none");
+    await writeFile(path.join(root, "paper.md"), "Original manuscript");
+    await writeFile(path.join(root, "start.yaml"), stringify({
+      schema_version: "2", confirmed_at: "2026-08-15T12:00:00Z", entry_id: "review", entry_node_id: "review",
+      prerequisites: [], handoff_inputs: [{ role: "manuscript_source", type: "markdown", path: "paper.md", purpose: "Review" }],
+      planned_outputs: [], formal_gates: ["paper-humanizer-plan", "paper-humanizer-exit"], cost: { effort: "medium", interaction: "iterative" },
+    }));
+    const id = parseEnvelope<{ run_id: string }>(cli("start", "paper-humanizer", "--input", "start.yaml", "--confirmed-by", "author")).data?.run_id;
+    assert.ok(id);
+    const advance = async (node: string, ...roles: string[]) => {
+      const outputs = roles.map(role => ({ role, path: node + "-" + role + ".md" }));
+      for (const output of outputs) await writeFile(path.join(root, output.path), output.role);
+      await writeFile(path.join(root, "advance.yaml"), stringify({ outputs }));
+      cli("advance", `node:${id}/${node}`, "--input", "advance.yaml");
+    };
+    const choose = (name: string, choice: string) => cli("decide", `decision:${id}/paper-humanizer-${name}`, "--choice", choice, "--actor-name", "author");
+    const pass = (name: string) => cli("decide", `gate:${id}/paper-humanizer-${name}`, "--verdict", "pass", "--actor-name", "author", "--reason", "Reviewed");
+    await advance("review", "humanization_review_report", "humanization_revision_plan");
+    pass("plan");
+    choose("plan-decision", "approve");
+    const unqualified = runCli(["instructions", `node:${id}/revision`, "--json"], root);
+    const error = (JSON.parse(unqualified.stdout) as { error: { details: { blockers: { code: string; refs: string[] }[] } } }).error;
+    assert.deepEqual(error.details.blockers[0].refs, [`node:${id}/revision@1`]);
+    assert.equal(error.details.blockers[0].code, "node_round_mismatch");
+    for (const round of ["1", "2"]) {
+      cli("instructions", `node:${id}/revision@${round}`);
+      await advance("revision@" + round, "humanized_manuscript", "humanization_candidate_artifact");
+      const premature = runCli(["decide", `decision:${id}/paper-humanizer-acceptance@${round}`, "--choice", "accept", "--actor-name", "author", "--json"], root);
+      assert.equal(parseEnvelope(premature).error?.code, "decision_not_pending");
+      await advance("verification@" + round, "humanization_verification_report");
+      choose("acceptance@" + round, round === "1" ? "revise" : "accept");
+    }
+    pass("exit");
+    assert.equal(parseEnvelope<{ runs: { active: number } }>(cli("status")).data?.runs.active, 0);
+  } finally { await cleanup(root); }
+});
+
 void test("source-compiled CLI initializes and completes a schema 2 graph workspace", async () => {
   const root = await tempProject();
   try {
@@ -140,7 +185,8 @@ void test("graph init prompts for tools and Adapters and preserves omitted machi
     assert.equal(network.mock.callCount(), 2);
     assert.deepEqual(calls.map((call) => call.id), ["agent-tools", "literature-adapters"]);
     const qwen = calls[0]?.choices.find((choice) => choice.value === "qwen");
-    assert.deepEqual({ detected: qwen?.detected, preSelected: qwen?.preSelected }, { detected: true, preSelected: true });
+    assert.deepEqual({ detected: qwen?.detected, preSelected: qwen?.preSelected }, { detected: true, preSelected: false });
+    assert.deepEqual(calls[0]?.choices.filter((choice) => choice.preSelected).map((choice) => choice.value), ["agents"]);
     const zotero = calls[1]?.choices.find((choice) => choice.value === "zotero-library");
     assert.deepEqual({ configured: zotero?.configured, preSelected: zotero?.preSelected }, { configured: false, preSelected: false });
 
@@ -180,13 +226,19 @@ void test("graph init prompts for tools and Adapters and preserves omitted machi
   }
 });
 
-void test("fresh machine init requires an explicit or detected tool selection", async () => {
+void test("machine init defaults to shared discovery and update adds explicit hosts until cleared", async () => {
   const root = await tempProject();
   try {
-    const result = parseEnvelope(runCli(["init", root, "--json"], root, { HOME: path.join(root, "home") }));
-    assert.equal(result.ok, false);
-    assert.equal(result.error?.code, "tools_required");
-    await assert.rejects(access(path.join(root, "researchspec")));
+    const selected = (...args: string[]) => parseEnvelope<{ selected_tools: string[] }>(runCli([...args, "--json"], root)).data?.selected_tools;
+    assert.deepEqual(selected("init", root, "--dry-run"), ["agents"]);
+    await mkdir(path.join(root, ".claude"));
+    assert.deepEqual(selected("init", root), ["agents"]);
+    assert.equal(runCli(["check", "all", "--strict"], root).status, 0);
+    await access(path.join(root, ".agents/skills/researchspec-navigate/SKILL.md"));
+    assert.deepEqual(await readdir(path.join(root, ".claude")), []);
+    assert.deepEqual(selected("update", "--tools", "claude"), ["agents", "claude"]);
+    assert.deepEqual(selected("update", "--tools", "none"), []);
+    assert.deepEqual(selected("init", root), []);
   } finally {
     await cleanup(root);
   }
@@ -391,12 +443,14 @@ void test("graph init projects only Navigate into selected Agent tools", async (
     await access(path.join(root, ".agents", "skills", "researchspec-navigate", "SKILL.md"));
     const executor = path.join(root, ".codex", "agents", "researchspec-executor.toml");
     const reviewer = path.join(root, ".codex", "agents", "researchspec-reviewer.toml");
-    await access(executor);
-    await access(reviewer);
+    await assert.rejects(access(executor), { code: "ENOENT" });
+    await assert.rejects(access(reviewer), { code: "ENOENT" });
     const manifest = JSON.parse(await readFile(path.join(root, "researchspec/tool-installation-manifest.json"), "utf8")) as {
       installations: Array<{ source: { kind?: string } }>;
     };
-    assert.equal(manifest.installations.filter((item) => item.source.kind === "custom-agent").length, 2);
+    assert.equal(manifest.installations.filter((item) => item.source.kind === "custom-agent").length, 0);
+    assert.ok(initialized.diagnostics.some((item) => (item as { code?: string }).code === "agent_profile_withheld"));
+    assert.equal(runCli(["check", "all", "--strict", "--json"], root, { CODEX_HOME: codexHome }).status, 0);
     await assert.rejects(access(path.join(root, ".agents", "skills", "design-research-question-formulation", "SKILL.md")));
     assert.equal(runCli(["update", "--tools", "none", "--json"], root, { CODEX_HOME: codexHome }).status, 0);
     await assert.rejects(access(executor));
@@ -413,8 +467,8 @@ void test("list tools exposes discovery fallbacks and doctor reports entry warni
       runCli(["list", "tools", "--limit", "50", "--json"], root),
     );
     assert.equal(catalog.ok, true);
-    assert.equal(catalog.data?.items.length, 36);
-    assert.equal(catalog.data?.items.filter((item) => item.entry.mechanism === "discovery").length, 30);
+    assert.equal(catalog.data?.items.length, 39);
+    assert.equal(catalog.data?.items.filter((item) => item.entry.mechanism === "discovery").length, 26);
     assert.ok(catalog.data?.items.every((item) => item.entry.runtime_status === "unverified"));
 
     assert.equal(runCli(["init", root, "--tools", "codex", "--json"], root).status, 0);

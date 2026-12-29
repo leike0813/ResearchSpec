@@ -136,6 +136,8 @@ managed-file policy.
 
 - **WHEN** a desired Adapter file differs from its recorded hash and `--force` is absent
 - **THEN** ResearchSpec SHALL preserve the file, retain the prior ownership evidence and report degraded state
+- **AND** a local edit to a managed Skill SHALL warn without blocking a same-release refresh
+- **AND** an incomplete projection SHALL block a release switch before any writes
 
 #### Scenario: Adapter is deselected
 

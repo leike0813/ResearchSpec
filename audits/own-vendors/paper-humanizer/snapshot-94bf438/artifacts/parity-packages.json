@@ -1,4 +1,12 @@
 {
+  "schema_version": "1",
+  "thresholds": {
+    "section_coverage": 0.7,
+    "rule_coverage": 0.6,
+    "output_format": true,
+    "knowledge_coverage": 1,
+    "knowledge_refs_referenced": 1
+  },
   "summary": {
     "package_count": 4,
     "operational_count": 4,
@@ -14,8 +22,8 @@
     {
       "capability_id": "check-paper-humanization-review",
       "maturity": "operational",
-      "skill_lines": 164,
-      "knowledge_refs": 5,
+      "skill_lines": 162,
+      "knowledge_refs": 4,
       "knowledge_artifacts": 3,
       "knowledge_coverage": 1,
       "knowledge_refs_referenced": 1,
@@ -81,8 +89,8 @@
     {
       "capability_id": "transform-paper-humanization-revision",
       "maturity": "operational",
-      "skill_lines": 100,
-      "knowledge_refs": 4,
+      "skill_lines": 98,
+      "knowledge_refs": 3,
       "knowledge_artifacts": 1,
       "knowledge_coverage": 1,
       "knowledge_refs_referenced": 1,

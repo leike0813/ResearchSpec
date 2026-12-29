@@ -14,38 +14,10 @@ audits/arsu/<version>-<short_commit>/
 
 ## manifest.json
 
-由 `node scripts/arsu-maintenance.mjs baseline <anchor>` 生成；`01-04` 记录由 `records` 生成，`05-semantic-review.md` 必须由 Agent 完成，`[NOT-COMPLETED]` 会被 baseline 拒绝。核心字段：
-
-```json
-{
-  "schema_version": "1",
-  "anchor_id": "v3.19.0-828ef3b",
-  "upstream": {
-    "submodule_path": "vendor/ars",
-    "repository_url": "https://github.com/Imbad0202/academic-research-skills",
-    "version": "v3.19.0",
-    "commit": "828ef3b613b0e8b91830da3328a1e33d4eb5ab4c"
-  },
-  "extraction": {
-    "index_sha256": "<sha256>",
-    "artifact_count": 119,
-    "pass": 119
-  },
-  "conversion": {
-    "registry_sha256": "<sha256>",
-    "capability_count": 38,
-    "operational_count": 38,
-    "packages_tree_sha256": "<sha256>"
-  },
-  "review": {
-    "parity_report_sha256": "<sha256>",
-    "section_coverage": 0.9513519147963746,
-    "rule_coverage": 0.9660287081339716,
-    "assessment_html_sha256": "<sha256>",
-    "review_html_sha256": "<sha256>"
-  }
-}
-```
+以当前锚点的 `manifest.json` 为字段示例。核对 `upstream` 的版本和提交、
+`extraction` 的索引与统计、`conversion` 的能力注册表和包树、`review` 的
+覆盖率及 HTML 哈希，以及 `maintenance` 的维护 Skill 与五份记录哈希。
+`created_at` 记录首次固化的时间。
 
 ## 工件生成入口
 
@@ -55,98 +27,18 @@ node scripts/arsu-maintenance.mjs records <anchor>
 node scripts/arsu-maintenance.mjs baseline <anchor>
 ```
 
-## 四阶段记录模板
+## 记录分工
 
-### 01-analysis.md
+`records` 从本次输入生成四份清单。核对清单后将判断和验证证据写入第五份记录。
 
-```markdown
-# ARSU Anchor Analysis
+| 文件 | 核对内容 |
+|---|---|
+| 01-analysis.md | 上游版本、库存、模式和影响映射 |
+| 02-ingestion.md | 提取索引、逐项哈希与验证统计 |
+| 03-conversion.md | 能力包、注册表、包树和图节点 |
+| 04-review.md | 模式评估、维护范围内的覆盖率及三份 HTML 工件的哈希 |
 
-- anchor: <id>
-- upstream: <repo> @ <version> (<commit>)
-- date: <date>
-
-## Scope
-
-- <first anchor or diff range>
-- diff stat summary
-- files changed
-
-## Impact classification
-
-| Upstream change | ResearchSpec surface | Decision |
-|---|---|---|
-| ... | ... | ... |
-
-## Decisions needing confirmation
-
-- [ ] ...
-```
-
-### 02-ingestion.md
-
-```markdown
-# ARSU Anchor Ingestion
-
-- extraction index SHA-256: <sha>
-- artifact count: <n>
-- verification: pass/fail/error counts
-
-## Artifacts
-
-| Artifact ID | Action | Upstream source | Notes |
-|---|---|---|---|
-| ... | unchanged/updated/added | ... | ... |
-```
-
-### 03-conversion.md
-
-```markdown
-# ARSU Anchor Conversion
-
-- capability packages: 38
-- operational: 38
-- packages tree SHA-256: <sha>
-- registry SHA-256: <sha>
-
-## Changes
-
-| Capability / profile | Change | Reason |
-|---|---|---|
-| ... | ... | ... |
-
-## Verification
-
-- [x] pnpm arsu:author idempotent
-- [x] pnpm arsu:check
-- [x] pnpm check / lint
-- [x] full test suite
-```
-
-### 04-review.md
-
-```markdown
-# ARSU Anchor Review
-
-- parity: section <x>, rule <x>, knowledge 1, flow 0
-- assessment: <preserved>/<total> preserved, <flow> flow, <gap> gaps
-- review HTML SHA-256: <sha>
-- assessment HTML SHA-256: <sha>
-
-## Human confirmation
-
-- [ ] ...
-```
-
-## Incremental update record
-
-新锚点 `02-ingestion.md` 必须额外记录：
-
-- old anchor / new anchor
-- unchanged artifacts
-- updated artifacts
-- removed artifacts
-- 新增 artifacts
+`parity_subset_sha256` 绑定报告版本、共享阈值、维护范围内的包和对应汇总。
 
 ### 05-semantic-review.md（Agent 必填）
 
@@ -154,6 +46,12 @@ node scripts/arsu-maintenance.mjs baseline <anchor>
 # ARSU Anchor Semantic Review — <anchor>
 
 ## 审阅范围
+
+列出新旧锚点、涉及的能力和新增、修改、移除的提取件。
+
+## 验证结果
+
+列出执行过的命令、结果、重复生成对比及未验证项。
 
 ## 逐项语义判定
 

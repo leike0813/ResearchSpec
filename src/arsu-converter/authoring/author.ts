@@ -282,9 +282,7 @@ ${manifest.knowledge_refs.map((item) => {
       ?? source.package_assets?.find((asset) => asset.output_path === item.path)?.read_when;
     return condition
       ? `- ${/^before\s/i.test(condition) ? condition[0]?.toUpperCase() + condition.slice(1) : `When ${condition.replace(/^when\s+/i, "")}`}, load knowledge ID \`${item.knowledge_id}\` from \`${item.path}\`.`
-      : (source.package_assets ?? []).some((asset) => asset.recovery_only && asset.output_path === item.path)
-    ? `- For an existing review workspace only, load knowledge ID \`${item.knowledge_id}\` from \`${item.path}\`.`
-    : `- Load knowledge ID \`${item.knowledge_id}\` from \`${item.path}\`.`;
+      : `- Load knowledge ID \`${item.knowledge_id}\` from \`${item.path}\`.`;
   }).join("\n")}
 ${(source.package_assets ?? []).some((item) => !item.recovery_only) ? `\n## Tools\n\n${(source.package_assets ?? []).filter((item) => !item.recovery_only).map((item) => item.read_when
     ? `- Use \`${item.output_path}\` when ${item.read_when.replace(/^when\s+/i, "")}, as directed by the Procedure.`
