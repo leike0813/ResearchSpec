@@ -2,7 +2,7 @@
   "schema_version": "1",
   "status": "approved",
   "reviewer": "Codex, ResearchSpec patent maintenance review",
-  "reviewed_at": "2026-12-23 02:44:17 UTC",
+  "reviewed_at": "2026-12-29 12:31:54 UTC",
   "businesses": [
     {
       "business": "patent-application",
@@ -72,6 +72,10 @@
     {
       "status": "resolved",
       "summary": "Scope distillation references to the selected archive and separate case-specific evidence."
+    },
+    {
+      "status": "resolved",
+      "summary": "Reviewed the fixed ordering, package HTML guidance and Zotero notice against 50287d2a. All eleven business assessments and both composition boundaries remain valid. See the 2026-12-29 review in 05-semantic-review.md."
     }
   ],
   "reviewed_state": {
@@ -236,7 +240,7 @@
       },
       {
         "path": "scripts/prepare-patent-authoring.mjs",
-        "sha256": "f487af3664829f111fef4be7b5a4a06368a7482d32fc3d136b8bf296638789cf"
+        "sha256": "275bec612f332b68f6a2ae5b8a2a85782e4f18ee298cd4940da26fe7f474e54f"
       },
       {
         "path": "scripts/patent-disclosure-skill-maintenance.mjs",
@@ -248,7 +252,7 @@
       },
       {
         "path": "src/arsu-converter/authoring/author.ts",
-        "sha256": "5efc369c449ca37eef109e7c436e46468b595d53ae6c0c0ff571c87e585ecb13"
+        "sha256": "57743aefbfcd8216ad47558b23851f7e01f3c2d358d8b7c851d278da79946bf0"
       },
       {
         "path": "docs/user/patent-workflows.md",
@@ -260,7 +264,7 @@
       },
       {
         "path": "NOTICE",
-        "sha256": "d848d6acfcdbd5891ed471810e22b0a0d6d8951113de90aa4d6507e7236fe053"
+        "sha256": "3825cba9586d29c5e647fe35da01d4ffe5e2281317cac305590a938203282849"
       },
       {
         "path": "LICENSE",

@@ -286,6 +286,8 @@ ${manifest.knowledge_refs.map((item) => {
   }).join("\n")}
 ${(source.package_assets ?? []).some((item) => !item.recovery_only) ? `\n## Tools\n\n${(source.package_assets ?? []).filter((item) => !item.recovery_only).map((item) => item.read_when
     ? `- Use \`${item.output_path}\` when ${item.read_when.replace(/^when\s+/i, "")}, as directed by the Procedure.`
+    : item.output_path.endsWith(".html")
+    ? `- \`${item.output_path}\` is an optional local static review surface; it exports advisory working material and never owns workflow state.`
     : !item.output_path.endsWith(".py")
     ? `- \`${item.output_path}\` is a package resource; use it as directed by the Procedure.`
     : `- \`${item.output_path}\` ${item.source_path ? "implements the package's authored computation" : `is packaged from extraction artifact \`${item.extraction_artifact_id ?? ""}\``}; invoke it only through the declared runner and arguments.`).join("\n")}\n` : ""}

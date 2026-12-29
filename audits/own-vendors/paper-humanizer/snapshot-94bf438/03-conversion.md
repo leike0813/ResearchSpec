@@ -23,7 +23,4 @@
 
 ## Verification
 
-- [x] `pnpm paper-humanizer:author` twice: byte-identical
-- [x] `pnpm capability:parity`
-- [x] `pnpm check` / `pnpm lint`
-- [x] full test suite
+Record actual command outcomes in `05-semantic-review.md`.

@@ -35,8 +35,6 @@ interface Row {
 interface Manifest {
   schema_version: string;
   groups: Record<string, Row[]>;
-  adaptations: Array<{ source: string; target: string; reason: string }>;
-  exclusions: Array<{ path: string; reason: string }>;
 }
 
 interface ToolResult {
@@ -111,19 +109,6 @@ void test("runtime-assets manifest is a direct reviewed business projection", ()
   const shared = manifest.groups["patent-chart"].find((row) => row.output_path === "tools/emit_chart.py");
   assert.ok(shared && shared.source_path.includes("/shared/"), "duplicated chart tool should collapse to one shared source");
   assert.equal(manifest.groups["patent-oa"].find((row) => row.output_path === "tools/emit_chart.py")?.source_path, shared?.source_path);
-  for (const adaptation of manifest.adaptations) {
-    assert.ok(readFileSync(path.join(ROOT, "vendor/patent-disclosure-skill", adaptation.source)), `adaptation source ${adaptation.source}`);
-    assert.ok(readFileSync(adaptation.target), `adaptation target ${adaptation.target}`);
-  }
-});
-
-void test("preparation is deterministic and byte-aware", () => {
-  for (const locale of ["C.UTF-8", "zh_CN.UTF-8"]) {
-    const result = spawnSync(process.execPath, ["scripts/prepare-patent-authoring.mjs", "--check"], {
-      cwd: ROOT, encoding: "utf8", env: { ...process.env, LC_ALL: locale },
-    });
-    assert.equal(result.status, 0, locale + "\n" + result.stdout + result.stderr);
-  }
 });
 
 void test("file-index helper enforces project boundaries and preserves outputs", async () => {

@@ -27,8 +27,7 @@
 
 | artifact | path | sha256 |
 |---|---|---|
-| parity report | `artifacts/generated/capability-parity-report.json` | `7470848541477ef16770d5fbb8d46cf9059d5866d5b55c5c87e25610c85625c9` |
-| parity package slice | `audits/own-vendors/paper-humanizer/snapshot-94bf438/artifacts/parity-packages.json` | `9c98f4472c1d683973a698c582e62d6903d4f724993ffcf2fac7186413c133a8` |
+| parity package slice | `audits/own-vendors/paper-humanizer/snapshot-94bf438/artifacts/parity-packages.json` | `ee74d036c3c42fc933d0c7e28b2e92ef093cc001aba3f6f27ef97ae923c1907e` |
 
 ## Delivery Assets
 
@@ -38,9 +37,6 @@
 | `hooks/paper-humanizer/inject.cjs` | `02398ab616b3fcd2626c83b23c220f49663d2701e0490d6fce848c1fa2c1fbae` |
 | `hooks/paper-humanizer/LICENSE` | `4ac4810254ab36d45419141aeb8e69bf50652cfafe5b2dab947d06d44e5cbf96` |
 
-## Human Confirmation
+## Semantic Review
 
-- [x] 所有 vendor capability 包均在 parity report 中可见且无缺口。
-- [x] 上游语义文件与转换后 SKILL 节点一一对应。
-- [x] capability SKILL 不含 next-node / next-phase 指令。
-- [x] 命名、registry、审计记录、锚点 manifest 身份一致。
+See `05-semantic-review.md` for the assessment and its limitations.

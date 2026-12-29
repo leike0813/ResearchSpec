@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { parse } from "yaml";
+import { paritySummary, thresholds } from "./lib/capability-audit.mjs";
 
 const ROOT = process.cwd();
 const SKILLS = path.join(ROOT, "skills", "capabilities");
@@ -123,18 +124,8 @@ function main() {
     .map((entry) => path.join(SKILLS, entry.name))
     .sort();
   const results = packages.map(auditPackage);
-  const summary = {
-    total: results.length,
-    operational: results.filter((r) => r.maturity === "operational").length,
-    avg_section_coverage: results.reduce((s, r) => s + r.section_coverage, 0) / Math.max(1, results.length),
-    avg_rule_coverage: results.reduce((s, r) => s + r.rule_coverage, 0) / Math.max(1, results.length),
-    below_section_threshold: results.filter((r) => r.section_coverage < 0.7).map((r) => r.capability_id),
-    below_rule_threshold: results.filter((r) => r.rule_coverage < 0.6).map((r) => r.capability_id),
-    output_missing: results.filter((r) => !r.output_format_preserved).map((r) => r.capability_id),
-    knowledge_below_threshold: results.filter((r) => r.knowledge_coverage < 1 || r.knowledge_refs_referenced < 1).map((r) => r.capability_id),
-    flow_retained: results.filter((r) => r.flow_sections_retained.length > 0).map((r) => ({ capability_id: r.capability_id, headings: r.flow_sections_retained })),
-  };
-  const output = { schema_version: "1", thresholds: { section_coverage: 0.7, rule_coverage: 0.6, output_format: true, knowledge_coverage: 1, knowledge_refs_referenced: 1 }, summary, packages: results };
+  const summary = paritySummary(results);
+  const output = { schema_version: "1", thresholds, summary, packages: results };
   const outputPath = process.argv.includes("--json") ? process.argv[process.argv.indexOf("--json") + 1] : path.join(ROOT, "artifacts", "generated", "capability-parity-report.json");
   if (outputPath) writeFileSync(outputPath, `${JSON.stringify(output, null, 2)}\n`);
   process.stdout.write(JSON.stringify(summary, null, 2) + "\n");

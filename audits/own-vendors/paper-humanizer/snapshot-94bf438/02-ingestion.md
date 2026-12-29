@@ -19,8 +19,3 @@
 | `PH-CAP-05` | paper-humanizer | capability | `authoring/paper-humanizer/capabilities/05_verification_acceptance.md` | `979fb99419a176a5751f986c611bfa7573f8106ddb048cb0507449d460e5c93d` |
 | `PH-KP-03` | paper-humanizer | knowledge-pack | `authoring/paper-humanizer/knowledge/03_academic_diagnostic_guidance.md` | `79cec697bdb55c21fac84aad06fc01e98f7bfa2af7af72dcc85e53a69e00f39a` |
 | `PH-KP-04` | paper-humanizer | knowledge-pack | `authoring/paper-humanizer/knowledge/04_hook_inject_guard.md` | `6665f26a33ce10e23b8894ff5469181e428679fe89e1fd519114c20be32319e0` |
-
-## Verification
-
-- 上游 source mapping 逐项 byte-for-byte 校验。
-- 新增/修改/删除 artifact 必须在后续增量锚点中显式列出。

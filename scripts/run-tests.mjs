@@ -10,12 +10,20 @@ const platformTests = new Set([
   "prompt-guard", "review-session", "semantic-cache", "workspace-migration", "write-plan", "zotero-release",
 ]);
 
+const vendorTests = new Set([
+  "arsu-anchors", "arsu-runtime-policy", "capability-parity", "extraction-index",
+  "education-agent-skills-evidence", "education-agent-skills-extensions", "finrobot-preview",
+  "patent-capabilities", "scientific-agent-skills-curated-entries", "scientific-agent-skills-extensions",
+  "scientific-agent-skills-security-review", "tooluniverse-adaptations", "tooluniverse-extensions",
+  "vendor-profiles", "vendor-staging",
+]);
+
 function selected(file) {
   if (!file.endsWith(".test.js")) return false;
   const name = path.basename(file, ".test.js");
   const browser = name === "review-session-browser";
   const vendor = /-(audit|converter|maintenance|ingest|ingest-draft)$/.test(name)
-    || ["arsu-anchors", "arsu-runtime-policy", "education-agent-skills-evidence"].includes(name);
+    || vendorTests.has(name);
   switch (suite) {
     case "all": return true;
     case "browser": return browser;

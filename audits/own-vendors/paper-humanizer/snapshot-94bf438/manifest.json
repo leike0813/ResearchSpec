@@ -49,7 +49,7 @@
   "review": {
     "parity_report_path": "artifacts/generated/capability-parity-report.json",
     "parity_artifact_path": "audits/own-vendors/paper-humanizer/snapshot-94bf438/artifacts/parity-packages.json",
-    "parity_artifact_sha256": "9c98f4472c1d683973a698c582e62d6903d4f724993ffcf2fac7186413c133a8",
+    "parity_artifact_sha256": "ee74d036c3c42fc933d0c7e28b2e92ef093cc001aba3f6f27ef97ae923c1907e",
     "package_count": 4,
     "operational_count": 4,
     "avg_section_coverage": 0.9410714285714286,
@@ -61,8 +61,8 @@
     "flow_retained": []
   },
   "maintenance": {
-    "skill_sha256": "08ff9d88ad989502c4b405729a90189ca66cd1b58bb02d6cef212156d1d211cf",
-    "catalog_sha256": "49f6d0fca588ef65adc54d098ea0073e5d602cda5e56740b41cef26f58bf1a1e",
-    "record_sha256": "3c3987be788ade9c645ac5a7981dfb1f531bec288632b7aa3558f419b810f5e9"
+    "skill_sha256": "ed8a88286a97789225afa90ffb548084ca9fff4356a3dc303bdee16e9a630571",
+    "catalog_subset_sha256": "2c8b5092751696208e8d24a7a9d30e3ed1a792c6876f0e5688371fae3bd6945e",
+    "record_sha256": "aab825343a89d106767bc676ea3dac392781ce436de045c5bd5fb2d7281b55cd"
   }
 }

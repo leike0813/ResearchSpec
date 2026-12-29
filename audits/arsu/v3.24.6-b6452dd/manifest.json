@@ -19,7 +19,7 @@
     "packages_tree_sha256": "7d64cc12a3870bc1a5defa41614cbdd5a7ff3ab7a19cef833d10b65792542d85"
   },
   "review": {
-    "parity_report_sha256": "7470848541477ef16770d5fbb8d46cf9059d5866d5b55c5c87e25610c85625c9",
+    "parity_subset_sha256": "c16e5c0cb49b8920dfdbccb91bbd443c2c4a0ceafc75f66f2d69ab6f34ed7baf",
     "section_coverage": 0.9449521211216082,
     "rule_coverage": 0.9694004547388005,
     "below_section_threshold": [],
@@ -31,8 +31,8 @@
     "gap_review_html_sha256": "f625114b23d17eec3f21fb89d548ff2e60424824bfc9061a2f4726f833d345f6"
   },
   "maintenance": {
-    "skill_sha256": "c256297cba434c2100955decdb25834fffa574b18fbd0989deb4db5f3200e286",
-    "record_sha256": "aa58ee306df5e0e71e59cbf1b625141e1e4fe4abae54d57affc240fe0d92a9ea"
+    "skill_sha256": "5486eb09dc7cc52025dafec5ae20fb6eac3da9af9e539bfecce2c295d35c425e",
+    "record_sha256": "87980b7259f9fdda26a3abb6f539230c0f2c7623519c653a41e104aa6e14783e"
   },
   "schema_version": "1",
   "anchor_id": "v3.24.6-b6452dd",

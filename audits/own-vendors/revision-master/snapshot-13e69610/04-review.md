@@ -28,12 +28,8 @@
 
 | artifact | path | sha256 |
 |---|---|---|
-| parity report | `artifacts/generated/capability-parity-report.json` | `7470848541477ef16770d5fbb8d46cf9059d5866d5b55c5c87e25610c85625c9` |
-| parity package slice | `audits/own-vendors/revision-master/snapshot-13e69610/artifacts/parity-packages.json` | `3d77d4e63606d2a81394df057218ab20b96e6e3844d8b33ad8ee7e86cfe01bfa` |
+| parity package slice | `audits/own-vendors/revision-master/snapshot-13e69610/artifacts/parity-packages.json` | `318b69236ae53a5afec5ce76f9f064a6a53a185f9358bd5d232224d16a5084e0` |
 
-## Human Confirmation
+## Semantic Review
 
-- [x] 所有 vendor capability 包均在 parity report 中可见且无缺口。
-- [x] 上游语义文件与转换后 SKILL 节点一一对应。
-- [x] capability SKILL 不含 next-node / next-phase 指令。
-- [x] 命名、registry、审计记录、锚点 manifest 身份一致。
+See `05-semantic-review.md` for the assessment and its limitations.

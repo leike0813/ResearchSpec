@@ -9,6 +9,21 @@ import { pathToFileURL } from "node:url";
 const ROOT = process.cwd();
 const moduleUrl = pathToFileURL(path.join(ROOT, "scripts/patent-disclosure-skill-maintenance.mjs")).href;
 
+void test("patent authoring uses the reviewed sources and is deterministic across locales", async () => {
+  const manifest = JSON.parse(await readFile("authoring/patent-disclosure-skill/runtime-assets.json", "utf8")) as {
+    adaptations: Array<{ source: string; target: string }>;
+  };
+  for (const adaptation of manifest.adaptations) {
+    await readFile(path.join("vendor/patent-disclosure-skill", adaptation.source));
+    await readFile(adaptation.target);
+  }
+  for (const locale of ["C.UTF-8", "zh_CN.UTF-8"]) {
+    execFileSync(process.execPath, ["scripts/prepare-patent-authoring.mjs", "--check"], {
+      env: { ...process.env, LC_ALL: locale },
+    });
+  }
+});
+
 function run(root: string, action: string): string {
   return execFileSync(process.execPath, ["--input-type=module", "-e", `
     import {collectState,baseline,checkBaseline} from ${JSON.stringify(moduleUrl)};

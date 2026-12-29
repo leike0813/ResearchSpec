@@ -48,6 +48,11 @@ Use `pnpm test core`, `pnpm test platform`, `pnpm test browser` or
 `pnpm test vendors` to reproduce a group. Plain `pnpm test` includes them all.
 Set `REQUIRE_REVIEW_BROWSER=1` to require Chrome. The platform group exercises
 filesystem boundaries, migration, delivery, session handling and local cache behavior.
+Only the Linux Node 24 vendor step needs all pinned submodules. Other matrix
+jobs check out just `vendor/zotero-library-agent-bundle`. Core covers generic
+plugin CLI journeys. The vendor suite covers converter inputs, staging and
+vendor-specific profile combinations with real graph validators.
+
 For a pull request touching only the site, docs, READMEs, changelog, browser
 test or `review-workspace/`, CI omits vendor checks. Missing comparison data
 triggers full checks. Run `pnpm review-workspace:build` after frontend changes.

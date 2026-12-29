@@ -19,7 +19,4 @@
 
 ## Verification
 
-- [x] `pnpm chinese-patent-helper:author` twice: byte-identical
-- [x] `pnpm capability:parity`
-- [x] `pnpm check` / `pnpm lint`
-- [x] full test suite
+Record actual command outcomes in `05-semantic-review.md`.

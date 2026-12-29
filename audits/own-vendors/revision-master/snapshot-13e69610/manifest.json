@@ -34,7 +34,7 @@
   "review": {
     "parity_report_path": "artifacts/generated/capability-parity-report.json",
     "parity_artifact_path": "audits/own-vendors/revision-master/snapshot-13e69610/artifacts/parity-packages.json",
-    "parity_artifact_sha256": "3d77d4e63606d2a81394df057218ab20b96e6e3844d8b33ad8ee7e86cfe01bfa",
+    "parity_artifact_sha256": "318b69236ae53a5afec5ce76f9f064a6a53a185f9358bd5d232224d16a5084e0",
     "package_count": 5,
     "operational_count": 5,
     "avg_section_coverage": 0.9766666666666668,
@@ -46,8 +46,8 @@
     "flow_retained": []
   },
   "maintenance": {
-    "skill_sha256": "08ff9d88ad989502c4b405729a90189ca66cd1b58bb02d6cef212156d1d211cf",
-    "catalog_sha256": "49f6d0fca588ef65adc54d098ea0073e5d602cda5e56740b41cef26f58bf1a1e",
-    "record_sha256": "4e23d956ba1359e61d88d3ac558b8ab8788d0ed0b8a5bc92e9c15f54eb541962"
+    "skill_sha256": "ed8a88286a97789225afa90ffb548084ca9fff4356a3dc303bdee16e9a630571",
+    "catalog_subset_sha256": "9fffbf1eec39d5d9341f78e402dd1839f67d50c1f81247218e996d07dd2bd19a",
+    "record_sha256": "af8f4eb70f3c6d2f39c05c32ea32b7134896780a860a84c56b0f96abf90fd458"
   }
 }

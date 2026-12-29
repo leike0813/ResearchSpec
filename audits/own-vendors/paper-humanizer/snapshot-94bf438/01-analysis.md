@@ -1,8 +1,7 @@
 # Own Vendor Anchor Analysis — paper-humanizer @ snapshot-94bf438
 
-- generated: 2026-12-29T09:39:12.250Z
 - upstream: snapshot-94bf438 @ 94bf4381eda4718de35f87ca8725cef16be3db63
-- maintenance skill SHA-256: `08ff9d88ad989502c4b405729a90189ca66cd1b58bb02d6cef212156d1d211cf`
+- maintenance skill SHA-256: `ed8a88286a97789225afa90ffb548084ca9fff4356a3dc303bdee16e9a630571`
 
 ## Upstream Inventory
 
@@ -33,10 +32,3 @@
 | `check-paper-humanization-verification` | verification | checker | mixed | none | operational |
 | `generation-humanization-reference` | generation | observer | llm | none | operational |
 | `transform-paper-humanization-revision` | transformation | producer | mixed | required | operational |
-
-## Decisions
-
-- [x] 以 `snapshot-94bf438 @ 94bf4381eda4718de35f87ca8725cef16be3db63` 作为当前锚点。
-- [x] extraction index 固定为 11 artifacts。
-- [x] capability package 命名采用 kebab-case，并由 manifest/registry schema 强制。
-- [x] 上游 workflow/state-machine 文本只进入审计与分析，流程权威由 graph profile 与 Gate/Decision 承接。

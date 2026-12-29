@@ -139,9 +139,3 @@
 | `KP-M5-31` | m5-side-branches | knowledge-pack | `authoring/ars/m5-side-branches/knowledge/31_failure_paths.md` | `f62e41101ab855ce8a28fae1f6c0fd281c8940628afa06597776ba92be581c4d` |
 | `KP-M5-32` | m5-side-branches | knowledge-pack | `authoring/ars/m5-side-branches/knowledge/32_cross_model_verification.md` | `3f9b8fb6360ef7829e0dd725f9e63056c6de18036132b2cb896948792614ecdd` |
 | `KP-M5-33` | m5-side-branches | knowledge-pack | `authoring/ars/m5-side-branches/knowledge/33_literature_matrix_template.md` | `e7427a4ae9db6d45fd82765b886c47bf2bde406ebe037fd105bcb20409d63b91` |
-
-## Verification
-
-- `pnpm extraction:index` 生成结果已固化在 index SHA-256。
-- 上游 source mapping 逐项 byte-for-byte slice 校验。
-- 新增/修改/删除 artifact 必须在后续增量锚点中显式列出。

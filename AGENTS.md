@@ -996,6 +996,9 @@ and `chinese-patent-helper`). `scripts/own-vendor-maintenance.mjs` and
 `artifacts / records / baseline / check / diff` anchors and the Agent semantic
 review gate. A future owned vendor is added through its extraction index,
 authoring sources, package script, and one additive catalog entry.
+Each anchor binds its catalog entry, shared metadata, maintenance Skill and
+its own parity rows with the shared thresholds. Refresh sibling anchors only
+when their inputs change. Keep the original creation time on regeneration.
 Owned bundles may expose domain-delivered standalone Procedures without graph
 profiles; add a profile only where graph composition is needed.
 
@@ -1037,7 +1040,10 @@ the current revision-patch contract; upstream revision authorization and
 role-scoped reviewer criteria are adapted without importing upstream passport,
 model-transport or optional workflow-ledger authority. Audit generators render
 observations; command success and semantic fitness require actual verification
-recorded in `05-semantic-review.md`.
+recorded in `05-semantic-review.md`. ARSU parity covers the ARS extraction
+and owned companion packages with the shared thresholds. Independent vendors
+retain their own anchors. Validate the recorded conclusion before rewriting
+any baseline records.
 The academic-paper preset binds intake configuration to drafting and abstract
 nodes through their optional `writing_configuration` role. Output-language pair
 and abstract cardinality travel as ordinary configuration material; omission

@@ -107,6 +107,7 @@ jobs:
     runs-on: ${{ needs.quality.result == 'success' && needs.browser.result == 'success' && matrix.os || 'ubuntu-latest' }}
     timeout-minutes: 45
     env:
+      RUN_VENDORS: ${{ matrix.os == 'ubuntu-latest' && matrix.node == 24 && needs.quality.outputs.vendors != 'false' }}
       PLATFORM_ONLY: ${{ github.event_name == 'pull_request' && matrix.os != 'ubuntu-latest' }}
     strategy:
       fail-fast: false
@@ -143,10 +144,10 @@ jobs:
           persist-credentials: false
 
       - name: Check out pinned vendor inputs
-        if: env.PLATFORM_ONLY != 'true'
+        if: env.RUN_VENDORS == 'true'
         run: git submodule update --init --jobs 4
       - name: Check out the pinned Zotero runtime fixtures
-        if: env.PLATFORM_ONLY == 'true'
+        if: env.RUN_VENDORS != 'true'
         run: git submodule update --init vendor/zotero-library-agent-bundle
 
       - name: Install pnpm
@@ -207,7 +208,7 @@ jobs:
           PYTHONUTF8: '1'
 
       - name: Check converters and reviewed vendor inputs
-        if: matrix.os == 'ubuntu-latest' && matrix.node == 24 && needs.quality.outputs.vendors != 'false'
+        if: env.RUN_VENDORS == 'true'
         env: *python-tests
         run: |
           node scripts/run-tests.mjs vendors

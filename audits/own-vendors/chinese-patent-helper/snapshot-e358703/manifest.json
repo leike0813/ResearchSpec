@@ -42,7 +42,7 @@
   "review": {
     "parity_report_path": "artifacts/generated/capability-parity-report.json",
     "parity_artifact_path": "audits/own-vendors/chinese-patent-helper/snapshot-e358703/artifacts/parity-packages.json",
-    "parity_artifact_sha256": "908783070d482df264485c5761d2e6a7ada12b5e42667cff38b1dabe351ff1a4",
+    "parity_artifact_sha256": "af8dd72b65fe18fd60dca60e0cb4a600b56111b70907157fc77b968651ecf924",
     "package_count": 1,
     "operational_count": 1,
     "avg_section_coverage": 1,
@@ -54,8 +54,8 @@
     "flow_retained": []
   },
   "maintenance": {
-    "skill_sha256": "08ff9d88ad989502c4b405729a90189ca66cd1b58bb02d6cef212156d1d211cf",
-    "catalog_sha256": "49f6d0fca588ef65adc54d098ea0073e5d602cda5e56740b41cef26f58bf1a1e",
-    "record_sha256": "2f84532b467e1c75d79cdfcdf5066260314adc6c0780e2f7d1b5f3a969f9f2e9"
+    "skill_sha256": "ed8a88286a97789225afa90ffb548084ca9fff4356a3dc303bdee16e9a630571",
+    "catalog_subset_sha256": "c1d4502c1a432b730c524089820930947c54304b6b5655f0501a4aed2fc5a7cc",
+    "record_sha256": "24d2dbb101b599a717e1aeafa44b4b3242c4a65108a4588632f46f30821a3218"
   }
 }
