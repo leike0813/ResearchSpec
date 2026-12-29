@@ -37,9 +37,14 @@ try {
   const status = call('status', ['status']);
   check('fresh-workspace', status.schema_version === '2' && status.runs?.total === 0 && status.agent_tools?.selected?.length === 1 && status.agent_tools.selected[0] === target && status.agent_tools.delivery === mode, ['status.stdout']);
   const { diagnostics } = call('check', ['check', 'all']);
-  check('strict-check', Array.isArray(diagnostics) && diagnostics.length === Number(target !== 'agents' && !tool.promptGuard)
-    && diagnostics.every(item => item.code === 'prompt_guard_unsupported' && item.severity === 'warning'
-      && item.blocking === false && item.details?.tool_id === target), ['check.stdout']);
+  const expectedDiagnostics = new Map();
+  if (target !== 'agents' && !tool.promptGuard) expectedDiagnostics.set('prompt_guard_unsupported', 'warning');
+  if (tool.setupNote) expectedDiagnostics.set('host_discovery_unverified', 'warning');
+  if (tool.retiredAgentProfile) expectedDiagnostics.set('agent_profile_withheld', 'warning');
+  if (tool.agentProfile?.dir === '.agents/agents') expectedDiagnostics.set('shared_agent_visibility', 'info');
+  check('strict-check', Array.isArray(diagnostics) && diagnostics.length === expectedDiagnostics.size
+    && diagnostics.every(item => expectedDiagnostics.get(item.code) === item.severity && expectedDiagnostics.delete(item.code)
+      && item.blocking === false && (item.details?.tool_id === target || item.details?.tool_ids?.includes(target))), ['check.stdout']);
   const manifestPath = path.join(project, 'researchspec/tool-installation-manifest.json');
   fs.copyFileSync(manifestPath, path.join(dir, 'manifest.json'));
   const manifest = readJson(manifestPath);

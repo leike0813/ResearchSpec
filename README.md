@@ -32,7 +32,7 @@ Typical AI workflows for paper writing, literature reviews, or patent materials 
 | **Patents & Software Copyright Materials** | Patent search/intelligence/comparison/OA response, disclosure, CNIPA XML filing package, software copyright R11 | [Patent Workflows](docs/user/patent-workflows.md) · [Software Copyright Materials](docs/user/software-copyright-materials.md) |
 | **63 Discipline & Tool Plugins** | Bioinformatics, pharma, chemistry, materials, finance, history, education, etc. (organized by ANZSRC 2020) | `researchspec plugin list --summary` |
 | **Zotero Library (Optional)** | Read/write your Zotero library via the `zotero-library` Adapter (requires Zotero-Agents) | [Literature Adapters](docs/user/literature-adapters.md) |
-| **36 AI Agent Hosts** | Codex, Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode, etc. | [Agent Entry Matrix](docs/user/agent-entry-matrix.md) |
+| **39 Agent Targets** | Codex, Claude Code, Cursor, Antigravity, Gemini CLI, OpenCode, etc. | [Agent Entry Matrix](docs/user/agent-entry-matrix.md) |
 
 ---
 
@@ -210,7 +210,7 @@ ResearchSpec provides **16 top-level commands** (run `researchspec --help` or `r
 | Category | Commands | Purpose |
 | --- | --- | --- |
 | **Initialization & Update** | `init`, `update` | Prepare the workspace and Agent entry, update projections and optional configuration |
-| **Discovery & Inspection** | `list`, `show`, `check`, `doctor` | Search Procedures, view the 36 supported hosts, validate specifications, run read-only diagnostics |
+| **Discovery & Inspection** | `list`, `show`, `check`, `doctor` | Search Procedures, view all 39 integration targets, validate specifications, run read-only diagnostics |
 | **Workflow Control** | `status`, `instructions`, `start`, `advance` | View state, load the current contract, start runs, and advance nodes |
 | **Delivery & Specification Evolution** | `handoff`, `pack`, `propose`, `decide`, `archive` | Maintain deliverable mappings, export context packages, manage specification changes and human Gate/Decision |
 | **Domain Plugins** | `plugin` (`list`/`show`/`install`/`uninstall`/`update`) | Discover and manage 63 discipline/tool plugin domains |

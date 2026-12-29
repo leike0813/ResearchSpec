@@ -1,7 +1,7 @@
 ---
 sidebar_position: 2
 title: 技能、Procedure 与宿主
-description: 单一 Navigate 入口、隐藏的 436 个 Procedure 目录、36 个受支持 AI 宿主与托管子代理配置
+description: 单一 Navigate 入口、隐藏的 436 个 Procedure 目录、39 个交付目标与托管子代理配置
 ---
 
 # 技能、Procedure 与宿主
@@ -36,13 +36,15 @@ researchspec instructions procedure:sr-screener --json
 - **Companion 工作流**（`propose`、`decide`、`verify`）与 **77 个核心能力**（文献分级、主张审计、引用核查、`paper-humanizer`、`review-response`、专利流程等）
 - **领域插件 Procedure**（仅在显式安装对应插件域并校验 manifest hash 后激活）
 
-## 支持的 AI 宿主（36 个目标）
+## 支持的 AI 宿主（39 个目标）
 
-运行 `researchspec list tools` 可查看全部 **36 个注册目标**，包括 `codex`、`claude`、`cursor`、`antigravity`、`gemini`、`github-copilot`、`opencode`、`cline`、`kilocode`、`kimi`、`trae`、`qoder`、`qwen`、`devin`（`windsurf` 别名）、`continue`、`factory`、`hermes`、`junie`、`kiro`、`lingma`、`vibe`、`oh-my-pi`、`pi`、`rovodev`、`roocode`、`zcode`、`agents` 等。
+运行 `researchspec list tools` 可查看全部 **39 个注册目标**，包括 `codex`、`claude`、`cursor`、`antigravity`、`gemini`、`github-copilot`、`opencode`、`cline`、`kilocode`、`kimi`、`trae`、`qoder`、`qwen`、`devin`（`windsurf` 别名）、`continue`、`factory`、`hermes`、`junie`、`kiro`、`lingma`、`vibe`、`oh-my-pi`、`pi`、`rovodev`、`roocode`、`zcode`、`agents` 等。
 
 ## 托管子代理配置
 
-在支持项目级自定义子代理的 24 个宿主上，还会收到两个非入口配置：
+用 `researchspec list tools --limit 50 --json` 查看 `native_roles`。Codex、Cursor、CodeArts、iFlow、ForgeCode、Rovo Dev 和 Kiro 的角色权限尚未核实，由主 Agent 直接执行。更新会移除未修改的旧角色，保留本地修改。
+
+已核实项目角色权限的宿主还会收到两个非入口配置。
 - `researchspec-executor` — 执行符合条件的纯 LLM 产出节点
 - `researchspec-reviewer` — 执行符合条件的纯 LLM 检查/观察节点
 

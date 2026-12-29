@@ -35,7 +35,7 @@ schema 2 workspace 解析为 `on`。非法取值以 `invalid_paper_humanizer_gua
 | `additionalContextLimit` | 可选的 JSON hook 上下文上限（Codex 为 5000） |
 | `documentation` / `checked_on` / `limitation` | 依据链接、核对日期与启用前置条件 |
 
-当前 18 个已审阅宿主的路径、协议与限制全部从上述 catalog 派生。
+当前 20 个已审阅宿主的路径、协议与限制全部从上述 catalog 派生。
 
 JSON 条目型宿主只登记归属 ResearchSpec 的条目：命令通过 base64 编码的绝对路径调用
 `inject.cjs`，避免 shell 引号与相对路径问题。文件型宿主写入原生插件或脚本文件：
@@ -47,6 +47,14 @@ JSON 条目型宿主只登记归属 ResearchSpec 的条目：命令通过 base64
 publisher 只读取与自己同目录的 `guard.md`。guard 缺失或不可读时，它返回该 protocol 的原生
 空响应值并以状态 0 结束：不调用模型、不记录 prompt、不修改工作流状态。Copilot 的 transformed
 prompt 在追加 guard 前读入，上限 64 KiB、1 秒超时。
+
+Devin CLI 的 guard 使用独立的 `.devin/hooks.v1.json`，`UserPromptSubmit` 返回
+`hookSpecificOutput.additionalContext`；若已有 `.devin/config.json` 则在 `hooks` 键中合并。
+Bob Shell 将 `UserPromptSubmit` 的纯文本 stdout 作为上下文注入，guard 合并进项目
+`.bob/settings.json`。两者都要求项目受信并保留其它 hooks 与用户设置，ResearchSpec 不会
+修改 trust 或用户级配置。Command Code 当前没有已审阅的逐轮 prompt 注入协议，因此不安装
+guard。Cursor 的 `beforeSubmitPrompt` 官方文档只登记 `continue`/`user_message`，
+`additional_context` 仍按版本限制保留。
 
 ## Ownership 与退休
 

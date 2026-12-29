@@ -181,7 +181,7 @@ const definitions: readonly CliCommandDefinition[] = [
     option("cursor", "--cursor <cursor>", "opaque cursor returned by the prior page"),
     option("query", "--query <text>", "original natural-language request for Procedure discovery"),
   ], ["show", "status"], {
-    whenToUse: "Run to discover matching capabilities by natural-language query (works even outside a workspace), list the 36 supported AI tools, or browse runs.",
+    whenToUse: "Run to discover matching capabilities by natural-language query (works even outside a workspace), list the available Agent integration targets, or browse runs.",
     examples: [
       'researchspec list procedures --query "systematic review screening" --json',
       "researchspec list tools",

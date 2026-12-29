@@ -398,12 +398,13 @@ void test("graph init projects only Navigate into selected Agent tools", async (
     await access(path.join(root, ".agents", "skills", "researchspec-navigate", "SKILL.md"));
     const executor = path.join(root, ".codex", "agents", "researchspec-executor.toml");
     const reviewer = path.join(root, ".codex", "agents", "researchspec-reviewer.toml");
-    await access(executor);
-    await access(reviewer);
+    await assert.rejects(access(executor), { code: "ENOENT" });
+    await assert.rejects(access(reviewer), { code: "ENOENT" });
     const manifest = JSON.parse(await readFile(path.join(root, "researchspec/tool-installation-manifest.json"), "utf8")) as {
       installations: Array<{ source: { kind?: string } }>;
     };
-    assert.equal(manifest.installations.filter((item) => item.source.kind === "custom-agent").length, 2);
+    assert.equal(manifest.installations.filter((item) => item.source.kind === "custom-agent").length, 0);
+    assert.ok(initialized.diagnostics.some((item) => (item as { code?: string }).code === "agent_profile_withheld"));
     await assert.rejects(access(path.join(root, ".agents", "skills", "design-research-question-formulation", "SKILL.md")));
     assert.equal(runCli(["update", "--tools", "none", "--json"], root, { CODEX_HOME: codexHome }).status, 0);
     await assert.rejects(access(executor));
@@ -420,8 +421,8 @@ void test("list tools exposes discovery fallbacks and doctor reports entry warni
       runCli(["list", "tools", "--limit", "50", "--json"], root),
     );
     assert.equal(catalog.ok, true);
-    assert.equal(catalog.data?.items.length, 36);
-    assert.equal(catalog.data?.items.filter((item) => item.entry.mechanism === "discovery").length, 30);
+    assert.equal(catalog.data?.items.length, 39);
+    assert.equal(catalog.data?.items.filter((item) => item.entry.mechanism === "discovery").length, 26);
     assert.ok(catalog.data?.items.every((item) => item.entry.runtime_status === "unverified"));
 
     assert.equal(runCli(["init", root, "--tools", "codex", "--json"], root).status, 0);

@@ -30,7 +30,7 @@ export async function planProjectEntryDelivery(input: {
 }): Promise<{ operations: PlannedWrite[]; installations: ManagedInstallation[]; diagnostics: Diagnostic[] }> {
   const operations: PlannedWrite[] = [];
   const installations: ManagedInstallation[] = [];
-  const diagnostics: Diagnostic[] = [];
+  const diagnostics = nativeLimitations(input.targets.hosts, input.installedEntries);
   const recorded = new Map(input.existingInstallations.map((item) => [entryKey(item), item]));
   for (const [relative, consumers] of entryGroups(input.targets.hosts)) {
     const tool = consumers[0];
@@ -49,8 +49,7 @@ export async function planProjectEntryDelivery(input: {
       throw new Error(`Project entry destination has incompatible ownership: ${relative}`);
     }
     const snapshot = await readRegular(resolved.path);
-    if (relative === "AGENTS.md" && consumers.some((item) => item.id === "opencode") && !snapshot && await pathExists(input.projectRoot, "CLAUDE.md")) {
-      diagnostics.push(entryDiagnostic("project_entry_fallback_preserved", "Existing CLAUDE.md fallback was preserved; AGENTS.md was not created.", resolved.path, consumers));
+    if (relative === "AGENTS.md" && await checkInstructionPrecedence(input.projectRoot, consumers, Boolean(snapshot), diagnostics)) {
       if (prior) installations.push(prior);
       continue;
     }
@@ -68,7 +67,7 @@ export async function planProjectEntryDelivery(input: {
       continue;
     }
     const lineEnding = snapshot && Buffer.from(snapshot.bytes).includes(Buffer.from("\r\n")) ? "\r\n" : "\n";
-    const body = renderAgreement(references, mode === "file" && tool.entry.format === "mdc", lineEnding);
+    const body = renderAgreement(references, tool.entry.frontmatter, lineEnding);
     const owned = mode === "region" ? Buffer.from(`${BEGIN}${lineEnding}${body}${END}${lineEnding}`) : Buffer.from(body);
     let next: Uint8Array;
     if (!snapshot) {
@@ -133,9 +132,10 @@ export async function planProjectEntryRemoval(projectRoot: string, installation:
 }
 
 export async function inspectProjectEntries(projectRoot: string, toolIds: readonly string[], installations: readonly ManagedInstallation[]): Promise<Diagnostic[]> {
-  const diagnostics: Diagnostic[] = [];
+  const hosts = resolveTools(toolIds.filter(isNativeHost));
+  const diagnostics = nativeLimitations(hosts, installations);
   const recorded = new Map(installations.map((item) => [entryKey(item), item]));
-  for (const [relative, consumers] of entryGroups(resolveTools(toolIds.filter(isNativeHost)))) {
+  for (const [relative, consumers] of entryGroups(hosts)) {
     const tool = consumers[0];
     const mode = tool.entry.mechanism;
     if (mode === "discovery") continue;
@@ -151,11 +151,9 @@ export async function inspectProjectEntries(projectRoot: string, toolIds: readon
         message: error instanceof Error ? error.message : String(error), details: { tool_ids: consumers.map((item) => item.id) } });
       continue;
     }
+    if (relative === "AGENTS.md") await checkInstructionPrecedence(projectRoot, consumers, Boolean(snapshot), diagnostics);
     if (!snapshot) {
       diagnostics.push(entryDiagnostic("project_entry_missing", "Project research entry agreement is absent.", target, consumers));
-      if (relative === "AGENTS.md" && consumers.some((item) => item.id === "opencode") && await pathExists(projectRoot, "CLAUDE.md")) {
-        diagnostics.push(entryDiagnostic("project_entry_fallback_preserved", "Existing CLAUDE.md fallback prevented AGENTS.md creation.", target, consumers));
-      }
       continue;
     }
     const region = mode === "region" ? findRegion(snapshot.bytes) : undefined;
@@ -174,6 +172,27 @@ export async function inspectProjectEntries(projectRoot: string, toolIds: readon
   return diagnostics;
 }
 
+function nativeLimitations(hosts: readonly ToolDefinition[], installations: readonly ManagedInstallation[]): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  for (const host of hosts) {
+    if (host.retiredAgentProfile) diagnostics.push({
+      severity: "warning", code: "agent_profile_withheld", blocking: false, details: { tool_id: host.id },
+      message: `${host.name} worker permissions are unverified. Work inline and check for locally modified roles before delegating.`,
+    });
+    if (host.setupNote) diagnostics.push({
+      severity: "warning", code: "host_discovery_unverified", message: host.setupNote, blocking: false, details: { tool_id: host.id },
+    });
+  }
+  const exposed = new Set(installations.flatMap((item) =>
+    item.source.kind === "custom-agent" && item.target.path.startsWith(".agents/agents/") ? [item.tool_id] : []));
+  if (exposed.size) diagnostics.push({
+    severity: "info", code: "shared_agent_visibility", blocking: false,
+    message: "Other clients such as Kimi, Devin or Goose may load roles from .agents/agents. Verify permissions in the active client before delegation.",
+    details: { tool_ids: [...exposed] },
+  });
+  return diagnostics;
+}
+
 function entryGroups(hosts: readonly ToolDefinition[]): Map<string, ToolDefinition[]> {
   const groups = new Map<string, ToolDefinition[]>();
   for (const tool of [...hosts].sort((a, b) => a.id.localeCompare(b.id))) {
@@ -185,9 +204,23 @@ function entryGroups(hosts: readonly ToolDefinition[]): Map<string, ToolDefiniti
   return groups;
 }
 
-function renderAgreement(references: readonly string[], cursor: boolean, newline: string): string {
+async function checkInstructionPrecedence(root: string, consumers: ToolDefinition[], installed: boolean, diagnostics: Diagnostic[]): Promise<boolean> {
+  const target = path.join(root, "AGENTS.md");
+  const ids = new Set(consumers.map((tool) => tool.id));
+  if (ids.has("minimax-code") && await nonemptyFile(root, "CLAUDE.md")) {
+    diagnostics.push(entryDiagnostic("project_entry_shadowed", "MiniMax Code may load CLAUDE.md instead of AGENTS.md. Use the shared Navigate Skill.", target, consumers));
+  }
+  if (installed) return false;
+  const fallback = ids.has("amp") && await pathExists(root, "AGENT.md") ? "AGENT.md"
+    : (ids.has("amp") || ids.has("opencode")) && await pathExists(root, "CLAUDE.md") ? "CLAUDE.md" : undefined;
+  if (!fallback) return false;
+  diagnostics.push(entryDiagnostic("project_entry_fallback_preserved", `Existing ${fallback} fallback prevented AGENTS.md creation. Use the delivered Navigate entry.`, target, consumers));
+  return true;
+}
+
+function renderAgreement(references: readonly string[], frontmatter: string | undefined, newline: string): string {
   const lines = [
-    ...(cursor ? ["---", "alwaysApply: true", "---", ""] : []),
+    ...(frontmatter ? ["---", frontmatter, "---", ""] : []),
     "# ResearchSpec research entry",
     "",
     navigateWorkflow.description,
@@ -243,7 +276,7 @@ async function nonemptyFile(root: string, relative: string): Promise<boolean> {
   catch (error) { if ((error as NodeJS.ErrnoException).code === "ENOENT") return false; throw error; }
   if (info.isSymbolicLink()) return true;
   if (!info.isFile()) return false;
-  return Boolean((await readFile(target, "utf8")).trim());
+  return info.size > 0;
 }
 
 function entryDiagnostic(code: string, message: string, target: string, consumers: readonly ToolDefinition[] = []): Diagnostic {

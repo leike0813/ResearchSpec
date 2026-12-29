@@ -329,7 +329,7 @@ researchspec check procedure:academic-paper --input materials.yaml --json
 
 List procedures, supported tools, profiles, runs, nodes, changes, or diagnostics
 
-- When to use: Run to discover matching capabilities by natural-language query (works even outside a workspace), list the 36 supported AI tools, or browse runs.
+- When to use: Run to discover matching capabilities by natural-language query (works even outside a workspace), list the available Agent integration targets, or browse runs.
 - Workspace: `optional`
 - Static effect: `read`
 - Related commands: `show`, `status`

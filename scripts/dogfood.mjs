@@ -239,7 +239,7 @@ async function drive(campaign, ui = true) {
 
 async function main() {
   if (command === 'help' || command === '--help' || args.help) {
-    process.stdout.write('Usage: pnpm dogfood <plan|run|resume|retry|assess|serve|import-review|report|legacy-import> [options]\n\nAll 36 registered targets are checked in skills, commands and both modes.\n--behavior-host ID [--config FILE] [--scenario ID | --suite ID] [--model ID=MODEL]\n--assessor-host ID --assessor-model MODEL --assess-jobs N\n--repeat N  --jobs N (matrix concurrency)  --timeout-sec N  --no-ui  --open-ui  --port N\n--campaign ID  --session ID  --file REVIEW.json  --raw-root DIR  --write\nCampaigns: .dogfood/campaigns/\nSee playbooks/dogfooding/README.md for command examples.\n');
+    process.stdout.write('Usage: pnpm dogfood <plan|run|resume|retry|assess|serve|import-review|report|legacy-import> [options]\n\nAll registered targets are checked in skills, commands and both modes.\n--behavior-host ID [--config FILE] [--scenario ID | --suite ID] [--model ID=MODEL]\n--assessor-host ID --assessor-model MODEL --assess-jobs N\n--repeat N  --jobs N (matrix concurrency)  --timeout-sec N  --no-ui  --open-ui  --port N\n--campaign ID  --session ID  --file REVIEW.json  --raw-root DIR  --write\nCampaigns: .dogfood/campaigns/\nSee playbooks/dogfooding/README.md for command examples.\n');
     return;
   }
   if (command === 'plan' || command === 'run') {

@@ -301,7 +301,9 @@ export async function reconcileAgentToolInstallations(input: {
       diagnostics.push({
         severity: "warning",
         code: "generated_file_drift",
-        message: "Stale generated file has user modifications and was preserved.",
+        message: installation.source.kind === "custom-agent"
+          ? "A modified worker role was preserved and may still be discovered. Check its permissions before delegating."
+          : "Stale generated file has user modifications and was preserved.",
         path: target,
         blocking: false,
         details: { source: installation.source },

@@ -81,9 +81,10 @@ export async function planLegacyToolReconciliation(input: {
 
   for (const toolId of reconciled) {
     const tool = getTool(toolId);
-    if (!tool?.command || (input.delivery !== "skills" && selected.has(toolId))) continue;
+    // Command Code has only ever used manifest ownership.
+    if (!tool?.command || tool.id === "command-code" || (input.delivery !== "skills" && selected.has(toolId))) continue;
     for (const content of COMMAND_WRAPPER_CONTENTS) {
-      const target = tool.command.path(content.id, input.projectRoot);
+      const target = (tool.command.legacyPath ?? tool.command.path)(content.id, input.projectRoot);
       await assertPathWithinRoot(input.projectRoot, target);
       if (input.plannedOperations.some((item) => item.path === target && item.action === "remove-owned")) continue;
       const exact = await exactFile(target, renderCommand(tool, content));

@@ -159,7 +159,7 @@ export async function handleGraphStatus(context: CommandContext): Promise<Comman
   }
   const diagnostics = [...index.diagnostics];
   const promptGuard = await inspectWorkspaceGuards(index);
-  diagnostics.push(...promptGuard.diagnostics);
+  diagnostics.push(...promptGuard.diagnostics, ...await inspectProjectEntries(index.projectRoot, index.config.agent_tools.selected, index.manifest.installations));
   const search = await inspectWorkspaceSearch(index.config);
   diagnostics.push(...search.diagnostics);
   if (!plugins.loadable) {
@@ -630,7 +630,10 @@ export async function handleGraphCheck(strict: boolean, context: CommandContext,
   }
   if (target === "all" || target === "plugins") diagnostics.push(...await pluginWorkspaceDiagnostics(index, target === "plugins"));
   if (target === "all" || target === "tools") diagnostics.push(...(await inspectWorkspaceSearch(index.config)).diagnostics);
-  if (target === "all" || target === "tools") diagnostics.push(...(await inspectWorkspaceGuards(index)).diagnostics);
+  if (target === "all" || target === "tools") {
+    diagnostics.push(...(await inspectWorkspaceGuards(index)).diagnostics);
+    diagnostics.push(...await inspectProjectEntries(index.projectRoot, index.config.agent_tools.selected, index.manifest.installations));
+  }
   const ok = diagnostics.every((item) => !item.blocking && (!strict || item.severity !== "warning"));
   const human = ok
     ? { stdout: `ResearchSpec graph check passed: ${workspace}\n` }

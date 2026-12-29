@@ -10,7 +10,7 @@
 ## 2. 能力发现与环境配置
 
 - [Procedure 发现](procedure-discovery.md)：自然语言检索、离线 BM25 vs. 可选本地多语言语义检索（hybrid）、共享缓存与回退
-- [Agent 项目入口矩阵](agent-entry-matrix.md)：36 个受支持 AI Agent 宿主的规则文件位置、交付形式与诊断限制
+- [Agent 项目入口矩阵](agent-entry-matrix.md)：各 Agent 交付目标的规则文件位置、交付形式与诊断限制
 - [Zotero 文献系统 Adapter](literature-adapters.md)：可选的七个 Zotero 文献库 Skill 接入与安全边界
 
 ## 3. 专题工作流与工作台

@@ -46,7 +46,7 @@ void test("v1 Codex ownership transfers once and the last consumer retires only 
     assert.ok(!migration.diagnostics.some((d) => d.blocking));
     await executeWritePlan(migration, { dryRun: true });
     assert.equal(await readFile(marker, "utf8"), "codex\n");
-    await assert.rejects(executeWritePlan(migration, { validateCommittedState: async () => { throw new Error("rollback"); } }), /rollback/);
+    await assert.rejects(executeWritePlan(migration, { validateCommittedState: () => Promise.reject(new Error("rollback")) }), /rollback/);
     assert.equal(await readFile(marker, "utf8"), "codex\n");
     await executeWritePlan(migration);
     assert.equal(await readFile(marker, "utf8"), "agents\n");
@@ -99,6 +99,10 @@ void test("managed target resolution derives profile and project roots", async (
       boundaryRoot: root,
     });
     await validateManagedTarget(root, profile);
+    const shared = navigateAsset("agents", ".agents/skills/researchspec-navigate/SKILL.md");
+    for (const tool_id of ["amp", "command-code", "minimax-code", "pi"]) {
+      assert.throws(() => resolveManagedTarget(root, { ...shared, tool_id }));
+    }
 
     const customAgent = asInstallation({
       owner: "agent-tool", tool_id: "vibe",
@@ -227,6 +231,60 @@ void test("agent reconciliation removes only a clean retired project record", as
   }
 });
 
+void test("Antigravity moves a managed workflow without claiming neighboring files", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "researchspec-workflows-"));
+  try {
+    const old = ".agent/workflows/researchspec-navigate.md";
+    const file = path.join(root, old);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, "old");
+    const record = { ...navigateAsset("antigravity", old, "command"), sha256: hash("old") };
+    assert.throws(() => resolveManagedTarget(root, { ...record, target: { ...record.target, path: ".agent/workflows/local.md" } }));
+    const plan = await planWorkspaceDelivery({
+      projectRoot: root, selectedToolIds: ["antigravity"], reconciledToolIds: ["antigravity"],
+      selectedLiteratureAdapterIds: [], delivery: "commands", force: false, existingInstallations: [record],
+    });
+    assert.ok(plan.diagnostics.some((d) => d.code === "shared_agent_visibility"));
+    const next = path.join(root, ".agents/workflows/researchspec-navigate.md");
+    await assert.rejects(executeWritePlan(plan, { validateCommittedState: () => Promise.reject(new Error("rollback")) }), /rollback/);
+    assert.equal(await readFile(file, "utf8"), "old");
+    await assert.rejects(readFile(next), { code: "ENOENT" });
+    await executeWritePlan(plan);
+    assert.ok((await readFile(next)).length);
+    await assert.rejects(readFile(file), { code: "ENOENT" });
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+void test("retired profiles keep exact historical ownership while selected hosts fall back inline", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "researchspec-retired-role-"));
+  try {
+    const record = asInstallation({
+      owner: "agent-tool", tool_id: "cursor",
+      source: { kind: "custom-agent", role_id: "researchspec-reviewer", component: "definition" },
+      target: { scope: "project", path: ".cursor/agents/researchspec-reviewer.md", executable: false },
+      sha256: hash("old"),
+    });
+    const { path: target } = resolveManagedTarget(root, record);
+    assert.throws(() => resolveManagedTarget(root, { ...record, tool_id: "amp" }));
+    assert.throws(() => resolveManagedTarget(root, { ...record, target: { ...record.target, path: ".cursor/agents/local.md" } }));
+    await mkdir(path.dirname(target), { recursive: true });
+    const plan = () => planWorkspaceDelivery({
+      projectRoot: root, selectedToolIds: ["cursor"], reconciledToolIds: ["cursor"],
+      selectedLiteratureAdapterIds: [], delivery: "skills", force: false, existingInstallations: [record],
+    });
+    await writeFile(target, "old");
+    const clean = await plan();
+    assert.ok(clean.operations.some((op) => op.path === target && op.action === "remove-owned"));
+    assert.ok(!clean.installations.some((item) => item.source.kind === "custom-agent"));
+    assert.ok(clean.diagnostics.some((d) => d.code === "agent_profile_withheld"));
+    await writeFile(target, "edited");
+    const modified = await plan();
+    assert.ok(!modified.operations.some((op) => op.path === target));
+    assert.ok(modified.installations.some((item) => item.target.path === record.target.path));
+    assert.ok(modified.diagnostics.some((d) => d.code === "generated_file_drift"));
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
 void test("custom-agent reconciliation removes clean profiles and preserves drift", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "researchspec-managed-agents-"));
   try {
@@ -322,8 +380,8 @@ void test("documented hosts receive mode-correct project entries and all other h
   const root = await mkdtemp(path.join(tmpdir(), "researchspec-entry-modes-"));
   try {
     const documented = TOOLS.filter((tool) => tool.entry.mechanism !== "discovery");
-    assert.equal(documented.length, 6);
-    assert.equal(TOOLS.filter((tool) => tool.entry.mechanism === "discovery").length, 30);
+    assert.equal(documented.length, 13);
+    assert.equal(TOOLS.filter((tool) => tool.entry.mechanism === "discovery").length, 26);
     for (const tool of TOOLS) for (const delivery of ["skills", "commands", "both"] as const) {
       const plan = await planToolDelivery({ projectRoot: root, targets: resolveDeliveryTargets([tool.id], delivery), existingInstallations: [], force: false });
       const entry = plan.installations.find((item) => item.source.kind === "project-entry");
@@ -364,7 +422,7 @@ void test("shared entry keeps BOM, CRLF, user edits and surviving consumers whil
   const openCodeAsset = navigateAsset("opencode", ".opencode/commands/researchspec-navigate.md", "command");
   try {
     await writeFile(target, original);
-    const first = await planProjectEntryDelivery({ projectRoot: root, targets: resolveDeliveryTargets(["codex", "opencode"], "both"), installedEntries: [codexAsset, openCodeAsset], existingInstallations: [] });
+    const first = await planProjectEntryDelivery({ projectRoot: root, targets: resolveDeliveryTargets(["codex", "opencode", "minimax-code", "amp"], "both"), installedEntries: [codexAsset, openCodeAsset], existingInstallations: [] });
     assert.equal(first.operations.length, 1);
     assert.equal(first.installations.length, 1);
     await executeWritePlan({ operations: first.operations });
@@ -414,7 +472,7 @@ void test("unowned, malformed and drifted regions are preserved and stale snapsh
     assert.equal((await plan([record])).operations.length, 0);
 
     await writeFile(target, owned);
-    const refresh = await planProjectEntryDelivery({ projectRoot: root, targets: resolveDeliveryTargets(["codex", "opencode"], "both"),
+    const refresh = await planProjectEntryDelivery({ projectRoot: root, targets: resolveDeliveryTargets(["codex", "opencode", "minimax-code", "amp"], "both"),
       installedEntries: [asset, navigateAsset("opencode", ".opencode/commands/researchspec-navigate.md", "command")], existingInstallations: [record] });
     await writeFile(target, Buffer.concat([Buffer.from("Concurrent edit\n"), owned]));
     await assert.rejects(executeWritePlan({ operations: refresh.operations }));
@@ -454,6 +512,23 @@ void test("project entries reject unsafe manifests and symlinks, and restore mis
     assert.ok(restoredOwned);
     assert.equal(sha256(restoredOwned), record.sha256);
   } finally { await rm(container, { recursive: true, force: true }); }
+});
+
+void test("shared readers report instruction precedence during planning and inspection", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "researchspec-entry-precedence-"));
+  try {
+    await writeFile(path.join(root, "CLAUDE.md"), "Local guidance");
+    const selected = ["minimax-code", "amp", "amazon-q"];
+    const plan = await planToolDelivery({ projectRoot: root, targets: resolveDeliveryTargets(selected, "commands"), existingInstallations: [], force: false });
+    assert.ok(!plan.operations.some((op) => op.relativePath === "AGENTS.md"));
+    assert.ok(plan.operations.some((op) => op.relativePath === ".agents/skills/researchspec-navigate/SKILL.md"));
+    for (const diagnostics of [plan.diagnostics, await inspectProjectEntries(root, selected, [])]) {
+      for (const code of ["host_discovery_unverified", "project_entry_shadowed", "project_entry_fallback_preserved"]) {
+        assert.ok(diagnostics.some((d) => d.code === code && !d.blocking), code);
+      }
+    }
+    assert.deepEqual(await inspectProjectEntries(root, ["agents"], []), []);
+  } finally { await rm(root, { recursive: true, force: true }); }
 });
 
 void test("OpenCode fallback and optional entry collisions preserve user files without blocking other projections", async () => {

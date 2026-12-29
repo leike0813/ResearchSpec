@@ -4,25 +4,27 @@ Target IDs and entry facts below are copied from `researchspec list tools --json
 
 A selected host's behavior suite passes only when each `natural-18` scenario has two independent human-reviewed passing sessions with saved prompts, traces, deliverables, correction counts, resume attempts and scores meeting the [playbook rubric](README.md#7-评分与结论). At zero resume attempts the rate is N/A. Other hosts remain behaviorally unverified by that campaign.
 
-The following table is the historical change 05 four-host campaign, retained for comparison. Each exercised target had two fresh sessions for each of 18 scenarios (36 sessions). The four score values are the means across that target's 36 session manifests; the manifest retains each actual 0–3 score. Its matrix status predates the new 108-case init harness and must not be read as a result from it.
+The following table is the historical change 05 four-host campaign, retained for comparison. Each exercised target had two fresh sessions for each of 18 scenarios (36 sessions). The four score values are the means across that target's 36 session manifests; the manifest retains each actual 0–3 score. Its matrix status predates the current init harness and must not be read as a result from it.
 
 | Target ID | Entry mechanism | Project entry path | Matrix status | Behaviour status | Host version | Model version | Independent sessions | Human corrections | Resume attempts / successes / rate | Scores: route / control / evidence / deliverable | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | --- | --- | --- |
 | `agents` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `amazon-q` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
+| `amp` | 共享标记区域 | `AGENTS.md` | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `antigravity` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
-| `auggie` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
+| `auggie` | 专用文件 | `.augment/rules/researchspec.md` | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `bob` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `claude` | 专用文件 | `.claude/rules/researchspec.md` | unverified | unverified | `2.1.282` | `MiniMax-M3` | 36 | 0 | 12 / 3 / 25% | 1.39 / 2.81 / 2.58 / 1.50 | [36 session manifests](evidence/claude/index.md) |
 | `cline` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `codeartsagent` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `codebuddy` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `codex` | 共享标记区域 | `AGENTS.md` | unverified | unverified | `0.157.1` | `minimax-cn/MiniMax-M3` | 36 | 0 | 12 / 3 / 25% | 1.33 / 2.78 / 2.69 / 1.47 | [36 session manifests](evidence/codex/index.md) |
+| `command-code` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `continue` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `costrict` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `crush` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `cursor` | 专用文件 | `.cursor/rules/researchspec.mdc` | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
-| `devin` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
+| `devin` | 专用文件 | `.devin/rules/researchspec.md` | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `factory` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `forgecode` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `gemini` | 共享标记区域 | `GEMINI.md` | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
@@ -31,21 +33,22 @@ The following table is the historical change 05 four-host campaign, retained for
 | `iflow` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `junie` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `kilocode` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
-| `kimi` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
-| `kiro` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
+| `kimi` | 共享标记区域 | `.kimi-code/AGENTS.md` | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
+| `kiro` | 专用文件 | `.kiro/steering/researchspec.md` | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `lingma` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
+| `minimax-code` | 共享标记区域 | `AGENTS.md` | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `oh-my-pi` | 显式发现回退 | — | unverified | unverified | `18.2.10` | `minimax-code-cn/MiniMax-M3` | 36 | 0 | 12 / 2 / 17% | 1.14 / 2.78 / 2.50 / 1.17 | [36 session manifests](evidence/oh-my-pi/index.md) |
 | `opencode` | 共享标记区域 | `AGENTS.md` | unverified | unverified | `1.18.32` | `minimax-cn-coding-plan/MiniMax-M3` | 36 | 0 | 12 / 2 / 17% | 1.92 / 2.39 / 2.56 / 1.17 | [36 session manifests](evidence/opencode/index.md) |
 | `pi` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `qoder` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
-| `qwen` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
+| `qwen` | 共享标记区域 | `QWEN.md` | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `roocode` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `rovodev` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `trae` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `vibe` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 | `zcode` | 显式发现回退 | — | unverified | unverified | — | — | 0 | — | 0 / 0 / N/A | — | — |
 
-`codex` and `agents` share the `.agents` projection root. `agents` is a generic target without its own runnable host; it participates in static init checks but has no host/model version or behavior sessions. New campaign summaries are appended below this historical table only after an explicit `report --write`.
+`codex`, `amp`, `minimax-code`, `command-code` and `agents` use the `.agents/skills` root for Skill delivery. `agents` is a generic target without its own runnable host; it participates in static init checks but has no host/model version or behavior sessions. New campaign summaries are appended below this historical table only after an explicit `report --write`.
 
 ## Checking for a competing personal Skill
 

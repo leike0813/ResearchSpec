@@ -1,7 +1,7 @@
 ---
 sidebar_position: 2
 title: Skills, Procedures & Agents
-description: Single Navigate entry, hidden 436-Procedure catalog, 36 supported AI hosts, and managed workers
+description: Single Navigate entry, hidden 436-Procedure catalog, 39 integration targets, and managed workers
 ---
 
 # Skills, Procedures & Agents
@@ -36,13 +36,15 @@ This inventory includes:
 - **Companion Workflows** (`propose`, `decide`, `verify`) & **77 core capabilities** (literature grading, claim audit, citation checks, `paper-humanizer`, `review-response`, patent workflows, etc.)
 - **Domain Plugin Procedures** (activated only after explicit domain installation and manifest-hash verification)
 
-## Supported AI Hosts (36 Targets)
+## Supported AI Hosts (39 Targets)
 
-Run `researchspec list tools` to inspect all **36 registered targets**, including `codex`, `claude`, `cursor`, `antigravity`, `gemini`, `github-copilot`, `opencode`, `cline`, `kilocode`, `kimi`, `trae`, `qoder`, `qwen`, `devin` (`windsurf` alias), `continue`, `factory`, `hermes`, `junie`, `kiro`, `lingma`, `vibe`, `oh-my-pi`, `pi`, `rovodev`, `roocode`, `zcode`, `agents`, and more.
+Run `researchspec list tools` to inspect all **39 registered targets**, including `codex`, `claude`, `cursor`, `antigravity`, `gemini`, `github-copilot`, `opencode`, `cline`, `kilocode`, `kimi`, `trae`, `qoder`, `qwen`, `devin` (`windsurf` alias), `continue`, `factory`, `hermes`, `junie`, `kiro`, `lingma`, `vibe`, `oh-my-pi`, `pi`, `rovodev`, `roocode`, `zcode`, `agents`, and more.
 
 ## Managed Worker Profiles
 
-The 24 hosts with project-local custom subagent support also receive two non-entry profiles:
+Check `native_roles` with `researchspec list tools --limit 50 --json`. Codex, Cursor, CodeArts, iFlow, ForgeCode, Rovo Dev and Kiro currently use inline execution because role permissions remain unverified. Updates retire unchanged managed profiles and preserve local edits.
+
+Hosts with reviewed project-local role permissions also receive two non-entry profiles:
 - `researchspec-executor` — executes eligible pure-LLM producer packets
 - `researchspec-reviewer` — executes eligible pure-LLM checker/observer packets
 

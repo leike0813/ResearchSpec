@@ -26,7 +26,7 @@ void test("all reviewed native projections install and inject on successive turn
   const root = await mkdtemp(path.join(tmpdir(), "researchspec-guard-'$`()-"));
   try {
     const tools = TOOLS.filter((tool) => tool.promptGuard);
-    assert.equal(tools.length, 18);
+    assert.equal(tools.length, 20);
     const result = await plan(root, tools.map((tool) => tool.id));
     assert.deepEqual(result.diagnostics, []);
     for (const item of result.installations) ManagedInstallationSchema.parse(item);
@@ -72,6 +72,8 @@ void test("all reviewed native projections install and inject on successive turn
             : execSync(cmd, options);
           assert.ok(stdout.includes(guard) || JSON.stringify(JSON.parse(stdout)).includes(JSON.stringify(guard).slice(1, -1)), tool.id);
           if (definition.format === "copilot" && cmd.includes("copilot-transform")) assert.equal((JSON.parse(stdout) as { modifiedTransformedPrompt: string }).modifiedTransformedPrompt, `original ${String(turn)}\n\n${guard}`);
+          if (tool.id === "devin") assert.deepEqual(JSON.parse(stdout), { hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: guard } });
+          if (tool.id === "bob") assert.equal(stdout, guard);
         }
       }
     }

@@ -32,7 +32,7 @@
 | **专利与软著材料** | 专利检索/情报/对比/OA 答复、交底书、CNIPA XML 申报包、软著 R11 | [专利任务](docs/user/patent-workflows.md) · [软著材料](docs/user/software-copyright-materials.md) |
 | **63 个学科与工具插件** | 生信、药物、化学、材料、金融、历史、教育等（按 ANZSRC 2020 组织） | `researchspec plugin list --summary` |
 | **Zotero 文献库（可选）** | 通过 `zotero-library` Adapter 读写 Zotero 文献（需 Zotero-Agents） | [文献系统适配器](docs/user/literature-adapters.md) |
-| **36 个 AI Agent 宿主** | Codex、Claude Code、Cursor、Antigravity、Gemini CLI、OpenCode 等 | [Agent 入口矩阵](docs/user/agent-entry-matrix.md) |
+| **39 个 Agent 交付目标** | Codex、Claude Code、Cursor、Antigravity、Gemini CLI、OpenCode 等 | [Agent 入口矩阵](docs/user/agent-entry-matrix.md) |
 
 ---
 
@@ -210,7 +210,7 @@ ResearchSpec 提供 **16 个顶层命令**（随时运行 `researchspec --help` 
 | 类别 | 命令 | 作用 |
 | --- | --- | --- |
 | **初始化与更新** | `init`、`update` | 准备工作区与 Agent 入口、更新投影与可选配置 |
-| **发现与检查** | `list`、`show`、`check`、`doctor` | 搜索 Procedure、查看支持的 36 个宿主、校验规约与只读诊断 |
+| **发现与检查** | `list`、`show`、`check`、`doctor` | 搜索 Procedure、查看全部 39 个交付目标、校验规约与只读诊断 |
 | **工作流控制** | `status`、`instructions`、`start`、`advance` | 查看状态、加载当前合同、启动运行与推进节点 |
 | **交付与规约演进** | `handoff`、`pack`、`propose`、`decide`、`archive` | 维护交付物映射、导出上下文包、管理规约变更与人工 Gate/Decision |
 | **领域插件** | `plugin`（`list`/`show`/`install`/`uninstall`/`update`） | 发现与管理 63 个学科/工具插件域 |

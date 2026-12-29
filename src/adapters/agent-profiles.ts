@@ -1,39 +1,11 @@
 import path from "node:path";
 
-import { getTool, resolveToolIdAlias, TOOLS, type AgentProfileToolDefinition, type ToolId } from "./tools.js";
+import { getTool, TOOLS, type AgentProfileToolDefinition, type AgentProfileToolId } from "./tools.js";
 
 export type AgentProfileRoleId = "researchspec-executor" | "researchspec-reviewer";
 export type AgentProfileComponent = "definition" | "prompt";
 
-/** Adapter ids that own a project-local native profile directory. */
-type SupportedToolId =
-  | "antigravity"
-  | "auggie"
-  | "claude"
-  | "codeartsagent"
-  | "codebuddy"
-  | "codex"
-  | "devin"
-  | "forgecode"
-  | "costrict"
-  | "cursor"
-  | "factory"
-  | "gemini"
-  | "github-copilot"
-  | "iflow"
-  | "junie"
-  | "kilocode"
-  | "kiro"
-  | "vibe"
-  | "oh-my-pi"
-  | "opencode"
-  | "qoder"
-  | "qwen"
-  | "rovodev"
-  | "trae";
-
-type AssertRegisteredTool<T extends ToolId> = T;
-export type AgentProfileToolId = AssertRegisteredTool<SupportedToolId>;
+export type { AgentProfileToolId } from "./tools.js";
 
 /**
  * One rendered host file. Delivery maps this onto a managed `custom-agent`
@@ -88,8 +60,7 @@ export function isAgentProfileTool(toolId: string): boolean {
 
 /** Render every managed profile file for one adapter, or nothing when unsupported. */
 export function renderAgentProfileFiles(toolId: string, projectRoot: string): AgentProfileFile[] {
-  const resolved = resolveToolIdAlias(toolId);
-  const tool = getTool(resolved);
+  const tool = getTool(toolId);
   const host = tool?.agentProfile;
   if (!host) return [];
   const profileToolId = tool.id as AgentProfileToolId;
@@ -136,10 +107,13 @@ function renderFrontmatter(host: AgentProfileToolDefinition, role: AgentProfileR
   if (host.inheritModel) lines.push("model: inherit");
   if (host.mode) lines.push(`${host.mode.key}: ${host.mode.value}`);
   const permissions = host.permissions;
-  if (permissions?.allowKey && permissions.allow) lines.push(`${permissions.allowKey}: [${permissions.allow.join(", ")}]`);
+  if (permissions?.allowKey && permissions.allow) {
+    const names = permissions.allow.join(", ");
+    lines.push(`${permissions.allowKey}: ${host.csvTools ? names : `[${names}]`}`);
+  }
   if (permissions?.mapKey && permissions.map) {
     lines.push(`${permissions.mapKey}:`);
-    for (const [key, value] of Object.entries(permissions.map)) lines.push(`  ${key}: ${String(value)}`);
+    for (const [key, value] of Object.entries(permissions.map)) lines.push(`  ${JSON.stringify(key)}: ${value}`);
   }
   if (permissions?.denyKey && permissions.deny) lines.push(`${permissions.denyKey}: [${permissions.deny.join(", ")}]`);
   for (const [key, value] of Object.entries(host.extra ?? {})) lines.push(`${key}: ${String(value)}`);
@@ -151,6 +125,7 @@ function renderToml(host: AgentProfileToolDefinition, role: AgentProfileRole): s
   const lines = [`${host.nameKey ?? "name"} = ${tomlString(role.id)}`, `description = ${tomlString(role.description)}`];
   if (host.mode) lines.push(`${host.mode.key} = ${tomlString(host.mode.value)}`);
   const permissions = host.permissions;
+  if (permissions?.tomlAllowKey && permissions.allow) lines.push(`${permissions.tomlAllowKey} = [${permissions.allow.map(tomlString).join(", ")}]`);
   if (permissions?.tomlDenyKey && permissions.deny) lines.push(`${permissions.tomlDenyKey} = [${permissions.deny.map(tomlString).join(", ")}]`);
   if (host.promptRef) {
     lines.push(`${host.promptRef.key} = ${tomlString(role.id)}`);

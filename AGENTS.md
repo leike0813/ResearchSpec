@@ -454,7 +454,9 @@ update adds requested hosts, and `--tools none` clears it. Only selected
 hosts receive native integrations. Whenever any target needs Skills, plan
 one project `.agents/skills` tree and marker owned by `agents`. Render required
 host copies from the same package assets without symlinks. Validate legacy
-Codex ownership before transfer. Codex uses the shared root without global
+Codex ownership before transfer. Codex, Pi, MiniMax Code, Amp and Command Code
+use shared Skills. They require independent detection evidence. Retire old
+Pi copies only through exact manifest ownership. Codex uses no global
 prompts. Kimi also receives `.kimi-code/skills` and reads `.kimi` only for migration.
 Resolve public selections once in `resolveDeliveryTargets`. Navigate and Zotero
 share the ordered directories and consumer mapping. Native integrations receive
@@ -483,8 +485,10 @@ hooks keep their shared resources and report a nonblocking diagnostic.
 Optional ResearchSpec-maintained domains select extension Procedures and graph
 profiles without projecting their raw or extension Skills into the host catalog.
 
-The 24 registered class-A hosts with project-local native custom-agent support
-also receive exactly two managed non-entry profiles: `researchspec-executor`
+Only selected clients with reviewed project-local role permissions
+receive two managed non-entry profiles. Work inline when the host cannot
+enforce worker restrictions. Other clients may load `.agents/agents` regardless
+of selection. The roles are `researchspec-executor`
 for eligible pure-LLM producers and `researchspec-reviewer` for eligible
 pure-LLM checkers or observers. Activation packet schema `"1"` carries the
 advisory recommendation; `mixed`, `script`, outputless reference and

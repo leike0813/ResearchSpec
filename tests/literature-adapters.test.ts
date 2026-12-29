@@ -18,7 +18,7 @@ import {
 } from "../src/literature-adapters/index.js";
 import { cleanup, tempProject } from "./helpers/cli.js";
 
-const hash = (value: string): string => createHash("sha256").update(value).digest("hex");
+const hash = (value: string | Uint8Array): string => createHash("sha256").update(value).digest("hex");
 
 async function catalogBundle(platform: string) {
   const [adapter] = LITERATURE_ADAPTER_CATALOG;
@@ -116,13 +116,13 @@ void test("workspace delivery projects Navigate, seven Zotero Skills, and one wr
 void test("mixed commands delivery reports only Skill consumers and keeps host entries separate", async () => {
   const root = await tempProject();
   try {
-    const selected = ["kimi", "claude", "codex", "agents"];
+    const selected = ["kimi", "claude", "codex", "agents", "amp", "minimax-code", "command-code"];
     const plan = await planWorkspaceDelivery({
       projectRoot: root, selectedToolIds: selected, reconciledToolIds: selected, delivery: "commands",
       selectedLiteratureAdapterIds: ["zotero-library"], zoteroBundle: await catalogBundle("linux-x64"),
       existingInstallations: [], force: false, platform: "linux", architecture: "x64",
     });
-    assert.deepEqual(plan.literatureAdapterResolutions[0].projected_tool_ids, ["kimi", "codex", "agents"]);
+    assert.deepEqual(plan.literatureAdapterResolutions[0].projected_tool_ids, ["kimi", "codex", "agents", "amp", "minimax-code"]);
     const skills = plan.installations.filter((item) => item.target.path.endsWith("/SKILL.md"));
     assert.equal(skills.length, 16);
     assert.equal(skills.some((item) => item.target.path.startsWith(".claude/skills/")), false);
@@ -132,6 +132,41 @@ void test("mixed commands delivery reports only Skill consumers and keeps host e
   } finally {
     await cleanup(root);
   }
+});
+
+void test("Pi retires only intact manifest copies after shared Navigate and Zotero projection", async () => {
+  const root = await tempProject();
+  try {
+    const input = {
+      projectRoot: root, selectedToolIds: ["pi"], reconciledToolIds: ["pi"], selectedLiteratureAdapterIds: ["zotero-library"],
+      zoteroBundle: await catalogBundle("linux-x64"), force: false, delivery: "skills" as const, platform: "linux" as const, architecture: "x64" as const,
+    };
+    const initial = await planWorkspaceDelivery({ ...input, existingInstallations: [] });
+    const entries = initial.installations.filter((item) => item.target.path.endsWith("/SKILL.md"));
+    assert.equal(entries.length, 8);
+    const legacy = entries.map((item) => {
+      assert.equal(item.tool_id, "agents");
+      return { ...item, tool_id: "pi", target: { ...item.target, path: item.target.path.replace(".agents/", ".pi/") } };
+    });
+    for (const [i, item] of legacy.entries()) {
+      const file = path.join(root, item.target.path);
+      await mkdir(path.dirname(file), { recursive: true });
+      const bytes = initial.operations.find((op) => op.relativePath === entries[i].target.path)?.content;
+      assert.ok(bytes);
+      await writeFile(file, i === 1 ? "user edit" : bytes);
+    }
+    const migration = await planWorkspaceDelivery({ ...input, existingInstallations: legacy });
+    assert.ok(!migration.diagnostics.some((d) => d.blocking));
+    await executeWritePlan(migration);
+    for (const [i, item] of legacy.entries()) {
+      const file = path.join(root, item.target.path);
+      if (i === 1) assert.equal(await readFile(file, "utf8"), "user edit");
+      else await assert.rejects(readFile(file), { code: "ENOENT" });
+      assert.equal(hash(await readFile(path.join(root, entries[i].target.path))), entries[i].sha256);
+    }
+    const repeat = await planWorkspaceDelivery({ ...input, existingInstallations: migration.installations });
+    assert.ok(repeat.operations.filter((op) => op.path.includes("/skills/")).every((op) => op.action === "skip-unchanged"));
+  } finally { await cleanup(root); }
 });
 
 void test("unselected literature adapters produce no managed delivery", async () => {

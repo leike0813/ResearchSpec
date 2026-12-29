@@ -19,51 +19,47 @@ const HOST_TARGETS: ReadonlyArray<{ toolId: string; dir: string; suffix: string 
   { toolId: "antigravity", dir: ".agents/agents", suffix: ".md" },
   { toolId: "auggie", dir: ".augment/agents", suffix: ".md" },
   { toolId: "claude", dir: ".claude/agents", suffix: ".md" },
-  { toolId: "codeartsagent", dir: ".codeartsdoer/agents", suffix: ".md" },
+  { toolId: "kimi", dir: ".kimi-code/agents", suffix: ".md" },
+  { toolId: "lingma", dir: ".lingma/agents", suffix: ".md" },
+  { toolId: "command-code", dir: ".commandcode/agents", suffix: ".md" },
   { toolId: "codebuddy", dir: ".codebuddy/agents", suffix: ".md" },
-  { toolId: "codex", dir: ".codex/agents", suffix: ".toml" },
   { toolId: "devin", dir: ".devin/agents", suffix: ".md" },
-  { toolId: "forgecode", dir: ".forge/agents", suffix: ".md" },
   { toolId: "costrict", dir: ".costrict/agents", suffix: ".md" },
-  { toolId: "cursor", dir: ".cursor/agents", suffix: ".md" },
   { toolId: "factory", dir: ".factory/droids", suffix: ".md" },
   { toolId: "gemini", dir: ".gemini/agents", suffix: ".md" },
   { toolId: "github-copilot", dir: ".github/agents", suffix: ".agent.md" },
-  { toolId: "iflow", dir: ".iflow/agents", suffix: ".md" },
   { toolId: "junie", dir: ".junie/agents", suffix: ".md" },
   { toolId: "kilocode", dir: ".kilo/agents", suffix: ".md" },
-  { toolId: "kiro", dir: ".kiro/agents", suffix: ".md" },
   { toolId: "vibe", dir: ".vibe/agents", suffix: ".toml" },
   { toolId: "oh-my-pi", dir: ".omp/agents", suffix: ".md" },
   { toolId: "opencode", dir: ".opencode/agents", suffix: ".md" },
   { toolId: "qoder", dir: ".qoder/agents", suffix: ".md" },
   { toolId: "qwen", dir: ".qwen/agents", suffix: ".md" },
-  { toolId: "rovodev", dir: ".rovodev/subagents", suffix: ".md" },
   { toolId: "trae", dir: ".trae/agents", suffix: ".md" },
 ];
 
-void test("agent profile surface is exactly the 24 design targets and two roles", () => {
-  assert.equal(AGENT_PROFILE_TOOL_IDS.length, 24);
+void test("agent profile surface is the reviewed targets and two roles", () => {
+  assert.equal(AGENT_PROFILE_TOOL_IDS.length, HOST_TARGETS.length);
   assert.deepEqual([...AGENT_PROFILE_TOOL_IDS].sort(), HOST_TARGETS.map((host) => host.toolId).sort());
   assert.deepEqual(AGENT_PROFILE_ROLE_IDS, ["researchspec-executor", "researchspec-reviewer"]);
   for (const id of AGENT_PROFILE_TOOL_IDS) {
     assert.ok(TOOL_IDS.includes(id), `${id} is not a registered adapter`);
     assert.equal(isAgentProfileTool(id), true);
   }
-  for (const unsupported of ["agents", "kimi", "continue", "crush", "cline", "roocode"]) {
+  for (const unsupported of ["agents", "codex", "cursor", "continue", "crush", "cline", "roocode"]) {
     assert.equal(isAgentProfileTool(unsupported), false, unsupported);
     assert.deepEqual(renderAgentProfileFiles(unsupported, PROJECT), [], unsupported);
   }
   assert.equal(isAgentProfileTool("windsurf"), true, "windsurf resolves to devin");
 });
 
-void test("all supported adapters render 50 files including two Vibe prompts", () => {
+void test("all supported adapters render distinct files including two Vibe prompts", () => {
   const files = AGENT_PROFILE_TOOL_IDS.flatMap((toolId) => renderAgentProfileFiles(toolId, PROJECT));
-  assert.equal(files.length, 50);
+  assert.equal(files.length, HOST_TARGETS.length * 2 + 2);
   const byComponent = files.filter((file) => file.component === "prompt");
   assert.equal(byComponent.length, 2);
   for (const file of byComponent) assert.equal(file.toolId, "vibe");
-  assert.equal(files.filter((file) => file.component === "definition").length, 48);
+  assert.equal(files.filter((file) => file.component === "definition").length, HOST_TARGETS.length * 2);
   assert.equal(new Set(files.map((file) => file.target)).size, files.length);
   assert.equal(files.every((file) => file.target === path.join(PROJECT, ...file.path.split("/"))), true);
   assert.equal(files.every((file) => file.path.startsWith(`${file.path.split("/")[0]}/`)), true);
@@ -130,20 +126,33 @@ void test("supported Markdown definitions parse as one YAML frontmatter document
   }
 });
 
-void test("TOML definitions are well-formed and keep the prompt body or reference intact", () => {
-  for (const toolId of ["codex", "vibe"] as const) {
-    for (const file of renderAgentProfileFiles(toolId, PROJECT).filter((item) => item.component === "definition")) {
-      const document = parseTomlDocument(file.content, file.path);
-      assert.equal(typeof document.description, "string", file.path);
-      assert.equal(document.model, undefined, `${file.path} pins no model`);
-      if (toolId === "codex") {
-        assert.ok(document.developer_instructions.includes("delegation.recommended_agent"), file.path);
-      } else {
-        assert.equal(document.agent_type, "subagent");
-        assert.equal(document.system_prompt_id, file.roleId);
-        assert.equal(document.disabled_tools, '["bash", "task"]');
-      }
+void test("Vibe TOML limits worker tools and references the role prompt", () => {
+  for (const file of renderAgentProfileFiles("vibe", PROJECT).filter((item) => item.component === "definition")) {
+    const document = parseTomlDocument(file.content, file.path);
+    assert.equal(document.model, undefined);
+    assert.equal(document.agent_type, "subagent");
+    assert.equal(document.system_prompt_id, file.roleId);
+    assert.deepEqual(JSON.parse(document.disabled_tools), ["bash", "task"]);
+    assert.ok((JSON.parse(document.enabled_tools) as string[]).includes("read_file"));
+  }
+});
+
+void test("project roles use native tool names and permission defaults", () => {
+  for (const [id, read, write] of [
+    ["antigravity", "read_file", "edit_file"], ["auggie", "read", "write"], ["gemini", "read_file", "replace"],
+    ["command-code", "read_file", "write_file"], ["kimi", "Read", "Write"], ["lingma", "Read", "Write"],
+  ]) {
+    for (const file of renderAgentProfileFiles(id, PROJECT)) {
+      const meta = parseYaml(file.content.split("---")[1]) as { tools: string | string[] };
+      const allowed = typeof meta.tools === "string" ? meta.tools.split(/,\s*/) : meta.tools;
+      assert.ok(allowed.includes(read) && allowed.includes(write), id);
+      assert.ok(!allowed.some((tool) => /^(bash|shell|task|run_command|askuserquestion|\*)$/i.test(tool)), id);
     }
+  }
+  for (const id of ["opencode", "kilocode"]) {
+    const { permission } = parseYaml(renderAgentProfileFiles(id, PROJECT)[0].content.split("---")[1]) as { permission: Record<string, string> };
+    assert.equal(permission["*"], "deny");
+    assert.equal(permission.edit, "allow");
   }
 });
 

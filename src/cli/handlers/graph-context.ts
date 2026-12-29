@@ -60,6 +60,8 @@ export async function handleGraphList(type: string | undefined, options: GraphLi
       entry: { ...tool.entry, runtime_status: "unverified" },
       prompt_guard: tool.promptGuard ? { ...tool.promptGuard, runtime_status: "unverified" } : { supported: false },
       delivery: { skills: true, commands: Boolean(tool.command) },
+      ...(tool.setupNote ? { setup_note: tool.setupNote } : {}),
+      native_roles: tool.agentProfile ? "available" : tool.retiredAgentProfile ? "withheld" : "unsupported",
     })).sort((left, right) => compareText(left.selector, right.selector));
   } else {
     const workspace = await graphWorkspace(context);

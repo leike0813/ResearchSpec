@@ -12,17 +12,17 @@ import { CLI_TOP_LEVEL_COMMANDS } from "../src/cli/command-catalog.js";
 import { renderCliHandbook } from "../src/cli/handbook.js";
 import { cleanup, tempProject } from "./helpers/cli.js";
 
-void test("tool registry contains the exact 36-tool surface and 28 command adapters", () => {
-  assert.equal(TOOL_IDS.length, 36);
-  assert.equal(new Set(TOOL_IDS).size, 36);
-  assert.equal(TOOLS.filter((tool) => tool.command).length, 28);
-  assert.deepEqual(TOOLS.filter((tool) => !tool.command).map((tool) => tool.id), ["codeartsagent", "codex", "forgecode", "hermes", "kimi", "vibe", "rovodev", "agents"]);
+void test("tool registry contains the exact 39-tool surface and 29 command adapters", () => {
+  assert.equal(TOOL_IDS.length, 39);
+  assert.equal(new Set(TOOL_IDS).size, TOOL_IDS.length);
+  assert.equal(TOOLS.filter((tool) => tool.command).length, 29);
+  assert.deepEqual(TOOLS.filter((tool) => !tool.command).map((tool) => tool.id), ["codeartsagent", "codex", "forgecode", "hermes", "kimi", "vibe", "rovodev", "minimax-code", "amp", "agents"]);
   assert.equal(getTool("windsurf")?.id, "devin");
   assert.deepEqual(parseToolExpression("codex,claude,codex"), ["codex", "claude"]);
   assert.deepEqual(parseToolExpression("none"), []);
   assert.deepEqual(parseToolExpression("all"), [...TOOL_IDS]);
   assert.throws(() => parseToolExpression("all,codex"));
-  assert.throws(() => parseToolExpression("minimax-code"));
+  assert.deepEqual(parseToolExpression("minimax-code,command-code,amp,windsurf,devin"), ["minimax-code", "command-code", "amp", "devin"]);
   assert.throws(() => parseToolExpression("unknown"));
 });
 
@@ -30,7 +30,7 @@ void test("registered command paths preserve per-tool conventions", () => {
   const root = "/project";
   const expected: Record<string, string> = {
     "amazon-q": ".amazonq/prompts/researchspec-status.md",
-    antigravity: ".agent/workflows/researchspec-status.md",
+    antigravity: ".agents/workflows/researchspec-status.md",
     auggie: ".augment/commands/researchspec-status.md",
     bob: ".bob/commands/researchspec-status.md",
     claude: ".claude/commands/researchspec/status.md",
@@ -56,6 +56,7 @@ void test("registered command paths preserve per-tool conventions", () => {
     roocode: ".roo/commands/researchspec-status.md",
     trae: ".trae/commands/researchspec-status.md",
     devin: ".devin/workflows/researchspec-status.md",
+    "command-code": ".commandcode/commands/researchspec-status.md",
   };
   for (const [id, relative] of Object.entries(expected)) {
     assert.equal(requireTool(id).command?.path("status", root), path.join(root, relative));
@@ -76,6 +77,7 @@ void test("command delivery exposes one Navigate wrapper while the public CLI st
   assert.match(renderCommand(requireTool("claude"), content), /allowed-tools: Bash\(researchspec:\*\)/);
   assert.match(renderCommand(requireTool("pi"), content), /\$@/);
   assert.match(renderCommand(requireTool("cursor"), content), /\$ARGUMENTS/);
+  assert.match(renderCommand(requireTool("command-code"), content), /\$ARGUMENTS/);
   const commandsOnly = renderCommand(requireTool("claude"), content);
   assert.match(commandsOnly, /researchspec status --json/);
   assert.match(commandsOnly, /researchspec-reviewer/);
@@ -145,11 +147,11 @@ void test("delivery projects one Navigate entry per selected channel", async () 
     const wrapperIds = wrappers.flatMap((item) => item.source.kind === "command" ? [item.source.command_id] : []);
     assert.deepEqual([...new Set(wrapperIds)].sort(), COMMAND_WRAPPER_CONTENTS.map((item) => item.id).sort());
     const customAgents = delivery.installations.filter((item) => item.source.kind === "custom-agent");
-    assert.equal(customAgents.length, 50);
-    assert.equal(customAgents.filter((item) => item.source.kind === "custom-agent" && item.source.component === "definition").length, 48);
-    assert.equal(customAgents.filter((item) => item.source.kind === "custom-agent" && item.source.component === "prompt").length, 2);
+    const roleHosts = TOOLS.filter((tool) => tool.agentProfile);
+    assert.equal(customAgents.filter((item) => item.source.kind === "custom-agent" && item.source.component === "definition").length, roleHosts.length * 2);
+    assert.equal(customAgents.filter((item) => item.source.kind === "custom-agent" && item.source.component === "prompt").length, roleHosts.filter((tool) => tool.agentProfile?.promptRef).length * 2);
     assert.equal(customAgents.every((item) => item.tool_id !== "agents"), true);
-    for (const toolId of TOOL_IDS.filter((id) => id !== "codex")) {
+    for (const toolId of TOOL_IDS.filter((id) => id === "agents" || getTool(id)?.skillsDir !== ".agents")) {
       const skillIds = new Set(delivery.installations.flatMap((item) => {
         if (item.tool_id !== toolId) return [];
         if (item.source.kind === "arsu-skill" || item.source.kind === "core-skill" || item.source.kind === "companion-skill" || item.source.kind === "domain-skill") return [item.source.skill_id];
@@ -163,7 +165,7 @@ void test("delivery projects one Navigate entry per selected channel", async () 
     assert.equal(navigateFiles.length, new Set(navigateFiles.map((item) => item.tool_id)).size * 4);
     assert.equal(navigateFiles.some((item) => item.target.path.replaceAll("\\", "/").endsWith("/researchspec-navigate/references/cli-handbook.md")), true);
     assert.equal(navigateFiles.some((item) => item.target.path.replaceAll("\\", "/").endsWith("/researchspec-navigate/references/arsu-routes.md")), true);
-    assert.equal(delivery.diagnostics.filter((item) => item.code === "commands_not_supported").length, 8);
+    assert.equal(delivery.diagnostics.filter((item) => item.code === "commands_not_supported").length, TOOLS.filter((tool) => !tool.command).length);
   } finally {
     if (previousCodexHome === undefined) Reflect.deleteProperty(process.env, "CODEX_HOME");
     else process.env.CODEX_HOME = previousCodexHome;
